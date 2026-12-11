@@ -16,6 +16,12 @@
           }
         },
         "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -23,6 +29,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -39,13 +53,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -63,6 +77,12 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -70,6 +90,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -79,20 +107,20 @@
       },
       "s": {
         "phase": {
-          "tag": "Ready",
+          "tag": "NeedsRead",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -110,20 +138,27 @@
             }
           }
         ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "ExpectedDraft",
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
+        "reads": [],
+        "remote": {
+          "tag": "Prerelease",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -133,20 +168,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -164,28 +199,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -194,20 +236,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -225,28 +267,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -255,20 +304,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -286,28 +335,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -316,20 +372,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -347,28 +403,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -377,20 +440,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -408,28 +471,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -438,20 +508,20 @@
       },
       "s": {
         "phase": {
-          "tag": "Ready",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -469,34 +539,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -505,20 +576,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -536,40 +607,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -578,20 +644,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -609,40 +675,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -651,20 +712,20 @@
       },
       "s": {
         "phase": {
-          "tag": "Ready",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -682,46 +743,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -730,20 +780,20 @@
       },
       "s": {
         "phase": {
-          "tag": "Ready",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -761,46 +811,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "Unavailable",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -809,20 +848,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -840,52 +879,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "Unavailable",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -894,20 +916,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -925,52 +947,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "Unavailable",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -979,20 +984,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1010,52 +1015,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1064,20 +1052,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1095,52 +1083,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1149,20 +1120,20 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1180,52 +1151,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1241,13 +1195,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1265,58 +1219,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1332,13 +1263,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1356,58 +1287,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1423,13 +1331,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1447,58 +1355,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1514,13 +1399,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1538,58 +1423,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1605,13 +1467,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1629,58 +1491,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1696,13 +1535,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1720,58 +1559,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1787,13 +1603,13 @@
         },
         "plan": [
           {
-            "tag": "Upload",
+            "tag": "Delete",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Delete",
+            "tag": "Upload",
             "value": {
               "#tup": []
             }
@@ -1811,58 +1627,35 @@
             }
           }
         ],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [
           {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "UnknownReleaseKind",
+            "tag": "Prerelease",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "UnknownReleaseKind",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     }
   ],

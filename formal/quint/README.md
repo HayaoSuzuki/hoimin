@@ -409,20 +409,21 @@ leaves them untouched. The request retains
 
 Before each deletion, upload, or publish request, the job checks the
 selected release's ID, tag, draft status, and `prerelease: false` in a fresh
-response. A missing or malformed `prerelease` value also halts the job
-before that write. In the final draft response, the job also checks the
+response. It then resolves the Git tag to the expected build commit. Draft
+creation and final confirmation of a published release also require a fresh
+matching tag read. In the final draft response, the job checks the
 embedded asset list against the verified manifest. It requires every
 expected asset to appear once, in the uploaded state, with the correct
 SHA-256 digest. An earlier paginated inventory cannot authorize publication
 when the final response lacks the required evidence.
 The [draft write model](github_draft_write_guard.qnt) checks transitions
-within and between two assets. It also exercises a state change between a
-successful check and its write, which GitHub handles as separate requests.
-Lean proves that a plan of any length sends only the prefix supported by
-matching draft observations. Fifteen generated cases replay the workflow
-and compare the sequence of reads and writes, including state changes
-after deleting or uploading an asset.
-[GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
+within and between two assets, plus draft creation and confirmation. It
+allows the draft metadata and Git tag to change independently between
+requests. Lean proves that a plan of any length sends only the prefix
+supported by matching draft and Git tag observations. Generated cases
+replay the workflow and compare its reads and writes, including a tag
+moving after deletion, before the publish request, or before confirmation.
+[Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
 
 Lean proves that an identified release uses one matching row, a rerun requires
 a matching published response, success requires all required assets to be

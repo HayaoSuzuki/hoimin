@@ -264,7 +264,7 @@ private def observationName : DraftWriteGuard.Observation → String
 private def mutationName : DraftWriteGuard.Mutation → String
   | .delete => "DELETE" | .upload => "POST" | .publish => "PATCH"
 
-private def draftWriteCases : List
+private def draftStatusCases : List
     (String × List DraftWriteGuard.Mutation × List DraftWriteGuard.Observation) := [
     ("matching_draft_before_each_replacement_write", [.delete, .upload, .publish], [.expected, .expected, .expected]),
     ("retagged_before_publish", [.publish], [.wrongTag]),
@@ -288,14 +288,54 @@ private def draftWriteCases : List
       [.malformedPrerelease, .expected, .expected])
   ]
 
-private def draftWriteCorpus : String := String.join <| draftWriteCases.map fun (id, mutations, observations) =>
-  let sent := DraftWriteGuard.approved mutations observations
+private def observedTagCommit (scenario : String) : Option Nat :=
+  match scenario with
+  | "current" | "annotated" => some 1
+  | "moved" => some 2
+  | _ => none
+
+private def draftTagCases : List (String × List DraftWriteGuard.Mutation × List String) := [
+    ("git_tag_moves_before_publish", [.publish], ["moved"]),
+    ("git_tag_lookup_fails_before_upload", [.upload, .publish], ["unavailable", "current"]),
+    ("malformed_git_ref_before_delete", [.delete, .upload, .publish], ["invalid", "current", "current"]),
+    ("git_tag_moves_after_delete", [.delete, .upload, .publish], ["current", "moved", "current"]),
+    ("git_tag_moves_after_patch", [.publish], ["current", "moved"]),
+    ("annotated_tag_still_authorizes_publish", [.publish], ["annotated", "annotated"])
+  ]
+
+private def draftWriteCases : List
+    (String × List DraftWriteGuard.Mutation × List DraftWriteGuard.Observation × List String) :=
+  draftStatusCases.map (fun (id, mutations, observations) =>
+    (id, mutations, observations, List.replicate (mutations.length + 1) "current")) ++
+  draftTagCases.map (fun (id, mutations, tags) =>
+    (id, mutations, List.replicate mutations.length .expected, tags))
+
+private def draftWriteCorpus : String := String.join <| draftWriteCases.map fun (id, mutations, observations, tags) =>
+  let evidence := observations.zipWith (fun draft tag => (⟨draft, observedTagCommit tag⟩ : DraftWriteGuard.Evidence)) tags
+  let sent := DraftWriteGuard.approved 1 mutations evidence
+  let allSent := sent.length == mutations.length
+  let confirmed := TagCommit.allows allSent 1 (tags[sent.length]?.bind observedTagCommit)
+  let attempts := observations.take (sent.length + 1)
+  let tagReads := (attempts.takeWhile (· == .expected)).length + if allSent then 1 else 0
   (Lean.Json.mkObj [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "draft-write-guard"), ("id", .str id),
     ("plan", Lean.toJson (mutations.map mutationName)), ("observations", Lean.toJson (observations.map observationName)),
+    ("git_tags", Lean.toJson tags), ("tag_reads", Lean.toJson tagReads),
     ("expected", Lean.toJson (sent.map mutationName)),
-    ("succeeded", Lean.toJson (sent.length == mutations.length))
+    ("succeeded", Lean.toJson confirmed)
   ]).compress ++ "\n"
+
+private def publicationTagCorpus : String := String.join <|
+  [("tag_moved_blocks_draft_creation", "missing", "moved"),
+   ("missing_git_ref_blocks_draft_creation", "missing", "unavailable"),
+   ("moved_git_tag_blocks_published_retry_confirmation", "published", "moved")].map
+  fun (id, phase, tag) =>
+    let confirmed := TagCommit.allows true 1 (observedTagCommit tag)
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("mode", .str "publication-tag"), ("id", .str id),
+      ("phase", .str phase), ("git_tag", .str tag),
+      ("create", Lean.toJson (phase == "missing" && confirmed)), ("succeeded", Lean.toJson confirmed)
+    ]).compress ++ "\n"
 
 private def replacementCases : List (String × String × List UploadIdentity.Row) :=
   let planned := { name := "SHA256SUMS", assetId := some 100, verified := false : UploadIdentity.Row }
@@ -414,12 +454,6 @@ private def sourceCases : List SourceCase := [
   { id := "invalid_git_tag_reply_blocks_pypi_staging", remoteTag := "invalid" }
 ]
 
-private def observedTagCommit (scenario : String) : Option Nat :=
-  match scenario with
-  | "current" | "annotated" => some 1
-  | "moved" => some 2
-  | _ => none
-
 private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixture =>
   let start := (sourceSnapshot fixture.initial).getD { id := 0, tag := "", assets := [] }
   let needed := sourceAssets.map PyPISource.Asset.name
@@ -443,8 +477,8 @@ private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixt
   ]).compress ++ "\n"
 
 private def corpus : String :=
-  publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus ++ deletionRecoveryCorpus ++
-    pypiSourceCorpus
+  publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ publicationTagCorpus ++
+    replacementCorpus ++ deletionRecoveryCorpus ++ pypiSourceCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -487,12 +521,18 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: upload_by_tag"
       return 2
     IO.println "upload_by_tag: tag_reassigned"
-    let some (staleId, _, _) := draftWriteCases.find? (fun (_, plan, observations) =>
+    let some (staleId, _, _) := draftStatusCases.find? (fun (_, plan, observations) =>
         observations.head? == some .expected &&
-          (DraftWriteGuard.approved plan observations).length < plan.length) | do
+          (DraftWriteGuard.approved 1 plan (observations.map (⟨·, some 1⟩))).length < plan.length) | do
       IO.eprintln "missed GitHub release publication variant: reuses_previous_draft_check"
       return 2
     IO.println s!"reuses_previous_draft_check: {staleId}"
+    let some (missingTagId, _, _) := draftTagCases.find? (fun (_, plan, tags) =>
+        let expected := tags.map (fun tag => (⟨.expected, observedTagCommit tag⟩ : DraftWriteGuard.Evidence))
+        (DraftWriteGuard.approved 1 plan expected).length < plan.length) | do
+      IO.eprintln "missed GitHub release publication variant: trusts_draft_tag_name_as_commit"
+      return 2
+    IO.println s!"trusts_draft_tag_name_as_commit: {missingTagId}"
     let some (renamedId, _, _) := replacementCases.find? (fun (_, change, rows) =>
         change == "renamed" &&
           replacementWrites (UploadIdentity.refreshedReplacement "SHA256SUMS" 100 rows) !=

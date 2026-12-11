@@ -9,7 +9,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from tools.ci_selection import object_mapping
+from tools.github_release_tag import check_tag_commit, read_github_object
 from tools.pypi_release import release_wheel_names, sha256
 from tools.release_draft import MANIFEST, is_expected_release, listing_rows
 
@@ -18,45 +18,6 @@ from tools.release_draft import MANIFEST, is_expected_release, listing_rows
 class Asset:
     id: int
     digest: str | None
-
-
-def read_github_object(gh: str, endpoint: str) -> dict[str, object]:
-    response = subprocess.run(  # noqa: S603 -- resolved executable and validated endpoint
-        [gh, "api", "--method", "GET", endpoint],
-        capture_output=True,
-        check=True,
-        timeout=120,
-    )
-    return object_mapping(json.loads(response.stdout))
-
-
-def check_tag_commit(gh: str, repository: str, tag: str, commit: str) -> None:
-    endpoint = f"repos/{repository}/git"
-    tag_ref = read_github_object(gh, f"{endpoint}/ref/tags/{tag}")
-    if tag_ref.get("ref") != f"refs/tags/{tag}":
-        msg = f"Unexpected GitHub tag ref for {tag}"
-        raise ValueError(msg)
-
-    target = object_mapping(tag_ref["object"])
-    seen: set[str] = set()
-    while target.get("type") == "tag":
-        tag_id = target.get("sha")
-        if (
-            not isinstance(tag_id, str)
-            or re.fullmatch(r"[a-f0-9]{40}", tag_id) is None
-            or tag_id in seen
-        ):
-            msg = f"Invalid GitHub annotated tag object ID for {tag}"
-            raise ValueError(msg)
-        seen.add(tag_id)
-        annotated = read_github_object(gh, f"{endpoint}/tags/{tag_id}")
-        if annotated.get("sha") != tag_id:
-            msg = f"Unexpected GitHub annotated tag object for {tag}"
-            raise ValueError(msg)
-        target = object_mapping(annotated["object"])
-    if target.get("type") != "commit" or target.get("sha") != commit:
-        msg = f"GitHub tag {tag} does not resolve to the checked-out release commit"
-        raise ValueError(msg)
 
 
 def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str, Asset]:

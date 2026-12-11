@@ -140,6 +140,8 @@ If CI or release fails on `main`, rerun the failed jobs of that **Build and
 release** run. The release reuses the tag for the same commit and resumes a
 draft release. It reads all pages of the release inventory and requires an
 unambiguous result for the reserved tag before creating or resuming a draft.
+Before creating a draft, it resolves the current Git tag and requires the
+commit used by the build.
 After a create request, a fresh inventory read can confirm the draft even if
 the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
 
@@ -159,17 +161,18 @@ assets against the run's checksum manifest after a direct read confirms the
 release's ID, tag, and published full-release status. It leaves those assets
 untouched.
 Before each asset deletion, upload, or publish request, the job reads the
-release by ID and checks that it still has the reserved tag and is a draft.
-The draft must also report `prerelease: false` as a JSON boolean. A failed
-read or a mismatch stops the job. The final draft response must also include
-every required asset in the uploaded state, each with the verified SHA-256
-digest. The read and the write are separate requests, so the release can
-still change between them.
-[GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
+release by ID, checks its reserved tag, draft status, and `prerelease: false`,
+and resolves the Git tag again. A failed read or a mismatch stops the job.
+The final draft response must also include every required asset in the
+uploaded state, each with the verified SHA-256 digest. The release read,
+Git tag read, and write are separate GitHub requests. A change between them
+can still affect the write.
+[Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
 After the publish request, the job reads the release by ID and checks its tag,
-`draft: false`, and `prerelease: false`. Success also requires a matching asset
-listing. If the request applied before its reply was lost, these reads can
-still confirm publication.
+`draft: false`, and `prerelease: false`. Both a new publication and a retry
+of an already published release require a matching asset listing and a
+final Git tag read that resolves to the build commit. These reads can also
+confirm publication if GitHub applied the request before its reply was lost.
 All three builds and wheel smoke tests must succeed before publication.
 Manually pushing a tag does not trigger this workflow.
 

@@ -17,6 +17,7 @@ from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
+from github_release_gh_fixture import READ_ANNOTATION, READ_TAG, RELEASE_COMMIT
 from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
@@ -1170,8 +1171,16 @@ def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
 ) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
     assert isinstance(request.param, (str, dict))
-    state = request.param if isinstance(request.param, str) else "upload-identity"
-    identity = request.param if isinstance(request.param, dict) else {}
+    if isinstance(request.param, str):
+        state, tag_status, identity = request.param, "current", {}
+    elif request.param["mode"] == "publication-tag":
+        state, tag_status, identity = (
+            request.param["phase"],
+            request.param["git_tag"],
+            {},
+        )
+    else:
+        state, tag_status, identity = "upload-identity", "current", request.param
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     (fake_bin / "python").symlink_to(sys.executable)
@@ -1185,6 +1194,13 @@ def publication(
         "state = os.environ['RELEASE_TEST_STATE']\n"
         "already_published = state.startswith('published')\n"
         "identity = json.loads(os.environ['RELEASE_TEST_IDENTITY'])\n"
+        f"if args == {READ_TAG!r}:\n"
+        "    tag_status = os.environ['RELEASE_TEST_GIT_TAG']\n"
+        "    if tag_status == 'unavailable': sys.exit(1)\n"
+        "    commit = os.environ['COMMIT'] if tag_status == 'current' else 'c' * 40\n"
+        "    target = {'type': 'commit', 'sha': commit}\n"
+        "    print(json.dumps({'ref': 'refs/tags/v1.2.3', 'object': target}))\n"
+        "    sys.exit(0)\n"
         "def store_upload(destination):\n"
         "    if identity and destination not in identity['live']: sys.exit(1)\n"
         "    with pathlib.Path('upload-targets.jsonl').open('a') as out:\n"
@@ -1239,10 +1255,15 @@ def publication(
     )
     mocker.patch.dict(
         os.environ,
-        {"RELEASE_TEST_STATE": state, "RELEASE_TEST_IDENTITY": json.dumps(identity)},
+        {
+            "RELEASE_TEST_STATE": state,
+            "RELEASE_TEST_IDENTITY": json.dumps(identity),
+            "RELEASE_TEST_GIT_TAG": tag_status,
+            "TAG": "v1.2.3",
+            "GH_REPO": "owner/project",
+            "COMMIT": RELEASE_COMMIT,
+        },
     )
-    mocker.patch.dict(os.environ, {"TAG": "v1.2.3"})
-    mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
     stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     step = next(
@@ -1269,6 +1290,7 @@ def test_published_release_preserves_assets(
         ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
         ["api", "repos/owner/project/releases/42"],
         ["api", "--paginate", "--slurp", "repos/owner/project/releases/42/assets"],
+        READ_TAG,
     ]
 
 
@@ -1330,14 +1352,16 @@ def test_failed_upload_leaves_release_unpublished(
     result, calls = publication
 
     assert result.returncode != 0
-    assert [args[1] for args in calls] == [
+    writes = sent_release_writes(calls)
+    assert writes == [(4, "POST"), (7, "POST")]
+    draft = ["api", "repos/owner/project/releases/42"]
+    for index, _ in writes:
+        assert calls[index - 2 : index] == [draft, READ_TAG]
+    assert calls[-1] == [
+        "api",
         "--paginate",
-        "--paginate",
-        "repos/owner/project/releases/42",
-        "--method",
-        "repos/owner/project/releases/42",
-        "--method",
-        "--paginate",
+        "--slurp",
+        "repos/owner/project/releases/42/assets",
     ]
 
 
@@ -1395,25 +1419,52 @@ def stage_publication_gh(directory: Path, fixture: str) -> dict[str, str]:
         "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
         "TAG": "v1.2.3",
         "GH_REPO": "owner/project",
+        "COMMIT": RELEASE_COMMIT,
     }
+
+
+def sent_release_writes(calls: list[list[str]]) -> list[tuple[int, str]]:
+    return [
+        (index, call[2])
+        for index, call in enumerate(calls)
+        if call[:2] == ["api", "--method"] and call[2] in {"DELETE", "POST", "PATCH"}
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", publication_cases("publication-tag"), indirect=True
+)
+def test_release_tag_gate_at_creation_and_published_retry(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+    request: pytest.FixtureRequest,
+) -> None:
+    case = request.node.callspec.params["publication"]
+    result, calls = publication
+    assert (result.returncode == 0) == case["succeeded"], result.stderr
+    assert any(call[:2] == ["release", "create"] for call in calls) == case["create"]
+    assert not sent_release_writes(calls)
+    assert calls[-1] == READ_TAG
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize("case", publication_cases("draft-write-guard"))
 def test_release_draft_guard_matches_lean(tmp_path: Path, case: dict[str, Any]) -> None:
     result, calls = run_draft_guard_replay(tmp_path, case)
-    writes = [
-        (index, call[2])
-        for index, call in enumerate(calls)
-        if call[:2] == ["api", "--method"]
-    ]
+    writes = sent_release_writes(calls)
     assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
     assert [method for _, method in writes] == case["expected"]
     draft_read = ["api", "repos/owner/project/releases/42"]
-    assert all(index > 0 and calls[index - 1] == draft_read for index, _ in writes)
+    assert calls.count(READ_TAG) == case["tag_reads"]
+    for index, _ in writes:
+        tag_read = (
+            [READ_TAG, READ_ANNOTATION]
+            if calls[index - 1] == READ_ANNOTATION
+            else [READ_TAG]
+        )
+        origin = [draft_read, *tag_read]
+        assert calls[index - len(origin) : index] == origin
     assert calls.count(draft_read) == len(writes) + 1
-    if not case["succeeded"]:
-        assert calls[-1] == draft_read
 
 
 def run_draft_guard_replay(
@@ -1440,7 +1491,7 @@ def test_rechecked_asset_replacement_matches_lean(
 ) -> None:
     result, calls = run_draft_guard_replay(tmp_path, case)
 
-    writes = [call[2] for call in calls if call[:2] == ["api", "--method"]]
+    writes = [method for _, method in sent_release_writes(calls)]
     assert writes == case["expected"]
     assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
     if not case["succeeded"]:
@@ -1454,11 +1505,7 @@ def test_release_delete_recovery_matches_lean(
 ) -> None:
     result, calls = run_draft_guard_replay(tmp_path, case)
 
-    writes = [
-        (index, call[2])
-        for index, call in enumerate(calls)
-        if call[:2] == ["api", "--method"]
-    ]
+    writes = sent_release_writes(calls)
     assert [method for _, method in writes] == case["expected"]
     assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
     (delete_index, _), *later = writes
@@ -1466,7 +1513,7 @@ def test_release_delete_recovery_matches_lean(
     assert calls[delete_index + 1] == read
     for index, method in later:
         if method == "POST":
-            assert calls[delete_index + 1 : index] == [read, read]
+            assert calls[delete_index + 1 : index] == [read, READ_TAG, read, READ_TAG]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1527,6 +1574,7 @@ def publication_steps() -> tuple[list[str], str]:
     verification_args = [inputs.get(argument, argument) for argument in args[6:-2]]
     assert publish["name"] == "Publish complete release"
     assert "if" not in publish
+    assert publish["env"]["COMMIT"] == verify["env"]["COMMIT"]
     script = publish["run"]
     assert isinstance(script, str)
     return verification_args, script
@@ -1621,24 +1669,45 @@ def test_publish_script_matches_draft_publication_model(
             "missing",
             [
                 "api",
+                "verify-tag",
                 "create",
                 "api",
                 "api",
                 "api",
+                "verify-tag",
                 "upload",
                 "api",
+                "verify-tag",
                 "upload",
                 "api",
                 "api",
+                "verify-tag",
                 "api",
                 "api",
                 "api",
+                "verify-tag",
             ],
             [(True, True)],
         ),
         (
             "draft",
-            ["api", "api", "api", "upload", "api", "upload", *["api"] * 5],
+            [
+                "api",
+                "api",
+                "api",
+                "verify-tag",
+                "upload",
+                "api",
+                "verify-tag",
+                "upload",
+                "api",
+                "api",
+                "verify-tag",
+                "api",
+                "api",
+                "api",
+                "verify-tag",
+            ],
             [],
         ),
     ],
@@ -1655,13 +1724,15 @@ def test_publishing_resumes_drafts(
         if args[:3] == ["api", "--method", "POST"]
         else "create"
         if args[:2] == ["release", "create"]
+        else "verify-tag"
+        if args == READ_TAG
         else "api"
         for args in calls
     ]
 
     assert result.returncode == 0, result.stderr
     assert operations == expected_operations
-    assert calls[-3] == [
+    assert calls[-4] == [
         "api",
         "--method",
         "PATCH",
@@ -1694,6 +1765,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "import json, os, pathlib, sys\n"
         "args = sys.argv[1:]\n"
         "tag = os.environ['TAG']\n"
+        "tag_endpoint = f'repos/owner/project/git/ref/tags/{tag}'\n"
         "path = pathlib.Path('server.json')\n"
         "state = json.loads(path.read_text())\n"
         "if args[-1].endswith('/releases?per_page=100'):\n"
@@ -1702,6 +1774,9 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "    print(json.dumps([[row]]))\n"
         "elif args[:2] == ['api', '--paginate']:\n"
         "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "elif args == ['api', '--method', 'GET', tag_endpoint]:\n"
+        "    target = {'type': 'commit', 'sha': os.environ['COMMIT']}\n"
+        "    print(json.dumps({'ref': f'refs/tags/{tag}', 'object': target}))\n"
         "elif args[:2] == ['api', '--method']:\n"
         "    state['published'].append(tag)\n"
         "    if 'make_latest=legacy' in args:\n"
@@ -1720,7 +1795,9 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
     mocker.patch.dict(
         os.environ, {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"]}
     )
-    mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
+    mocker.patch.dict(
+        os.environ, {"GH_REPO": "owner/project", "COMMIT": RELEASE_COMMIT}
+    )
     (tmp_path / "server.json").write_text('{"published": [], "latest": null}')
     stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())

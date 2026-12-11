@@ -7,6 +7,13 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
+from github_release_gh_fixture import (
+    READ_ANNOTATION,
+    READ_TAG,
+    emit_annotated_tag,
+    emit_tag_ref,
+)
+
 if TYPE_CHECKING:
     from github_release_gh_fixture import AssetRow
 
@@ -37,6 +44,7 @@ class Scenario(TypedDict):
     replacement: NotRequired[str]
     delete_reply: NotRequired[str]
     recovery: NotRequired[str]
+    git_tags: NotRequired[list[str]]
 
 
 def emit(document: object) -> None:
@@ -107,6 +115,14 @@ def main() -> int:
         stream.write(json.dumps(call) + "\n")
     if call == INVENTORY:
         emit([[{"id": 42, "tag_name": "v1.2.3", "draft": True}]])
+    elif call == READ_TAG:
+        observations = case.get("git_tags")
+        observed = (
+            "current" if observations is None else observations[prior.count(READ_TAG)]
+        )
+        return int(not emit_tag_ref(observed))
+    elif call == READ_ANNOTATION:
+        emit_annotated_tag()
     elif call == READ_DRAFT:
         if PUBLISH in prior:
             emit({"id": 42, "tag_name": "v1.2.3", "draft": False, "prerelease": False})

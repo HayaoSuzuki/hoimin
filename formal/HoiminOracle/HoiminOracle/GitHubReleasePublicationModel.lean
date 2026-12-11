@@ -792,6 +792,18 @@ theorem acknowledged_deletion_allows_upload (name : String) (plannedId : Nat) :
 
 end UploadIdentity
 
+namespace TagCommit
+
+def allows (verified : Bool) (expected : Nat) (observed : Option Nat) : Bool :=
+  verified && observed == some expected
+
+theorem allows_requires_verified_commit (verified : Bool) (expected : Nat)
+    (observed : Option Nat) (allowed : allows verified expected observed = true) :
+    verified = true ∧ observed = some expected := by
+  simpa [allows] using allowed
+
+end TagCommit
+
 namespace DraftWriteGuard
 
 inductive Mutation | delete | upload | publish
@@ -802,26 +814,41 @@ inductive Observation
   | prerelease | missingPrerelease | malformedPrerelease
   deriving DecidableEq, Repr
 
-/-- Each write requires its own successful read of the intended draft.
-    These observations are separate HTTP requests, not server preconditions. -/
-def approved : List Mutation → List Observation → List Mutation
-  | mutation :: remaining, .expected :: observations =>
-    mutation :: approved remaining observations
+structure Evidence where
+  draft : Observation
+  tagCommit : Option Nat
+
+def confirms (commit : Nat) (evidence : Evidence) : Bool :=
+  TagCommit.allows (evidence.draft == .expected) commit evidence.tagCommit
+
+/-- Each write needs a fresh observation of both the draft and the commit.
+The observations and the write are separate GitHub requests. -/
+def approved (commit : Nat) : List Mutation → List Evidence → List Mutation
+  | mutation :: remaining, evidence :: observations =>
+    if confirms commit evidence then mutation :: approved commit remaining observations else []
   | _, _ => []
 
-theorem approved_writes_stop_at_first_unconfirmed_draft (plan : List Mutation)
-    (observations : List Observation) :
-    approved plan observations = plan.take (observations.takeWhile (· == .expected)).length := by
+theorem approved_writes_stop_at_first_unconfirmed_draft_or_tag (commit : Nat)
+    (plan : List Mutation) (observations : List Evidence) :
+    approved commit plan observations =
+      plan.take (observations.takeWhile (confirms commit)).length := by
   induction plan generalizing observations with
   | nil => simp [approved]
   | cons mutation plan ih =>
     cases observations with
     | nil => simp [approved]
     | cons observed rest =>
-      cases observed <;> simp [approved, List.takeWhile, ih] <;> rfl
+      by_cases accepted : confirms commit observed = true <;>
+        simp [approved, List.takeWhile, accepted, ih]
 
 theorem refuses_upload_after_delete_if_draft_changed :
-    approved [.delete, .upload, .publish] [.expected, .alreadyPublished, .expected] =
+    approved 1 [.delete, .upload, .publish]
+      [⟨.expected, some 1⟩, ⟨.alreadyPublished, some 1⟩, ⟨.expected, some 1⟩] =
+      [.delete] := by decide
+
+theorem refuses_upload_after_delete_if_tag_moved :
+    approved 1 [.delete, .upload, .publish]
+      [⟨.expected, some 1⟩, ⟨.expected, some 2⟩, ⟨.expected, some 1⟩] =
       [.delete] := by decide
 
 end DraftWriteGuard
@@ -884,13 +911,13 @@ def authorized (tag : String) (needed : List String) (initial : Snapshot)
 
 def stagingAllowed (sourceVerified : Bool) (checkedOutCommit : Nat)
     (remoteTagCommit : Option Nat) : Bool :=
-  sourceVerified && remoteTagCommit == some checkedOutCommit
+  TagCommit.allows sourceVerified checkedOutCommit remoteTagCommit
 
 theorem staging_requires_verified_source_and_current_tag (sourceVerified : Bool)
     (checkedOutCommit : Nat) (remoteTagCommit : Option Nat)
     (allowed : stagingAllowed sourceVerified checkedOutCommit remoteTagCommit = true) :
     sourceVerified = true ∧ remoteTagCommit = some checkedOutCommit := by
-  simpa [stagingAllowed] using allowed
+  exact TagCommit.allows_requires_verified_commit _ _ _ allowed
 
 theorem authorized_source_has_same_published_release (tag : String) (needed : List String)
     (initial final : Snapshot) (files : List Download)

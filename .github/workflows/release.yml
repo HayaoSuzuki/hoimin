@@ -828,6 +828,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
           find_release() {
             gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > release-listing.json || return
@@ -840,9 +841,13 @@ jobs:
             read_remote_assets "$1" || return
             python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
           }
+          verify_tag_commit() {
+            python -m tools.github_release_tag --repository "$GH_REPO" --tag "$TAG" --commit "$COMMIT"
+          }
           verify_draft() {
             gh api "$release_endpoint" > draft-release.json || return
-            python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG" "$@"
+            python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG" "$@" || return
+            verify_tag_commit
           }
           verify_replacement_target() {
             verify_draft --verified-manifest verified-release.SHA256SUMS --replacement-target "$1" "$2"
@@ -853,6 +858,7 @@ jobs:
           }
           state=$(find_release)
           if [[ "$state" == missing ]]; then
+            verify_tag_commit
             create_status=0
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes || create_status=$?
             state=$(find_release)
@@ -869,6 +875,7 @@ jobs:
           if [[ "$is_draft" == false ]]; then
             verify_publication
             verify_remote_assets "$release_endpoint"
+            verify_tag_commit
             echo "Verified the published assets for $TAG."
             exit 0
           fi
@@ -917,6 +924,7 @@ jobs:
             exit "$((publish_status == 0 ? 1 : publish_status))"
           fi
           verify_remote_assets "$release_endpoint"
+          verify_tag_commit
           if [[ "$publish_status" != 0 ]]; then
             echo "Confirmed publication of $TAG after the publish request returned an error."
           fi

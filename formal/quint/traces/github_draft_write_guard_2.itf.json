@@ -16,6 +16,12 @@
           }
         },
         "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -23,6 +29,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -32,12 +46,18 @@
       },
       "s": {
         "phase": {
-          "tag": "Idle",
+          "tag": "AwaitingConfirmation",
           "value": {
             "#tup": []
           }
         },
         "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -45,6 +65,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "BuildCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -54,12 +82,18 @@
       },
       "s": {
         "phase": {
-          "tag": "Idle",
+          "tag": "AwaitingConfirmation",
           "value": {
             "#tup": []
           }
         },
         "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -67,6 +101,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "OtherCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -76,12 +118,18 @@
       },
       "s": {
         "phase": {
-          "tag": "Idle",
+          "tag": "AwaitingConfirmation",
           "value": {
             "#tup": []
           }
         },
         "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -89,6 +137,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -98,31 +154,18 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "AwaitingConfirmation",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
         "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
@@ -130,6 +173,14 @@
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -139,45 +190,33 @@
       },
       "s": {
         "phase": {
-          "tag": "Ready",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
+        },
+        "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
           "value": {
             "#tup": []
           }
         },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
         "written": []
       }
     },
@@ -187,53 +226,34 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
+        },
+        "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -242,53 +262,34 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
+        },
+        "reads": [],
         "remote": {
           "tag": "ExpectedDraft",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -297,53 +298,34 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
+        },
+        "reads": [],
         "remote": {
-          "tag": "Prerelease",
+          "tag": "ExpectedDraft",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -352,53 +334,34 @@
       },
       "s": {
         "phase": {
-          "tag": "NeedsRead",
+          "tag": "Halted",
           "value": {
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
+        },
+        "reads": [],
         "remote": {
-          "tag": "Malformed",
+          "tag": "ExpectedDraft",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -412,54 +375,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -473,54 +411,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -534,54 +447,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -595,54 +483,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -656,54 +519,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -717,54 +555,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -778,54 +591,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -839,54 +627,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -900,54 +663,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -961,54 +699,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1022,54 +735,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1083,54 +771,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1144,54 +807,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1205,54 +843,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     },
     {
@@ -1266,54 +879,29 @@
             "#tup": []
           }
         },
-        "plan": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Upload",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Publish",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "reads": [
-          {
-            "tag": "ExpectedDraft",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Malformed",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "remote": {
-          "tag": "Malformed",
+        "plan": [],
+        "publishedTag": {
+          "tag": "MissingTag",
           "value": {
             "#tup": []
           }
         },
-        "written": [
-          {
-            "tag": "Delete",
-            "value": {
-              "#tup": []
-            }
+        "reads": [],
+        "remote": {
+          "tag": "ExpectedDraft",
+          "value": {
+            "#tup": []
           }
-        ]
+        },
+        "remoteTag": {
+          "tag": "MissingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tagReads": [],
+        "verifiedPublication": false,
+        "written": []
       }
     }
   ],

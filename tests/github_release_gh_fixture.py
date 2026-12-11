@@ -38,6 +38,39 @@ class AssetRow(TypedDict):
 
 
 STORED = Path("stored-assets.json")
+RELEASE_COMMIT = "a" * 40
+ANNOTATED_TAG = "b" * 40
+READ_TAG = ["api", "--method", "GET", "repos/owner/project/git/ref/tags/v1.2.3"]
+READ_ANNOTATION = [
+    "api",
+    "--method",
+    "GET",
+    f"repos/owner/project/git/tags/{ANNOTATED_TAG}",
+]
+
+
+def emit_tag_ref(observation: str = "current") -> bool:
+    if observation == "unavailable":
+        return False
+    commit = {
+        "current": RELEASE_COMMIT,
+        "moved": "c" * 40,
+        "invalid": None,
+        "annotated": ANNOTATED_TAG,
+    }[observation]
+    kind = "tag" if observation == "annotated" else "commit"
+    sys.stdout.write(
+        json.dumps({"ref": "refs/tags/v1.2.3", "object": {"type": kind, "sha": commit}})
+    )
+    return True
+
+
+def emit_annotated_tag() -> None:
+    sys.stdout.write(
+        json.dumps(
+            {"sha": ANNOTATED_TAG, "object": {"type": "commit", "sha": RELEASE_COMMIT}}
+        )
+    )
 
 
 def approved_digests() -> dict[str, str]:
@@ -303,6 +336,9 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
 
 
 def main() -> int:
+    if sys.argv[1:] == READ_TAG:
+        # The per-request guard replay records tag checks separately.
+        return int(not emit_tag_ref())
     server = Path("server.json")
     release = cast("Release", json.loads(server.read_text()))
     job = cast("Job", json.loads(Path("job.json").read_text()))

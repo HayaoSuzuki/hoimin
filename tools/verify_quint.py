@@ -2890,7 +2890,10 @@ MODELS = (
         "github_draft_write_guard.qnt",
         "GitHubDraftWriteGuard",
         "github_draft_write_guard",
-        scenarios=("declinesUploadAfterPublicationStep",),
+        scenarios=(
+            "declinesUploadAfterPublicationStep",
+            "declinesPublishAfterTagMoveStep",
+        ),
         scenario_steps=10,
         simulation_mutant_step="reusesDraftObservationStep",
         test_suite=("github_draft_write_guard_test.qnt", "GitHubDraftWriteGuardTest"),
