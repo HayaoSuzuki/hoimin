@@ -9,6 +9,12 @@
         "index": 0
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -25,6 +31,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -41,6 +65,12 @@
         },
         "phase": {
           "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -69,10 +99,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -93,6 +135,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -106,6 +154,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -114,6 +168,12 @@
         "index": 1
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -130,6 +190,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -150,6 +228,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [],
         "remote": {
           "assetIds": [
@@ -174,10 +258,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -198,6 +294,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -211,6 +313,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -219,6 +327,12 @@
         "index": 2
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -235,6 +349,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -255,6 +387,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [],
         "remote": {
           "assetIds": [
@@ -279,10 +417,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -310,6 +460,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -323,6 +479,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -331,6 +493,12 @@
         "index": 3
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -347,6 +515,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -363,6 +549,12 @@
         },
         "phase": {
           "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -395,10 +587,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -426,6 +630,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -439,6 +649,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -447,6 +663,12 @@
         "index": 4
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -463,6 +685,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -483,6 +723,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [
           {
             "#bigint": "201"
@@ -514,10 +760,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -545,6 +803,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -558,6 +822,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -566,6 +836,12 @@
         "index": 5
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -589,6 +865,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -609,6 +903,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [
           {
             "#bigint": "201"
@@ -640,10 +940,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -671,6 +983,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -684,6 +1002,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -692,6 +1016,12 @@
         "index": 6
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -715,6 +1045,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -735,6 +1083,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [
           {
             "#bigint": "201"
@@ -766,10 +1120,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -794,6 +1160,12 @@
           },
           "status": {
             "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
             "value": {
               "#tup": []
             }
@@ -810,6 +1182,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -818,6 +1196,12 @@
         "index": 7
       },
       "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -841,6 +1225,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -857,6 +1259,12 @@
         },
         "phase": {
           "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
           "value": {
             "#tup": []
           }
@@ -892,10 +1300,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -923,6 +1343,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -933,6 +1359,12 @@
         },
         "usedManifest": {
           "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -944,6 +1376,12 @@
         "index": 8
       },
       "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -967,6 +1405,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -983,6 +1439,12 @@
         },
         "phase": {
           "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
           "value": {
             "#tup": []
           }
@@ -1018,10 +1480,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -1049,6 +1523,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -1059,6 +1539,732 @@
         },
         "usedManifest": {
           "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "ReplacementWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "ReplacementWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }

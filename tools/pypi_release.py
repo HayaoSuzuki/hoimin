@@ -114,7 +114,8 @@ def prepare_wheels(
     output: Path,
     *,
     expected_manifest_sha256: str | None = None,
-) -> None:
+) -> dict[str, str]:
+    """Stage the verified wheels and return their digests from SHA256SUMS."""
     expected_wheels = release_wheel_names(tag)
     state = json.loads(release_json.read_text())
     if (
@@ -147,8 +148,9 @@ def prepare_wheels(
     }:
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
         raise ValueError(msg)
+    approved = {wheel.name: checksums[wheel.name] for wheel in wheels}
     for wheel in wheels:
-        if checksums[wheel.name] != sha256(wheel):
+        if approved[wheel.name] != sha256(wheel):
             msg = f"checksum mismatch: {wheel.name}"
             raise ValueError(msg)
         validate_wheel(wheel, version)
@@ -156,17 +158,14 @@ def prepare_wheels(
     with new_staging_output(output) as draft:
         for wheel in wheels:
             shutil.copyfile(wheel, draft / wheel.name)
-        _verify_copied_wheels(
-            draft, [wheel.name for wheel in wheels], checksums, version
-        )
+        _verify_copied_wheels(draft, approved, version)
+    return approved
 
 
-def _verify_copied_wheels(
-    output: Path, names: list[str], approved: dict[str, str], version: str
-) -> None:
-    for name in names:
+def _verify_copied_wheels(output: Path, approved: dict[str, str], version: str) -> None:
+    for name, digest in approved.items():
         copied = output / name
-        if sha256(copied) != approved[name]:
+        if sha256(copied) != digest:
             msg = f"staged wheel checksum mismatch: {name}"
             raise ValueError(msg)
         validate_wheel(copied, version)

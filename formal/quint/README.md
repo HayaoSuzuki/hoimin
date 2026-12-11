@@ -1377,8 +1377,12 @@ that the download evidence agrees with both asset snapshots and that the
 staging gate requires the tag commit and the dispatched manifest. Manifest and
 signature checks still apply when a GitHub digest is absent. The local workflow
 replay includes replacement assets at the same commit, a manifest changed after
-download, an annotated tag, and a release becoming a prerelease. The release
-and Git tag reads can observe different points in time.
+download, an annotated tag, and a release becoming a prerelease. The Quint
+model also follows the manifest's wheel digest through preparation, attestation
+lookup and final copying. Lean proves each authorized wheel, attestation
+subject and copied wheel use the manifest digest. The workflow replay changes
+a prepared wheel before or during attestation lookup. The release and Git
+tag reads can observe different points in time.
 [GitHub release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) ·
 [Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
 

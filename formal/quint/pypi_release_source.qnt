@@ -3,16 +3,22 @@ module PyPIReleaseSource {
   type Status = FullRelease | Prerelease | Draft | Retagged | Unavailable
   type Commit = CheckoutCommit | DifferentCommit | NoCommit
   type Manifest = PublishedManifest | ReplacementManifest | NoManifest
-  type Phase = Idle | Downloading | CheckingRelease | CheckingTag | Ready | Staged | Failed
-  type Snapshot = { releaseId: int, status: Status, assetIds: List[int], manifest: Manifest }
+  type Wheel = PublishedWheel | ReplacementWheel | NoWheel
+  type Phase = Idle | Downloading | CheckingRelease | CheckingTag | Ready |
+    Prepared | FindingAttestation | Copying | Staged | Failed
+  type Snapshot = { releaseId: int, status: Status, assetIds: List[int], manifest: Manifest, wheel: Wheel }
   type State = { phase: Phase, remote: Snapshot, selected: Snapshot,
     received: List[int], confirmation: Snapshot, remoteCommit: Commit, tagObservation: Commit,
-    expectedManifest: Manifest, manifestBytes: Manifest, usedManifest: Manifest }
+    expectedManifest: Manifest, manifestBytes: Manifest, usedManifest: Manifest,
+    downloadedWheel: Wheel, approvedWheel: Wheel, preparedWheel: Wheel,
+    requestedSubject: Wheel, verifiedSubject: Wheel, copiedWheel: Wheel }
 
   pure val original: Snapshot = { releaseId: 42, status: FullRelease, assetIds: [101, 102],
-    manifest: PublishedManifest }
-  pure val unknown: Snapshot = { releaseId: 0, status: Unavailable, assetIds: [], manifest: NoManifest }
-  pure val replaced: Snapshot = { ...original, assetIds: [201, 202], manifest: ReplacementManifest }
+    manifest: PublishedManifest, wheel: PublishedWheel }
+  pure val unknown: Snapshot = { releaseId: 0, status: Unavailable, assetIds: [],
+    manifest: NoManifest, wheel: NoWheel }
+  pure val replaced: Snapshot = { ...original, assetIds: [201, 202],
+    manifest: ReplacementManifest, wheel: ReplacementWheel }
   pure val switched: Snapshot = { ...replaced, releaseId: 99 }
   pure val assetChanged: Snapshot = { ...original, assetIds: [101, 202] }
   pure val prerelease: Snapshot = { ...original, status: Prerelease }
@@ -21,18 +27,20 @@ module PyPIReleaseSource {
   pure def initialState(expected: Manifest): State =
     { phase: Idle, remote: original, selected: unknown,
       received: [], confirmation: unknown, remoteCommit: CheckoutCommit, tagObservation: NoCommit,
-      expectedManifest: expected, manifestBytes: NoManifest, usedManifest: NoManifest }
+      expectedManifest: expected, manifestBytes: NoManifest, usedManifest: NoManifest,
+      downloadedWheel: NoWheel, approvedWheel: NoWheel, preparedWheel: NoWheel,
+      requestedSubject: NoWheel, verifiedSubject: NoWheel, copiedWheel: NoWheel }
 
   action init = s' = initialState(PublishedManifest)
   action initManual = s' = initialState(NoManifest)
 
   action changeRemote(snapshot: Snapshot): bool = all {
-    s.phase.in(Set(Idle, Downloading, CheckingRelease, CheckingTag, Ready)),
+    s.phase.in(Set(Idle, Downloading, CheckingRelease, CheckingTag, Ready, Prepared, FindingAttestation, Copying)),
     s' = { ...s, remote: snapshot },
   }
 
   action changeTagCommit(commit: Commit): bool = all {
-    s.phase.in(Set(Idle, Downloading, CheckingRelease, CheckingTag, Ready)),
+    s.phase.in(Set(Idle, Downloading, CheckingRelease, CheckingTag, Ready, Prepared, FindingAttestation, Copying)),
     s' = { ...s, remoteCommit: commit },
   }
 
@@ -49,6 +57,7 @@ module PyPIReleaseSource {
     s' = if (digestMatches and index < source.assetIds.length())
       { ...s, received: s.received.append(source.assetIds[index]),
         manifestBytes: if (index == 0) source.manifest else s.manifestBytes,
+        downloadedWheel: if (index == 1) source.wheel else s.downloadedWheel,
         phase: if (index + 1 == s.selected.assetIds.length()) CheckingRelease else Downloading }
       else { ...s, phase: Failed },
   }
@@ -70,14 +79,51 @@ module PyPIReleaseSource {
     s' = { ...s, manifestBytes: manifest },
   }
 
-  action stageWithPolicy(omitManifestPin: bool): bool = all {
-    s.phase == Ready,
-    val matches = s.manifestBytes != NoManifest and
-      (omitManifestPin or s.expectedManifest == NoManifest or s.expectedManifest == s.manifestBytes)
-    s' = { ...s, usedManifest: s.manifestBytes, phase: if (matches) Staged else Failed },
+  pure def wheelFor(manifest: Manifest): Wheel = match manifest {
+    | PublishedManifest => PublishedWheel
+    | ReplacementManifest => ReplacementWheel
+    | NoManifest => NoWheel
   }
 
-  action stage = stageWithPolicy(false)
+  action prepareWheel(omitManifestPin: bool): bool = all {
+    s.phase == Ready,
+    val approved = wheelFor(s.manifestBytes)
+    val matches = approved != NoWheel and approved == s.downloadedWheel and
+      (omitManifestPin or s.expectedManifest == NoManifest or s.expectedManifest == s.manifestBytes)
+    s' = { ...s, usedManifest: s.manifestBytes, approvedWheel: approved, preparedWheel: s.downloadedWheel,
+      phase: if (matches) Prepared else Failed },
+  }
+
+  action replacePreparedWheel(wheel: Wheel): bool = all {
+    s.phase.in(Set(Prepared, FindingAttestation, Copying)),
+    s' = { ...s, preparedWheel: wheel },
+  }
+
+  action beginAttestation(trustRehashedWheel: bool): bool = all {
+    s.phase == Prepared,
+    val expected = if (trustRehashedWheel) s.preparedWheel else s.approvedWheel
+    s' = { ...s, requestedSubject: expected,
+      phase: if (expected != NoWheel and expected == s.preparedWheel) FindingAttestation else Failed },
+  }
+
+  action verifyAttestation(subject: Wheel): bool = all {
+    s.phase == FindingAttestation,
+    val matches = subject != NoWheel and subject == s.requestedSubject and subject == s.preparedWheel
+    s' = { ...s, verifiedSubject: subject, phase: if (matches) Copying else Failed },
+  }
+
+  action finishCopy(copied: Wheel): bool = all {
+    s.phase == Copying,
+    s' = { ...s, copiedWheel: copied, phase: if (copied == s.requestedSubject) Staged else Failed },
+  }
+
+  action advanceStaging(omitManifestPin: bool): bool = match s.phase {
+    | Ready => prepareWheel(omitManifestPin)
+    | Prepared => beginAttestation(false)
+    | FindingAttestation => verifyAttestation(s.preparedWheel)
+    | Copying => finishCopy(s.preparedWheel)
+    | _ => s' = s
+  }
 
   action step = any {
     {
@@ -99,7 +145,21 @@ module PyPIReleaseSource {
       nondet manifest = Set(PublishedManifest, ReplacementManifest, NoManifest).oneOf()
       replaceLocalManifest(manifest)
     },
-    stage, s' = s,
+    prepareWheel(false),
+    {
+      nondet wheel = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      replacePreparedWheel(wheel)
+    },
+    beginAttestation(false),
+    {
+      nondet subject = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      verifyAttestation(subject)
+    },
+    {
+      nondet copied = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      finishCopy(copied)
+    },
+    s' = s,
   }
 
   action changedDuringDownload(trustInitial: bool): bool = match s.phase {
@@ -107,8 +167,7 @@ module PyPIReleaseSource {
     | Downloading => if (s.remote == original) changeRemote(prerelease) else fetch(false, true)
     | CheckingRelease => confirm(trustInitial)
     | CheckingTag => confirmTag(false)
-    | Ready => stage
-    | _ => s' = s
+    | _ => advanceStaging(false)
   }
 
   action movedTagDuringDownload(trustCheckout: bool): bool = match s.phase {
@@ -116,8 +175,7 @@ module PyPIReleaseSource {
     | Downloading => if (s.remoteCommit == CheckoutCommit) changeTagCommit(DifferentCommit) else fetch(false, true)
     | CheckingRelease => confirm(false)
     | CheckingTag => confirmTag(trustCheckout)
-    | Ready => stage
-    | _ => s' = s
+    | _ => advanceStaging(false)
   }
 
   action refusesChangedReleaseStep = changedDuringDownload(false)
@@ -130,21 +188,35 @@ module PyPIReleaseSource {
     | Downloading => fetch(false, true)
     | CheckingRelease => confirm(false)
     | CheckingTag => confirmTag(false)
-    | Ready => stageWithPolicy(omitManifestPin)
-    | _ => s' = s
+    | _ => advanceStaging(omitManifestPin)
   }
 
   action refusesReplacedManifestStep = replacedBeforePreparation(false)
   action trustsReplacementManifestStep = replacedBeforePreparation(true)
 
+  action changedPreparedWheel(trustRehashedWheel: bool): bool = match s.phase {
+    | Idle => selectRelease
+    | Downloading => fetch(false, true)
+    | CheckingRelease => confirm(false)
+    | CheckingTag => confirmTag(false)
+    | Prepared => if (s.preparedWheel == PublishedWheel) replacePreparedWheel(ReplacementWheel)
+      else beginAttestation(trustRehashedWheel)
+    | _ => advanceStaging(false)
+  }
+
+  action refusesChangedPreparedWheelStep = changedPreparedWheel(false)
+  action trustsRehashedWheelStep = changedPreparedWheel(true)
+
   val Safety = all {
     s.received.length() <= s.selected.assetIds.length(),
     s.received.indices().forall(index => s.received[index] == s.selected.assetIds[index]),
-    s.phase.in(Set(CheckingTag, Ready, Staged)) implies
+    s.phase.in(Set(CheckingTag, Ready, Prepared, FindingAttestation, Copying, Staged)) implies
       s.received == s.selected.assetIds and s.confirmation == s.selected and
       s.confirmation.status == FullRelease,
-    s.phase.in(Set(Ready, Staged)) implies s.tagObservation == CheckoutCommit,
+    s.phase.in(Set(Ready, Prepared, FindingAttestation, Copying, Staged)) implies s.tagObservation == CheckoutCommit,
     s.phase == Staged implies
-      s.usedManifest != NoManifest and (s.expectedManifest == NoManifest or s.usedManifest == s.expectedManifest),
+      s.usedManifest != NoManifest and (s.expectedManifest == NoManifest or s.usedManifest == s.expectedManifest) and
+        s.approvedWheel == wheelFor(s.usedManifest) and
+        s.verifiedSubject == s.approvedWheel and s.copiedWheel == s.approvedWheel,
   }
 }

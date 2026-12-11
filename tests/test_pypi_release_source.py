@@ -30,6 +30,7 @@ class Scenario(TypedDict):
     remote_tag: str
     pin_manifest: bool
     replace_local_manifest: bool
+    prepared_wheel_change: str
     downloads: list[int]
     read_final: bool
     read_tag: bool
@@ -152,3 +153,17 @@ def test_pypi_source_and_downloads_match_lean(
                 in result.stderr
             )
             assert not (tmp_path / "signature-calls.jsonl").exists()
+        if scenario["prepared_wheel_change"] == "after_preparation":
+            assert "prepared wheel differs from SHA256SUMS" in result.stderr
+            assert not (tmp_path / "signature-calls.jsonl").exists()
+        if scenario["prepared_wheel_change"] == "while_fetching_attestation":
+            assert "Missing original single-wheel build attestation" in result.stderr
+            signature_calls = [
+                json.loads(line)
+                for line in (tmp_path / "signature-calls.jsonl")
+                .read_text()
+                .splitlines()
+            ]
+            assert [args[:2] for args in signature_calls] == [
+                ["attestation", "download"]
+            ]

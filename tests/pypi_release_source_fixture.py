@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import json
 import sys
+import zipfile
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,12 +22,24 @@ TAG_OBJECT = "a" * 40
 GIT = "repos/HayaoSuzuki/hoimin/git"
 
 
-def signature_service(arguments: list[str], *, cwd: Path | None = None) -> None:
+def replace_wheel(wheel: Path) -> None:
+    with zipfile.ZipFile(wheel, "a") as archive:
+        archive.writestr("hoimin/local_rebuild.py", "generation = 3\n")
+
+
+def signature_service(
+    arguments: list[str],
+    *,
+    cwd: Path | None = None,
+    replace_during_lookup: bool = False,
+) -> None:
     with Path("signature-calls.jsonl").open("a") as output:
         output.write(json.dumps(arguments) + "\n")
     if arguments[:2] == ["attestation", "download"]:
         assert cwd is not None
         wheel = Path(arguments[2])
+        if replace_during_lookup:
+            replace_wheel(wheel)
         bundle = recorded_bundle()
         envelope = object_mapping(bundle["dsseEnvelope"])
         statement = object_mapping(
@@ -52,6 +66,16 @@ def stage(arguments: list[str]) -> None:
     ]
     fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
     stage_wheels = pypi_provenance.stage
+    prepare_wheels = pypi_provenance.prepare_wheels
+    change = fixture["prepared_wheel_change"]
+
+    def change_prepared_wheel(
+        tag: str, release_json: Path, assets: Path, output: Path, **kwargs: str | None
+    ) -> dict[str, str]:
+        checksums = prepare_wheels(tag, release_json, assets, output, **kwargs)
+        if change == "after_preparation":
+            replace_wheel(min(output.glob("*.whl")))
+        return checksums
 
     def stage_after_download(
         tag: str,
@@ -69,7 +93,17 @@ def stage(arguments: list[str]) -> None:
     with (
         patch.object(sys, "argv", [sys.argv[0], *arguments[6:]]),
         patch.object(pypi_provenance, "stage", side_effect=stage_after_download),
-        patch.object(pypi_provenance, "run_gh", side_effect=signature_service),
+        patch.object(
+            pypi_provenance, "prepare_wheels", side_effect=change_prepared_wheel
+        ),
+        patch.object(
+            pypi_provenance,
+            "run_gh",
+            side_effect=partial(
+                signature_service,
+                replace_during_lookup=change == "while_fetching_attestation",
+            ),
+        ),
         patch.object(pypi_provenance.Attestation, "verify"),
     ):
         pypi_provenance.main()

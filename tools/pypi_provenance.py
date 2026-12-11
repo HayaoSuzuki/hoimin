@@ -148,16 +148,19 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-stage-") as temporary:
         root = Path(temporary)
         staged = root / "dist"
-        prepare_wheels(
+        wheel_digests = prepare_wheels(
             tag,
             release_json,
             assets,
             staged,
             expected_manifest_sha256=expected_manifest_sha256,
         )
-        approved: dict[str, str] = {}
-        for wheel in sorted(staged.glob("*.whl")):
-            wheel_digest = sha256(wheel)
+        approved = wheel_digests.copy()
+        for name, wheel_digest in wheel_digests.items():
+            wheel = staged / name
+            if sha256(wheel) != wheel_digest:
+                msg = f"prepared wheel differs from SHA256SUMS: {name}"
+                raise ValueError(msg)
             download = root / wheel.name
             download.mkdir()
             run_gh(
@@ -204,7 +207,6 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
             attestation = wheel.with_suffix(".whl.slsa.attestation")
             data = selected.model_dump_json().encode("utf-8")
             attestation.write_bytes(data)
-            approved[wheel.name] = wheel_digest
             approved[attestation.name] = hashlib.sha256(data).hexdigest()
         with new_staging_output(output) as draft:
             shutil.copytree(staged, draft, dirs_exist_ok=True)

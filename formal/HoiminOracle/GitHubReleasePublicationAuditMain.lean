@@ -439,6 +439,7 @@ private structure SourceCase where
   remoteTag : String := "current"
   pinManifest : Bool := false
   replaceLocalManifest : Bool := false
+  preparedWheelChange : String := "none"
 
 private def sourceCases : List SourceCase := [
   { id := "same_snapshot_authorizes_pypi_source" },
@@ -465,9 +466,21 @@ private def sourceCases : List SourceCase := [
   { id := "replacement_assets_for_same_commit_fail_manifest_pin",
     initial := "replacement", final := "replacement", pinManifest := true },
   { id := "manifest_changed_after_download_fails_pin", pinManifest := true, replaceLocalManifest := true },
+  { id := "prepared_wheel_changed_before_attestation_fails", pinManifest := true,
+    preparedWheelChange := "after_preparation" },
+  { id := "wheel_changed_during_attestation_lookup_fails", pinManifest := true,
+    preparedWheelChange := "while_fetching_attestation" },
   { id := "manual_recovery_can_select_new_manifest_for_same_commit",
     initial := "replacement", final := "replacement" }
 ]
+
+private def preparedWheelEvidence (files : List PyPISource.Download) (change : String) :
+    List PyPISource.WheelEvidence :=
+  ((files.filter (fun file => file.name.endsWith ".whl")).zipIdx).map fun (file, index) =>
+    let changed := index == 0 && change != "none"
+    let observed := if changed then file.digest + 100 else file.digest
+    ⟨file.digest, if changed && change == "after_preparation" then observed else file.digest,
+      observed, observed⟩
 
 private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixture =>
   let start := (sourceSnapshot fixture.initial).getD { id := 0, tag := "", assets := [] }
@@ -493,9 +506,11 @@ private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixt
     ("remote_tag", .str fixture.remoteTag), ("read_tag", Lean.toJson sourceVerified),
     ("pin_manifest", Lean.toJson fixture.pinManifest),
     ("replace_local_manifest", Lean.toJson fixture.replaceLocalManifest),
+    ("prepared_wheel_change", .str fixture.preparedWheelChange),
     ("downloads", Lean.toJson downloadedIds), ("read_final", Lean.toJson finalRead),
     ("succeeded", Lean.toJson (PyPISource.stagingAllowed sourceVerified 1
-      (observedTagCommit fixture.remoteTag) expectedManifest usedManifest))
+      (observedTagCommit fixture.remoteTag) expectedManifest usedManifest &&
+      (preparedWheelEvidence received fixture.preparedWheelChange).all PyPISource.WheelEvidence.matches))
   ]).compress ++ "\n"
 
 private def corpus : String :=
@@ -595,6 +610,15 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI source variant: omits_published_manifest_pin"
       return 2
     IO.println "omits_published_manifest_pin: replacement_assets_for_same_commit_fail_manifest_pin"
+    let some changedWheel := sourceCases.find? (fun fixture =>
+        let evidence := preparedWheelEvidence downloaded fixture.preparedWheelChange
+        let rehashed := evidence.map fun wheel =>
+          { wheel with manifestDigest := wheel.preparedDigest }
+        rehashed.all PyPISource.WheelEvidence.matches &&
+          !(evidence.all PyPISource.WheelEvidence.matches)) | do
+      IO.eprintln "missed PyPI source variant: adopts_rehashed_prepared_wheel"
+      return 2
+    IO.println s!"adopts_rehashed_prepared_wheel: {changedWheel.id}"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

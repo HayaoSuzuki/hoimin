@@ -921,6 +921,23 @@ theorem staging_requires_verified_source_tag_and_manifest (sourceVerified : Bool
       (expectedManifest = none ∨ expectedManifest = some usedManifest) := by
   simpa [stagingAllowed, TagCommit.allows, agreesWithDigest, and_assoc] using allowed
 
+structure WheelEvidence where
+  manifestDigest : Nat
+  preparedDigest : Nat
+  subjectDigest : Nat
+  copiedDigest : Nat
+
+def WheelEvidence.matches (wheel : WheelEvidence) : Bool :=
+  wheel.preparedDigest == wheel.manifestDigest && wheel.subjectDigest == wheel.manifestDigest &&
+    wheel.copiedDigest == wheel.manifestDigest
+
+theorem staged_wheel_digests_match_manifest (wheels : List WheelEvidence)
+    (allowed : wheels.all WheelEvidence.matches = true) (wheel : WheelEvidence)
+    (member : wheel ∈ wheels) :
+    wheel.preparedDigest = wheel.manifestDigest ∧ wheel.subjectDigest = wheel.manifestDigest ∧
+      wheel.copiedDigest = wheel.manifestDigest := by
+  simpa [WheelEvidence.matches, and_assoc] using List.all_eq_true.mp allowed wheel member
+
 theorem authorized_source_has_same_published_release (tag : String) (needed : List String)
     (initial final : Snapshot) (files : List Download)
     (allowed : authorized tag needed initial (some final) files = true) :

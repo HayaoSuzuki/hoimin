@@ -3,6 +3,10 @@ module PyPIReleaseSourceTest {
 
   action chosen = init.then(selectRelease)
   action downloaded = fetch(false, true).then(fetch(false, true))
+  action ready = chosen.then(downloaded).then(confirm(false)).then(confirmTag(false))
+  action attestAndCopy = beginAttestation(false).then(verifyAttestation(s.preparedWheel))
+    .then(finishCopy(s.preparedWheel))
+  action stage = prepareWheel(false).then(attestAndCopy)
 
   run samePublishedReleaseCanStageTest = chosen.then(downloaded).then(confirm(false))
     .then(confirmTag(false)).then(stage)
@@ -42,16 +46,34 @@ module PyPIReleaseSourceTest {
   action replacementReady = changeRemote(replaced).then(selectRelease).then(downloaded)
     .then(confirm(false)).then(confirmTag(false))
 
-  run replacementWithSameCommitBlocksStagingTest = init.then(replacementReady).then(stage)
+  run replacementWithSameCommitBlocksStagingTest = init.then(replacementReady).then(prepareWheel(false))
     .expect(s.phase == Failed and s.usedManifest == ReplacementManifest and Safety)
 
   run ignoringPublisherManifestViolatesSafetyTest = init.then(replacementReady)
-    .then(stageWithPolicy(true)).expect(s.phase == Staged and not(Safety))
+    .then(prepareWheel(true)).then(attestAndCopy).expect(s.phase == Staged and not(Safety))
 
   run manualRecoveryCanUseCurrentManifestTest = initManual.then(replacementReady).then(stage)
     .expect(s.phase == Staged and s.usedManifest == ReplacementManifest and Safety)
 
   run rechecksManifestUsedForWheelValidationTest = chosen.then(downloaded).then(confirm(false))
-    .then(confirmTag(false)).then(replaceLocalManifest(ReplacementManifest)).then(stage)
+    .then(confirmTag(false)).then(replaceLocalManifest(ReplacementManifest)).then(prepareWheel(false))
     .expect(s.phase == Failed and s.usedManifest == ReplacementManifest and Safety)
+
+  run replacedPreparedWheelBlocksAttestationTest = ready.then(prepareWheel(false))
+    .then(replacePreparedWheel(ReplacementWheel)).then(beginAttestation(false))
+    .expect(s.phase == Failed and s.requestedSubject == PublishedWheel and Safety)
+
+  run adoptingRehashedWheelViolatesSafetyTest = ready.then(prepareWheel(false))
+    .then(replacePreparedWheel(ReplacementWheel)).then(beginAttestation(true))
+    .then(verifyAttestation(ReplacementWheel)).then(finishCopy(ReplacementWheel))
+    .expect(s.phase == Staged and not(Safety))
+
+  run differentSubjectDuringLookupBlocksStagingTest = ready.then(prepareWheel(false))
+    .then(beginAttestation(false)).then(replacePreparedWheel(ReplacementWheel))
+    .then(verifyAttestation(ReplacementWheel))
+    .expect(s.phase == Failed and Safety)
+
+  run changedCopyAfterAttestationBlocksStagingTest = ready.then(prepareWheel(false))
+    .then(beginAttestation(false)).then(verifyAttestation(PublishedWheel))
+    .then(finishCopy(ReplacementWheel)).expect(s.phase == Failed and Safety)
 }

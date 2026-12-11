@@ -34,7 +34,9 @@ The previous `publish-pypi.yml` manual entry point is retired.
    the current Git tag, including any annotated tag objects, to the same commit
    that the workflow selected from its checkout. It checks the SHA-256 of the
    downloaded manifest before using its contents to verify the wheels. It then
-   checks wheel metadata, licenses and original build signatures.
+   checks wheel metadata and licenses. The digests from that manifest also
+   identify the prepared wheels, their original build attestations and the
+   final staged copies.
    It converts the original bundles to PEP 740 without changing their signed
    statement bytes. The manifest and signature checks also cover older assets
    without a GitHub-reported digest.

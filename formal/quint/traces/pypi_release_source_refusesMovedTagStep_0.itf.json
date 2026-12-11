@@ -9,6 +9,12 @@
         "index": 0
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -25,6 +31,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -45,6 +69,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [],
         "remote": {
           "assetIds": [
@@ -69,10 +99,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -93,6 +135,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -103,6 +151,12 @@
         },
         "usedManifest": {
           "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -114,6 +168,12 @@
         "index": 1
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -130,6 +190,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -146,6 +224,12 @@
         },
         "phase": {
           "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -171,6 +255,12 @@
           },
           "status": {
             "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -182,6 +272,12 @@
             "#tup": []
           }
         },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -205,6 +301,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -218,6 +320,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -226,6 +334,12 @@
         "index": 2
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -242,6 +356,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -258,6 +390,12 @@
         },
         "phase": {
           "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -286,10 +424,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -317,6 +467,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -330,6 +486,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -338,6 +500,12 @@
         "index": 3
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -354,6 +522,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -370,6 +556,12 @@
         },
         "phase": {
           "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -402,10 +594,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -433,6 +637,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -446,6 +656,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -454,6 +670,12 @@
         "index": 4
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [],
           "manifest": {
@@ -470,6 +692,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "NoWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -490,6 +730,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [
           {
             "#bigint": "101"
@@ -521,10 +767,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -552,6 +810,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -565,6 +829,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -573,6 +843,12 @@
         "index": 5
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -596,6 +872,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -616,6 +910,12 @@
             "#tup": []
           }
         },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "received": [
           {
             "#bigint": "101"
@@ -647,10 +947,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -675,6 +987,12 @@
           },
           "status": {
             "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -691,6 +1009,12 @@
           "value": {
             "#tup": []
           }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -699,6 +1023,12 @@
         "index": 6
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -722,6 +1052,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -738,6 +1086,12 @@
         },
         "phase": {
           "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -773,10 +1127,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -804,6 +1170,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -814,6 +1186,12 @@
         },
         "usedManifest": {
           "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -825,6 +1203,12 @@
         "index": 7
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -848,6 +1232,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -864,6 +1266,12 @@
         },
         "phase": {
           "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -899,10 +1307,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -930,6 +1350,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -940,6 +1366,12 @@
         },
         "usedManifest": {
           "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -951,6 +1383,12 @@
         "index": 8
       },
       "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
         "confirmation": {
           "assetIds": [
             {
@@ -974,6 +1412,24 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
           }
         },
         "expectedManifest": {
@@ -990,6 +1446,12 @@
         },
         "phase": {
           "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -1025,10 +1487,22 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "remoteCommit": {
           "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
@@ -1056,6 +1530,12 @@
             "value": {
               "#tup": []
             }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "tagObservation": {
@@ -1066,6 +1546,732 @@
         },
         "usedManifest": {
           "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          },
+          {
+            "#bigint": "102"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          },
+          {
+            "#bigint": "102"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          },
+          {
+            "#bigint": "102"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "approvedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "copiedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "downloadedWheel": {
+          "tag": "PublishedWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparedWheel": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          },
+          {
+            "#bigint": "102"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requestedSubject": {
+          "tag": "NoWheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheel": {
+            "tag": "PublishedWheel",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "DifferentCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verifiedSubject": {
+          "tag": "NoWheel",
           "value": {
             "#tup": []
           }
