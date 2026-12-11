@@ -126,6 +126,18 @@ private def fixtureJson (fixture : Fixture) : Json :=
 
 private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
+private def publicationCuts : List (String × PublicationCut) :=
+  [("during-copy", .duringCopy), ("before-publish", .beforePublish), ("after-publish", .afterPublish)]
+
+private def publicationCorpus := String.join (publicationCuts.map fun (name, cut) =>
+  let bundle : Bundle := [("first.whl", [0]), ("second.whl", [1]), ("third.whl", [2])]
+  let copied := if cut = .duringCopy then bundle.take 1 else bundle
+  let visible := afterProcessExit cut bundle copied none
+  let retry := publishDirectory bundle bundle visible
+  (Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name), ("cut", .str name),
+    ("published_after_exit", toJson visible.isSome), ("retry_allowed", toJson visible.isNone),
+    ("published_after_retry", toJson retry.isSome)]).compress ++ "\n")
+
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
     prepare .readyToStage (initial fixture.prior) fixture.claimOK
@@ -149,6 +161,13 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale PyPI wheel preparation corpus: {path}"
     return 1
+  | ["--output-publication", path] =>
+    IO.FS.writeFile path publicationCorpus
+    return 0
+  | ["--check-publication", path] =>
+    if (← IO.FS.readFile path) == publicationCorpus then return 0
+    IO.eprintln s!"stale PyPI directory publication corpus: {path}"
+    return 1
   | ["--sensitivity"] =>
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => observedJson (mutant f) != observedJson (evaluate f)) then
@@ -168,7 +187,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI wheel preparation variant: recheck_uses_current_source_digests"
       return 2
     IO.println s!"recheck_uses_current_source_digests: {witness.id}"
+    let bundle : Bundle := [("wheel.whl", [0])]
+    unless publishDirectory bundle bundle (some []) != (some bundle : Option Bundle) do
+      IO.eprintln "missed PyPI directory publication variant: replace_empty_destination"
+      return 2
+    IO.println "replace_empty_destination: existing empty directory"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"
     return 2

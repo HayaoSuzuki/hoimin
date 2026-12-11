@@ -27,6 +27,37 @@ structure Observation where
 
 def empty : Files := fun _ => .absent
 
+abbrev Bundle := List (String × List UInt8)
+
+inductive PublicationCut | duringCopy | beforePublish | afterPublish
+  deriving DecidableEq, Repr
+
+/-- Only a checked complete bundle can occupy a vacant public path. A
+    preexisting directory, including an empty one, is represented by `some`. -/
+def publishDirectory (approved copied : Bundle) (prior : Option Bundle) : Option Bundle :=
+  if copied = approved then prior.or (some approved) else prior
+
+def afterProcessExit (cut : PublicationCut) (approved copied : Bundle) (prior : Option Bundle) :
+    Option Bundle :=
+  if cut = .afterPublish then publishDirectory approved copied prior else prior
+
+theorem occupied_public_path_is_preserved (approved copied prior : Bundle) :
+    publishDirectory approved copied (some prior) = some prior := by
+  simp [publishDirectory]
+
+theorem mismatched_bundle_is_never_published (approved copied : Bundle) (prior : Option Bundle)
+    (differs : copied ≠ approved) : publishDirectory approved copied prior = prior := by
+  simp [publishDirectory, differs]
+
+theorem process_exit_before_publication_allows_retry (cut : PublicationCut) (first copied retry : Bundle)
+    (beforeCommit : cut ≠ .afterPublish) :
+    publishDirectory retry retry (afterProcessExit cut first copied none) = some retry := by
+  simp [publishDirectory, afterProcessExit, beforeCommit]
+
+theorem process_exit_after_publication_preserves_complete_bundle (first retry : Bundle) :
+    publishDirectory retry retry (afterProcessExit .afterPublish first first none) = some first := by
+  simp [publishDirectory, afterProcessExit]
+
 def prepare (validation : WheelValidation.BatchOutcome) (before : Output) (claimOK : Bool)
     (sources : Files) (failAfter : Wheel → Option Nat) : Observation :=
   if validation != .readyToStage then { result := .validationFailed validation, output := before }

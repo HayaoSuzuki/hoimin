@@ -1055,24 +1055,25 @@ def install_staging_copy_faults(
     source: dict[str, bytes] = {}
     transfers = case["transfers"]
     assert isinstance(transfers, list)
-    copytree, copystat, make_directory = shutil.copytree, shutil.copystat, Path.mkdir
+    copytree, copystat = shutil.copytree, shutil.copystat
+    require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
 
-    def mkdir(
-        path: Path, mode: int = 0o777, *, parents: bool = False, exist_ok: bool = False
-    ) -> None:
+    def claim(path: Path) -> None:
         if path == output and case["verified"]:
             if case["claim"] == "denied":
                 msg = "fixture destination denied"
                 raise PermissionError(msg)
             if case["claim"] == "occupied" and not path.exists():
-                make_directory(path)
-                (path / "other-owner").write_bytes(b"other run")
-        make_directory(path, mode, parents=parents, exist_ok=exist_ok)
+                mark_staging_destination(path)
+        require_unused_output(path)
 
     def attributes(
         src: str | Path, dst: str | Path, *, follow_symlinks: bool = True
     ) -> None:
-        if Path(dst) == output and not case["directory_attributes_ok"]:
+        if (
+            Path(dst).parent.parent == output.parent
+            and not case["directory_attributes_ok"]
+        ):
             msg = "fixture directory attributes"
             raise OSError(msg)
         copystat(src, dst, follow_symlinks=follow_symlinks)
@@ -1084,13 +1085,16 @@ def install_staging_copy_faults(
         return copy_staging_entry(src, dst, fault)
 
     def copy_out(src: Path, dst: Path, *, dirs_exist_ok: bool) -> Path:
-        assert dst == output
+        assert dst.parent.parent == output.parent
+        assert not output.exists()
         assert dst.is_dir()
         return copytree(src, dst, copy_function=copy_entry, dirs_exist_ok=dirs_exist_ok)
 
     if case["occupied_at_check"]:
         mark_staging_destination(output)
-    mocker.patch.object(Path, "mkdir", autospec=True, side_effect=mkdir)
+    mocker.patch.object(
+        pypi_release, "_require_unused_output", autospec=True, side_effect=claim
+    )
     mocker.patch.object(shutil, "copystat", autospec=True, side_effect=attributes)
     mocker.patch.object(shutil, "copytree", autospec=True, side_effect=copy_out)
     return source
@@ -1098,8 +1102,10 @@ def install_staging_copy_faults(
 
 def install_staging_discard_fault(output: Path, mocker: MockerFixture) -> None:
     def route_discard(path: str | Path, **_options: object) -> object:
-        # tempfile also calls rmtree; only the newly claimed output is refused.
-        if Path(path) == output:
+        # The download workspace and its inner wheel preparation still clean up.
+        if Path(path).parent == output.parent and Path(path).name.startswith(
+            ".pypi-stage-"
+        ):
             msg = "fixture output cleanup denied"
             raise PermissionError(msg)
         return DEFAULT
@@ -1144,7 +1150,7 @@ def test_stage_output_after_filesystem_faults(
         install_staging_discard_fault(output, mocker)
     if not case["cleanup_ok"]:
         install_staging_cleanup_fault(mocker)
-    expected = object_mapping(case["expected"])
+    expected = object_mapping(case["atomic_expected"])
     expected_output = object_mapping(expected["output"])
 
     error = {
@@ -1180,9 +1186,6 @@ def test_stage_output_after_filesystem_faults(
         assert {
             entry.name: entry.read_bytes() for entry in output.iterdir()
         } == expected_bytes
-        if expected["result"] == "discard_failed":
-            with pytest.raises(ValueError, match="Output already exists"):
-                pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
 
 @pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
@@ -1215,6 +1218,60 @@ def test_stage_can_retry_the_same_path_after_interrupted_copy(
     assert {wheel.name: wheel.read_bytes() for wheel in output.glob("*.whl")} == {
         wheel.name: wheel.read_bytes() for wheel in assets.glob("*.whl")
     }
+
+
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+def test_stage_rejects_changed_copied_attestation(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    mocker: MockerFixture,
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    copytree = shutil.copytree
+
+    def mutate_after_copy(src: Path, dst: Path, *, dirs_exist_ok: bool) -> Path:
+        copied = copytree(src, dst, dirs_exist_ok=dirs_exist_ok)
+        bundle = next(dst.glob("*.attestation"))
+        content = bundle.read_bytes()
+        bundle.write_bytes(b"(" + content[1:])
+        return copied
+
+    mocker.patch.object(
+        shutil, "copytree", autospec=True, side_effect=mutate_after_copy
+    )
+    with pytest.raises(ValueError, match="differs from the verified bundle"):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+def test_stage_preserves_digest_of_each_verified_wheel(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    mocker: MockerFixture,
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    verify_build = pypi_provenance.verify_build
+    verified: list[Path] = []
+
+    def change_previous_wheel(wheel: Path, bundle: Path, commit: str) -> None:
+        verify_build(wheel, bundle, commit)
+        if not verified:
+            verified.append(wheel)
+        else:
+            with verified[0].open("ab") as changed:
+                changed.write(b"new wheel bytes")
+
+    mocker.patch.object(
+        pypi_provenance, "verify_build", side_effect=change_previous_wheel
+    )
+    with pytest.raises(ValueError, match="differs from the verified bundle"):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    assert not output.exists()
 
 
 @pytest.mark.parametrize(

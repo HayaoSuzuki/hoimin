@@ -106,6 +106,7 @@ private def workflowJson (staged : Observation) (fixture : WorkflowFixture) : Le
 private def Fixture.json (fixture : Fixture) : Lean.Json :=
   let attempt := fixture.attempt
   let observation := stage fileCount attempt
+  let atomic := stageAtomically fileCount attempt
   let fields := [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("occupied_at_check", Lean.toJson attempt.occupiedAtCheck), ("verified", Lean.toJson attempt.verified),
@@ -113,7 +114,9 @@ private def Fixture.json (fixture : Fixture) : Lean.Json :=
     ("directory_attributes_ok", Lean.toJson attempt.directoryAttributesOK),
     ("cleanup_ok", Lean.toJson attempt.cleanupOK), ("discard_ok", Lean.toJson attempt.discardOK),
     ("expected", Lean.Json.mkObj [
-      ("result", .str (resultName observation.result)), ("output", outputJson observation.output)])]
+      ("result", .str (resultName observation.result)), ("output", outputJson observation.output)]),
+    ("atomic_expected", Lean.Json.mkObj [
+      ("result", .str (resultName atomic.result)), ("output", outputJson atomic.output)])]
   Lean.Json.mkObj <| if fixture.workflow.isEmpty then fields
     else fields ++ [("workflow", .arr (fixture.workflow.map (workflowJson observation)).toArray)]
 

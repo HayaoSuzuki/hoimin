@@ -2765,6 +2765,18 @@ MODELS = (
         simulation_mutant_step="reclaimsLiveDraftStep",
         test_suite=("sbom_finalize_recovery_test.qnt", "SbomFinalizeRecoveryTest"),
     ),
+    Model(
+        "pypi_directory_publication.qnt",
+        "PyPIDirectoryPublication",
+        "pypi_directory_publication",
+        scenarios=("refusesLateContenderStep",),
+        scenario_steps=10,
+        simulation_mutant_step="overwritesEmptyContenderStep",
+        test_suite=(
+            "pypi_directory_publication_test.qnt",
+            "PyPIDirectoryPublicationTest",
+        ),
+    ),
 )
 
 

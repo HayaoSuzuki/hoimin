@@ -1161,6 +1161,8 @@ jobs:
             lake exe generate_release_wheel_stage -- --check-recovery corpus/release-wheel-recovery.jsonl
           run_guard check-sbom-finalize-recovery \
             lake exe generate_sbom_finalize -- --check-recovery corpus/sbom-finalize-recovery.jsonl
+          run_guard check-pypi-directory-publication \
+            lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl
           run_guard check-process-output-drain \
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
           run_guard check-process-output-resume \

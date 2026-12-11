@@ -148,7 +148,7 @@ class PreparationReplay:
     def instrument(
         self, mocks: ExitStack, *, claim_ok: bool, missing: str | None
     ) -> None:
-        mkdir = Path.mkdir
+        require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
         validate = pypi_release.validate_wheel
         copyfile = shutil.copyfile
 
@@ -156,26 +156,19 @@ class PreparationReplay:
             validate(wheel, version)
             self.validated.append(wheel.name)
 
-        def claim_directory(
-            path: Path,
-            mode: int = 0o777,
-            *,
-            parents: bool = False,
-            exist_ok: bool = False,
-        ) -> None:
-            if path == self.output and not self.claim_attempted:
-                self.claim_attempted = True
-                assert tuple(self.validated) == WHEELS
-                assert parents
-                assert not exist_ok
-                if not claim_ok:
-                    raise OutputClaimError
-            mkdir(path, mode, parents=parents, exist_ok=exist_ok)
+        def claim_directory(path: Path) -> None:
+            assert path == self.output
+            self.claim_attempted = True
+            assert tuple(self.validated) == WHEELS
+            if not claim_ok:
+                raise OutputClaimError
+            require_unused_output(path)
 
         def copy_wheel(source: Path, target: Path) -> Path:
             assert self.claim_attempted
             assert source.parent == self.assets
-            assert target == self.output / source.name
+            assert target.name == source.name
+            assert not self.output.exists()
             self.copies.append(source.name)
             if source.name == missing:
                 source.unlink()
@@ -186,7 +179,12 @@ class PreparationReplay:
             return copyfile(source, target)
 
         mocks.enter_context(
-            patch.object(Path, "mkdir", autospec=True, side_effect=claim_directory)
+            patch.object(
+                pypi_release,
+                "_require_unused_output",
+                autospec=True,
+                side_effect=claim_directory,
+            )
         )
         mocks.enter_context(
             patch.object(

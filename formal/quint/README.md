@@ -114,7 +114,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Standalone package | A ZIP writer can close successfully after a short notice read. The release command now verifies member names and uncompressed fingerprints in a private candidate before replacement. | Production replays cover shrinkage, growth, equal-size edits in ZIP and TAR, and reported close or replacement failure. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
-| PyPI staging retry | A copy exception previously left a fragment at the destination and blocked retry. Both staging commands now remove their own output after a failed copy. | Replays cover a failure before and after writing data, a competing owner, and refusal to remove the partial output. [Wheel preparation](#pypi-wheel-preparation-directory) · [Attestation staging](#staging-verified-wheels-for-pypi) |
+| PyPI staging retry | A process exit during a copy could leave a fragment at the destination and block retry. Both staging commands now publish only a complete private directory. | Replays cover a partial copy, process exit before and after publication, a competing owner, and refusal to remove a private draft. [Wheel preparation](#pypi-wheel-preparation-directory) · [Attestation staging](#staging-verified-wheels-for-pypi) |
 | Sequential PyPI dispatches | If the second inspection sees a stale 404, Twine stops on the first duplicate. The verification job now checks whether all original wheels and both attestations can be reused in that same dispatch. | `internal-fixture`. The CLI and pinned Twine run against a local index fixture. Hosted index visibility is an input to the replay. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
@@ -1153,22 +1153,32 @@ uv run --frozen --no-sync pytest tests/test_wheel_validation_oracle.py
 
 ### PyPI wheel preparation directory
 
-`prepare_wheels` checks the entire batch before attempting to create its
-output directory. It then copies the wheels in filename order and verifies
-their digests and metadata against the approved batch. If a transfer or
-verification raises, preparation removes the directory it claimed. After
-successful removal, a retry can copy the batch to the same path.
+`prepare_wheels` checks the entire batch, copies the wheels in filename order
+into a private directory on the output filesystem, and verifies their digests
+and metadata against the approved batch. It publishes the directory in one
+exclusive rename. Linux uses `renameat2` with `RENAME_NOREPLACE`, macOS uses
+`renamex_np` with `RENAME_EXCL`, and Windows uses `os.rename`. A filesystem
+that refuses exclusive rename fails publication.
 [Wheel preparation](../../tools/pypi_release.py).
 
 The Lean model composes batch validation with the release wheel copy model.
 It proves that a rejected batch never attempts directory creation, a failed
-transfer attempts an ordered prefix of the copies, and a completed cleanup
-allows a fresh preparation at the same path. It also proves that each
-accepted copy matches the approved input. The fixtures use real wheel ZIPs,
-checksums, metadata checks and destination files. The model assumes exclusive
-access after directory creation and successful removal on transfer failure.
-Quint's negative controls retain a partial output and accept a changed copy.
+transfer attempts an ordered prefix of the copies, and each accepted copy
+matches the approved input. Its earlier directory-claim model also covers
+cleanup after reported transfer errors. Quint's negative controls retain a
+partial output and accept a changed copy. The fixtures use real wheel ZIPs,
+checksums, metadata checks and destination files.
 [PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+
+The [publication model](pypi_directory_publication.qnt) checks that an
+interrupted private copy leaves the public path available and that one writer
+wins when two validated directories compete for the same path. The negative
+control overwrites an empty directory created by another writer. Lean proves
+that publication preserves any existing destination and that process exit
+after publication preserves the complete bundle. Three generated cases
+terminate a real preparation process during transfer or on either side of
+the rename. A process exit before the rename can leave a private sibling
+directory, which is outside the output used by a retry.
 
 The release workflow calls `pypi_provenance.stage`, which prepares the wheel
 copies in a private directory before requesting attestations. The replays
@@ -1177,12 +1187,15 @@ verify rejection before attestation retrieval, including when the source
 manifest has already been rewritten to match the new wheel. Another fixture
 uses different metadata at the initial validation and copies the approved
 bytes with invalid metadata. The second metadata check rejects those bytes
-and removes the output. [Outer staging implementation](../../tools/pypi_provenance.py) · [Replay](../../tests/test_pypi_provenance.py) · [Metadata replay](../../tests/test_pypi_wheel_preparation_oracle.py).
+before publication. [Outer staging implementation](../../tools/pypi_provenance.py) · [Replay](../../tests/test_pypi_provenance.py) · [Metadata replay](../../tests/test_pypi_wheel_preparation_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
   --main=PypiWheelPreparationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_directory_publication_test.qnt \
+  --main=PyPIDirectoryPublicationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_wheel_preparation_oracle.py
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py -k stage_checks_copied_wheel_against_available_attestation
@@ -1209,21 +1222,21 @@ bundle conversion with signature services substituted locally.
 ### Staging verified wheels for PyPI
 
 `BuildAttestationStaging` follows verification of the three wheel and
-attestation pairs, exclusive creation of `dist`, copying files, cleaning
-the private directory, writing job outputs, and uploading the artifact.
-A contender can claim the destination during verification and retains its
-files. When a copy or its metadata update raises, staging removes the output
-it created so the command can retry the same path.
+attestation pairs, copying files, cleaning the private directory, writing job
+outputs, and uploading the artifact. The command checks every copied wheel
+and attestation against the verified bytes before the exclusive rename to
+`dist`. A contender can claim the destination during verification or copying
+and retains its files.
 
 The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
 proves that a reported copy failure with successful removal leaves the output
-absent. Successful staging requires verification, six complete files, and
-successful private-directory cleanup. The tests inject a prefix transfer
-failure, metadata errors, and a refusal to remove the newly created output.
-When removal is refused, any remaining output blocks retry until it has
-been inspected and removed. If the copy succeeded and only the private
-directory cleanup failed, all six output files remain. The tests also check
-that a clean retry produces the required six-file inventory.
+absent. The private-copy model also leaves the output absent when discarding
+an incomplete candidate is refused. The generated corpus keeps both
+observations. The tests inject a prefix transfer failure, changes to copied
+bytes, metadata errors, and a refusal to remove the private candidate.
+Successful staging requires verification, six complete files, and successful
+private-directory cleanup. If the copy and rename succeeded and only cleanup
+failed, all six published files remain.
 [CPython copy implementation](https://github.com/python/cpython/blob/3.14/Lib/shutil.py).
 
 The workflow proceeds to TestPyPI inspection after `pypi-prepare` succeeds.

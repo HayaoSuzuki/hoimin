@@ -138,14 +138,16 @@ def stage(
     tag: str, commit: str, assets: Path, release_json: Path, output: Path
 ) -> None:
     # Nothing is staged in the destination until all three signatures verify.
-    if output.exists():
+    if os.path.lexists(output):
         msg = "Output already exists"
         raise ValueError(msg)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-stage-") as temporary:
         root = Path(temporary)
         staged = root / "dist"
         prepare_wheels(tag, release_json, assets, staged)
+        approved: dict[str, str] = {}
         for wheel in sorted(staged.glob("*.whl")):
+            wheel_digest = sha256(wheel)
             download = root / wheel.name
             download.mkdir()
             run_gh(
@@ -171,7 +173,7 @@ def stage(
                 value = Attestation.from_bundle(bundle)
                 statement = statement_of(value.model_dump(mode="json"))
                 if statement.get("subject") != [
-                    {"name": wheel.name, "digest": {"sha256": sha256(wheel)}}
+                    {"name": wheel.name, "digest": {"sha256": wheel_digest}}
                 ]:
                     continue
                 bundle_path = root / "selected-bundle.json"
@@ -189,11 +191,17 @@ def stage(
             # Rerunning the original build may add equivalent valid signatures.
             # Verify all matching candidates, then choose deterministically.
             selected = min(matching, key=lambda value: value.model_dump_json())
-            wheel.with_suffix(".whl.slsa.attestation").write_text(
-                selected.model_dump_json(), encoding="utf-8"
-            )
-        with new_staging_output(output):
-            shutil.copytree(staged, output, dirs_exist_ok=True)
+            attestation = wheel.with_suffix(".whl.slsa.attestation")
+            data = selected.model_dump_json().encode("utf-8")
+            attestation.write_bytes(data)
+            approved[wheel.name] = wheel_digest
+            approved[attestation.name] = hashlib.sha256(data).hexdigest()
+        with new_staging_output(output) as draft:
+            shutil.copytree(staged, draft, dirs_exist_ok=True)
+            check_upload_layout(tag, draft)
+            if {path.name: sha256(path) for path in draft.iterdir()} != approved:
+                msg = "staged wheel or attestation differs from the verified bundle"
+                raise ValueError(msg)
 
 
 def fetch_json(url: str) -> dict[str, object]:

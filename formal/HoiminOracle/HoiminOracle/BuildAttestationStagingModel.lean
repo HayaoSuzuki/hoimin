@@ -85,6 +85,25 @@ def stage (expected : Nat) (attempt : Attempt) : Observation :=
     let observation := copyVerified expected attempt
     if attempt.cleanupOK then observation else { observation with result := .cleanupFailed }
 
+/-- Failure to discard a private copy leaves the public path unchanged. -/
+def stageAtomically (expected : Nat) (attempt : Attempt) : Observation :=
+  let observed := stage expected attempt
+  { observed with output := (stage expected { attempt with discardOK := true }).output }
+
+theorem atomic_copy_failure_does_not_occupy_output (expected : Nat) (attempt : Attempt)
+    (vacant : attempt.occupiedAtCheck = false) (verified : attempt.verified = true)
+    (claimed : attempt.claim = .created) (copyError : ¬ copiedAll expected attempt) :
+    (stageAtomically expected attempt).output = .absent := by
+  cases cleanup : attempt.cleanupOK <;>
+    simp_all [stageAtomically, stage, copyVerified, copiedAll]
+  all_goals
+    split
+    · rename_i completeCopy
+      obtain ⟨count, transfers, attributes⟩ := completeCopy
+      have impossible := copyError count transfers
+      simp [attributes] at impossible
+    · rfl
+
 inductive UploadReply | acknowledged | refused | storedWithoutReply
   deriving DecidableEq, Repr
 

@@ -6,8 +6,10 @@ import subprocess
 import sys
 import zipfile
 from collections.abc import Callable
+from contextlib import ExitStack
 from operator import delitem, setitem
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 import yaml
@@ -112,6 +114,101 @@ def test_stages_only_verified_wheels_without_changing_bytes(
     assert {path.name: path.read_bytes() for path in staged} == {
         path.name: (release_assets / path.name).read_bytes() for path in staged
     }
+
+
+class PublicationCase(TypedDict):
+    cut: str
+    published_after_exit: bool
+    published_after_retry: bool
+    retry_allowed: bool
+
+
+def publication_cases() -> list[object]:
+    path = ROOT / "formal/HoiminOracle/corpus/pypi-directory-publication.jsonl"
+    rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+@pytest.mark.parametrize("case", publication_cases())
+def test_wheel_preparation_process_exit_matches_lean(
+    release_assets: Path, case: PublicationCase
+) -> None:
+    crashed = subprocess.run(  # noqa: S603 -- Run the local preparation code.
+        [
+            sys.executable,
+            "-S",
+            "-c",
+            """\
+import os
+import shutil
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import pypi_release
+
+assets = Path(sys.argv[1])
+cut = sys.argv[2]
+copy = shutil.copyfile
+install = pypi_release._install_new_directory
+
+def copy_or_exit(source, destination):
+    if cut == "during-copy":
+        destination.write_bytes(source.read_bytes()[:17])
+        os._exit(74)
+    return copy(source, destination)
+
+def install_or_exit(source, output):
+    if cut == "after-publish":
+        install(source, output)
+    os._exit(74)
+
+with (
+    patch.object(shutil, "copyfile", autospec=True, side_effect=copy_or_exit),
+    patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
+):
+    pypi_release.prepare_wheels(
+        "v1.2.3", assets.parent / "release.json", assets, assets.parent / "dist"
+    )
+""",
+            str(release_assets),
+            case["cut"],
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert crashed.returncode == 74, crashed.stderr
+    output = release_assets.parent / "dist"
+
+    assert output.is_dir() == case["published_after_exit"]
+    expected = {path.name: path.read_bytes() for path in release_assets.glob("*.whl")}
+    if output.is_dir():
+        assert {path.name: path.read_bytes() for path in output.iterdir()} == expected
+    retried = prepare(release_assets)
+
+    assert (retried.returncode == 0) == case["retry_allowed"], retried.stderr
+    if not case["retry_allowed"]:
+        assert "FileExistsError" in retried.stderr
+    assert output.is_dir() == case["published_after_retry"]
+    assert {path.name: path.read_bytes() for path in output.iterdir()} == expected
+
+
+def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -> None:
+    output = tmp_path / "release"
+    with ExitStack() as stack:
+        draft = stack.enter_context(pypi_release.new_staging_output(output))
+        (draft / "wheel.whl").write_bytes(b"verified bundle")
+        output.mkdir()
+        original = output.stat().st_ino
+        with pytest.raises(FileExistsError):
+            stack.close()
+
+    assert output.stat().st_ino == original
+    assert not list(output.iterdir())
+    assert set(tmp_path.iterdir()) == {output}
 
 
 def test_staging_creates_missing_intermediate_output_directories(
