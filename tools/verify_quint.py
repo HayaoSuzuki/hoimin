@@ -2414,6 +2414,15 @@ MODELS = (
         test_suite=("release_manifest_write_test.qnt", "ReleaseManifestWriteTest"),
     ),
     Model(
+        "wheel_license_read.qnt",
+        "WheelLicenseRead",
+        "wheel_license_read",
+        scenarios=("splitPairStep", "damagedLicenseStep"),
+        scenario_steps=8,
+        simulation_mutant_step="rejectsBeforeCheckingCrcStep",
+        test_suite=("wheel_license_read_test.qnt", "WheelLicenseReadTest"),
+    ),
+    Model(
         "wheel_metadata_read.qnt",
         "WheelMetadataRead",
         "wheel_metadata_read",

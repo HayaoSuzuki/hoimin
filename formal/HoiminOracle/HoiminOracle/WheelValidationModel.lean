@@ -350,4 +350,153 @@ theorem returned_metadata_requires_valid_wire_and_exact_header_prefix
 theorem metadata_crc_error_takes_precedence (chunks : List (List String)) (utf8Ok : Bool) :
     readMetadata chunks false utf8Ok = .crcError := rfl
 
+structure LicenseNormalizer where
+  pendingCr : Bool := false
+  reversed : List UInt8 := []
+
+def feedLicense (state : LicenseNormalizer) (byte : UInt8) : LicenseNormalizer :=
+  if state.pendingCr then
+    if byte = 10 then ⟨false, 10 :: state.reversed⟩
+    else if byte = 13 then ⟨true, 13 :: state.reversed⟩
+    else ⟨false, byte :: 13 :: state.reversed⟩
+  else if byte = 13 then ⟨true, state.reversed⟩
+  else ⟨false, byte :: state.reversed⟩
+
+def finishLicense (state : LicenseNormalizer) : List UInt8 :=
+  state.reversed.reverse ++ (if state.pendingCr then [13] else [])
+
+theorem normalizes_remaining_input (bytes : List UInt8) (initial : LicenseNormalizer) :
+    finishLicense (bytes.foldl feedLicense initial) =
+      initial.reversed.reverse ++ crlfToLf (if initial.pendingCr then 13 :: bytes else bytes) := by
+  induction bytes generalizing initial with
+  | nil => cases marker : initial.pendingCr <;> simp [finishLicense, marker, crlfToLf]
+  | cons byte rest ih =>
+    rw [List.foldl_cons, ih]
+    cases marker : initial.pendingCr
+    · by_cases cr : byte = 13
+      · subst byte
+        simp [feedLicense, marker]
+      · simp [feedLicense, marker, cr, crlfToLf_cons_noncr, List.append_assoc]
+    · by_cases cr : byte = 13
+      · subst byte
+        simp [feedLicense, marker, crlfToLf, List.append_assoc]
+      · by_cases lf : byte = 10
+        · subst byte
+          simp [feedLicense, marker, crlfToLf, List.append_assoc]
+        · simp [feedLicense, marker, cr, lf, crlfToLf, crlfToLf_cons_noncr, List.append_assoc]
+
+theorem normalization_is_independent_of_chunk_boundaries (chunks : List (List UInt8)) :
+    finishLicense (chunks.foldl (fun state bytes => bytes.foldl feedLicense state) {}) = crlfToLf chunks.flatten := by
+  have flatten (state : LicenseNormalizer) :
+      chunks.foldl (fun cursor bytes => bytes.foldl feedLicense cursor) state = chunks.flatten.foldl feedLicense state := by
+    induction chunks generalizing state with
+    | nil => rfl
+    | cons first rest ih => rw [List.foldl_cons, List.flatten_cons, List.foldl_append, ih]
+  rw [flatten, normalizes_remaining_input]
+  rfl
+
+theorem pending_cr_is_the_last_input_byte (bytes : List UInt8) (initial : LicenseNormalizer) :
+    (bytes.foldl feedLicense initial).pendingCr =
+      (bytes.getLast?.map (fun byte => decide (byte = 13))).getD initial.pendingCr := by
+  induction bytes generalizing initial with
+  | nil => rfl
+  | cons byte tail ih =>
+    rw [List.foldl_cons, ih]
+    cases tail with
+    | nil =>
+      simp only [List.getLast?_nil, Option.map_none, Option.getD_none, List.getLast?_singleton,
+        Option.map_some, Option.getD_some]
+      cases state : initial.pendingCr
+      · by_cases cr : byte = 13 <;> simp [feedLicense, state, cr]
+      · by_cases cr : byte = 13
+        · subst byte
+          simp [feedLicense, state]
+        · by_cases lf : byte = 10 <;> simp [feedLicense, state, cr, lf]
+    | cons first remaining =>
+      rw [List.getLast?_eq_some_getLast (l := first :: remaining) (by simp)]
+      rfl
+
+def feedLicenseChunk (state : LicenseNormalizer) (chunk : List UInt8) : LicenseNormalizer :=
+  let wire := if state.pendingCr then 13 :: chunk else chunk
+  let pending := decide (wire.getLast? = some 13)
+  let ready := if pending then wire.dropLast else wire
+  ⟨pending, (crlfToLf ready).reverse ++ state.reversed⟩
+
+private theorem normalizes_append_cr (bytes : List UInt8) :
+    crlfToLf (bytes ++ [13]) = crlfToLf bytes ++ [13] := by
+  let state := bytes.foldl feedLicense {}
+  have original : finishLicense state = crlfToLf bytes := normalizes_remaining_input bytes {}
+  have added : finishLicense (feedLicense state 13) = crlfToLf (bytes ++ [13]) := by
+    have whole := normalizes_remaining_input (bytes ++ [13]) {}
+    rw [List.foldl_append, List.foldl_cons, List.foldl_nil] at whole
+    exact whole
+  rw [← original, ← added]
+  cases marker : state.pendingCr <;>
+    simp [feedLicense, finishLicense, marker, List.append_assoc]
+
+private theorem chunk_finish (state : LicenseNormalizer) (chunk : List UInt8) :
+    finishLicense (feedLicenseChunk state chunk) =
+      state.reversed.reverse ++ crlfToLf (if state.pendingCr then 13 :: chunk else chunk) := by
+  let wire := if state.pendingCr then 13 :: chunk else chunk
+  change finishLicense ⟨decide (wire.getLast? = some 13),
+    (crlfToLf (if decide (wire.getLast? = some 13) then wire.dropLast else wire)).reverse ++ state.reversed⟩ =
+    state.reversed.reverse ++ crlfToLf wire
+  by_cases pending : wire.getLast? = some 13
+  · obtain ⟨before, atEnd⟩ := List.getLast?_eq_some_iff.mp pending
+    have normal : crlfToLf wire = crlfToLf wire.dropLast ++ [13] := by
+      simp [atEnd, normalizes_append_cr]
+    simp [finishLicense, pending, normal, List.append_assoc]
+  · simp [finishLicense, pending]
+
+private theorem chunk_pending (state : LicenseNormalizer) (chunk : List UInt8) :
+    (feedLicenseChunk state chunk).pendingCr = (chunk.foldl feedLicense state).pendingCr := by
+  rw [pending_cr_is_the_last_input_byte]
+  cases chunk with
+  | nil => cases p : state.pendingCr <;> simp [feedLicenseChunk, p]
+  | cons b bs => cases p : state.pendingCr <;> simp [feedLicenseChunk, p, List.getLast?_cons]
+
+private theorem license_normalization_state_eq (left right : LicenseNormalizer)
+    (pending : left.pendingCr = right.pendingCr) (finished : finishLicense left = finishLicense right) :
+    left = right := by
+  rcases left with ⟨p, l⟩
+  rcases right with ⟨q, r⟩
+  dsimp at pending
+  subst q
+  have contents : l = r := List.reverse_inj.mp (List.append_cancel_right finished)
+  subst r
+  rfl
+
+theorem license_chunk_normalization_matches_bytewise (state : LicenseNormalizer) (chunk : List UInt8) :
+    feedLicenseChunk state chunk = chunk.foldl feedLicense state := by
+  apply license_normalization_state_eq _ _ (chunk_pending state chunk)
+  rw [chunk_finish, normalizes_remaining_input]
+
+private theorem license_chunks_agree_with_whole_input (chunks : List (List UInt8)) :
+    finishLicense (chunks.foldl feedLicenseChunk {}) = crlfToLf chunks.flatten := by
+  have sameStep : feedLicenseChunk = fun state bytes => bytes.foldl feedLicense state :=
+    funext fun state => funext fun bytes => license_chunk_normalization_matches_bytewise state bytes
+  rw [sameStep, normalization_is_independent_of_chunk_boundaries]
+
+inductive LicenseRead
+  | badCrc
+  | different
+  | matched
+  deriving DecidableEq, Repr
+
+def readLicense (chunks : List (List UInt8)) (reference : List UInt8) (crcValid : Bool) :
+    LicenseRead :=
+  if !crcValid then .badCrc
+  else
+    let state := chunks.foldl feedLicenseChunk {}
+    if finishLicense state = crlfToLf reference then .matched else .different
+
+theorem license_match_requires_valid_crc_and_normalized_equality
+    (chunks : List (List UInt8)) (reference : List UInt8) (crcValid : Bool) :
+    readLicense chunks reference crcValid = .matched ↔
+      crcValid = true ∧ crlfToLf chunks.flatten = crlfToLf reference := by
+  cases crcValid <;> simp [readLicense, license_chunks_agree_with_whole_input]
+
+theorem license_crc_error_takes_precedence (chunks : List (List UInt8)) (reference : List UInt8) :
+    readLicense chunks reference false = .badCrc := rfl
+
 end HoiminOracle.WheelValidation

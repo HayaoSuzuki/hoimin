@@ -1507,8 +1507,16 @@ from the preparation metadata checks. Both checks require exactly one
 after removing ASCII spaces preserves the number of parts and header values.
 `License-File` declarations are compared as a set, so repeating an existing
 declaration gives the same set. License bodies are compared byte for byte
-after replacing CRLF with LF. The model uses the headers returned by the
-email parser and ZIP member names as inputs. [Python email parser](https://docs.python.org/3.14/library/email.parser.html).
+after replacing CRLF with LF. The reader compares chunks of at most 64 KiB,
+carries a final CR into the next chunk, and reads through EOF even after a
+mismatch, so a broken ZIP member reports its CRC error. Lean proves the
+normalized comparison is independent of chunk boundaries. Eighteen generated
+license cases exercise the Python scanner with the specified read boundaries.
+Quint checks the read bound, the exact normalized verdict, and CRC verification
+before a result. [License read model](wheel_license_read.qnt).
+
+The wheel validation model uses the headers returned by the email parser and
+ZIP member names as inputs. [Python email parser](https://docs.python.org/3.14/library/email.parser.html).
 
 The 34 generated cases replay the metadata checks and the preparation entry
 point with ZIP fixtures. The replay checks the first preparation error and

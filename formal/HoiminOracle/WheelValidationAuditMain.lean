@@ -208,7 +208,43 @@ private def streamRows : List Lean.Json := streams.map fun fixture =>
       | .invalidUtf8 => .str "invalid_utf8"
       | .headers lines => Lean.toJson lines)]
 
-private def corpus : String := String.join ((batchRows ++ streamRows).map fun row => row.compress ++ "\n")
+private structure LicenseFixture where
+  id : String
+  chunks : List (List UInt8)
+  reference : List UInt8
+
+private def licenseStreams : List LicenseFixture := [
+  ⟨"empty", [], []⟩,
+  ⟨"empty_differs_from_newline", [], [10]⟩,
+  ⟨"plain_bytes", [[65], [66, 0, 255]], [65, 66, 0, 255]⟩,
+  ⟨"crlf_in_one_read", [[65, 13, 10, 66]], [65, 10, 66]⟩,
+  ⟨"crlf_across_reads", [[65, 13], [10, 66]], [65, 10, 66]⟩,
+  ⟨"crlf_as_single_byte_reads", [[65], [13], [10], [66]], [65, 10, 66]⟩,
+  ⟨"checkout_crlf", [[65, 10], [66, 10]], [65, 13, 10, 66, 13, 10]⟩,
+  ⟨"both_sides_crlf", [[65, 13], [10], [66, 13], [10]], [65, 13, 10, 66, 13, 10]⟩,
+  ⟨"cr_cr_lf", [[65, 13], [13], [10, 66]], [65, 13, 13, 10, 66]⟩,
+  ⟨"lone_cr_before_non_lf", [[65, 13], [66]], [65, 13, 66]⟩,
+  ⟨"lone_cr_before_non_lf_mismatch", [[65, 13], [66]], [65, 66]⟩,
+  ⟨"terminal_lone_cr", [[65], [13]], [65, 13]⟩,
+  ⟨"terminal_lone_cr_mismatch", [[65], [13]], [65]⟩,
+  ⟨"only_cr", [[13]], [13]⟩,
+  ⟨"reference_has_extra_bytes", [[65, 13], [10]], [65, 10, 66]⟩,
+  ⟨"candidate_has_extra_bytes", [[65, 13], [10, 66]], [65, 10]⟩,
+  ⟨"first_read_mismatch", [[66], [13], [10, 67]], [65, 10, 67]⟩,
+  ⟨"last_read_mismatch", [[65], [13], [10, 67]], [65, 10, 66]⟩
+]
+
+private def licenseRows : List Lean.Json := licenseStreams.map fun fixture =>
+  Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("id", .str s!"license_stream_{fixture.id}"),
+    ("license_stream", Lean.Json.mkObj [
+      ("chunks", Lean.toJson (fixture.chunks.map (List.map UInt8.toNat))),
+      ("reference", Lean.toJson (fixture.reference.map UInt8.toNat))]),
+    ("expected", Lean.toJson (readLicense fixture.chunks fixture.reference true == .matched))]
+
+private def corpus : String := String.join ((batchRows ++ streamRows ++ licenseRows).map
+  fun row => row.compress ++ "\n")
 
 private def mapHeaders (change : List Header → List Header) (wheel : Wheel) : Wheel :=
   { wheel with entries := wheel.entries.map (List.map fun entry => match entry.content with
@@ -248,6 +284,12 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale wheel validation corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let some pair := licenseStreams.find? (·.id == "crlf_across_reads") | return 2
+    unless readLicense pair.chunks pair.reference true == .matched &&
+        pair.chunks.flatMap crlfToLf != crlfToLf pair.reference do
+      IO.eprintln "missed normalization that treats each license read independently"
+      return 2
+    IO.println s!"normalizes_license_reads_independently: {pair.id}"
     let some body := streams.find? (·.id == "ordinary_description") | return 2
     let unchecked := (body.chunks.flatten.filter metadataHeaderLine)
     unless readMetadata body.chunks true true != .headers unchecked do

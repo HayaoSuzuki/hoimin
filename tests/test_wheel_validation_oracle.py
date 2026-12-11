@@ -1,17 +1,23 @@
 from __future__ import annotations
 
+import io
 import json
 import re
 import zipfile
 from email.parser import Parser
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, override
 
 import pytest
 from test_pypi_release import PLATFORMS, write_checksums
 from wheel_smoke import EXPECTED_WHEEL_METADATA, validate_wheel_metadata, wheel_metadata
 
-from tools.pypi_release import LICENSE_FILES, prepare_wheels, validate_wheel
+from tools.pypi_release import (
+    LICENSE_FILES,
+    license_matches,
+    prepare_wheels,
+    validate_wheel,
+)
 from tools.wheel_metadata import read_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,16 +73,22 @@ class StreamFixture(TypedDict):
     expected: list[str] | str
 
 
-def wheel_cases(*, streams: bool = False) -> list[object]:
+class LicensePlan(TypedDict):
+    chunks: list[list[int]]
+    reference: list[int]
+
+
+class LicenseFixture(TypedDict):
+    license_stream: LicensePlan
+    expected: bool
+
+
+def wheel_cases(section: str = "wheels") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/wheel-validation.jsonl"
     cases = [
         json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
     ]
-    return [
-        pytest.param(case, id=case["id"])
-        for case in cases
-        if ("stream" in case) == streams
-    ]
+    return [pytest.param(case, id=case["id"]) for case in cases if section in case]
 
 
 def license_bytes(name: str, style: str) -> bytes:
@@ -133,7 +145,9 @@ def assert_smoke_metadata(path: Path, *, expected: bool) -> None:
             validate_wheel_metadata(wheel_metadata(path))
 
 
-def write_description_wheel(path: Path, body: bytes, *, compression: int) -> None:
+def write_description_wheel(
+    path: Path, body: bytes, *, compression: int, license_override: bytes | None = None
+) -> None:
     lines = [
         "Metadata-Version: 2.4",
         "Name: hoimin",
@@ -151,9 +165,12 @@ def write_description_wheel(path: Path, body: bytes, *, compression: int) -> Non
             METADATA_PATH, ("\r\n".join(lines) + "\r\n\r\n").encode() + body
         )
         for name in LICENSE_FILES:
-            archive.writestr(
-                f"hoimin-1.2.3.dist-info/licenses/{name}", license_bytes(name, "lf")
+            content = (
+                license_override
+                if name == LICENSE_FILES[0] and license_override is not None
+                else license_bytes(name, "lf")
             )
+            archive.writestr(f"hoimin-1.2.3.dist-info/licenses/{name}", content)
 
 
 @pytest.mark.parametrize("consumer", ["smoke", "pypi"])
@@ -197,7 +214,59 @@ def test_reading_description_preserves_utf8_and_crc_checks(
         validate_wheel(path, "1.2.3")
 
 
-@pytest.mark.parametrize("fixture", wheel_cases(streams=True))
+@pytest.mark.parametrize("corrupt_crc", [False, True])
+def test_license_mismatch_still_checks_the_zip_crc_in_bounded_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, corrupt_crc: bool
+) -> None:
+    path = tmp_path / "hoimin-1.2.3-py3-none-any.whl"
+    marker = b"end of license"
+    body = b"wrong license\r\n" * (16 * 1024) + marker
+    write_description_wheel(
+        path, b"Description", compression=zipfile.ZIP_STORED, license_override=body
+    )
+    if corrupt_crc:
+        path.write_bytes(path.read_bytes().replace(marker, b"!" + marker[1:], 1))
+        error, message = zipfile.BadZipFile, "Bad CRC-32.*licenses/LICENSE"
+    else:
+        error, message = ValueError, "unexpected license text.*LICENSE"
+    read = zipfile.ZipExtFile.read
+
+    def bounded_read(member: zipfile.ZipExtFile, size: int = -1) -> bytes:
+        if member.name.endswith("/licenses/LICENSE"):
+            assert 0 < size <= 64 * 1024
+        return read(member, size)
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", bounded_read)
+    with pytest.raises(error, match=message):
+        validate_wheel(path, "1.2.3")
+
+
+@pytest.mark.parametrize("fixture", wheel_cases("license_stream"))
+def test_license_stream_matches_lean_and_whole_buffer_normalization(
+    fixture: LicenseFixture,
+) -> None:
+    plan = fixture["license_stream"]
+    chunks = [bytes(chunk) for chunk in plan["chunks"]]
+    wire = b"".join(chunks)
+    reference = bytes(plan["reference"])
+    sizes = iter(map(len, chunks))
+
+    class PlannedReads(io.BytesIO):
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
+            planned = next(sizes, 0)
+            assert size is not None
+            assert size >= planned
+            return super().read(planned)
+
+    with PlannedReads(wire) as stream:
+        actual = license_matches(stream, reference)
+        assert stream.tell() == len(wire)
+    assert actual == fixture["expected"]
+    assert actual == (wire.replace(b"\r\n", b"\n") == reference.replace(b"\r\n", b"\n"))
+
+
+@pytest.mark.parametrize("fixture", wheel_cases("stream"))
 def test_metadata_stream_matches_lean_and_the_full_parser(
     fixture: StreamFixture, tmp_path: Path
 ) -> None:

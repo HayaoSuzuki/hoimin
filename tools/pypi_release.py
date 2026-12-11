@@ -12,6 +12,7 @@ import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import IO
 
 from tools import pypi_staging
 from tools.directory_lock import directory_lock
@@ -26,6 +27,7 @@ LICENSE_FILES = (
     "vendor/ruff_python_parser/LICENSE",
     "licenses/zstandard.txt",
 )
+LICENSE_READ_CHUNK = 64 * 1024
 
 
 def sha256(path: Path) -> str:
@@ -41,6 +43,31 @@ def release_wheel_names(tag: str) -> set[str]:
         f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
         for platform in RELEASE_PLATFORMS
     }
+
+
+def license_matches(stream: IO[bytes], reference: bytes) -> bool:
+    """Compare the wheel license with the checkout copy, normalizing CRLF."""
+    expected = reference.replace(b"\r\n", b"\n")
+    offset = 0
+    pending_cr = False
+    matched = True
+    while chunk := stream.read(LICENSE_READ_CHUNK):
+        # Keep reading after a mismatch so the ZIP stream checks the CRC.
+        if not matched:
+            continue
+        if pending_cr:
+            chunk = b"\r" + chunk
+        pending_cr = chunk.endswith(b"\r")
+        if pending_cr:
+            chunk = chunk[:-1]
+        normalized = chunk.replace(b"\r\n", b"\n")
+        matched = expected.startswith(normalized, offset)
+        offset += len(normalized)
+    return (
+        matched
+        and offset + int(pending_cr) == len(expected)
+        and (not pending_cr or expected.endswith(b"\r"))
+    )
 
 
 def validate_wheel(wheel: Path, version: str) -> None:
@@ -83,11 +110,9 @@ def validate_wheel(wheel: Path, version: str) -> None:
             raise ValueError(msg)
         for name in LICENSE_FILES:
             # Windows checkouts can package CRLF; compare text without rewriting wheels.
-            actual_license = archive.read(prefix + "licenses/" + name).replace(
-                b"\r\n", b"\n"
-            )
-            expected_license = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
-            if actual_license != expected_license:
+            with archive.open(prefix + "licenses/" + name) as stream:
+                matching = license_matches(stream, (ROOT / name).read_bytes())
+            if not matching:
                 msg = f"unexpected license text in {wheel.name}: {name}"
                 raise ValueError(msg)
 
