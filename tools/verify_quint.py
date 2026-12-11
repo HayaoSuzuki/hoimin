@@ -2722,7 +2722,7 @@ MODELS = (
         "report_payload_shape.qnt",
         "ReportPayloadShape",
         "report_payload_shape",
-        scenarios=("namedReportStep", "positionalOutputStep"),
+        scenarios=("namedReportStep", "positionalOutputStep", "unitObjectStep"),
         scenario_steps=8,
         simulation_mutant_step="acceptsPositionalStep",
         test_suite=("report_payload_shape_test.qnt", "ReportPayloadShapeTest"),

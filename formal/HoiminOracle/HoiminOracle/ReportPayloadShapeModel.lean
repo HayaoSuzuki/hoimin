@@ -30,4 +30,31 @@ theorem exact_arity_does_not_admit_a_positional_alias
   · simp only [legacyMembers, exactArity, beq_self_eq_true, if_true]
   · rfl
 
+inductive VariantEncoding (Tag Value : Type)
+  | name (tag : Tag)
+  | nullObject (tag : Tag)
+  | tagged (tag : Tag) (value : Value)
+
+def variantAccepted [DecidableEq Tag] (names payloadTags : List Tag) :
+    VariantEncoding Tag Value → Bool
+  | .name tag => names.contains tag
+  | .nullObject _ => false
+  | .tagged tag _ => payloadTags.contains tag
+
+def legacyVariantAccepted [DecidableEq Tag] (names payloadTags : List Tag) :
+    VariantEncoding Tag Value → Bool
+  | .nullObject tag => names.contains tag
+  | encoding => variantAccepted names payloadTags encoding
+
+theorem unit_variant_admission_requires_its_name [DecidableEq Tag]
+    (names payloadTags : List Tag) (tag : Tag) (validName : names.contains tag = true) :
+    variantAccepted names payloadTags (.name tag : VariantEncoding Tag Value) = true ∧
+      variantAccepted names payloadTags (.nullObject tag : VariantEncoding Tag Value) = false := by
+  exact ⟨validName, rfl⟩
+
+theorem tagged_payload_admission_depends_on_the_payload_tag [DecidableEq Tag]
+    (names payloadTags : List Tag) (tag : Tag) (payload : Value) :
+    variantAccepted names payloadTags (.tagged tag payload) = true ↔ tag ∈ payloadTags := by
+  simp [variantAccepted]
+
 end HoiminOracle.ReportPayloadShape

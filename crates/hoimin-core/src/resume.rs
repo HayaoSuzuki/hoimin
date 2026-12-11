@@ -4,7 +4,10 @@ use camino::Utf8PathBuf;
 use hoimin_budget_math::MutantTimeout;
 use serde::{Deserialize, Serialize};
 
-use crate::report::deserialize_report_object;
+use crate::report::{
+    deserialize_report_enum_name, deserialize_report_object, deserialize_report_termination,
+    read_report_tagged_payload,
+};
 use crate::{
     CommandArg, FingerprintInputFile, MutationCandidate, MutationProfile, MutationStatus,
     OutputSpoolRef, ProcessOutputState, ProcessTermination, ResourceMode, RunConfig, RunLimits,
@@ -173,7 +176,9 @@ impl<'de> Deserialize<'de> for MutationOutcome {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Executed {
+            #[serde(deserialize_with = "deserialize_report_termination")]
             termination: ProcessTermination,
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
             output_state: ProcessOutputState,
             #[serde(deserialize_with = "deserialize_report_object")]
             output: OutputSpoolRef,
@@ -184,6 +189,7 @@ impl<'de> Deserialize<'de> for MutationOutcome {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Reused {
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
             status: ReusedMutationStatus,
         }
 
@@ -193,24 +199,47 @@ impl<'de> Deserialize<'de> for MutationOutcome {
         enum Wire {
             Executed(#[serde(deserialize_with = "deserialize_report_object")] Executed),
             Reused(#[serde(deserialize_with = "deserialize_report_object")] Reused),
-            NotRun,
         }
 
-        Ok(match Wire::deserialize(deserializer)? {
-            Wire::Executed(Executed {
-                termination,
-                output_state,
-                output,
-                elapsed,
-            }) => Self::Executed {
-                termination,
-                output_state,
-                output,
-                elapsed,
-            },
-            Wire::Reused(Reused { status }) => Self::Reused { status },
-            Wire::NotRun => Self::NotRun,
-        })
+        struct OutcomeVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for OutcomeVisitor {
+            type Value = MutationOutcome;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("the not_run string or an executed or reused outcome object")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, name: &str) -> Result<Self::Value, E> {
+                if name == "not_run" {
+                    Ok(MutationOutcome::NotRun)
+                } else {
+                    Err(E::invalid_value(serde::de::Unexpected::Str(name), &self))
+                }
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                map: A,
+            ) -> Result<Self::Value, A::Error> {
+                Ok(match read_report_tagged_payload(map)? {
+                    Wire::Executed(Executed {
+                        termination,
+                        output_state,
+                        output,
+                        elapsed,
+                    }) => MutationOutcome::Executed {
+                        termination,
+                        output_state,
+                        output,
+                        elapsed,
+                    },
+                    Wire::Reused(Reused { status }) => MutationOutcome::Reused { status },
+                })
+            }
+        }
+
+        deserializer.deserialize_any(OutcomeVisitor)
     }
 }
 

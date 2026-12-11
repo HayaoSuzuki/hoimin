@@ -1906,12 +1906,13 @@ later frame.
 
 The report reader requires named JSON fields inside executed and reused
 outcomes, baseline and mutant output references, and elapsed durations.
-The Lean model proves that passing the same values in field order cannot
-substitute for an object. Fifteen generated cases exercise the Rust
-decoder with objects, full positional arrays, and short positional
-arrays. Quint checks that a malformed payload terminates validation even
-after earlier objects have been accepted. Its negative control accepts
-the exact-arity arrays that the previous reader accepted.
+Unit variants such as `complete` and `Timeout` use strings. Variants with
+payloads such as `Exit` use single-tag objects. Lean proves these
+representation requirements, and 72 generated cases exercise the Rust
+decoder. Quint checks that a malformed payload terminates validation even
+after earlier objects have been accepted. Its negative controls reproduce
+the previous acceptance of positional arrays and object spellings of
+unit variants.
 [Lean model](../HoiminOracle/HoiminOracle/ReportPayloadShapeModel.lean) ·
 [Quint model](report_payload_shape.qnt) ·
 [Rust replay](../../crates/hoimin-core/tests/mutation_outcome.rs).

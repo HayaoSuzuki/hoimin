@@ -383,6 +383,7 @@ pub struct ReportVersions {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceControl {
+    #[serde(deserialize_with = "deserialize_report_enum_name")]
     pub mode: ResourceMode,
     pub mechanism: String,
 }
@@ -491,8 +492,10 @@ pub struct BaselineFinished {
     pub schema_version: u32,
     pub sequence: u64,
     pub run_id: String,
+    #[serde(deserialize_with = "deserialize_report_termination")]
     pub termination: ProcessTermination,
     pub elapsed_ms: u64,
+    #[serde(deserialize_with = "deserialize_report_enum_name")]
     pub resource_mode: ResourceMode,
     #[serde(deserialize_with = "deserialize_report_object")]
     pub output: OutputSpoolRef,
@@ -581,7 +584,9 @@ impl<'de> Deserialize<'de> for MutantFinished {
             run_id: String,
             candidate: MutationCandidate,
             outcome: MutationOutcome,
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
             status: MutationStatus,
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
             resource_mode: ResourceMode,
             #[serde(default)]
             diagnostics: Vec<SessionDiagnostic>,
@@ -727,6 +732,75 @@ impl<'de> Deserialize<'de> for OutputEvent {
         }
         .map_err(serde::de::Error::custom)
     }
+}
+
+pub(crate) fn deserialize_report_enum_name<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct NameVisitor<T>(std::marker::PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for NameVisitor<T> {
+        type Value = T;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a report variant name as a string")
+        }
+
+        fn visit_str<E: serde::de::Error>(self, name: &str) -> Result<T, E> {
+            T::deserialize(serde::de::value::StrDeserializer::new(name))
+        }
+    }
+
+    deserializer.deserialize_str(NameVisitor(std::marker::PhantomData))
+}
+
+pub(crate) fn read_report_tagged_payload<'de, A, T>(mut map: A) -> Result<T, A::Error>
+where
+    A: serde::de::MapAccess<'de>,
+    T: Deserialize<'de>,
+{
+    let payload = T::deserialize(serde::de::value::MapAccessDeserializer::new(&mut map))?;
+    if map.next_key::<serde::de::IgnoredAny>()?.is_some() {
+        return Err(serde::de::Error::custom(
+            "expected a single variant in the tagged report object",
+        ));
+    }
+    Ok(payload)
+}
+
+pub(crate) fn deserialize_report_termination<'de, D>(
+    deserializer: D,
+) -> Result<ProcessTermination, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    enum TaggedTermination {
+        Exit(i32),
+    }
+
+    struct TerminationVisitor;
+
+    impl<'de> serde::de::Visitor<'de> for TerminationVisitor {
+        type Value = ProcessTermination;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a termination name or an Exit object")
+        }
+
+        fn visit_str<E: serde::de::Error>(self, name: &str) -> Result<Self::Value, E> {
+            ProcessTermination::deserialize(serde::de::value::StrDeserializer::new(name))
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+            let TaggedTermination::Exit(code) = read_report_tagged_payload(map)?;
+            Ok(ProcessTermination::Exit(code))
+        }
+    }
+
+    deserializer.deserialize_any(TerminationVisitor)
 }
 
 pub(crate) fn deserialize_report_object<'de, D, T>(deserializer: D) -> Result<T, D::Error>

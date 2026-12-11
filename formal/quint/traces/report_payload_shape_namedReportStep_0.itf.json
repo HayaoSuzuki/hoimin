@@ -12,9 +12,14 @@
         "checked": {
           "#bigint": "0"
         },
-        "payloads": [],
         "phase": {
           "tag": "Selecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -29,80 +34,14 @@
         "checked": {
           "#bigint": "0"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -117,80 +56,14 @@
         "checked": {
           "#bigint": "1"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -205,80 +78,14 @@
         "checked": {
           "#bigint": "2"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -293,80 +100,14 @@
         "checked": {
           "#bigint": "3"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -381,80 +122,14 @@
         "checked": {
           "#bigint": "4"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -469,80 +144,14 @@
         "checked": {
           "#bigint": "5"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -557,80 +166,14 @@
         "checked": {
           "#bigint": "5"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
@@ -645,80 +188,14 @@
         "checked": {
           "#bigint": "5"
         },
-        "payloads": [
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "BaselineOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Executed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "MutantOutput",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Elapsed",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "shape": {
-              "tag": "Named",
-              "value": {
-                "#tup": []
-              }
-            },
-            "site": {
-              "tag": "Reused",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
         "phase": {
           "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
           "value": {
             "#tup": []
           }
