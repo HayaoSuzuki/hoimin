@@ -5,14 +5,15 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import zipfile
 from collections.abc import Iterator
-from contextlib import ExitStack
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import BinaryIO, Literal, NotRequired, TypedDict
+from typing import BinaryIO, Literal, NotRequired, TypedDict, cast
 from unittest.mock import patch
 
 import pytest
@@ -25,6 +26,7 @@ from wheel_smoke import wheel_metadata
 from tools import release, sbom
 
 ROOT = Path(__file__).resolve().parents[1]
+WHEEL_STAGE_CORPUS = ROOT / "formal/HoiminOracle/corpus/release-wheel-stage.jsonl"
 PREVIOUS = b"previous archive"
 REBUILT_README = b"README from the sources used on retry"
 REBUILT_BINARY = b"executable built for the second attempt"
@@ -96,6 +98,17 @@ class RecoveryFixture(TypedDict):
     after_retry: dict[str, object]
 
 
+class WheelOpenFixture(TypedDict):
+    schema: int
+    wheel_open: str
+    source: list[int]
+    prior: list[int]
+    peer: list[int]
+    retry_source: list[int]
+    after_failure: dict[str, object]
+    after_retry: dict[str, object]
+
+
 class TransferError(OSError):
     """A transfer error after opening the source and destination."""
 
@@ -134,8 +147,13 @@ class ArchiveCloseError(OSError):
 
 
 def wheel_stage_rows() -> Iterator[Fixture]:
-    corpus = ROOT / "formal/HoiminOracle/corpus/release-wheel-stage.jsonl"
-    yield from map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    rows = map(json.loads, WHEEL_STAGE_CORPUS.read_text(encoding="utf-8").splitlines())
+    yield from (cast("Fixture", row) for row in rows if "wheel_open" not in row)
+
+
+def wheel_open_rows() -> list[object]:
+    rows = map(json.loads, WHEEL_STAGE_CORPUS.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows if "wheel_open" in row]
 
 
 def materialize(path: Path, entry: File) -> None:
@@ -232,7 +250,7 @@ class StageReplay:
 
     def observe_calls(self, mocks: ExitStack) -> None:
         glob = Path.glob
-        copy = shutil.copyfile
+        open_source = release.open_release_file
         stage = release.stage_wheel
 
         def ordered_glob(path: Path, pattern: str) -> Iterator[Path]:
@@ -254,18 +272,18 @@ class StageReplay:
                 source.unlink()
             stage(source, target, candidate)
 
-        def copy_wheel(source: Path, target: Path) -> Path:
-            assert target == self.directory / release.WHEEL_STAGE / release.WHEEL_DRAFT
+        def open_wheel(source: Path) -> AbstractContextManager[BinaryIO]:
+            assert source.parent == self.wheels
             changes = self.plan.get("copy_changes", {})
             if source.name in changes:
                 source.write_bytes(bytes(changes[source.name]))
-            return copy(source, target)
+            return open_source(source)
 
         mocks.enter_context(
             patch.object(Path, "glob", autospec=True, side_effect=ordered_glob)
         )
         mocks.enter_context(
-            patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+            patch.object(release, "open_release_file", side_effect=open_wheel)
         )
         mocks.enter_context(
             patch.object(release, "stage_wheel", autospec=True, side_effect=stage_wheel)
@@ -634,6 +652,123 @@ def test_wheel_staging_rejects_a_pipe_before_fingerprinting(tmp_path: Path) -> N
     assert destination.read_bytes() == b"previous wheel"
 
 
+@pytest.mark.parametrize("fixture", wheel_open_rows())
+def test_wheel_staging_rejects_unsafe_open(
+    tmp_path: Path, fixture: WheelOpenFixture
+) -> None:
+    assert fixture["schema"] == 1
+    event = fixture["wheel_open"]
+    if event != "occupied_candidate" and not hasattr(os, "mkfifo"):
+        pytest.skip("named pipes require mkfifo")
+    source_dir = tmp_path / "wheels"
+    directory = tmp_path / "dist"
+    for path in (source_dir, directory):
+        path.mkdir()
+    source = source_dir / "wheel.whl"
+    source.write_bytes(bytes(fixture["source"]))
+    published = directory / source.name
+    published.write_bytes(bytes(fixture["prior"]))
+    peer = tmp_path / "unrelated"
+    peer.write_bytes(bytes(fixture["peer"]))
+    retry = tmp_path / "fresh.whl"
+    retry.write_bytes(bytes(fixture["retry_source"]))
+    script = """\
+import builtins
+import json
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+source, published, peer, retry = map(Path, sys.argv[1:5])
+event = sys.argv[5]
+stage = published.parent / release.WHEEL_STAGE
+candidate = stage / release.WHEEL_DRAFT
+stat = Path.stat
+open_file = builtins.open
+fingerprint = release.fingerprint_file
+probed = False
+
+def substitute_fifo(path):
+    path.unlink()
+    os.mkfifo(path)
+
+def stat_and_replace(path, **kwargs):
+    result = stat(path, **kwargs)
+    if event == "probe_source" and path == source:
+        Path.stat = stat
+        substitute_fifo(path)
+    return result
+
+def open_and_replace(file, mode="r", *args, **kwargs):
+    if event == "copy_source" and probed and file == source and mode == "rb":
+        substitute_fifo(source)
+    return open_file(file, mode, *args, **kwargs)
+
+def observe_fingerprint(path):
+    global probed
+    if event == "readback" and path == candidate:
+        substitute_fifo(path)
+    result = fingerprint(path)
+    if path == source:
+        probed = True
+        if event == "occupied_candidate":
+            os.link(peer, candidate)
+    return result
+
+def observe(result):
+    assert not stage.exists()
+    print(json.dumps({
+        "result": result,
+        "published": {"kind": "bytes", "data": list(published.read_bytes())},
+        "peer": list(peer.read_bytes()),
+    }))
+
+with (
+    patch.object(Path, "stat", stat_and_replace),
+    patch.object(builtins, "open", open_and_replace),
+    patch.object(release, "fingerprint_file", observe_fingerprint),
+):
+    try:
+        release.stage_wheels(source.parent, published.parent)
+    except FileExistsError:
+        observe("occupied_candidate")
+    except release.NonRegularReleaseFileError:
+        observe("nonregular")
+    else:
+        raise AssertionError("unsafe wheel stage unexpectedly accepted")
+
+source.unlink()
+source.write_bytes(retry.read_bytes())
+release.stage_wheels(source.parent, published.parent)
+observe("installed")
+"""
+    completed = subprocess.run(  # noqa: S603 -- Fixed script and fixture paths.
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(source),
+            str(published),
+            str(peer),
+            str(retry),
+            event,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=4,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert list(map(json.loads, completed.stdout.splitlines())) == [
+        fixture["after_failure"],
+        fixture["after_retry"],
+    ]
+
+
 def recovery_rows() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-wheel-recovery.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
@@ -709,14 +844,15 @@ from unittest.mock import patch
 from tools import release
 
 cut, count, *arguments = sys.argv[1:]
-copyfile = shutil.copyfile
+copyfileobj = shutil.copyfileobj
 replace = Path.replace
 
-def copy_or_exit(source, target):
-    if cut == "during-copy":
-        target.write_bytes(source.read_bytes()[:int(count)])
+def copy_or_exit(source, target, length=0):
+    if cut == "during-copy" and Path(target.name).name == release.WHEEL_DRAFT:
+        target.write(source.read(int(count)))
+        target.flush()
         os._exit(74)
-    return copyfile(source, target)
+    copyfileobj(source, target, length)
 
 def replace_or_exit(draft, target):
     if target.suffix != ".whl":
@@ -726,7 +862,7 @@ def replace_or_exit(draft, target):
     os._exit(74)
 
 sys.argv[1:] = arguments
-with patch.object(shutil, "copyfile", side_effect=copy_or_exit):
+with patch.object(shutil, "copyfileobj", side_effect=copy_or_exit):
     with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
         release.main()
 """,

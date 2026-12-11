@@ -48,6 +48,67 @@ def verifyTransfer (duringCopy : Files) (wheel : Wheel) (approved destination : 
   | .directory => ⟨destination, some .sourceDirectory⟩
   | .bytes _ => verifyCopy approved destination (copy (duringCopy wheel) .absent failAfter)
 
+inductive WheelInput | bytes (data : List UInt8) | fifo
+  deriving DecidableEq, Repr
+
+structure WheelOpenPlan where
+  fingerprint : WheelInput
+  source : WheelInput
+  occupiedDraft : Bool := false
+  readback : Option WheelInput := none
+  deriving Repr
+
+inductive WheelOpenOutcome
+  | installed | nonRegular | occupiedDraft | transferFailed (issue : CopyIssue) | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure WheelOpenResult where
+  outcome : WheelOpenOutcome
+  published : File
+  peer : List UInt8
+  deriving DecidableEq, Repr
+
+/-- The occupied draft is a hard link to the peer. The readback normally
+    observes the transferred bytes but can see a replacement. -/
+def guardedWheelTransfer (plan : WheelOpenPlan) (prior : File) (peer : List UInt8)
+    (nonblocking := true) (exclusiveDraft := true) : WheelOpenResult :=
+  let rejected observedPeer : WheelOpenResult :=
+    ⟨if nonblocking then .nonRegular else .waitingForWriter, prior, observedPeer⟩
+  match plan.fingerprint, plan.source with
+  | .fifo, _ | _, .fifo => rejected peer
+  | .bytes approved, .bytes copied =>
+    if plan.occupiedDraft && exclusiveDraft then ⟨.occupiedDraft, prior, peer⟩
+    else
+      let observedPeer := if plan.occupiedDraft then copied else peer
+      match plan.readback.getD (.bytes copied) with
+      | .fifo => rejected observedPeer
+      | .bytes readback =>
+        let result := verifyCopy (.bytes approved) prior ⟨.bytes readback, none⟩
+        ⟨(result.issue.map .transferFailed).getD .installed, result.file, observedPeer⟩
+
+theorem guarded_transfer_returns_and_preserves_peer (plan : WheelOpenPlan) (prior : File)
+    (peer : List UInt8) :
+    let result := guardedWheelTransfer plan prior peer
+    result.outcome ≠ .waitingForWriter ∧ result.peer = peer := by
+  rcases plan with ⟨fingerprint, source, occupied, readback⟩
+  rcases readback with _ | (data | _) <;>
+    cases fingerprint <;> cases source <;> cases occupied <;> cases prior <;>
+    simp [guardedWheelTransfer, verifyCopy] <;> split <;> simp_all
+
+theorem guarded_transfer_installs_approved_or_keeps_prior (plan : WheelOpenPlan) (prior : File)
+    (peer : List UInt8) :
+    let result := guardedWheelTransfer plan prior peer
+    result.published =
+      if result.outcome = .installed then
+        match plan.fingerprint with
+        | .bytes approved => .bytes approved
+        | .fifo => prior
+      else prior := by
+  rcases plan with ⟨fingerprint, source, occupied, readback⟩
+  rcases readback with _ | (data | _) <;>
+    cases fingerprint <;> cases source <;> cases occupied <;> cases prior <;>
+    simp [guardedWheelTransfer, verifyCopy] <;> split <;> simp_all
+
 structure Stage where
   files : Files
   completed : List Wheel := []

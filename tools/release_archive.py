@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING or bool(__package__):
+    from .release_file import open_release_file
     from .release_staging import artifact_directory_lock, owned_stage
 else:
+    from release_file import open_release_file
     from release_staging import artifact_directory_lock, owned_stage
 
 if TYPE_CHECKING:
@@ -36,7 +38,7 @@ def fingerprint(stream: Readable) -> Fingerprint:
 
 
 def fingerprint_file(path: Path) -> Fingerprint:
-    with path.open("rb") as stream:
+    with open_release_file(path) as stream:
         return fingerprint(stream)
 
 

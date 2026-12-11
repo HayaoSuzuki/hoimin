@@ -930,9 +930,12 @@ After the standalone archive returns successfully, the `package` CLI copies
 each direct `target/wheels/*.whl` match into a private directory on the
 destination filesystem. It records the source length and SHA-256 before the
 copy and compares them with the staged file before replacing the wheel in
-`dist`. A transfer error, a content mismatch, or a replacement error
-preserves the prior destination and stops the command. Earlier completed
-copies remain visible.
+`dist`. Both source opens and the draft readback check the opened
+descriptor. On POSIX these opens refuse a FIFO without waiting for a writer.
+The transfer creates its draft exclusively, so an occupied name cannot cause
+an existing file or a hard link to be truncated. A transfer error, a content
+mismatch, or a replacement error preserves the prior destination and stops
+the command. Earlier completed copies remain visible.
 [CLI implementation](../../tools/release.py).
 
 Lean proves that each completed wheel contains the source bytes observed
@@ -954,6 +957,15 @@ the copy, first to a shorter sequence and then to different bytes of the same
 length. The model treats wheel contents as opaque bytes, with digest equality
 representing byte equality, and assumes separate source, archive, and wheel
 destinations. [Replay](../../tests/test_release_wheel_stage_oracle.py).
+
+The [wheel open model](release_wheel_file_open.qnt) tracks the source before
+and after opening, the draft name, and any peer file linked at that name.
+Its negative controls block while opening a FIFO or overwrite the linked
+file. Lean proves that the guarded transfer returns, preserves peer bytes,
+and publishes the approved wheel bytes or preserves the prior wheel. Four
+generated filesystem cases reject a substituted FIFO or linked draft and
+then retry with a fresh wheel. The model assumes exclusive use of the stage
+between draft verification and replacement.
 
 An end-to-end fixture interrupts the transfer of a valid wheel and then
 retries with an empty selection. The platform SBOM command finds no wheel

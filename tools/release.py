@@ -561,7 +561,8 @@ def stage_wheel(source: Path, destination: Path, candidate: Path) -> None:
         msg = f"wheel source is a named pipe: {source}"
         raise shutil.SpecialFileError(msg)
     expected = fingerprint_file(source)
-    shutil.copyfile(source, candidate)
+    with open_release_file(source) as payload, candidate.open("xb") as draft:
+        shutil.copyfileobj(payload, draft)
     if fingerprint_file(candidate) != expected:
         msg = f"wheel content changed during staging: {source.name}"
         raise ValueError(msg)

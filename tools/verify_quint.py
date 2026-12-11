@@ -2594,6 +2594,15 @@ MODELS = (
         ),
     ),
     Model(
+        "release_wheel_file_open.qnt",
+        "ReleaseWheelFileOpen",
+        "release_wheel_file_open",
+        scenarios=("copyFifoStep", "occupiedDraftStep", "readbackFifoStep"),
+        scenario_steps=8,
+        simulation_mutant_step="overwritesLinkedDraftStep",
+        test_suite=("release_wheel_file_open_test.qnt", "ReleaseWheelFileOpenTest"),
+    ),
+    Model(
         "release_wheel_stage.qnt",
         "ReleaseWheelStage",
         "release_wheel_stage",

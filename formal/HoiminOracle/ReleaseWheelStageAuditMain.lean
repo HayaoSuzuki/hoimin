@@ -269,7 +269,41 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (if fixture.copyChanges.isEmpty then [] else [("copy_changes",
       Json.mkObj (fixture.copyChanges.map fun (wheel, data) => (filename wheel, toJson (data.map UInt8.toNat))))]))
 
-private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
+private def openSource := "expected wheel".toUTF8.data.toList
+private def openPrior := "previous wheel".toUTF8.data.toList
+private def openPeer := "unrelated bytes".toUTF8.data.toList
+private def openRetry := "retry wheel".toUTF8.data.toList
+
+private def normalOpen : WheelOpenPlan := ⟨.bytes openSource, .bytes openSource, false, none⟩
+
+private def openCases : List (String × WheelOpenPlan) := [
+  ("probe_source", { normalOpen with fingerprint := .fifo }),
+  ("copy_source", { normalOpen with source := .fifo }),
+  ("readback", { normalOpen with readback := some .fifo }),
+  ("occupied_candidate", { normalOpen with occupiedDraft := true })
+]
+
+private def openOutcomeName : WheelOpenOutcome → String
+  | .installed => "installed"
+  | .nonRegular => "nonregular"
+  | .occupiedDraft => "occupied_candidate"
+  | .transferFailed _ => "transfer_failed"
+  | .waitingForWriter => "waiting_for_writer"
+
+private def openObservationJson (result : WheelOpenResult) : Json :=
+  Json.mkObj [("result", .str (openOutcomeName result.outcome)), ("published", fileJson result.published),
+    ("peer", toJson (result.peer.map UInt8.toNat))]
+
+private def openFixtureJson (event : String) (plan : WheelOpenPlan) : Json :=
+  let refused := guardedWheelTransfer plan (.bytes openPrior) openPeer
+  let retry := guardedWheelTransfer ⟨.bytes openRetry, .bytes openRetry, false, none⟩ refused.published refused.peer
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str s!"wheel_open_{event}"), ("wheel_open", .str event),
+    ("source", toJson (openSource.map UInt8.toNat)), ("prior", toJson (openPrior.map UInt8.toNat)),
+    ("peer", toJson (openPeer.map UInt8.toNat)), ("retry_source", toJson (openRetry.map UInt8.toNat)),
+    ("after_failure", openObservationJson refused), ("after_retry", openObservationJson retry)]
+
+private def corpus := String.join ((fixtures.map fixtureJson ++
+  openCases.map (fun (event, plan) => openFixtureJson event plan)).map fun row => Json.compress row ++ "\n")
 
 private def variants : List (String × (Fixture → CommandResult)) := [
   ("stage_wheels_after_archive_failure", fun fixture =>
@@ -364,6 +398,15 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale release wheel recovery corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for (event, plan) in openCases do
+      let safe := guardedWheelTransfer plan (.bytes openPrior) openPeer
+      let faulted := if plan.occupiedDraft then
+          guardedWheelTransfer plan (.bytes openPrior) openPeer (exclusiveDraft := false)
+        else guardedWheelTransfer plan (.bytes openPrior) openPeer (nonblocking := false)
+      if safe == faulted then
+        IO.eprintln s!"missed unsafe wheel open variant: {event}"
+        return 2
+      IO.println s!"unsafe_wheel_open: {event}"
     let mut stagedWitnesses := 0
     for fixture in fixtures do
       if let some kind := fixture.checkStagedCopy then
