@@ -5,7 +5,10 @@ open HoiminOracle.SmokeReportWire
 open Lean (Json toJson)
 
 private def started := "{\"kind\":\"run_started\"}"
-private def mutant := "{\"kind\":\"mutant_finished\",\"file\":\"ソース.py\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\"}}}"
+private def ordinaryOutput := "{\"token\":\"spool\",\"retained\":1,\"observed\":2}"
+private def ordinaryElapsed := "{\"secs\":0,\"nanos\":1}"
+private def mutant := "{\"kind\":\"mutant_finished\",\"file\":\"ソース.py\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
+  ordinaryOutput ++ ",\"elapsed\":" ++ ordinaryElapsed ++ "}}}"
 private def finished := "{\"kind\":\"run_finished\",\"complete\":true,\"exit_code\":0}"
 private def incomplete := "{\"kind\":\"run_finished\",\"complete\":false,\"exit_code\":0}"
 
@@ -25,6 +28,7 @@ private structure Fixture where
   mutantExit : ExitCode := .integer 1
   duplicateCheckedField : Bool := false
   invalidVariant : Bool := false
+  invalidEvidence : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -126,6 +130,9 @@ private def mutantWithOutcome (outcome : String) : String :=
 private def executed (fields : String) : String :=
   objectJson [member "executed" fields]
 
+private def ordinaryEvidenceFields :=
+  [member "output" ordinaryOutput, member "elapsed" ordinaryElapsed]
+
 private def fieldFixtures : List FieldFixture :=
   let startKind := member "kind" "\"run_started\""
   let summaryKind := member "kind" "\"run_finished\""
@@ -134,7 +141,7 @@ private def fieldFixtures : List FieldFixture :=
   let exitZero := member "exit_code" "0"
   let outputComplete := member "output_state" "\"complete\""
   let termination := member "termination" "{\"Exit\":1}"
-  let conclusiveExecution := objectJson [termination, outputComplete]
+  let conclusiveExecution := objectJson ([termination, outputComplete] ++ ordinaryEvidenceFields)
   let reused := objectJson [member "reused" "{\"status\":\"survived\"}"]
   let withStart := fun row => String.intercalate "\n" [row, mutant, finished] ++ "\n"
   let withExecution := fun fields => runWithMutant (mutantWithOutcome (executed fields))
@@ -151,12 +158,14 @@ private def fieldFixtures : List FieldFixture :=
       fun row => runWithMutant row true⟩,
     ⟨"executed_variant", .outcome, [member "executed" "null", member "executed" conclusiveExecution],
       fun outcome => runWithMutant (mutantWithOutcome outcome)⟩,
-    ⟨"execution_termination", .execution, [member "termination" "\"Timeout\"", termination, outputComplete],
+    ⟨"execution_termination", .execution,
+      [member "termination" "\"Timeout\"", termination, outputComplete] ++ ordinaryEvidenceFields,
       withExecution⟩,
     ⟨"execution_output_state", .execution,
-      [termination, member "output_state" "\"close_timed_out\"", outputComplete], withExecution⟩,
+      [termination, member "output_state" "\"close_timed_out\"", outputComplete] ++ ordinaryEvidenceFields,
+      withExecution⟩,
     ⟨"termination_exit", .termination, [member "Exit" "1", member "Exit" "1"],
-      fun result => withExecution (objectJson [member "termination" result, outputComplete])⟩,
+      fun result => withExecution (objectJson ([member "termination" result, outputComplete] ++ ordinaryEvidenceFields))⟩,
     ⟨"reused_variant", .outcome,
       [member "reused" "null", member "reused" "{\"status\":\"killed\"}"],
       fun outcome => runWithMutant (mutantWithOutcome outcome)⟩,
@@ -185,7 +194,7 @@ private def fieldFixture (input : FieldFixture) : Except String Fixture := do
 private def variantFixtures : List FieldFixture :=
   let exit := member "Exit" "1"
   let execution := fun termination => objectJson
-    [member "termination" termination, member "output_state" "\"complete\""]
+    ([member "termination" termination, member "output_state" "\"complete\""] ++ ordinaryEvidenceFields)
   let asExecuted := member "executed" (execution (objectJson [exit]))
   let asReused := member "reused" "{\"status\":\"survived\"}"
   let unknown := member "unknown" "null"
@@ -214,6 +223,83 @@ private def variantFixture (input : FieldFixture) : Except String Fixture := do
   let valid := (selectedVariant members).any fun (name, _) =>
     input.object.checkedFields.contains name
   return { id := s!"tagged_variant_{input.id}", stdout := wire, report := wire, invalidVariant := !valid }
+
+private def evidenceValueJson : EvidenceValue → String
+  | .text value => (Json.str value).compress
+  | .number (.integer value) => toString value
+  | .number .negativeZero => "-0"
+  | .number (.nonInteger spelling) => spelling
+
+private def evidenceField (name : String) : EvidenceObject → List (String × String)
+  | .missing => []
+  | .nonObject spelling => [member name spelling]
+  | .object fields => [member name (objectJson (fields.map fun (key, value) =>
+      member key (evidenceValueJson value)))]
+
+private def spool (token retained observed : EvidenceValue) : EvidenceObject :=
+  .object [("token", token), ("retained", retained), ("observed", observed)]
+
+private def duration (secs nanos : EvidenceValue) : EvidenceObject :=
+  .object [("secs", secs), ("nanos", nanos)]
+
+private def integer (n : Int) : EvidenceValue := .number (.integer n)
+private def standardSpool := spool (.text "spool") (integer 1) (integer 2)
+private def standardDuration := duration (integer 0) (integer 1)
+
+private def outputCases : List (String × EvidenceObject) := [
+  ("missing_output", .missing), ("null_output", .nonObject "null"),
+  ("positional_output", .nonObject "[\"spool\",1,2]"),
+  ("missing_token", .object [("retained", integer 1), ("observed", integer 2)]),
+  ("missing_observed", .object [("token", .text "spool"), ("retained", integer 1)]),
+  ("extra_output_field", .object
+    [("token", .text "spool"), ("retained", integer 1), ("observed", integer 2), ("other", integer 0)]),
+  ("duplicate_output_field", .object
+    [("token", .text "spool"), ("retained", integer 1), ("retained", integer 1), ("observed", integer 2)]),
+  ("numeric_token", spool (integer 1) (integer 1) (integer 2)),
+  ("negative_retained", spool (.text "spool") (integer (-1)) (integer 2)),
+  ("negative_zero_retained", spool (.text "spool") (.number .negativeZero) (integer 2)),
+  ("boolean_observed", spool (.text "spool") (integer 1) (.number (.nonInteger "true"))),
+  ("float_observed", spool (.text "spool") (integer 1) (.number (.nonInteger "2.0"))),
+  ("oversized_retained", spool (.text "spool") (integer (2 ^ 64)) (integer 2)),
+  ("oversized_observed", spool (.text "spool") (integer 1) (integer (2 ^ 64))),
+  ("max_spool_counts", spool (.text "spool") (integer (2 ^ 64 - 1)) (integer (2 ^ 64 - 1))),
+  ("empty_spool", spool (.text "") (integer 0) (integer 0)),
+]
+
+private def durationCases : List (String × EvidenceObject) := [
+  ("missing_elapsed", .missing), ("positional_elapsed", .nonObject "[0,1]"),
+  ("missing_nanos", .object [("secs", integer 0)]),
+  ("missing_secs", .object [("nanos", integer 0)]),
+  ("extra_elapsed_field", .object [("secs", integer 0), ("nanos", integer 1), ("other", integer 2)]),
+  ("duplicate_secs", .object [("secs", integer 0), ("secs", integer 0), ("nanos", integer 0)]),
+  ("duplicate_nanos", .object [("secs", integer 0), ("nanos", integer 0), ("nanos", integer 0)]),
+  ("negative_secs", duration (integer (-1)) (integer 0)),
+  ("negative_nanos", duration (integer 0) (integer (-1))),
+  ("negative_zero_nanos", duration (integer 0) (.number .negativeZero)),
+  ("boolean_secs", duration (.number (.nonInteger "false")) (integer 0)),
+  ("exponent_nanos", duration (integer 0) (.number (.nonInteger "1e0"))),
+  ("oversized_secs", duration (integer (2 ^ 64)) (integer 1)),
+  ("oversized_nanos", duration (integer 0) (integer 1000000000)),
+  ("max_duration", duration (integer (2 ^ 64 - 1)) (integer 999999999)),
+  ("zero_duration", duration (integer 0) (integer 0)),
+]
+
+private def executionFixture (name : String) (output elapsed : EvidenceObject)
+    (earlierMutant := false) (unexpectedFields : List (String × String) := []) : Fixture :=
+  let fields := [member "termination" "{\"Exit\":1}", member "output_state" "\"complete\""] ++
+    evidenceField "output" output ++ evidenceField "elapsed" elapsed ++ unexpectedFields
+  let wire := runWithMutant (mutantWithOutcome (executed (objectJson fields))) earlierMutant
+  let valid := validExecutionEvidence output elapsed && unexpectedFields.isEmpty
+  { id := s!"evidence_{name}", stdout := wire, report := wire, invalidEvidence := !valid }
+
+private def evidenceFixtures : List Fixture :=
+  let extraReuse := runWithMutant (mutantWithOutcome "{\"reused\":{\"status\":\"survived\",\"other\":null}}")
+  (outputCases.map fun (name, output) => executionFixture name output standardDuration) ++
+  (durationCases.map fun (name, elapsed) => executionFixture name standardSpool elapsed) ++
+  [executionFixture "missing_output_after_valid_mutant" .missing standardDuration true,
+   executionFixture "extra_execution_field" standardSpool standardDuration
+     (unexpectedFields := [member "other" "null"]),
+   { id := "evidence_extra_reuse_field", stdout := extraReuse, report := extraReuse, invalidEvidence := true }]
 
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
@@ -264,14 +350,15 @@ private def legacyMutantExit : ExitCode → Bool
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
-    (allowInvalidVariant := false) : Bool :=
+    (allowInvalidVariant := false) (ignoreEvidence := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
   accepts fixture.stdout.toUTF8.data.toList (frame fixture) completed textPipe &&
     parsesRecords fixture.stdout unicodeLines unicodeBlank &&
     (allowDuplicates || !fixture.duplicateCheckedField) &&
-    (allowInvalidVariant || !fixture.invalidVariant)
+    (allowInvalidVariant || !fixture.invalidVariant) &&
+    (ignoreEvidence || !fixture.invalidEvidence)
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -282,10 +369,11 @@ private def fixtureJson (fixture : Fixture) : Json :=
       else if !conclusiveExitCode fixture.mutantExit then .str "mutant" else .null),
     ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture)),
   ] ++ (if fixture.duplicateCheckedField then [("duplicate_checked_field", toJson true)] else []) ++
-    (if fixture.invalidVariant then [("invalid_variant", toJson true)] else []))
+    (if fixture.invalidVariant then [("invalid_variant", toJson true)] else []) ++
+    (if fixture.invalidEvidence then [("invalid_evidence", toJson true)] else []))
 
 private def corpus (fields : List Fixture) : String :=
-  String.join ((fixtures ++ fields).map fun fixture => (fixtureJson fixture).compress ++ "\n")
+  String.join ((fixtures ++ fields ++ evidenceFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -306,6 +394,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in evidenceFixtures.filter (·.invalidEvidence) do
+      unless observe fixture (ignoreEvidence := true) && !observe fixture do
+        IO.eprintln s!"ignoring execution evidence did not accept an invalid fixture: {fixture.id}"
+        return 2
+      IO.println s!"unchecked_outcome_payload: {fixture.id}"
     for fixture in variants.filter (·.invalidVariant) do
       unless observe fixture (allowInvalidVariant := true) && !observe fixture do
         IO.eprintln s!"partial variant matching did not accept a malformed object: {fixture.id}"

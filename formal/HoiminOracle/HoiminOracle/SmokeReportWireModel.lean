@@ -209,4 +209,60 @@ theorem conclusive_exit_fits_i32 (code : ExitCode) :
       ∃ value : Int, code = .integer value ∧ -(2 ^ 31) ≤ value ∧ value < 2 ^ 31 := by
   cases code <;> simp [conclusiveExitCode]
 
+inductive ReportInteger
+  | integer (value : Int)
+  | negativeZero
+  | nonInteger (spelling : String)
+
+inductive EvidenceValue
+  | text (value : String)
+  | number (value : ReportInteger)
+
+inductive EvidenceObject
+  | missing
+  | nonObject (spelling : String)
+  | object (fields : List (String × EvidenceValue))
+
+def unsignedMember (exclusiveUpper : Nat) : EvidenceValue → Bool
+  | .number (.integer value) => decide (0 ≤ value ∧ value < (exclusiveUpper : Int))
+  | _ => false
+
+def evidenceMembers (object : EvidenceObject) (expected : List String) :
+    Option (List (String × EvidenceValue)) :=
+  match object with
+  | .object fields =>
+    let names := fields.map Prod.fst
+    if names.length == expected.length && expected.all names.contains then some fields else none
+  | _ => none
+
+def validOutputEvidence (output : EvidenceObject) : Bool :=
+  (evidenceMembers output ["token", "retained", "observed"]).any fun fields =>
+    fields.all fun (name, value) =>
+      match name, value with
+      | "token", .text _ => true
+      | "token", _ => false
+      | _, value => unsignedMember (2 ^ 64) value
+
+def validElapsedEvidence (elapsed : EvidenceObject) : Bool :=
+  (evidenceMembers elapsed ["secs", "nanos"]).any fun fields =>
+    fields.all fun (name, value) =>
+      unsignedMember (if name == "secs" then 2 ^ 64 else 1000000000) value
+
+def validExecutionEvidence (output elapsed : EvidenceObject) : Bool :=
+  validOutputEvidence output && validElapsedEvidence elapsed
+
+theorem executed_evidence_requires_both_objects (output elapsed : EvidenceObject)
+    (accepted : validExecutionEvidence output elapsed = true) :
+    (∃ fields, output = .object fields) ∧ (∃ fields, elapsed = .object fields) := by
+  cases output <;> cases elapsed <;>
+    simp [validExecutionEvidence, validOutputEvidence, validElapsedEvidence, evidenceMembers] at *
+
+theorem integer_member_exact_bounds (exclusiveUpper : Nat) (value : Int) :
+    unsignedMember exclusiveUpper (.number (.integer value)) = true ↔
+      0 ≤ value ∧ value < (exclusiveUpper : Int) := by
+  simp [unsignedMember]
+
+theorem negative_zero_is_not_an_unsigned_member (exclusiveUpper : Nat) :
+    unsignedMember exclusiveUpper (.number .negativeZero) = false := rfl
+
 end HoiminOracle.SmokeReportWire

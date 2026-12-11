@@ -33,27 +33,29 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -101,27 +103,29 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -175,27 +179,29 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -243,27 +249,29 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -306,18 +314,43 @@
           "tag": "Complete",
           "value": [
             {
+              "tag": "FieldNames",
+              "value": {
+                "names": [
+                  {
+                    "tag": "UnknownField",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ReusedField",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "site": {
+                  "tag": "OutcomeFields",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "MutantTermination",
               "value": {
                 "tag": "NonzeroInteger",
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -333,12 +366,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -358,27 +385,29 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -426,27 +455,29 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
+              ],
+              "site": {
+                "tag": "OutcomeFields",
                 "value": {
                   "#tup": []
                 }
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -489,18 +520,43 @@
           "tag": "Complete",
           "value": [
             {
+              "tag": "FieldNames",
+              "value": {
+                "names": [
+                  {
+                    "tag": "UnknownField",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ReusedField",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "site": {
+                  "tag": "OutcomeFields",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "MutantTermination",
               "value": {
                 "tag": "NonzeroInteger",
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -516,12 +572,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {

@@ -22,6 +22,7 @@ class Fixture(TypedDict):
     exit_failure: str | None
     duplicate_checked_field: NotRequired[bool]
     invalid_variant: NotRequired[bool]
+    invalid_evidence: NotRequired[bool]
     jsonl_valid: bool
     expected: bool
 
@@ -104,10 +105,19 @@ def test_smoke_checks_the_exact_subprocess_report(
             AssertionError, match=r"smoke report (outcome|termination) requires"
         ):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("invalid_evidence") is True:
+        with pytest.raises(
+            AssertionError,
+            match=(
+                r"smoke report (execution|output reference|elapsed time|reused outcome)"
+                r" requires|duplicate field in smoke report"
+            ),
+        ):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
         error = {
             "summary": r"unsuccessful summary|exit_code must be an integer",
-            "mutant": "had no killed or survived mutant",
+            "mutant": "smoke report termination requires a signed 32-bit Exit code",
             None: r"saved report|mutation run did not complete",
         }[fixture["exit_failure"]]
         with pytest.raises(AssertionError, match=error):

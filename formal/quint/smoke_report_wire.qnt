@@ -10,13 +10,19 @@ module SmokeReportWire {
     | ExecutionFields | TerminationFields | ReuseFields | OpaqueFields
   type FieldName = KindField | CompleteField | ExitCodeField | OutcomeField | ExecutedField
     | ReusedField | TerminationField | OutputStateField | ExitField | StatusField | TimeoutField | UnknownField
+    | OutputField | ElapsedField
+  // The offsets cover the immediate neighbors of the two unsigned limits.
+  type Counter = SmallCount(int) | U64LimitOffset(int) | NanosLimitOffset(int) | NonIntegerCount
+  type Spool = MissingSpool | MalformedSpool | SpoolFields({ tokenIsString: bool, retained: Counter, observed: Counter })
+  type Elapsed = MissingElapsed | MalformedElapsed | ElapsedFields({ secs: Counter, nanos: Counter })
+  type ExecutionEvidence = { output: Spool, elapsed: Elapsed }
   type ObjectNames = { site: ReportObject, names: List[FieldName] }
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
-    | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames)
+    | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames) | MutantEvidence(ExecutionEvidence)
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
-    lastDuplicateWins: bool, partialVariantMatch: bool,
+    lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -28,7 +34,7 @@ module SmokeReportWire {
   var s: State
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
-    lastDuplicateWins: false, partialVariantMatch: false,
+    lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -87,6 +93,41 @@ module SmokeReportWire {
     wireWithMembers(TerminationFields, []),
   )
 
+  pure def wireWithEvidence(output: Spool, elapsed: Elapsed): Wire =
+    [mutant, LF, MutantEvidence({ output: output, elapsed: elapsed }), LF, summary, LF]
+  pure def spool(retained: Counter, observed: Counter): Spool =
+    SpoolFields({ tokenIsString: true, retained: retained, observed: observed })
+  pure def duration(secs: Counter, nanos: Counter): Elapsed =
+    ElapsedFields({ secs: secs, nanos: nanos })
+  pure val ordinarySpool = spool(SmallCount(1), SmallCount(2))
+  pure val ordinaryElapsed = duration(SmallCount(0), SmallCount(1))
+  pure val missingOutputReport = wireWithEvidence(MissingSpool, ordinaryElapsed)
+  pure val maximumEvidenceReport = wireWithEvidence(
+    spool(U64LimitOffset(-1), U64LimitOffset(-1)),
+    duration(U64LimitOffset(-1), NanosLimitOffset(-1)))
+  pure val validEvidenceWires = Set(
+    wireWithEvidence(ordinarySpool, ordinaryElapsed),
+    maximumEvidenceReport,
+    wireWithMembers(ExecutionFields, [TerminationField, OutputStateField, OutputField, ElapsedField]),
+    wireWithMembers(ReuseFields, [StatusField]),
+  )
+  pure val invalidEvidenceWires = Set(
+    missingOutputReport,
+    wireWithEvidence(ordinarySpool, MissingElapsed),
+    wireWithEvidence(MalformedSpool, ordinaryElapsed),
+    wireWithEvidence(ordinarySpool, MalformedElapsed),
+    wireWithEvidence(SpoolFields({ tokenIsString: false, retained: SmallCount(1), observed: SmallCount(2) }), ordinaryElapsed),
+    wireWithEvidence(spool(SmallCount(-1), SmallCount(2)), ordinaryElapsed),
+    wireWithEvidence(spool(SmallCount(1), NonIntegerCount), ordinaryElapsed),
+    wireWithEvidence(spool(U64LimitOffset(0), SmallCount(2)), ordinaryElapsed),
+    wireWithEvidence(ordinarySpool, duration(U64LimitOffset(0), SmallCount(1))),
+    wireWithEvidence(ordinarySpool, duration(SmallCount(0), NanosLimitOffset(0))),
+    wireWithEvidence(ordinarySpool, duration(SmallCount(0), NonIntegerCount)),
+    wireWithMembers(ExecutionFields, [TerminationField, OutputStateField, ElapsedField]),
+    wireWithMembers(ExecutionFields, [TerminationField, OutputStateField, OutputField, ElapsedField, UnknownField]),
+    wireWithMembers(ReuseFields, [StatusField, UnknownField]),
+  )
+
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
   pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
@@ -103,12 +144,13 @@ module SmokeReportWire {
     .union(standardConfigExamples.map(configValueWire))
     .union(Set(uniqueSummary, duplicateOpaque, executedOnly,
       wireWithMembers(OutcomeFields, [ReusedField]), wireWithMembers(TerminationFields, [ExitField])))
+    .union(validEvidenceWires)
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
-    .union(duplicateFieldWires).union(malformedVariantWires)
+    .union(duplicateFieldWires).union(malformedVariantWires).union(invalidEvidenceWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -131,7 +173,7 @@ module SmokeReportWire {
     | SummaryFields => Set(KindField, CompleteField, ExitCodeField)
     | MutantFields => Set(KindField, OutcomeField)
     | OutcomeFields => Set(ExecutedField, ReusedField)
-    | ExecutionFields => Set(TerminationField, OutputStateField)
+    | ExecutionFields => Set(TerminationField, OutputStateField, OutputField, ElapsedField)
     | TerminationFields => Set(ExitField)
     | ReuseFields => Set(StatusField)
     | OpaqueFields => Set()
@@ -153,6 +195,32 @@ module SmokeReportWire {
       names.size() == 1 and names.subseteq(checkedFields(objectNames.site))
     } else true
 
+  pure def completeOutcomeFields(objectNames: ObjectNames): bool =
+    if (objectNames.site.in(Set(ExecutionFields, ReuseFields))) {
+      val names = objectNames.names.foldl(Set(), (seen, name) => seen.union(Set(name)))
+      names == checkedFields(objectNames.site)
+    } else true
+
+  pure def validCounter(counter: Counter, nanosField: bool): bool = match counter {
+    | SmallCount(value) => value >= 0 and (not(nanosField) or value < 1000000000)
+    | U64LimitOffset(offset) => not(nanosField) and offset < 0
+    | NanosLimitOffset(offset) => not(nanosField) or offset < 0
+    | NonIntegerCount => false
+  }
+
+  pure def validEvidence(evidence: ExecutionEvidence): bool = {
+    val outputValid = match evidence.output {
+      | SpoolFields(output) => output.tokenIsString and
+          validCounter(output.retained, false) and validCounter(output.observed, false)
+      | _ => false
+    }
+    val elapsedValid = match evidence.elapsed {
+      | ElapsedFields(elapsed) => validCounter(elapsed.secs, false) and validCounter(elapsed.nanos, true)
+      | _ => false
+    }
+    outputValid and elapsedValid
+  }
+
   pure def parsesProjectedRecord(row: Wire, policy: ParserPolicy): bool =
     if (row.length() != 1) false
     else match row.nth(0) {
@@ -161,6 +229,8 @@ module SmokeReportWire {
       | FieldNames(objectNames) =>
           (policy.lastDuplicateWins or uniqueCheckedFields(objectNames.site, objectNames.names))
           and (policy.partialVariantMatch or validTaggedObject(objectNames))
+          and (policy.ignoresExecutionEvidence or completeOutcomeFields(objectNames))
+      | MutantEvidence(evidence) => policy.ignoresExecutionEvidence or validEvidence(evidence)
       | _ => false
     }
 
@@ -282,6 +352,11 @@ module SmokeReportWire {
   action mixedTerminationStep = equalReportStep(mixedTermination)
   action acceptsPartialVariantStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, partialVariantMatch: true }) else mixedOutcomeStep
+
+  action missingOutputStep = equalReportStep(missingOutputReport)
+  action maximumEvidenceStep = equalReportStep(maximumEvidenceReport)
+  action acceptsUncheckedEvidenceStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresExecutionEvidence: true }) else missingOutputStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

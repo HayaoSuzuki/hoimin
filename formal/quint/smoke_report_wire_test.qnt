@@ -123,4 +123,16 @@ module SmokeReportWireTest {
   run partialVariantMatchingViolatesSafetyTest =
     init.then(acceptsPartialVariantStep).then(acceptsPartialVariantStep)
       .then(acceptsPartialVariantStep).expect(s.phase == Accepted and not(Safety))
+
+  run missingExecutionOutputRejectsReportTest =
+    init.then(missingOutputStep).then(missingOutputStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run maximumOutputAndElapsedEvidenceIsAcceptedTest =
+    init.then(maximumEvidenceStep).then(maximumEvidenceStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run ignoringExecutionEvidenceViolatesSafetyTest =
+    init.then(acceptsUncheckedEvidenceStep).then(acceptsUncheckedEvidenceStep)
+      .then(acceptsUncheckedEvidenceStep).expect(s.phase == Accepted and not(Safety))
 }

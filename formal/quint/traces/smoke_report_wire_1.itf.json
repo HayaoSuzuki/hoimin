@@ -33,28 +33,18 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -64,12 +54,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -85,6 +90,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -103,28 +114,18 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -134,12 +135,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -155,6 +171,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -179,28 +201,18 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -210,12 +222,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -231,6 +258,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -249,28 +282,18 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -280,12 +303,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -301,6 +339,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -323,7 +367,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "ParagraphSeparator",
               "value": {
                 "#tup": []
               }
@@ -354,28 +398,18 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -385,12 +419,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -406,6 +455,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -424,28 +479,18 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
+            "tag": "MutantTermination",
             "value": {
-              "names": [
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "OutcomeFields",
-                "value": {
-                  "#tup": []
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -455,12 +500,27 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "Space",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FormFeed",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -476,6 +536,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -498,7 +564,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "ParagraphSeparator",
               "value": {
                 "#tup": []
               }

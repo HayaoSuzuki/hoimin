@@ -48,19 +48,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -78,12 +78,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -111,19 +105,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -141,12 +135,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -180,19 +168,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -210,12 +198,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -243,19 +225,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -274,12 +256,6 @@
                 "#tup": []
               }
             }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "saved": {
@@ -295,7 +271,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -307,13 +283,19 @@
               }
             },
             {
+              "tag": "VerticalTab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "Tab",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -328,7 +310,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -359,19 +341,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -389,12 +371,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -422,19 +398,19 @@
             }
           },
           {
-            "tag": "Space",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "LineSeparator",
+            "tag": "Nel",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Tab",
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -453,12 +429,6 @@
                 "#tup": []
               }
             }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "saved": {
@@ -474,7 +444,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -486,13 +456,19 @@
               }
             },
             {
+              "tag": "VerticalTab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "Tab",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -507,7 +483,7 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }

@@ -126,37 +126,84 @@ class _ReportObject(dict[str, object]):
             )
 
 
+def _require_report_fields(value: object, name: str, *fields: str) -> _ReportObject:
+    message = f"smoke report {name} requires an object with {', '.join(fields)}"
+    assert isinstance(value, _ReportObject), message
+    value.require_unique(*fields)
+    assert value.keys() == set(fields), message
+    return value
+
+
+def _unsigned_integer_below(value: object, limit: int) -> bool:
+    return type(value) is int and 0 <= value < limit
+
+
+def _assert_execution_evidence(execution: _ReportObject) -> None:
+    output = _require_report_fields(
+        execution["output"], "output reference", "token", "retained", "observed"
+    )
+    assert isinstance(output["token"], str), (
+        "smoke report output reference requires a string token"
+    )
+    for field in ("retained", "observed"):
+        assert _unsigned_integer_below(output[field], 2**64), (
+            f"smoke report output reference requires a u64 {field} count"
+        )
+
+    elapsed = _require_report_fields(
+        execution["elapsed"], "elapsed time", "secs", "nanos"
+    )
+    assert _unsigned_integer_below(elapsed["secs"], 2**64), (
+        "smoke report elapsed time requires u64 seconds"
+    )
+    assert _unsigned_integer_below(elapsed["nanos"], 1_000_000_000), (
+        "smoke report elapsed time requires unsigned nanoseconds below one second"
+    )
+
+
 def _has_conclusive_outcome(outcome: object) -> bool:
-    if not isinstance(outcome, _ReportObject):
+    if outcome == "not_run":
         return False
+    assert isinstance(outcome, _ReportObject), (
+        "smoke report outcome requires not_run or an executed or reused object"
+    )
     outcome.require_unique("executed", "reused")
     assert outcome.keys() in ({"executed"}, {"reused"}), (
         "smoke report outcome requires a single executed or reused variant"
     )
 
-    execution = outcome.get("executed")
-    if isinstance(execution, _ReportObject):
-        execution.require_unique("termination", "output_state")
-        termination = execution.get("termination")
-        if isinstance(termination, _ReportObject):
-            termination.require_unique("Exit")
-            assert termination.keys() == {"Exit"}, (
-                "smoke report termination requires a single Exit variant"
-            )
+    if "reused" in outcome:
+        reuse = _require_report_fields(outcome["reused"], "reused outcome", "status")
+        assert reuse["status"] in ("killed", "survived"), (
+            "smoke report reused outcome requires a killed or survived status"
+        )
+        return True
 
-    reuse = outcome.get("reused")
-    if isinstance(reuse, _ReportObject):
-        reuse.require_unique("status")
+    execution = _require_report_fields(
+        outcome["executed"],
+        "execution",
+        "termination",
+        "output_state",
+        "output",
+        "elapsed",
+    )
+    _assert_execution_evidence(execution)
+    output_state = execution["output_state"]
+    assert output_state in ("complete", "close_timed_out"), (
+        "smoke report execution requires a valid output_state"
+    )
+    termination = execution["termination"]
+    if isinstance(termination, str):
+        assert termination in ("Timeout", "OutOfMemory", "ProcessLimit", "Cancelled"), (
+            "smoke report termination requires a valid termination name"
+        )
+        return False
 
-    match outcome:
-        case {
-            "executed": {"termination": {"Exit": int(code)}, "output_state": "complete"}
-        }:
-            return type(code) is int and -(2**31) <= code < 2**31
-        case {"reused": {"status": "killed" | "survived"}}:
-            return True
-        case _:
-            return False
+    exit_code = _require_report_fields(termination, "termination", "Exit")["Exit"]
+    invalid_exit = "smoke report termination requires a signed 32-bit Exit code"
+    assert type(exit_code) is int, invalid_exit
+    assert -(2**31) <= exit_code < 2**31, invalid_exit
+    return output_state == "complete"
 
 
 def _parse_report_integer(spelling: str) -> int | float:

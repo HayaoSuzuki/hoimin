@@ -33,27 +33,13 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -62,11 +48,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -101,27 +107,13 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -130,11 +122,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -175,27 +187,13 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -204,11 +202,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -243,27 +261,13 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -272,11 +276,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -306,18 +330,28 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "MutantTermination",
+              "tag": "FieldNames",
               "value": {
-                "tag": "NonzeroInteger",
-                "value": {
-                  "#tup": []
+                "names": [
+                  {
+                    "tag": "TerminationField",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "TerminationField",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "site": {
+                  "tag": "ExecutionFields",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -327,27 +361,12 @@
               }
             },
             {
-              "tag": "Space",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -363,12 +382,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -388,27 +401,13 @@
       "s": {
         "captured": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -417,11 +416,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -456,27 +475,13 @@
         },
         "raw": [
           {
-            "tag": "RunConfig",
-            "value": [
-              {
-                "tag": "QuotedNaN",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedInfinity",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "QuotedNegativeInfinity",
-                "value": {
-                  "#tup": []
-                }
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
-            ]
+            }
           },
           {
             "tag": "LF",
@@ -485,11 +490,31 @@
             }
           },
           {
-            "tag": "MutantTermination",
+            "tag": "MutantEvidence",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "elapsed": {
+                "tag": "MissingElapsed",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "output": {
+                "tag": "SpoolFields",
+                "value": {
+                  "observed": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "2"
+                    }
+                  },
+                  "retained": {
+                    "tag": "SmallCount",
+                    "value": {
+                      "#bigint": "1"
+                    }
+                  },
+                  "tokenIsString": true
+                }
               }
             }
           },
@@ -519,18 +544,28 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "MutantTermination",
+              "tag": "FieldNames",
               "value": {
-                "tag": "NonzeroInteger",
-                "value": {
-                  "#tup": []
+                "names": [
+                  {
+                    "tag": "TerminationField",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "TerminationField",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "site": {
+                  "tag": "ExecutionFields",
+                  "value": {
+                    "#tup": []
+                  }
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -540,27 +575,12 @@
               }
             },
             {
-              "tag": "Space",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -576,12 +596,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {

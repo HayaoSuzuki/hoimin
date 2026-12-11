@@ -413,6 +413,12 @@ exit code is a signed 32-bit integer. The JSON token `-0` is treated as
 floating-point, as in the Rust reader.
 [Smoke implementation](../../tests/wheel_smoke.py).
 
+Each executed outcome carries an output reference and elapsed time.
+The output token is a string, and its byte counts and elapsed seconds
+are unsigned 64-bit integers. Elapsed nanoseconds are unsigned integers
+below one billion. The smoke check validates the payload on every
+mutant, including those that follow a conclusive result.
+
 Lean proves that, given a complete run and a decoded frame, acceptance
 requires exact byte equality. Lean also proves the accepted exit-code forms
 and the integer bounds, and proves that blank filtering retains a record
@@ -421,14 +427,16 @@ checks for bare constants anywhere among the tokens and distinguishes
 their quoted forms. Lean proves that repeating a checked name in one
 object causes rejection and that inserting an unchecked name preserves
 the result. It also proves that selecting a tagged variant requires a
-singleton object. The Lean JSON parser checks the rendered fixtures and
-decodes the individual member names.
+singleton object. Lean also proves that execution evidence requires
+both objects and that integer members obey their exact bounds. The
+Lean JSON parser checks the rendered fixtures and decodes the member
+names.
 Quint checks representative records, line endings, and values near the
 integer bounds. Its variants reproduce the CRLF byte mismatch, Unicode
 record splitting, general whitespace filtering, acceptance of bare
 constants, acceptance of numeric values with the wrong JSON type or
 range, keeping the last duplicate field, and partial matching of
-tagged objects. The 102 Lean-generated
+tagged objects, and ignoring execution evidence. The 137 Lean-generated
 cases run an actual subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
