@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import TypedDict
 
@@ -14,8 +15,40 @@ from test_pypi_release import write_wheel
 from test_release import command, release_assets
 
 from tools.release import checksums
+from tools.release_staging import artifact_directory_lock
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_release_operations_share_a_lock_across_temp_directories(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = tmp_path / "dist"
+    owner_temp = tmp_path / "owner-temp"
+    contender_temp = tmp_path / "contender-temp"
+    for path in (directory, owner_temp, contender_temp):
+        path.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(owner_temp))
+    for variable in ("TMPDIR", "TEMP", "TMP"):
+        monkeypatch.setenv(variable, str(contender_temp))
+
+    script = """\
+import sys
+from pathlib import Path
+from tools.release_staging import artifact_directory_lock
+
+try:
+    with artifact_directory_lock(Path(sys.argv[1]), purpose="wheel staging"):
+        pass
+except BlockingIOError:
+    sys.exit(17)
+"""
+    with artifact_directory_lock(directory, purpose="checksum"):
+        blocked = command(sys.executable, "-c", script, str(directory), cwd=ROOT)
+        assert blocked.returncode == 17, blocked.stderr
+    retry = command(sys.executable, "-c", script, str(directory), cwd=ROOT)
+    assert retry.returncode == 0, retry.stderr
+    assert list(directory.iterdir()) == []
 
 
 class Manifest(TypedDict, total=False):

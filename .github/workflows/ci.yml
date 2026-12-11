@@ -489,6 +489,7 @@ jobs:
             HoiminOracle.ReleaseAdmissionModel
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
+            HoiminOracle.ReleaseDirectoryLeaseModel
             HoiminOracle.SbomFinalizeModel
             HoiminOracle.SbomAssemblyModel
             HoiminOracle.ReleaseManifestWriteModel

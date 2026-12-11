@@ -731,9 +731,9 @@ a successful retry publishes freshly validated bytes and removes its stage.
 Three Lean-generated cases terminate a real finalizer during a partial write
 or on either side of replacement. They check the visible report and stage
 before retrying the same name pair and regenerating `SHA256SUMS`. A separate
-subprocess checks that the lease is unavailable while its owner is active.
-These cases assume a shared temporary lock directory and ordinary filesystem
-replacement.
+subprocess checks that the lease is unavailable while its owner is active,
+even when they use different temporary directories. These cases assume
+ordinary filesystem replacement.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \
@@ -856,7 +856,16 @@ marker, immediately before replacement, or immediately after replacement.
 Each cut is exercised with both an absent and a previous manifest. The
 replay compares the public path and stage after exit, read-only verification,
 and a new write. This covers process exit on a running host. The recovery
-model assumes stable assets and a shared temporary lock directory.
+model assumes stable assets and a stable artifact directory.
+
+The [directory lease model](release_directory_lease.qnt) covers the shared
+archive, checksum, wheel staging and PyPI parent lease, together with the
+separate SBOM stage leases. Linux and macOS use an exclusive flock on the
+directory. When a waiting SBOM writer acquires the lock on a removed directory,
+it compares the acquired inode with the current pathname and reopens the
+stage. Windows uses a named mutex keyed on the destination directory identity
+and, for SBOM generation, the stage name. The models assume a local filesystem
+and cooperating writers. [Lean proofs](../HoiminOracle/HoiminOracle/ReleaseDirectoryLeaseModel.lean).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \

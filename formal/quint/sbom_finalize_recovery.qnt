@@ -1,5 +1,5 @@
 // A slot is keyed by the destination directory and the report/asset name pair.
-// Each new holder shares the prior holder's temporary lock namespace.
+// The release_directory_lease model checks how each holder obtains its lease.
 module SbomFinalizeRecovery {
   type Writer = A | B
   type Key = Primary | Secondary

@@ -19,6 +19,7 @@ from email.parser import Parser
 from pathlib import Path
 
 from tools import pypi_staging
+from tools.directory_lock import directory_lock
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,7 +137,7 @@ def _install_new_directory(source: Path, output: Path) -> None:
 def new_staging_output(output: Path) -> Generator[Path]:
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = pypi_staging.stage_path(output)
-    with pypi_staging.staging_parent_lock(output.parent):
+    with directory_lock(output.parent):
         pypi_staging.discard_stage(stage)
         _require_unused_output(output)
         stage.mkdir(mode=0o700)

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
@@ -18,6 +20,7 @@ from test_release import command
 from test_release_checksum_oracle import release_files
 
 from tools import release, release_staging, sbom
+from tools.directory_lock import stage_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = "linux-x86_64"
@@ -258,33 +261,39 @@ def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> Non
     assert len(set(replay.candidates.values())) == len(started)
 
 
-def test_live_finalizer_holds_its_stage_across_processes(tmp_path: Path) -> None:
+def test_live_finalizer_holds_its_stage_across_processes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     source_tree(tmp_path)
     raw = capture_file(tmp_path, TARGET)
     asset = tmp_path / "archive.tar.gz"
     asset.write_bytes(b"archive")
+    owner_temp = tmp_path / "owner-temp"
+    contender_temp = tmp_path / "contender-temp"
+    owner_temp.mkdir()
+    contender_temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(owner_temp))
+    for variable in ("TMPDIR", "TEMP", "TMP"):
+        monkeypatch.setenv(variable, str(contender_temp))
     write = Path.write_text
 
     def check_lease(path: Path, data: str, *, encoding: str) -> int:
-        slot = path.parent.name.removeprefix(".release-")
-        assert slot.startswith("sbom-")
+        assert path.parent.name.startswith(".release-sbom-")
         contender = command(
             sys.executable,
             "-c",
             """\
 import sys
 from pathlib import Path
-from tools.release_staging import artifact_directory_lock
+from tools.directory_lock import stage_lock
 
-directory, slot = sys.argv[1:]
 try:
-    with artifact_directory_lock(Path(directory), purpose="SBOM", slot=slot):
+    with stage_lock(Path(sys.argv[1]), blocking=False):
         pass
 except BlockingIOError:
     sys.exit(17)
 """,
-            str(tmp_path),
-            slot,
+            str(path.parent),
             cwd=ROOT,
         )
         assert contender.returncode == 17, contender.stderr
@@ -294,6 +303,31 @@ except BlockingIOError:
         output = sbom.finalize(tmp_path, raw, asset, PLATFORM, KIND, VERSION, COMMIT)
 
     assert output.is_file()
+
+
+def test_waiter_retries_if_its_stage_was_recreated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fcntl = pytest.importorskip("fcntl")
+    stage = tmp_path / ".release-sbom-test"
+    stage.mkdir()
+    original = stage.stat()
+    acquired: list[os.stat_result] = []
+    flock = fcntl.flock
+
+    def replace_before_lock(descriptor: int, operation: int) -> None:
+        if not acquired:
+            stage.rmdir()
+            stage.mkdir()
+        flock(descriptor, operation)
+        acquired.append(os.fstat(descriptor))
+
+    monkeypatch.setattr(fcntl, "flock", replace_before_lock)
+    with stage_lock(stage):
+        assert len(acquired) == 2
+        assert os.path.samestat(acquired[0], original)
+        assert os.path.samestat(acquired[1], stage.stat())
+        assert not os.path.samestat(acquired[0], acquired[1])
 
 
 def recovery_cases() -> list[object]:

@@ -18,11 +18,13 @@ from jsonschema.protocols import Validator
 from referencing import Registry, Resource
 
 if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import stage_lock
     from .release_policy import RELEASE_PLATFORMS
-    from .release_staging import artifact_directory_lock, owned_stage
+    from .release_staging import owned_stage
 else:
+    from directory_lock import stage_lock
     from release_policy import RELEASE_PLATFORMS
-    from release_staging import artifact_directory_lock, owned_stage
+    from release_staging import owned_stage
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {platform.name: platform.rust_target for platform in RELEASE_PLATFORMS}
@@ -305,17 +307,10 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             )
     output = asset.parent / filename(version, platform, kind)
     names = b"\0".join((os.fsencode(output.name), os.fsencode(asset.name)))
-    slot = f"sbom-{hashlib.sha256(names).hexdigest()}"
+    stage = output.parent / f".release-sbom-{hashlib.sha256(names).hexdigest()}"
     with (
-        artifact_directory_lock(
-            output.parent, purpose="SBOM", slot=slot, blocking=True
-        ),
-        owned_stage(
-            output.parent / f".release-{slot}",
-            SBOM_STAGE_MARKER,
-            (output.name,),
-            purpose="SBOM",
-        ) as stage,
+        stage_lock(stage),
+        owned_stage(stage, SBOM_STAGE_MARKER, (output.name,), purpose="SBOM"),
     ):
         candidate = stage / output.name
         candidate.touch(mode=0o600, exist_ok=False)

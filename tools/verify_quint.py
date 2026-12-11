@@ -2786,6 +2786,15 @@ MODELS = (
         simulation_mutant_step="reclaimsWithoutLeaseStep",
         test_suite=("pypi_stage_reclamation_test.qnt", "PyPIStageReclamationTest"),
     ),
+    Model(
+        "release_directory_lease.qnt",
+        "ReleaseDirectoryLease",
+        "release_directory_lease",
+        scenarios=("retryRecreatedStageStep",),
+        scenario_steps=10,
+        simulation_mutant_step="splitTemporaryStep",
+        test_suite=("release_directory_lease_test.qnt", "ReleaseDirectoryLeaseTest"),
+    ),
 )
 
 

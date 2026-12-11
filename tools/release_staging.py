@@ -4,38 +4,27 @@ from __future__ import annotations
 
 import os
 import stat
-from contextlib import contextmanager
-from pathlib import Path
-from tempfile import gettempdir
+from contextlib import ExitStack, contextmanager
 from typing import TYPE_CHECKING
 
-from filelock import FileLock, Timeout
+if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import directory_lock
+else:
+    from directory_lock import directory_lock
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+    from pathlib import Path
 
 
 @contextmanager
-def artifact_directory_lock(
-    directory: Path, *, purpose: str, slot: str = "", blocking: bool = False
-) -> Generator[None]:
-    # Keep the lease outside the public inventory and share it across aliases.
-    identity = directory.stat()
-    name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}"
-    if slot:
-        name = f"{name}-{slot}"
-    lock = FileLock(
-        Path(gettempdir()) / f"{name}.lock",
-        mode=0o600,
-        blocking=blocking,
-        preserve_lock_file=True,
-    )
-    try:
-        acquired = lock.acquire()
-    except Timeout as error:
-        msg = f"{purpose} operation already running in {directory}"
-        raise BlockingIOError(msg) from error
-    with acquired:
+def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]:
+    with ExitStack() as lease:
+        try:
+            lease.enter_context(directory_lock(directory, blocking=False))
+        except BlockingIOError as error:
+            msg = f"{purpose} operation already running in {directory}"
+            raise BlockingIOError(msg) from error
         yield
 
 
