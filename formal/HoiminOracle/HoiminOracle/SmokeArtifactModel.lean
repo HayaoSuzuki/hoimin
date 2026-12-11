@@ -114,4 +114,20 @@ theorem release_smoke_requires_a_matching_artifact_and_manifest
   obtain ⟨_, ⟨matching, _⟩, _⟩ := accepted
   exact matching
 
+inductive EntryPoint | wheel | archive | exerciseCli
+  deriving DecidableEq
+
+inductive AssertionMode | enabled | optimized | optimizedWithoutDocstrings
+  deriving DecidableEq
+
+def enterSmoke (entry : EntryPoint) (mode : AssertionMode) (check := true) : Option EntryPoint :=
+  if !check || mode == .enabled then some entry else none
+
+theorem smoke_entry_requires_enabled_assertions (entry observed : EntryPoint) (mode : AssertionMode)
+    (admitted : enterSmoke entry mode = some observed) : mode = .enabled ∧ entry = observed := by
+  cases mode <;> simp_all [enterSmoke]
+
+theorem all_smoke_entries_can_start_when_assertions_are_enabled (entry : EntryPoint) :
+    enterSmoke entry .enabled = some entry := rfl
+
 end HoiminOracle.SmokeArtifact

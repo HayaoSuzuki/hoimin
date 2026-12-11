@@ -765,9 +765,16 @@ def write_fixture(root: Path) -> Path:
     return target
 
 
+def require_smoke_assertions() -> None:
+    if not __debug__:
+        msg = "artifact smoke requires Python assertions. Disable Python optimization."
+        raise RuntimeError(msg)
+
+
 def exercise_cli(
     executable: Path, python: Path, fixture: Path, expected_version: str
 ) -> None:
+    require_smoke_assertions()
     executable = executable.resolve(strict=True)
     # A venv's interpreter may be a symlink: resolving it would escape that venv
     # and lose its installed pytest. Keep the absolute invocation path instead.
@@ -843,6 +850,7 @@ def exercise_cli(
 
 
 def main() -> int:
+    require_smoke_assertions()
     source = wheel_path(
         environment=os.environ,
         wheel_directory=REPOSITORY_ROOT / "target" / "wheels",

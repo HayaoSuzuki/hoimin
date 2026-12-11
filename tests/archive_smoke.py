@@ -14,7 +14,13 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from wheel_smoke import exercise_cli, isolated_environment, run, snapshot_artifact
+from wheel_smoke import (
+    exercise_cli,
+    isolated_environment,
+    require_smoke_assertions,
+    run,
+    snapshot_artifact,
+)
 
 
 def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
@@ -55,6 +61,7 @@ def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
 
 
 def main() -> int:
+    require_smoke_assertions()
     source = Path(os.environ["ARCHIVE"]).resolve(strict=True)
     version = os.environ["VERSION"]
     with tempfile.TemporaryDirectory(prefix="hoimin-archive-smoke-") as temporary:

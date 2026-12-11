@@ -102,8 +102,30 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (fixture.files.toList.map fun files =>
       ("files", Json.mkObj [("artifact", planJson files.artifact), ("manifest", planJson files.manifest)])))
 
+private inductive StartupTransport | flag | environment
+
+private def modes : List (AssertionMode × Nat) :=
+  [(.enabled, 0), (.optimized, 1), (.optimizedWithoutDocstrings, 2)]
+
+private def startupEntries : List (EntryPoint × String) :=
+  [(.wheel, "wheel"), (.archive, "archive"), (.exerciseCli, "exercise_cli")]
+
+private def startupFixture (entry : EntryPoint) (name : String) (mode : AssertionMode) (level : Nat)
+    (transport : StartupTransport) : Json :=
+  let transportName := match transport with | .flag => "flag" | .environment => "environment"
+  Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("id", .str s!"startup_{name}_{transportName}_{level}"),
+    ("startup", Json.mkObj [("entry", .str name), ("optimization", toJson level), ("transport", .str transportName)]),
+    ("admitted", toJson (enterSmoke entry mode).isSome)]
+
+private def startupFixtures : List Json :=
+  startupEntries.flatMap fun (entry, name) =>
+    modes.flatMap fun (mode, level) =>
+      [startupFixture entry name mode level .flag, startupFixture entry name mode level .environment]
+
 private def corpus : String :=
-  String.join ((fixtures ++ openedFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
+  String.join (((fixtures ++ openedFixtures).map fixtureJson ++ startupFixtures).map fun row => row.compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -114,6 +136,12 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke artifact corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for (entry, name) in startupEntries do
+      for (mode, level) in modes.filter (fun pair => pair.1 != .enabled) do
+        unless (enterSmoke entry mode).isNone && (enterSmoke entry mode false).isSome do
+          IO.eprintln s!"disabled assertions were not detected: {name} at level {level}"
+          return 2
+        IO.println s!"unchecked_python_optimization: {name} at level {level}"
     for label in ["artifact_fifo_after_path_check", "manifest_fifo_blocks_release_wheel"] do
       let some fixture := openedFixtures.find? (·.id == label) | return 2
       unless (observe fixture).isNone && blockingWaitsForWriter (fixture.files.getD {}) fixture.receipt fixture.source do

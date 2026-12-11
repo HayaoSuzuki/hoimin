@@ -53,13 +53,25 @@ class Fixture(TypedDict):
     files: NotRequired[InputFiles]
 
 
-def cases(*, file_admission: bool = False) -> list[object]:
+class Startup(TypedDict):
+    entry: str
+    optimization: int
+    transport: str
+
+
+class StartupFixture(TypedDict):
+    startup: Startup
+    admitted: bool
+
+
+def cases(section: str = "pipeline") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-artifact.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
     return [
         pytest.param(row, id=row["id"])
         for row in rows
-        if ("files" in row) == file_admission
+        if next((key for key in ("files", "startup") if key in row), "pipeline")
+        == section
     ]
 
 
@@ -329,7 +341,7 @@ def exercise_artifact_file_admission(directory: Path) -> None:
     assert digest == sha256(original)
 
 
-@pytest.mark.parametrize("fixture", cases(file_admission=True))
+@pytest.mark.parametrize("fixture", cases("files"))
 def test_smoke_admits_opened_artifact_and_manifest(
     fixture: Fixture, tmp_path: Path
 ) -> None:
@@ -374,3 +386,46 @@ def test_smoke_admits_opened_artifact_and_manifest(
         assert "FileNotFoundError" in observed.stderr
     else:
         assert "differs from the" in observed.stderr
+
+
+@pytest.mark.parametrize("fixture", cases("startup"))
+def test_smoke_requires_active_assertions(
+    fixture: StartupFixture, tmp_path: Path
+) -> None:
+    startup = fixture["startup"]
+    entry = startup["entry"]
+    optimize = startup["optimization"]
+    missing = str(tmp_path / "missing-input")
+    environment = dict(
+        os.environ, ARCHIVE=missing, HOIMIN_WHEEL=missing, VERSION="1.2.3"
+    )
+    environment.pop("PYTHONOPTIMIZE", None)
+    command = [sys.executable]
+    if startup["transport"] == "environment":
+        environment["PYTHONOPTIMIZE"] = str(optimize)
+    elif optimize:
+        command.append("-" + ("O" * optimize))
+
+    if entry == "exercise_cli":
+        program = (
+            "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+            "from wheel_smoke import exercise_cli; "
+            "exercise_cli(Path(sys.argv[2]), Path(sys.executable), "
+            "Path(sys.argv[2]), '1.2.3')"
+        )
+        command.extend(["-c", program, str(ROOT / "tests"), missing])
+    else:
+        command.append(str(ROOT / "tests" / f"{entry}_smoke.py"))
+
+    # The command uses the test interpreter and local release smoke entry points.
+    observed = subprocess.run(  # noqa: S603
+        command, env=environment, capture_output=True, text=True, check=False, timeout=8
+    )
+    assert observed.returncode == 1, observed.stderr
+    if fixture["admitted"]:
+        expected = (
+            "HOIMIN_WHEEL does not exist" if entry == "wheel" else "FileNotFoundError"
+        )
+    else:
+        expected = "artifact smoke requires Python assertions"
+    assert expected in observed.stderr

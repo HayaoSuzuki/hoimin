@@ -15,6 +15,7 @@
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -85,6 +86,7 @@
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -155,6 +157,7 @@
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -185,17 +188,17 @@
             "#tup": []
           }
         },
-        "manifestMatches": false,
+        "manifestMatches": true,
         "observed": [],
         "openedArtifact": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "openedManifestMatches": false,
         "phase": {
-          "tag": "Ready",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -225,6 +228,7 @@
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -255,17 +259,17 @@
             "#tup": []
           }
         },
-        "manifestMatches": false,
+        "manifestMatches": true,
         "observed": [],
         "openedArtifact": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "openedManifestMatches": false,
         "phase": {
-          "tag": "Ready",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -290,11 +294,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "LinkedRegular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -325,7 +330,7 @@
             "#tup": []
           }
         },
-        "manifestMatches": false,
+        "manifestMatches": true,
         "observed": [],
         "openedArtifact": {
           "tag": "Original",
@@ -360,11 +365,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "LinkedRegular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -372,7 +378,7 @@
           }
         },
         "copied": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -395,7 +401,7 @@
             "#tup": []
           }
         },
-        "manifestMatches": false,
+        "manifestMatches": true,
         "observed": [],
         "openedArtifact": {
           "tag": "Original",
@@ -405,7 +411,7 @@
         },
         "openedManifestMatches": false,
         "phase": {
-          "tag": "Copying",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
@@ -417,7 +423,7 @@
           }
         },
         "source": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -430,11 +436,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "LinkedRegular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -442,7 +449,7 @@
           }
         },
         "copied": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -460,12 +467,12 @@
           }
         },
         "manifestKind": {
-          "tag": "Regular",
+          "tag": "Fifo",
           "value": {
             "#tup": []
           }
         },
-        "manifestMatches": false,
+        "manifestMatches": true,
         "observed": [],
         "openedArtifact": {
           "tag": "Original",
@@ -475,7 +482,7 @@
         },
         "openedManifestMatches": false,
         "phase": {
-          "tag": "Copying",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
@@ -487,7 +494,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -500,11 +507,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -512,7 +520,7 @@
           }
         },
         "copied": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -545,7 +553,7 @@
         },
         "openedManifestMatches": false,
         "phase": {
-          "tag": "Copying",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
@@ -557,7 +565,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -570,11 +578,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -600,7 +609,7 @@
           }
         },
         "manifestKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -627,7 +636,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -640,11 +649,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -697,7 +707,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -710,11 +720,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -740,7 +751,7 @@
           }
         },
         "manifestKind": {
-          "tag": "Regular",
+          "tag": "LinkedRegular",
           "value": {
             "#tup": []
           }
@@ -753,9 +764,9 @@
             "#tup": []
           }
         },
-        "openedManifestMatches": true,
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Authorizing",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
@@ -767,7 +778,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -780,11 +791,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -837,7 +849,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -850,11 +862,12 @@
       },
       "s": {
         "artifactKind": {
-          "tag": "Regular",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "assertionsEnabled": true,
         "captured": {
           "tag": "Unseen",
           "value": {
@@ -880,7 +893,78 @@
           }
         },
         "manifestKind": {
-          "tag": "LinkedRegular",
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "InvalidManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "LinuxArchive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -907,7 +991,7 @@
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }

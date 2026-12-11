@@ -355,6 +355,13 @@ and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
 
 ### Release smoke artifact snapshots
 
+The archive and wheel smoke entry points, including a direct call to
+`exercise_cli`, require Python assertions to be enabled. They check
+this before resolving the artifact or executable path. Startup fixtures
+exercise normal mode, `-O`, `-OO`, and equivalent `PYTHONOPTIMIZE`
+values. The Quint negative control skips this gate and reaches input
+selection with assertions disabled.
+
 The archive and wheel smoke scripts copy their selected package into a private
 directory. They check the descriptor returned when opening the package, and
 the optional manifest, for a regular file. On POSIX the opens do not wait for

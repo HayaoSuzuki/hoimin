@@ -2312,6 +2312,7 @@ MODELS = (
             "rejectsArtifactFifoStep",
             "rejectsManifestFifoStep",
             "replacedManifestStep",
+            "refusesOptimizedStartupStep",
         ),
         scenario_steps=12,
         simulation_mutant_step="reopensArchiveForReportStep",

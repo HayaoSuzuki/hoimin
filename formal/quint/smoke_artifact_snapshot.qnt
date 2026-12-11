@@ -7,7 +7,7 @@ module SmokeArtifactSnapshot {
   type Phase = Choosing | Ready | Copying | OpeningManifest | Authorizing | WaitingForWriter
     | Exercising | Done | Refused
   type State = {
-    phase: Phase, kind: Kind, receipt: Receipt, source: Digest,
+    phase: Phase, kind: Kind, receipt: Receipt, source: Digest, assertionsEnabled: bool,
     artifactKind: FileKind, manifestKind: FileKind, manifestMatches: bool,
     openedArtifact: Digest, copied: Digest, openedManifestMatches: bool,
     captured: Digest, installed: Digest, observed: List[(Use, Digest)],
@@ -24,15 +24,19 @@ module SmokeArtifactSnapshot {
 
   action init = s' = {
     phase: Choosing, kind: Archive, receipt: Standalone, source: Original,
+    assertionsEnabled: true,
     artifactKind: Regular, manifestKind: Regular, manifestMatches: true,
     openedArtifact: Unseen, copied: Unseen, openedManifestMatches: false,
     captured: Unseen, installed: Unseen, observed: [],
   }
 
-  action choose(kind: Kind, receipt: Receipt): bool = all {
+  action chooseRuntime(kind: Kind, receipt: Receipt, assertionsEnabled: bool, check: bool): bool = all {
     s.phase == Choosing,
-    s' = { ...s, kind: kind, receipt: receipt, phase: Ready },
+    s' = { ...s, kind: kind, receipt: receipt, assertionsEnabled: assertionsEnabled,
+      phase: if (assertionsEnabled or not(check)) Ready else Refused },
   }
+
+  action choose(kind: Kind, receipt: Receipt): bool = chooseRuntime(kind, receipt, true, true)
 
   action changeSource(digest: Digest): bool = all {
     s.phase.in(Set(Ready, Copying, Exercising)), digest != s.source,
@@ -106,7 +110,8 @@ module SmokeArtifactSnapshot {
     {
       nondet kind = Set(Archive, LinuxArchive, Wheel, AbiWheel).oneOf()
       nondet receipt = receipts.oneOf()
-      choose(kind, receipt)
+      nondet assertionsEnabled = Set(true, false).oneOf()
+      chooseRuntime(kind, receipt, assertionsEnabled, true)
     },
     {
       nondet digest = Set(Original, Replacement, Unseen).oneOf()
@@ -167,6 +172,13 @@ module SmokeArtifactSnapshot {
   action rejectsManifestFifoStep = manifestFifo(false)
   action waitsForManifestFifoStep = manifestFifo(true)
 
+  action optimizedStartup(check: bool): bool =
+    if (s.phase == Choosing) chooseRuntime(Wheel, Standalone, false, check)
+    else s' = s
+
+  action refusesOptimizedStartupStep = optimizedStartup(true)
+  action ignoresValidationStartupStep = optimizedStartup(false)
+
   action replacedManifestStep = match s.phase {
     | Choosing => choose(Wheel, Approved(Original))
     | Ready => openArtifact(false)
@@ -179,6 +191,8 @@ module SmokeArtifactSnapshot {
   }
 
   val Safety = all {
+    not(s.assertionsEnabled) implies
+      (s.phase == Refused and s.openedArtifact == Unseen and s.copied == Unseen and s.observed == []),
     s.phase != WaitingForWriter,
     (s.receipt == Standalone) implies not(s.phase.in(Set(OpeningManifest, Authorizing))),
     (s.copied != Unseen) implies s.copied == s.openedArtifact,

@@ -70,4 +70,10 @@ module SmokeArtifactSnapshotTest {
   run rereadingArtifactAfterOpenViolatesSafetyTest =
     init.then(choose(Wheel, Standalone)).then(openArtifact(false)).then(changeSource(Replacement))
       .then(copyArtifact(true)).expect(s.phase == Exercising and not(Safety))
+
+  run refusesOptimizedStartupBeforeOpeningInputTest =
+    init.then(refusesOptimizedStartupStep).expect(s.phase == Refused and s.openedArtifact == Unseen and Safety)
+
+  run ignoringOptimizedStartupViolatesSafetyTest =
+    init.then(ignoresValidationStartupStep).expect(s.phase == Ready and not(Safety))
 }
