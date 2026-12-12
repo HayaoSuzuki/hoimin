@@ -557,7 +557,9 @@ def test_failed_private_preparation_is_cleaned_before_attestation_or_public_outp
     ) -> None:
         pytest.fail(f"attestation started after private wheel copy failed: {cwd}")
 
-    def unexpected_publish(_source: Path, destination: Path) -> None:
+    def unexpected_publish(
+        _source: Path, destination: Path, _approved: dict[str, str]
+    ) -> None:
         pytest.fail(
             f"publication attempted after private wheel copy failed: {destination}"
         )
@@ -588,7 +590,10 @@ def test_failed_private_preparation_is_cleaned_before_attestation_or_public_outp
         )
         mocks.enter_context(
             patch.object(
-                shutil, "copytree", autospec=True, side_effect=unexpected_publish
+                pypi_provenance,
+                "_copy_attested_files",
+                autospec=True,
+                side_effect=unexpected_publish,
             )
         )
         mocks.enter_context(

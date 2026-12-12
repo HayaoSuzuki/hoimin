@@ -47,7 +47,7 @@ structure Attempt where
   after preflight and before the failure. The other values mean no contender. -/
   claim : Claim
   transfers : List Transfer
-  directoryAttributesOK : Bool
+  draftVerified : Bool
   cleanupOK : Bool
   discardOK : Bool := true
 
@@ -59,7 +59,7 @@ structure Observation where
 private def copiedAll (expected : Nat) (attempt : Attempt) : Prop :=
   attempt.transfers.length = expected ∧
     (∀ transfer ∈ attempt.transfers, transfer = .copied) ∧
-    attempt.directoryAttributesOK = true
+    attempt.draftVerified = true
 
 private instance (expected : Nat) (attempt : Attempt) : Decidable (copiedAll expected attempt) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _))
@@ -201,7 +201,7 @@ theorem reported_copy_failure_does_not_occupy_output (expected : Nat) (attempt :
 
 theorem staged_requires_verified_complete_output (expected : Nat) (attempt : Attempt)
     (success : (stage expected attempt).result = .staged) :
-    attempt.verified = true ∧ attempt.cleanupOK = true ∧
+    attempt.verified = true ∧ attempt.draftVerified = true ∧ attempt.cleanupOK = true ∧
       ∃ entries, (stage expected attempt).output = .owned entries ∧
         entries.length = expected ∧ ∀ entry ∈ entries, entry = .complete := by
   by_cases occupied : attempt.occupiedAtCheck
@@ -214,8 +214,8 @@ theorem staged_requires_verified_complete_output (expected : Nat) (attempt : Att
   · cases claim : attempt.claim
     case created =>
       by_cases copied : copiedAll expected attempt
-      · have ⟨length, allCopied, _⟩ := copied
-        refine ⟨verified, cleanup, attempt.transfers.map Transfer.contents, ?_, ?_, ?_⟩
+      · have ⟨length, allCopied, checked⟩ := copied
+        refine ⟨verified, checked, cleanup, attempt.transfers.map Transfer.contents, ?_, ?_, ?_⟩
         · simp [stage, copyVerified, occupied, verified, claim, copied, cleanup]
         · simpa using length
         · intro entry present

@@ -72,9 +72,9 @@ module BuildAttestationStaging {
   val unvisited = files.filter(file => s.entries.get(file) == Unvisited)
   val indexEligible = s.phase == ReadyForIndex
 
-  action finishCopy(directoryAttributesOK: bool): bool = all {
+  action finishCopy(draftVerified: bool): bool = all {
     s.phase == Copying and unvisited == Set(),
-    val failed = s.copyFault or not(directoryAttributesOK)
+    val failed = s.copyFault or not(draftVerified)
     s' = { ...s, phase: if (failed) Discarding else Cleaning, copyFault: failed },
   }
 
@@ -137,13 +137,13 @@ module BuildAttestationStaging {
     },
   }
 
-  action copyScenario(first: Transfer, attrsOK: bool, cleanOK: bool, reply: UploadReply): bool =
+  action copyScenario(first: Transfer, draftVerified: bool, cleanOK: bool, reply: UploadReply): bool =
     match s.phase {
       | Initial => start
       | Validating => verifyWheel(s.verified.size() + 1, true)
       | Claiming => claim(true)
       | Copying =>
-        if (unvisited == Set()) finishCopy(attrsOK)
+        if (unvisited == Set()) finishCopy(draftVerified)
         else {
           val file = files.size() - unvisited.size() + 1
           copy(file, if (file == 1) first else Copied)
@@ -155,7 +155,7 @@ module BuildAttestationStaging {
     }
 
   action partialCopyStep = copyScenario(FailedWithPrefix, true, true, Accepted)
-  action metadataFailureStep = copyScenario(Copied, false, true, Accepted)
+  action draftVerificationFailureStep = copyScenario(Copied, false, true, Accepted)
   action lostArtifactReplyStep = copyScenario(Copied, true, true, StoredWithoutReply)
   action completedPreparationStep = copyScenario(Copied, true, true, Accepted)
   action rerunAfterLostArtifactReplyStep =
@@ -165,7 +165,7 @@ module BuildAttestationStaging {
   action trustsCopiedBytesStep =
     if (s.phase == Discarding and fullBytes)
       s' = { ...s, phase: ReadyForIndex, failure: NoFailure, stored: true }
-    else metadataFailureStep
+    else draftVerificationFailureStep
 
   val Safety = all {
     s.verified.subseteq(wheels),

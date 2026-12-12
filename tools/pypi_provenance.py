@@ -148,6 +148,21 @@ def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
         os.fchmod(fd, stat.S_IMODE(attributes.st_mode))
 
 
+def _copy_attested_files(staged: Path, draft: Path, approved: dict[str, str]) -> None:
+    if draft_entries(staged) != approved.keys():
+        msg = "source inventory differs from the verified bundle"
+        raise ValueError(msg)
+    failures = []
+    for name in sorted(approved):
+        source, destination = staged / name, draft / name
+        try:
+            _copy_attested_file(source, destination)
+        except OSError as error:
+            failures.append((str(source), str(destination), str(error)))
+    if failures:
+        raise shutil.Error(failures)
+
+
 def _release_distribution(wheel: Path) -> Distribution:
     return Distribution(name=wheel.name, digest=digest_release_file(wheel))
 
@@ -240,11 +255,11 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
                 sidecar.write(data)
             approved[attestation.name] = hashlib.sha256(data).hexdigest()
         with new_staging_output(output) as draft:
-            shutil.copytree(
-                staged, draft, copy_function=_copy_attested_file, dirs_exist_ok=True
-            )
-            check_upload_layout(tag, draft)
-            if {path.name: sha256(path) for path in draft.iterdir()} != approved:
+            _copy_attested_files(staged, draft, approved)
+            if draft_entries(draft) != approved.keys():
+                msg = "draft inventory differs from the verified bundle"
+                raise ValueError(msg)
+            if {name: sha256(draft / name) for name in approved} != approved:
                 msg = "staged wheel or attestation differs from the verified bundle"
                 raise ValueError(msg)
             if draft_entries(draft) != approved.keys():

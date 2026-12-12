@@ -2781,7 +2781,7 @@ MODELS = (
         "build_attestation_staging",
         scenarios=(
             "partialCopyStep",
-            "metadataFailureStep",
+            "draftVerificationFailureStep",
             "lostArtifactReplyStep",
             "completedPreparationStep",
             "rerunAfterLostArtifactReplyStep",

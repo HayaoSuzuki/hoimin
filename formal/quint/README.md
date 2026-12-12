@@ -1752,8 +1752,9 @@ tag reads can observe different points in time.
 attestation pairs, copying files, cleaning the private directory, writing job
 outputs, and uploading the artifact. The command checks every copied wheel
 and attestation against the verified bytes before the exclusive rename to
-`dist`. A contender can claim the destination during verification or copying
-and retains its files.
+`dist`. Staging copies only the six approved files. The draft directory
+keeps the attributes assigned at creation. A contender can claim the
+destination during verification or copying and retains its files.
 
 `BuildAttestationFileAccess` checks the file operations within staging and
 pre-upload inspection. The staging process refuses FIFOs when it opens
@@ -1773,18 +1774,18 @@ The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
 proves that a reported copy failure with successful removal leaves the output
 absent. The private-copy model also leaves the output absent when discarding
 an incomplete candidate is refused. The generated corpus keeps both
-observations. The tests inject a prefix transfer failure, changes to copied
-bytes, metadata errors, and a refusal to remove the private candidate.
+observations. The tests inject a prefix transfer failure, a digest mismatch
+after all six files were copied, file metadata errors, and a refusal to remove
+the private candidate.
 Successful staging requires verification, six complete files, and successful
 private-directory cleanup. If the copy and rename succeeded and only cleanup
 failed, all six published files remain.
-[CPython copy implementation](https://github.com/python/cpython/blob/3.14/Lib/shutil.py).
 
 The workflow proceeds to TestPyPI inspection after `pypi-prepare` succeeds.
 That job requires the staging command, output writing and artifact upload to
 succeed. The Quint model includes an upload that stores the artifact and then
 reports failure. The `trustsCopiedBytesStep` check violates `Safety` by
-allowing inspection after a metadata error. The workflow test checks the step
+allowing inspection after the draft fails verification. The workflow test checks the step
 order and the job dependency locally. [Release workflow](../../.github/workflows/release.yml).
 
 The workflow step appends the tag, commit and artifact name to `GITHUB_OUTPUT`.

@@ -1088,7 +1088,8 @@ peer.write_bytes(original_peer)
 copy_source = None
 foreign = None
 swapped = {}
-copytree, read_file, path_open = shutil.copytree, builtins.open, Path.open
+copy_files = provenance._copy_attested_files
+read_file, path_open = builtins.open, Path.open
 copy_file_contents = shutil.copyfileobj
 prepare, sha256 = provenance.prepare_wheels, provenance.sha256
 layout, verify = provenance.check_upload_layout, provenance._verify_staged_build
@@ -1098,7 +1099,7 @@ def replace_with_fifo(path):
     path.unlink()
     os.mkfifo(path)
 
-def copy_draft(source, destination, **kwargs):
+def copy_draft(source, destination, approved):
     global copy_source, foreign
     assert destination == draft
     copy_source = sorted(source.glob("*.whl"))[0]
@@ -1106,7 +1107,7 @@ def copy_draft(source, destination, **kwargs):
         foreign = destination / copy_source.name
         os.link(peer, foreign)
     try:
-        return copytree(source, destination, **kwargs)
+        return copy_files(source, destination, approved)
     finally:
         copy_source = None
 
@@ -1205,7 +1206,7 @@ with ExitStack() as fixture:
 
     with (
         patch.object(provenance, "run_gh", github_then_replace),
-        patch.object(shutil, "copytree", copy_draft),
+        patch.object(provenance, "_copy_attested_files", copy_draft),
         patch.object(shutil, "copyfileobj", copy_then_relink),
         patch.object(builtins, "open", open_during_copy),
         patch.object(Path, "open", open_selected_bundle),
@@ -1289,6 +1290,54 @@ def mark_staging_destination(output: Path) -> None:
     (output / "other-owner").write_bytes(b"other run")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="replacing an open draft requires POSIX")
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+def test_stage_preserves_directory_replacement_after_last_copy(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    stage_path = pypi_staging.stage_path(output)
+    draft = stage_path / pypi_staging.DRAFT
+    saved = tmp_path / "saved"
+    peer = tmp_path / "peer"
+    peer.mkdir(mode=0o700)
+    marker = peer / "other-owner"
+    marker.write_bytes(b"foreign files")
+    os.utime(peer, ns=(1_000_000_000, 1_000_000_000))
+    original = peer.stat()
+    copy = shutil.copyfileobj
+    copies = 0
+
+    def copy_then_replace(
+        source: io.BufferedReader, target: io.BufferedWriter, length: int = 0
+    ) -> None:
+        nonlocal copies
+        copy(source, target, length)
+        if Path(target.name).parent == draft:
+            copies += 1
+            if copies == len(PLATFORMS) * 2:
+                draft.rename(saved)
+                draft.symlink_to(peer, target_is_directory=True)
+
+    with (
+        patch.object(shutil, "copyfileobj", side_effect=copy_then_replace),
+        pytest.raises(ValueError, match="expected a regular PyPI draft directory"),
+    ):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    assert copies == len(PLATFORMS) * 2
+    assert not os.path.lexists(output)
+    assert draft.is_symlink()
+    assert draft.samefile(peer)
+    assert set(peer.iterdir()) == {marker}
+    assert marker.read_bytes() == b"foreign files"
+    assert peer.stat().st_mode == original.st_mode
+    assert peer.stat().st_mtime_ns == original.st_mtime_ns
+    assert len(list(saved.iterdir())) == len(PLATFORMS) * 2
+
+
 @pytest.mark.skipif(os.name == "nt", reason="replacing an open input requires POSIX")
 def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
     source = tmp_path / "source.whl"
@@ -1317,14 +1366,14 @@ def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
 
 
 def copy_staging_entry(
-    src: str, dst: str, fault: object, copy_file: Callable[[str, str], None]
+    src: Path, dst: Path, fault: object, copy_file: Callable[[Path, Path], None]
 ) -> None:
     if fault == "copied":
         copy_file(src, dst)
         return
     msg = "fixture file copy"
     if fault == "failed_with_prefix":
-        Path(dst).write_bytes(Path(src).read_bytes()[:1])
+        dst.write_bytes(src.read_bytes()[:1])
     elif fault == "failed_after_bytes":
         with patch.object(os, "fchmod", autospec=True, side_effect=OSError(msg)):
             copy_file(src, dst)
@@ -1342,7 +1391,8 @@ def install_staging_copy_faults(
     source: dict[str, bytes] = {}
     transfers = case["transfers"]
     assert isinstance(transfers, list)
-    copytree, copystat = shutil.copytree, shutil.copystat
+    copy_files = pypi_provenance._copy_attested_files  # noqa: SLF001 -- Replay before final validation.
+    copy_file = pypi_provenance._copy_attested_file  # noqa: SLF001 -- Retain the real file transfer.
     require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
 
     def claim(path: Path) -> None:
@@ -1354,42 +1404,31 @@ def install_staging_copy_faults(
                 mark_staging_destination(path)
         require_unused_output(path)
 
-    def attributes(
-        src: str | Path, dst: str | Path, *, follow_symlinks: bool = True
-    ) -> None:
-        if (
-            Path(dst).parent.parent == output.parent
-            and not case["directory_attributes_ok"]
-        ):
-            msg = "fixture directory attributes"
-            raise OSError(msg)
-        copystat(src, dst, follow_symlinks=follow_symlinks)
-
-    def copy_out(
-        src: Path,
-        dst: Path,
-        *,
-        copy_function: Callable[[str, str], None],
-        dirs_exist_ok: bool,
-    ) -> Path:
-        def copy_entry(src: str, dst: str) -> None:
+    def copy_out(src: Path, dst: Path, approved: dict[str, str]) -> None:
+        def copy_entry(src: Path, dst: Path) -> None:
             fault = transfers[len(source)]
-            entry = Path(src)
-            source[entry.name] = entry.read_bytes()
-            copy_staging_entry(src, dst, fault, copy_function)
+            source[src.name] = src.read_bytes()
+            copy_staging_entry(src, dst, fault, copy_file)
 
         assert dst.parent.parent == output.parent
         assert not output.exists()
         assert dst.is_dir()
-        return copytree(src, dst, copy_function=copy_entry, dirs_exist_ok=dirs_exist_ok)
+        with patch.object(
+            pypi_provenance, "_copy_attested_file", side_effect=copy_entry
+        ):
+            copy_files(src, dst, approved)
+        if not case["draft_verified"]:
+            entry = next(dst.glob("*.attestation"))
+            entry.write_bytes(b"changed after copying")
 
     if case["occupied_at_check"]:
         mark_staging_destination(output)
     mocker.patch.object(
         pypi_release, "_require_unused_output", autospec=True, side_effect=claim
     )
-    mocker.patch.object(shutil, "copystat", autospec=True, side_effect=attributes)
-    mocker.patch.object(shutil, "copytree", autospec=True, side_effect=copy_out)
+    mocker.patch.object(
+        pypi_provenance, "_copy_attested_files", autospec=True, side_effect=copy_out
+    )
     return source
 
 
@@ -1451,7 +1490,9 @@ def test_stage_output_after_filesystem_faults(
         "claim_failed": (PermissionError, "fixture destination denied")
         if case["claim"] == "denied"
         else (FileExistsError, "exists"),
-        "copy_failed": (shutil.Error, "fixture (file copy|directory attributes)"),
+        "copy_failed": (shutil.Error, "fixture file copy")
+        if case["draft_verified"]
+        else (ValueError, "differs from the verified bundle"),
         "discard_failed": (PermissionError, "fixture output cleanup denied"),
         "cleanup_failed": (OSError, "fixture cleanup failed"),
         "staged": None,
@@ -1489,21 +1530,17 @@ def test_stage_can_retry_the_same_path_after_interrupted_copy(
     assets, release_json, _ = stage_environment
     output = tmp_path / "dist"
 
-    def fail_after_first_file(
-        src: Path,
-        dst: Path,
-        *,
-        copy_function: Callable[[Path, Path], None],
-        dirs_exist_ok: bool,
-    ) -> Path:
-        assert dirs_exist_ok
+    def fail_after_first_file(src: Path, dst: Path, _approved: dict[str, str]) -> None:
         wheel = next(src.glob("*.whl"))
-        copy_function(wheel, dst / wheel.name)
+        pypi_provenance._copy_attested_file(wheel, dst / wheel.name)  # noqa: SLF001 -- Copy one complete wheel.
         msg = "fixture transfer stopped"
         raise OSError(msg)
 
     fault = mocker.patch.object(
-        shutil, "copytree", autospec=True, side_effect=fail_after_first_file
+        pypi_provenance,
+        "_copy_attested_files",
+        autospec=True,
+        side_effect=fail_after_first_file,
     )
     with pytest.raises(OSError, match="fixture transfer stopped"):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
@@ -1526,25 +1563,19 @@ def test_stage_rejects_changed_copied_attestation(
 ) -> None:
     assets, release_json, _ = stage_environment
     output = tmp_path / "dist"
-    copytree = shutil.copytree
+    copy_files = pypi_provenance._copy_attested_files  # noqa: SLF001 -- Replay before final verification.
 
-    def mutate_after_copy(
-        src: Path,
-        dst: Path,
-        *,
-        copy_function: Callable[[str, str], None],
-        dirs_exist_ok: bool,
-    ) -> Path:
-        copied = copytree(
-            src, dst, copy_function=copy_function, dirs_exist_ok=dirs_exist_ok
-        )
+    def mutate_after_copy(src: Path, dst: Path, approved: dict[str, str]) -> None:
+        copy_files(src, dst, approved)
         bundle = next(dst.glob("*.attestation"))
         content = bundle.read_bytes()
         bundle.write_bytes(b"(" + content[1:])
-        return copied
 
     mocker.patch.object(
-        shutil, "copytree", autospec=True, side_effect=mutate_after_copy
+        pypi_provenance,
+        "_copy_attested_files",
+        autospec=True,
+        side_effect=mutate_after_copy,
     )
     with pytest.raises(ValueError, match="differs from the verified bundle"):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
