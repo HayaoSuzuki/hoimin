@@ -451,6 +451,55 @@ def test_prepare_rechecks_published_wheel_bytes(
     assert not pypi_staging.stage_path(output).exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="uses POSIX concurrent writes")
+@pytest.mark.parametrize("case", directory_boundary_cases("publication_version"))
+def test_prepare_rejects_changes_during_public_readback(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    fault = case["id"]
+    root = release_assets.parent
+    output = root / "dist"
+    first = output / min(release_assets.glob("*.whl")).name
+    hash_stream = hashlib.file_digest
+    changes: list[Path] = []
+
+    def change_file(path: Path) -> None:
+        old = path.stat()
+        data = path.read_bytes()
+        if fault == "replace_inode":
+            replacement = root / "replacement.whl"
+            replacement.write_bytes(data)
+            replacement.chmod(old.st_mode)
+            os.utime(replacement, ns=(old.st_atime_ns, old.st_mtime_ns))
+            replacement.replace(path)
+        else:
+            path.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+            os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns))
+        changes.append(path)
+
+    def hash_then_change(stream: io.BufferedReader, digest: str):  # noqa: ANN202 -- Retain the actual hash object.
+        observed = hash_stream(stream, digest)
+        path = Path(stream.name)
+        if (
+            path.parent == output
+            and not changes
+            and ((path == first) == (fault == "during_hash"))
+        ):
+            change_file(first)
+        return observed
+
+    monkeypatch.setattr(hashlib, "file_digest", hash_then_change)
+    assert not case["expected"]["accepted"]
+    with pytest.raises(ValueError, match="published PyPI file changed"):
+        pypi_release.prepare_wheels(
+            "v1.2.3", root / "release.json", release_assets, output
+        )
+
+    assert changes == [first]
+    assert output.is_dir() is case["expected"]["occupied"]
+    assert not pypi_staging.stage_path(output).exists()
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="uses Windows directory sharing")
 def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> None:
     output = tmp_path / "dist"
@@ -463,6 +512,31 @@ def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> 
             draft.rename(tmp_path / "moved")
         target.write(b"wheel")
     assert (output / "wheel.whl").read_bytes() == b"wheel"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="uses Windows file sharing")
+def test_windows_public_readback_keeps_verified_file_protected(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    first = output / min(release_assets.glob("*.whl")).name
+    hash_stream = hashlib.file_digest
+    blocked: list[Path] = []
+
+    def hash_then_try_write(stream: io.BufferedReader, digest: str):  # noqa: ANN202 -- Retain the actual hash object.
+        observed = hash_stream(stream, digest)
+        path = Path(stream.name)
+        if path.parent == output and path != first and not blocked:
+            with pytest.raises(PermissionError):
+                first.write_bytes(b"replacement")
+            blocked.append(first)
+        return observed
+
+    monkeypatch.setattr(hashlib, "file_digest", hash_then_try_write)
+    pypi_release.prepare_wheels("v1.2.3", root / "release.json", release_assets, output)
+    assert blocked == [first]
+    assert first.read_bytes() == (release_assets / first.name).read_bytes()
 
 
 @pytest.mark.parametrize("marked", [False, True], ids=["unmarked", "unknown-entry"])

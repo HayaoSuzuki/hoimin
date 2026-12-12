@@ -4,23 +4,24 @@ from __future__ import annotations
 
 import ctypes
 import errno
+import hashlib
 import os
 import re
 import shutil
 import stat
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from ctypes import wintypes
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
     from . import release_staging
     from .directory_lock import directory_lock
-    from .release_file import digest_release_file, open_release_file
+    from .release_file import open_release_file
 else:
     import release_staging
     from directory_lock import directory_lock
-    from release_file import digest_release_file, open_release_file
+    from release_file import open_release_file
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -77,13 +78,13 @@ def _validate_draft_receipt(marker: Path) -> None:
 
 
 @contextmanager
-def _hold_windows_directory(path: Path) -> Generator[None]:
+def _hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
     if not (
         hasattr(ctypes, "WinDLL")
         and hasattr(ctypes, "WinError")
         and hasattr(ctypes, "get_last_error")
     ):
-        msg = "Windows directory handle APIs are unavailable"
+        msg = "Windows file handle APIs are unavailable"
         raise OSError(errno.ENOTSUP, msg, str(path))
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     create = kernel.CreateFileW
@@ -100,12 +101,18 @@ def _hold_windows_directory(path: Path) -> Generator[None]:
     close = kernel.CloseHandle
     close.argtypes = (wintypes.HANDLE,)
     close.restype = wintypes.BOOL
-    share_read_write = 0x3  # Omit FILE_SHARE_DELETE to hold the directory name.
+    generic_read = 0x80000000
+    list_directory = 0x1
+    share_read = 0x1
+    share_write = 0x2
     open_existing = 3
-    directory_no_reparse = 0x02200000
-    handle = create(
-        str(path), 0, share_read_write, None, open_existing, directory_no_reparse, None
-    )
+    backup_semantics = 0x02000000
+    open_reparse_point = 0x00200000
+    # A directory stays put during copying. A verified file also denies writes.
+    access = list_directory if directory else generic_read
+    share = share_read | share_write if directory else share_read
+    flags = open_reparse_point | (backup_semantics if directory else 0)
+    handle = create(str(path), access, share, None, open_existing, flags, None)
     if handle is None or handle == ctypes.c_void_p(-1).value:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
@@ -121,7 +128,10 @@ def open_draft_file(path: Path) -> Generator[BufferedWriter]:
     draft = path.parent
     receipt = _read_draft_receipt(draft.parent / MARKER)
     if sys.platform == "win32":
-        with _hold_windows_directory(draft.parent), _hold_windows_directory(draft):
+        with (
+            _hold_windows_entry(draft.parent, directory=True),
+            _hold_windows_entry(draft, directory=True),
+        ):
             identity = release_staging.regular_directory_identity(
                 draft, purpose="PyPI draft"
             )
@@ -149,9 +159,9 @@ def copy_draft_file(source: Path, destination: Path) -> None:
         shutil.copyfileobj(payload, draft)
 
 
-def draft_entries(draft: Path) -> set[str]:
+def _draft_entry_stats(draft: Path) -> dict[str, os.stat_result]:
     release_staging.regular_directory_identity(draft, purpose="PyPI draft")
-    names = set()
+    entries = {}
     for entry in draft.iterdir():
         info = entry.lstat()
         if (
@@ -161,21 +171,66 @@ def draft_entries(draft: Path) -> set[str]:
         ):
             msg = f"unexpected PyPI staging entry at {entry}"
             raise ValueError(msg)
-        names.add(entry.name)
-    return names
+        entries[entry.name] = info
+    return entries
+
+
+def draft_entries(draft: Path) -> set[str]:
+    return set(_draft_entry_stats(draft))
+
+
+def _file_version(info: os.stat_result) -> tuple[int, ...]:
+    # A read can update access time without changing the verified file.
+    # On Windows path stat reports creation time as ctime, unlike fstat.
+    identity_time = info.st_ctime_ns
+    if sys.platform == "win32" and hasattr(info, "st_birthtime_ns"):
+        identity_time = info.st_birthtime_ns
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_mode,
+        info.st_nlink,
+        info.st_size,
+        info.st_mtime_ns,
+        identity_time,
+    )
+
+
+def _require_file_version(
+    path: Path, info: os.stat_result, expected: tuple[int, ...]
+) -> None:
+    if _file_version(info) != expected:
+        msg = f"published PyPI file changed during verification: {path.name}"
+        raise ValueError(msg)
 
 
 def verify_published_files(output: Path, approved: dict[str, str]) -> None:
-    if draft_entries(output) != approved.keys():
+    initial = _draft_entry_stats(output)
+    if initial.keys() != approved.keys():
         msg = "published PyPI inventory differs from the approved bundle"
         raise ValueError(msg)
-    for name, digest in approved.items():
-        if digest_release_file(output / name) != digest:
-            msg = f"published PyPI checksum mismatch: {name}"
+    versions = {name: _file_version(info) for name, info in initial.items()}
+    # Retain verified handles through the final inventory check so an unlinked
+    # file cannot have its identity recycled within this pass.
+    with ExitStack() as files:
+        for name, digest in approved.items():
+            path = output / name
+            if sys.platform == "win32":
+                files.enter_context(_hold_windows_entry(path, directory=False))
+            source = files.enter_context(open_release_file(path))
+            fd = source.fileno()
+            _require_file_version(path, os.fstat(fd), versions[name])
+            observed = hashlib.file_digest(source, "sha256").hexdigest()
+            _require_file_version(path, os.fstat(fd), versions[name])
+            if observed != digest:
+                msg = f"published PyPI checksum mismatch: {name}"
+                raise ValueError(msg)
+        final = _draft_entry_stats(output)
+        if final.keys() != approved.keys():
+            msg = "published PyPI inventory changed during verification"
             raise ValueError(msg)
-    if draft_entries(output) != approved.keys():
-        msg = "published PyPI inventory changed during verification"
-        raise ValueError(msg)
+        for name, info in final.items():
+            _require_file_version(output / name, info, versions[name])
 
 
 def discard_draft(draft: Path) -> None:

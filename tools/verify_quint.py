@@ -3002,6 +3002,15 @@ MODELS = (
         test_suite=("pypi_draft_identity_test.qnt", "PyPIDraftIdentityTest"),
     ),
     Model(
+        "pypi_published_readback.qnt",
+        "PyPIPublishedReadback",
+        "pypi_published_readback",
+        scenarios=("changedEarlierMemberStep",),
+        scenario_steps=10,
+        simulation_mutant_step="acceptsStaleChecksumStep",
+        test_suite=("pypi_published_readback_test.qnt", "PyPIPublishedReadbackTest"),
+    ),
+    Model(
         "pypi_stage_reclamation.qnt",
         "PyPIStageReclamation",
         "pypi_stage_reclamation",

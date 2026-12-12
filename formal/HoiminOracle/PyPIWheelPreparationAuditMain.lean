@@ -226,8 +226,29 @@ private def boundaryFixturesJson : List Json :=
       ("boundary", .str "publish_sidecar"), ("expected", Json.mkObj [
         ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])]]
 
+private def originalVersion : FileVersion := ⟨1, 0⟩
+
+private def originalReadback : PublishedReadback :=
+  ⟨originalVersion, originalVersion, originalVersion, originalVersion, true⟩
+
+private def readbackFixtures : List (String × PublishedReadback) := [
+  ("during_hash", { originalReadback with hashed := ⟨1, 1⟩, final := ⟨1, 1⟩ }),
+  ("between_hashes", { originalReadback with final := ⟨1, 1⟩ }),
+  ("replace_inode", { originalReadback with final := ⟨2, 0⟩ })]
+
+private def observeVersions (row : PublishedReadback) (checkVersions : Bool := true) :
+    IdentityObservation :=
+  confirmReadback (publishWithIdentity none .approved .approved)
+    [row, originalReadback, originalReadback] checkVersions
+
+private def readbackFixturesJson : List Json := readbackFixtures.map fun (id, row) =>
+  let observed := observeVersions row
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str id),
+    ("boundary", .str "publication_version"), ("expected", Json.mkObj [
+      ("accepted", toJson observed.accepted), ("occupied", toJson observed.output.isSome)])]
+
 private def publicationCorpus := String.join
-  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson).map (·.compress ++ "\n"))
+  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson ++ readbackFixturesJson).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
@@ -308,6 +329,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI directory mutation: accept_without_matching_bytes"
       return 2
     IO.println "accept_without_matching_bytes: change_bytes_before_rename"
+    for (name, row) in readbackFixtures do
+      if observeVersions row == observeVersions row false then
+        IO.eprintln s!"missed PyPI readback version change: {name}"
+        return 2
+      IO.println s!"trust_digest_without_file_version: {name}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"

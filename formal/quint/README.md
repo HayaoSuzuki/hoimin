@@ -1650,6 +1650,17 @@ the draft checks and exercise the second SHA-256 check on the public files.
 These checks finish while the parent lease is still held. A mismatching entry
 at the public path remains in place when the command reports failure.
 
+The [published readback model](pypi_published_readback.qnt) follows two files
+through the initial inventory, hashing, and the final comparison of file
+identities and change indicators. A matching hash is required for each file.
+The verifier keeps each hashed file open through the final comparison. On
+Windows it opens the verified files with read sharing for that interval.
+Three Lean-generated replays cover an edit during a hash, an edit to a
+previously hashed file, and a replacement with the same bytes. Quint's
+negative control accepts a stale checksum after an earlier file changes.
+The verification observes the installed files through its final comparison.
+[Windows file sharing](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew).
+
 The [reclamation model](pypi_stage_reclamation.qnt) follows a stage reserved
 for one output name. Linux and macOS lock the destination parent directory.
 Windows uses a named mutex for the identity of that directory. A writer holds
@@ -1687,6 +1698,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_directory_publicatio
   --main=PyPIDirectoryPublicationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_draft_identity_test.qnt \
   --main=PyPIDraftIdentityTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_published_readback_test.qnt \
+  --main=PyPIPublishedReadbackTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_stage_reclamation_test.qnt \
   --main=PyPIStageReclamationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)

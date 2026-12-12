@@ -159,6 +159,40 @@ theorem readback_mismatch_preserves_public_path (observed : IdentityObservation)
       (confirmPublishedBytes observed false).accepted = false := by
   simp [confirmPublishedBytes]
 
+structure FileVersion where
+  object : Nat
+  change : Nat
+  deriving DecidableEq, Repr
+
+structure PublishedReadback where
+  initial : FileVersion
+  opened : FileVersion
+  hashed : FileVersion
+  final : FileVersion
+  digestMatches : Bool
+  deriving DecidableEq, Repr
+
+def PublishedReadback.stable (file : PublishedReadback) : Bool :=
+  file.opened == file.initial && file.hashed == file.initial && file.final == file.initial
+
+def confirmReadback (observed : IdentityObservation) (files : List PublishedReadback)
+    (checkVersions : Bool := true) : IdentityObservation :=
+  confirmPublishedBytes observed
+    (files.all fun file => file.digestMatches && (!checkVersions || file.stable))
+
+theorem successful_readback_checks_all_files (observed : IdentityObservation)
+    (files : List PublishedReadback) (accepted : (confirmReadback observed files).accepted = true)
+    (file : PublishedReadback) (present : file ∈ files) :
+    file.digestMatches = true ∧ file.opened = file.initial ∧
+      file.hashed = file.initial ∧ file.final = file.initial := by
+  have valid := (published_success_requires_matching_bytes _ _ accepted).2
+  have checked := (List.all_eq_true.mp valid) file present
+  simpa [PublishedReadback.stable, and_assoc] using checked
+
+theorem readback_leaves_output_in_place (observed : IdentityObservation)
+    (files : List PublishedReadback) :
+    (confirmReadback observed files).output = observed.output := rfl
+
 inductive WheelRead
   | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
   | copySource | draftDigest | draftMetadata
