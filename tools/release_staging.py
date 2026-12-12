@@ -110,6 +110,7 @@ def discard_directory_stage(
     marker_name: str,
     purpose: str,
     discard_draft: Callable[[Path], None],
+    validate_marker: Callable[[Path], None] | None = None,
 ) -> None:
     """Remove a recognized stage while the caller holds its parent's lease."""
     if not os.path.lexists(stage):
@@ -128,10 +129,12 @@ def discard_directory_stage(
         if (
             not stat.S_ISREG(marker_info.st_mode)
             or marker_info.st_nlink != 1
-            or marker_info.st_size != 0
+            or (validate_marker is None and marker_info.st_size != 0)
         ):
             msg = f"invalid {purpose} staging marker at {marker}"
             raise ValueError(msg)
+        if validate_marker is not None:
+            validate_marker(marker)
         if draft in entries:
             discard_draft(draft)
         # Keep the marker until every owned entry has been removed.
@@ -144,8 +147,37 @@ def require_unused_output(output: Path) -> None:
         raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
 
 
-def install_new_directory(source: Path, output: Path) -> None:
+def regular_directory_identity(path: Path, *, purpose: str) -> os.stat_result:
+    info = path.lstat()
+    junction = (
+        hasattr(info, "st_reparse_tag")
+        and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
+        and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    )
+    if not stat.S_ISDIR(info.st_mode) or junction:
+        msg = f"expected a regular {purpose} directory at {path}"
+        raise ValueError(msg)
+    return info
+
+
+def require_directory_identity(
+    path: Path, expected: os.stat_result, *, purpose: str
+) -> None:
+    if not os.path.samestat(
+        regular_directory_identity(path, purpose=purpose), expected
+    ):
+        msg = f"{purpose} directory changed at {path}"
+        raise ValueError(msg)
+
+
+def install_new_directory(
+    source: Path, output: Path, *, expected_source: os.stat_result | None = None
+) -> None:
     """Publish a complete directory without replacing even an empty destination."""
+    if expected_source is None:
+        regular_directory_identity(source, purpose="staging")
+    else:
+        require_directory_identity(source, expected_source, purpose="staging")
     if sys.platform == "win32":
         source.rename(output)
         return

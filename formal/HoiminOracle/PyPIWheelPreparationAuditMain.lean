@@ -179,18 +179,41 @@ private def draftStageName : DraftStage → String
   | .payload => "payload"
   | .foreign => "foreign"
 
-private def publicationCorpus := String.join (publicationCuts.map fun (name, cut) =>
+private def exitFixtures : List Json := publicationCuts.map fun (name, cut) =>
   let bundle : Bundle := [("first.whl", [0]), ("second.whl", [1]), ("third.whl", [2])]
-  let copied := if cut = .duringCopy then bundle.take 1 else bundle
+  let copied := if cut = PublicationCut.duringCopy then bundle.take 1 else bundle
   let visible := afterProcessExit cut bundle copied none
   let draft := stageAtExit cut
   let reclaimed := (acquireStage ⟨false, draft, visible⟩).bind reclaimStage
   let retry := publishDirectory bundle bundle visible
-  (Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name), ("cut", .str name),
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name), ("cut", .str name),
     ("published_after_exit", toJson visible.isSome), ("retry_allowed", toJson visible.isNone),
     ("stage_after_exit", .str (draftStageName draft)),
-    ("stage_reclaimed", toJson (reclaimed.any (·.draft == .absent))),
-    ("published_after_retry", toJson retry.isSome)]).compress ++ "\n")
+    ("stage_reclaimed", toJson (reclaimed.any (fun state => state.draft == DraftStage.absent))),
+    ("published_after_retry", toJson retry.isSome)]
+
+private def identityFixtures : List (String × DirectoryIdentity × Bool) := [
+  ("directory_before_rename", .otherDirectory, true),
+  ("link_before_rename", .directoryLink, true),
+  ("directory_after_rename", .otherDirectory, false),
+  ("link_after_rename", .directoryLink, false)]
+
+private def observeIdentity (replacement : DirectoryIdentity) (beforeRename : Bool)
+    (checkSource checkReceipt : Bool := true) : IdentityObservation :=
+  publishWithIdentity none (if beforeRename then replacement else .approved)
+    replacement checkSource checkReceipt
+
+private def identityFixturesJson : List Json := identityFixtures.map fun (name, replacement, beforeRename) =>
+  let observed := observeIdentity replacement beforeRename
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name),
+    ("timing", .str (if beforeRename then "before_rename" else "after_rename")),
+    ("linked", toJson (replacement == DirectoryIdentity.directoryLink)), ("expected", Json.mkObj [
+      ("accepted", toJson observed.accepted), ("occupied", toJson observed.output.isSome),
+      ("stage_retained", toJson observed.retained),
+      ("retry_needs_repair", toJson (needsExternalRepair observed))])]
+
+private def publicationCorpus :=
+  String.join ((exitFixtures ++ identityFixturesJson).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
@@ -254,6 +277,14 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI directory publication variant: replace_empty_destination"
       return 2
     IO.println "replace_empty_destination: existing empty directory"
+    for (name, checkSource, checkReceipt) in
+        [("rename_replaced_draft", false, true), ("accept_without_readback", true, false)] do
+      let some (id, _, _) := identityFixtures.find? (fun (_, replacement, beforeRename) =>
+          observeIdentity replacement beforeRename checkSource checkReceipt !=
+            observeIdentity replacement beforeRename) | do
+        IO.eprintln s!"missed PyPI directory identity variant: {name}"
+        return 2
+      IO.println s!"{name}: {id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"

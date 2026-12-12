@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -129,7 +131,7 @@ class PublicationCase(TypedDict):
 def publication_cases() -> list[object]:
     path = ROOT / "formal/HoiminOracle/corpus/pypi-directory-publication.jsonl"
     rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [pytest.param(row, id=row["id"]) for row in rows if "cut" in row]
 
 
 @pytest.mark.parametrize("case", publication_cases())
@@ -155,13 +157,13 @@ assets = Path(sys.argv[1])
 cut = sys.argv[2]
 copy = shutil.copyfileobj
 install = pypi_release._install_new_directory
-touch = Path.touch
+open_path = Path.open
 discard = shutil.rmtree
 
-def mark_or_exit(path, *args, **kwargs):
-    if cut == "before-marker" and path.name == pypi_staging.MARKER:
+def mark_or_exit(path, mode="r", *args, **kwargs):
+    if cut == "before-marker" and path.name == pypi_staging.MARKER and mode == "xb":
         os._exit(74)
-    return touch(path, *args, **kwargs)
+    return open_path(path, mode, *args, **kwargs)
 
 def copy_or_exit(source, destination, length=0):
     if cut == "during-copy":
@@ -170,12 +172,12 @@ def copy_or_exit(source, destination, length=0):
         os._exit(74)
     copy(source, destination, length)
 
-def install_or_exit(source, output):
+def install_or_exit(source, output, **options):
     if cut == "during-discard":
         message = "controlled failure before publication"
         raise OSError(message)
     if cut == "after-publish":
-        install(source, output)
+        install(source, output, **options)
     os._exit(74)
 
 def discard_or_exit(path, *args, **kwargs):
@@ -185,7 +187,7 @@ def discard_or_exit(path, *args, **kwargs):
     return discard(path, *args, **kwargs)
 
 with (
-    patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
+    patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
     patch.object(shutil, "copyfileobj", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
     patch.object(shutil, "rmtree", side_effect=discard_or_exit),
@@ -213,7 +215,14 @@ with (
     if case["stage_after_exit"] == "empty":
         assert not entries
     else:
-        assert (stage / pypi_staging.MARKER).read_bytes() == b""
+        recorded = (
+            output
+            if case["stage_after_exit"] == "marker"
+            else stage / pypi_staging.DRAFT
+        )
+        assert (stage / pypi_staging.MARKER).read_bytes() == pypi_staging.draft_receipt(
+            recorded.stat()
+        )
         if case["stage_after_exit"] == "marker":
             assert entries == {pypi_staging.MARKER}
         else:
@@ -246,6 +255,105 @@ def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -
     assert output.stat().st_ino == original
     assert not list(output.iterdir())
     assert set(tmp_path.iterdir()) == {output}
+
+
+class IdentityCase(TypedDict):
+    schema: int
+    id: str
+    timing: str
+    linked: bool
+    expected: dict[str, bool]
+
+
+def identity_cases() -> list[object]:
+    path = ROOT / "formal/HoiminOracle/corpus/pypi-directory-publication.jsonl"
+    rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows if "timing" in row]
+
+
+@pytest.mark.parametrize("case", identity_cases())
+def test_prepare_replaced_directory_matches_lean(
+    release_assets: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: IdentityCase,
+) -> None:
+    assert case["schema"] == 1
+    timing, linked = case["timing"], case["linked"]
+    if linked and sys.platform == "win32":
+        pytest.skip("directory symlinks require a Windows privilege")
+    root = release_assets.parent
+    output = root / "dist"
+    stage = pypi_staging.stage_path(output)
+    saved = root / "original"
+    peer = root / "peer"
+    install = pypi_release._install_new_directory  # noqa: SLF001 -- Inject at publication.
+    arguments = ("v1.2.3", root / "release.json", release_assets, output)
+    contents = {
+        wheel.name: wheel.read_bytes() for wheel in release_assets.glob("*.whl")
+    }
+
+    def replace(path: Path) -> None:
+        path.rename(saved)
+        shutil.copytree(saved, peer if linked else path)
+        if linked:
+            path.symlink_to(peer, target_is_directory=True)
+
+    def install_with_replacement(
+        source: Path, target: Path, *, expected_source: os.stat_result
+    ) -> None:
+        if timing == "before_rename":
+            replace(source)
+        install(source, target, expected_source=expected_source)
+        if timing == "after_rename":
+            replace(target)
+
+    with monkeypatch.context() as patcher:
+        patcher.setattr(
+            pypi_release, "_install_new_directory", install_with_replacement
+        )
+        assert not case["expected"]["accepted"]
+        with pytest.raises(ValueError, match="directory"):
+            pypi_release.prepare_wheels(*arguments)
+
+    occupied, retained = os.path.lexists(output), stage.is_dir()
+    assert occupied is case["expected"]["occupied"]
+    assert retained is case["expected"]["stage_retained"]
+
+    replacement = stage / pypi_staging.DRAFT if retained else output
+    original_replacement = replacement.lstat()
+    with pytest.raises((ValueError, FileExistsError)):
+        pypi_release.prepare_wheels(*arguments)
+    assert case["expected"]["retry_needs_repair"]
+    assert os.path.samestat(replacement.lstat(), original_replacement)
+    assert {
+        wheel.name: wheel.read_bytes() for wheel in replacement.iterdir()
+    } == contents
+    assert {wheel.name: wheel.read_bytes() for wheel in saved.iterdir()} == contents
+    if linked:
+        replacement.unlink()
+        assert {wheel.name: wheel.read_bytes() for wheel in peer.iterdir()} == contents
+    else:
+        replacement.rename(peer)
+    pypi_release.prepare_wheels(*arguments)
+    assert not stage.exists()
+    assert {wheel.name: wheel.read_bytes() for wheel in output.iterdir()} == contents
+
+
+def test_prepare_recovers_legacy_empty_marker(release_assets: Path) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    stage = pypi_staging.stage_path(output)
+    draft = stage / pypi_staging.DRAFT
+    draft.mkdir(parents=True)
+    (stage / pypi_staging.MARKER).touch()
+    (draft / next(release_assets.glob("*.whl")).name).write_bytes(b"interrupted copy")
+
+    pypi_release.prepare_wheels("v1.2.3", root / "release.json", release_assets, output)
+
+    assert not stage.exists()
+    assert {wheel.name: wheel.read_bytes() for wheel in output.iterdir()} == {
+        wheel.name: wheel.read_bytes() for wheel in release_assets.glob("*.whl")
+    }
 
 
 @pytest.mark.parametrize("marked", [False, True], ids=["unmarked", "unknown-entry"])

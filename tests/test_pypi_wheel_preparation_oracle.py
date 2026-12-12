@@ -206,7 +206,9 @@ def verify_then_replace(path, approved, version):
 def observe(result):
     retained = stage.exists()
     if retained:
-        assert (stage / pypi_staging.MARKER).read_bytes() == b""
+        assert (stage / pypi_staging.MARKER).read_bytes() == pypi_staging.draft_receipt(
+            (stage / pypi_staging.DRAFT).stat()
+        )
         if event == "occupied_draft":
             assert foreign.samefile(peer)
         elif event == "linked_readback":

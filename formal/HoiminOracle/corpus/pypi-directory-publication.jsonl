@@ -3,3 +3,7 @@
 {"cut":"before-publish","id":"before-publish","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"payload","stage_reclaimed":true}
 {"cut":"after-publish","id":"after-publish","published_after_exit":true,"published_after_retry":true,"retry_allowed":false,"schema":1,"stage_after_exit":"marker","stage_reclaimed":true}
 {"cut":"during-discard","id":"during-discard","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"payload","stage_reclaimed":true}
+{"expected":{"accepted":false,"occupied":false,"retry_needs_repair":true,"stage_retained":true},"id":"directory_before_rename","linked":false,"schema":1,"timing":"before_rename"}
+{"expected":{"accepted":false,"occupied":false,"retry_needs_repair":true,"stage_retained":true},"id":"link_before_rename","linked":true,"schema":1,"timing":"before_rename"}
+{"expected":{"accepted":false,"occupied":true,"retry_needs_repair":true,"stage_retained":false},"id":"directory_after_rename","linked":false,"schema":1,"timing":"after_rename"}
+{"expected":{"accepted":false,"occupied":true,"retry_needs_repair":true,"stage_retained":false},"id":"link_after_rename","linked":true,"schema":1,"timing":"after_rename"}

@@ -96,6 +96,47 @@ theorem mismatched_bundle_is_never_published (approved copied : Bundle) (prior :
     (differs : copied ≠ approved) : publishDirectory approved copied prior = prior := by
   simp [publishDirectory, differs]
 
+inductive DirectoryIdentity | approved | otherDirectory | directoryLink
+  deriving DecidableEq, Repr
+
+structure IdentityObservation where
+  output : Option DirectoryIdentity
+  retained : Bool
+  accepted : Bool
+  deriving DecidableEq, Repr
+
+/-- The receipt names the prepared directory. The exclusive rename observes
+    the destination independently of the source check. Readback can see a
+    different entry, in which case the caller reports failure and preserves
+    the object it found at the destination. -/
+def publishWithIdentity (prior : Option DirectoryIdentity) (sourceAtCheck outputAtReadback : DirectoryIdentity)
+    (checkSource checkReceipt : Bool := true) : IdentityObservation :=
+  if checkSource && sourceAtCheck != .approved then ⟨prior, true, false⟩
+  else match prior with
+    | some entry => ⟨some entry, sourceAtCheck != .approved, false⟩
+    | none => ⟨some outputAtReadback, false, !checkReceipt || outputAtReadback == .approved⟩
+
+def needsExternalRepair (observed : IdentityObservation) : Bool :=
+  observed.retained || observed.output.isSome
+
+theorem identity_success_requires_approved_directory
+    (prior : Option DirectoryIdentity) (sourceAtCheck outputAtReadback : DirectoryIdentity)
+    (accepted : (publishWithIdentity prior sourceAtCheck outputAtReadback).accepted = true) :
+    prior = none ∧ sourceAtCheck = .approved ∧ outputAtReadback = .approved := by
+  cases prior <;> cases sourceAtCheck <;> cases outputAtReadback <;>
+    simp_all [publishWithIdentity]
+
+theorem initial_replacement_is_retained (prior : Option DirectoryIdentity)
+    (replacement outputAtReadback : DirectoryIdentity) (changed : replacement ≠ .approved) :
+    publishWithIdentity prior replacement outputAtReadback = ⟨prior, true, false⟩ := by
+  simp [publishWithIdentity, changed]
+
+theorem readback_replacement_is_preserved_but_refused (replacement : DirectoryIdentity)
+    (changed : replacement ≠ .approved) :
+    publishWithIdentity none .approved replacement = ⟨some replacement, false, false⟩ ∧
+      needsExternalRepair (publishWithIdentity none .approved replacement) = true := by
+  simp [publishWithIdentity, needsExternalRepair, changed]
+
 inductive WheelRead
   | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
   | copySource | draftDigest | draftMetadata

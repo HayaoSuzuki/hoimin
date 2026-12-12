@@ -1632,13 +1632,26 @@ control overwrites an empty directory created by another writer. Lean proves
 that publication preserves any existing destination and that process exit
 after publication preserves the complete bundle.
 
+The [directory identity model](pypi_draft_identity.qnt) checks the draft
+identity immediately before the exclusive rename and the published directory
+before reporting success. Each new stage records its draft's filesystem
+identity before copying. If the source has been substituted, the operation
+refuses it and recovery retains the replacement. A substitution observed after
+the rename also fails the preparation step and leaves the directory found at
+the public path in place. Retirement of that entry requires external removal.
+The checks bracket the rename, which acts on names. Four Lean-generated
+fixtures substitute regular lookalike directories and directory symlinks at
+both boundaries and verify refusal, preservation and retry after removal.
+
 The [reclamation model](pypi_stage_reclamation.qnt) follows a stage reserved
 for one output name. Linux and macOS lock the destination parent directory.
 Windows uses a named mutex for the identity of that directory. A writer holds
 the lease while reclaiming, copying, and publishing. The lease coordinates
 processes on the same host with a stable destination parent. Under it, a retry
 reclaims an empty reserved directory or a marked directory containing only
-regular, single-link wheel and attestation drafts. Reclamation removes the
+regular, single-link wheel and attestation drafts. New markers also require the
+recorded draft identity. Empty markers from earlier releases remain readable.
+Reclamation removes the
 draft before its marker. A successful retry leaves the reserved path absent,
 including when the publication itself already succeeded and a retry reports
 the existing destination.
@@ -1665,6 +1678,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_te
   --main=PypiWheelPreparationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_directory_publication_test.qnt \
   --main=PyPIDirectoryPublicationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_draft_identity_test.qnt \
+  --main=PyPIDraftIdentityTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_stage_reclamation_test.qnt \
   --main=PyPIStageReclamationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)
