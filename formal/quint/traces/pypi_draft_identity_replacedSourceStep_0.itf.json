@@ -28,6 +28,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Idle",
           "value": {
@@ -61,6 +63,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Ready",
           "value": {
@@ -94,6 +98,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Ready",
           "value": {
@@ -127,6 +133,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -160,6 +168,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -193,6 +203,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -226,6 +238,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -259,6 +273,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -292,6 +308,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Done",
           "value": {

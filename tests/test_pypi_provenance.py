@@ -34,7 +34,13 @@ from pypi_attestations import (
 from pytest_mock import MockerFixture
 from sigstore.models import Bundle
 from sigstore.verify import policy
-from test_pypi_release import PLATFORMS, write_checksums, write_wheel
+from test_pypi_release import (
+    PLATFORMS,
+    BoundaryCase,
+    directory_boundary_cases,
+    write_checksums,
+    write_wheel,
+)
 
 from tools import pypi_provenance, pypi_release, pypi_staging
 from tools.ci_selection import object_mapping
@@ -975,7 +981,7 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     manifest = assets / "SHA256SUMS"
     original_manifest = manifest.read_bytes()
     output = tmp_path / "dist"
-    copyfile = pypi_release.copy_release_file
+    copyfile = pypi_release.copy_draft_file
 
     def copy_updated_wheel(source: Path, destination: Path) -> None:
         if source == updated and mutation != "none":
@@ -987,7 +993,7 @@ def test_stage_checks_copied_wheel_against_available_attestation(
 
     changed_source = mutation != "none"
     with (
-        patch.object(pypi_release, "copy_release_file", side_effect=copy_updated_wheel),
+        patch.object(pypi_release, "copy_draft_file", side_effect=copy_updated_wheel),
         pytest.raises(ValueError, match=r"^staged wheel checksum mismatch:")
         if changed_source
         else nullcontext(),
@@ -1338,11 +1344,46 @@ def test_stage_preserves_directory_replacement_after_last_copy(
     assert len(list(saved.iterdir())) == len(PLATFORMS) * 2
 
 
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+@pytest.mark.parametrize("case", directory_boundary_cases("publish_sidecar"))
+def test_stage_rechecks_published_attestation_bytes(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+    case: BoundaryCase,
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    install = pypi_release._install_new_directory  # noqa: SLF001 -- Replace bytes after installation.
+    changed: list[tuple[Path, bytes]] = []
+
+    def install_then_change(
+        source: Path, target: Path, *, expected_source: os.stat_result
+    ) -> None:
+        install(source, target, expected_source=expected_source)
+        if target == output:
+            bundle = min(target.glob("*.attestation"))
+            data = bundle.read_bytes()
+            bundle.write_bytes(b"(" + data[1:])
+            changed.append((bundle, data))
+
+    monkeypatch.setattr(pypi_release, "_install_new_directory", install_then_change)
+    assert not case["expected"]["accepted"]
+    with pytest.raises(ValueError, match="published PyPI checksum"):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    ((bundle, original),) = changed
+    assert output.exists() is case["expected"]["occupied"]
+    assert bundle.read_bytes() != original
+    assert not pypi_staging.stage_path(output).exists()
+
+
 @pytest.mark.skipif(os.name == "nt", reason="replacing an open input requires POSIX")
 def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
     source = tmp_path / "source.whl"
-    target = tmp_path / "target.whl"
+    output = tmp_path / "output"
     source.write_bytes(b"original wheel")
+    approved = {"target.whl": hashlib.sha256(b"original wheel").hexdigest()}
     source.chmod(0o640)
     os.utime(source, ns=(1_000_000_000, 1_000_000_000))
     expected = source.stat()
@@ -1356,9 +1397,13 @@ def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
         source.write_bytes(b"another wheel")
         source.chmod(0o700)
 
-    with patch.object(shutil, "copyfileobj", side_effect=copy_then_replace):
-        pypi_provenance._copy_attested_file(source, target)  # noqa: SLF001 -- Inject immediately before file metadata.
+    with (
+        patch.object(shutil, "copyfileobj", side_effect=copy_then_replace),
+        pypi_release.new_staging_output(output, approved=approved) as draft,
+    ):
+        pypi_provenance._copy_attested_file(source, draft / "target.whl")  # noqa: SLF001 -- Inject immediately before file metadata.
 
+    target = output / "target.whl"
     assert source.read_bytes() == b"another wheel"
     assert target.read_bytes() == b"original wheel"
     assert stat.S_IMODE(target.stat().st_mode) == stat.S_IMODE(expected.st_mode)

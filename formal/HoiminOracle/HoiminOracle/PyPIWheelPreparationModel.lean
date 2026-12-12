@@ -137,6 +137,28 @@ theorem readback_replacement_is_preserved_but_refused (replacement : DirectoryId
       needsExternalRepair (publishWithIdentity none .approved replacement) = true := by
   simp [publishWithIdentity, needsExternalRepair, changed]
 
+def createDraftChild (opened visible : DirectoryIdentity) (relative : Bool := true) :
+    Option DirectoryIdentity :=
+  if opened != .approved then none else some (if relative then opened else visible)
+
+theorem guarded_child_creation_uses_approved_directory (opened visible target : DirectoryIdentity)
+    (created : createDraftChild opened visible = some target) : target = .approved := by
+  cases opened <;> simp_all [createDraftChild]
+
+def confirmPublishedBytes (observed : IdentityObservation) (bytesMatch : Bool)
+    (verify : Bool := true) : IdentityObservation :=
+  { observed with accepted := observed.accepted && (!verify || bytesMatch) }
+
+theorem published_success_requires_matching_bytes (observed : IdentityObservation) (bytesMatch : Bool)
+    (accepted : (confirmPublishedBytes observed bytesMatch).accepted = true) :
+    observed.accepted = true ∧ bytesMatch = true := by
+  simpa [confirmPublishedBytes] using accepted
+
+theorem readback_mismatch_preserves_public_path (observed : IdentityObservation) :
+    (confirmPublishedBytes observed false).output = observed.output ∧
+      (confirmPublishedBytes observed false).accepted = false := by
+  simp [confirmPublishedBytes]
+
 inductive WheelRead
   | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
   | copySource | draftDigest | draftMetadata

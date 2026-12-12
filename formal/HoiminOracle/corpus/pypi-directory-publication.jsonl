@@ -7,3 +7,6 @@
 {"expected":{"accepted":false,"occupied":false,"retry_needs_repair":true,"stage_retained":true},"id":"link_before_rename","linked":true,"schema":1,"timing":"before_rename"}
 {"expected":{"accepted":false,"occupied":true,"retry_needs_repair":true,"stage_retained":false},"id":"directory_after_rename","linked":false,"schema":1,"timing":"after_rename"}
 {"expected":{"accepted":false,"occupied":true,"retry_needs_repair":true,"stage_retained":false},"id":"link_after_rename","linked":true,"schema":1,"timing":"after_rename"}
+{"boundary":"copy_parent","expected":{"original_written":true,"peer_written":false},"id":"replace_parent_at_child_create","schema":1}
+{"boundary":"publish_wheel","expected":{"accepted":false,"occupied":true},"id":"change_bytes_before_rename","schema":1}
+{"boundary":"publish_sidecar","expected":{"accepted":false,"occupied":true},"id":"change_attestation_after_rename","schema":1}

@@ -25,7 +25,7 @@ from sigstore.models import Bundle
 from tools.ci_selection import object_mapping
 from tools.pypi_release import new_staging_output, prepare_wheels, sha256
 from tools.pypi_release_source import download_release_source
-from tools.pypi_staging import draft_entries, reclaim_staging_output
+from tools.pypi_staging import draft_entries, open_draft_file, reclaim_staging_output
 from tools.release_file import digest_release_file, open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
@@ -136,7 +136,7 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
 def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
     with (
         open_release_file(Path(source)) as payload,
-        Path(destination).open("xb") as draft,
+        open_draft_file(Path(destination)) as draft,
     ):
         shutil.copyfileobj(payload, draft)
         draft.flush()
@@ -254,7 +254,7 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
             with attestation.open("xb") as sidecar:
                 sidecar.write(data)
             approved[attestation.name] = hashlib.sha256(data).hexdigest()
-        with new_staging_output(output) as draft:
+        with new_staging_output(output, approved=approved) as draft:
             _copy_attested_files(staged, draft, approved)
             if draft_entries(draft) != approved.keys():
                 msg = "draft inventory differs from the verified bundle"

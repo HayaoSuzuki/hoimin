@@ -17,8 +17,9 @@ from typing import IO
 
 from tools import pypi_staging
 from tools.directory_lock import directory_lock
-from tools.release_file import copy_release_file, open_release_file
+from tools.pypi_staging import copy_draft_file
 from tools.release_file import digest_release_file as sha256
+from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 from tools.release_staging import install_new_directory as _install_new_directory
 from tools.release_staging import regular_directory_identity, require_directory_identity
@@ -125,7 +126,7 @@ def validate_wheel(wheel: Path, version: str) -> None:
 
 
 @contextmanager
-def new_staging_output(output: Path) -> Generator[Path]:
+def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[Path]:
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = pypi_staging.stage_path(output)
     with directory_lock(output.parent):
@@ -140,6 +141,8 @@ def new_staging_output(output: Path) -> Generator[Path]:
                 marker.write(pypi_staging.draft_receipt(identity))
             yield draft
             _install_new_directory(draft, output, expected_source=identity)
+            require_directory_identity(output, identity, purpose="published PyPI")
+            pypi_staging.verify_published_files(output, approved)
             require_directory_identity(output, identity, purpose="published PyPI")
         finally:
             pypi_staging.discard_stage(stage)
@@ -260,9 +263,9 @@ def prepare_wheels(
             raise ValueError(msg)
         validate_wheel(wheel, version)
     # Stage nothing until every wheel passes; reject a reused output directory.
-    with new_staging_output(output) as draft:
+    with new_staging_output(output, approved=approved) as draft:
         for wheel in wheels:
-            copy_release_file(wheel, draft / wheel.name)
+            copy_draft_file(wheel, draft / wheel.name)
         _verify_copied_wheels(draft, approved, version)
     return approved
 

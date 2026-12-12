@@ -28,6 +28,8 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
           "tag": "Idle",
           "value": {
@@ -50,7 +52,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -61,8 +63,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -83,7 +87,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -94,8 +98,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -110,25 +116,27 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
-          "value": {
-            "#tup": []
-          }
-        },
-        "draft": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "output": {
+        "draft": {
           "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -149,7 +157,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -160,8 +168,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -182,7 +192,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
@@ -193,8 +203,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -215,7 +227,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
@@ -226,8 +238,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -248,7 +262,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
@@ -259,8 +273,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -275,7 +291,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -287,13 +303,15 @@
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -308,25 +326,27 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
-          "value": {
-            "#tup": []
-          }
-        },
-        "draft": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "output": {
-          "tag": "OtherDirectory",
+        "draft": {
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
         },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -347,7 +367,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -358,8 +378,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -380,7 +402,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -391,8 +413,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -413,7 +437,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
@@ -424,8 +448,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -446,7 +472,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -457,8 +483,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -479,7 +507,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -490,8 +518,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -512,7 +542,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -523,8 +553,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -545,7 +577,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -556,8 +588,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -578,7 +612,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -589,8 +623,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -611,7 +647,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -622,8 +658,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -638,7 +676,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -650,13 +688,15 @@
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -688,8 +728,10 @@
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -704,7 +746,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -716,13 +758,15 @@
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -737,7 +781,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -749,13 +793,15 @@
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -770,25 +816,27 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
-          "value": {
-            "#tup": []
-          }
-        },
-        "draft": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "output": {
-          "tag": "OtherDirectory",
+        "draft": {
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
         },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -803,25 +851,27 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
-          "value": {
-            "#tup": []
-          }
-        },
-        "draft": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "output": {
+        "draft": {
           "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }

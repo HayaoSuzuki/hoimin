@@ -13,6 +13,7 @@ from contextlib import AbstractContextManager, ExitStack
 from operator import delitem, setitem
 from pathlib import Path
 from typing import IO, TypedDict, override
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -244,8 +245,11 @@ with (
 
 def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -> None:
     output = tmp_path / "release"
+    approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
     with ExitStack() as stack:
-        draft = stack.enter_context(pypi_release.new_staging_output(output))
+        draft = stack.enter_context(
+            pypi_release.new_staging_output(output, approved=approved)
+        )
         (draft / "wheel.whl").write_bytes(b"verified bundle")
         output.mkdir()
         original = output.stat().st_ino
@@ -263,6 +267,21 @@ class IdentityCase(TypedDict):
     timing: str
     linked: bool
     expected: dict[str, bool]
+
+
+class BoundaryCase(TypedDict):
+    id: str
+    expected: dict[str, bool]
+
+
+def directory_boundary_cases(boundary: str) -> list[object]:
+    path = ROOT / "formal/HoiminOracle/corpus/pypi-directory-publication.jsonl"
+    rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row.get("boundary") == boundary
+    ]
 
 
 def identity_cases() -> list[object]:
@@ -356,6 +375,96 @@ def test_prepare_recovers_legacy_empty_marker(release_assets: Path) -> None:
     }
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="uses POSIX rename semantics")
+@pytest.mark.parametrize("case", directory_boundary_cases("copy_parent"))
+def test_prepare_does_not_copy_into_replacement_parent(
+    release_assets: Path, case: BoundaryCase
+) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    draft = pypi_staging.stage_path(output) / pypi_staging.DRAFT
+    original = root / "original"
+    peer = root / "peer"
+    peer.mkdir()
+    open_file = os.open
+    replaced = False
+
+    def open_child(
+        name: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        nonlocal replaced
+        if dir_fd is not None and flags & os.O_EXCL and not replaced:
+            assert os.fsdecode(name).endswith(".whl")
+            draft.rename(original)
+            draft.symlink_to(peer, target_is_directory=True)
+            replaced = True
+        return open_file(name, flags, mode, dir_fd=dir_fd)
+
+    with (
+        patch.object(os, "open", side_effect=open_child),
+        pytest.raises((ValueError, OSError), match="directory"),
+    ):
+        pypi_release.prepare_wheels(
+            "v1.2.3", root / "release.json", release_assets, output
+        )
+
+    assert replaced
+    assert draft.is_symlink()
+    assert draft.samefile(peer)
+    assert not os.path.lexists(output)
+    assert bool(list(peer.iterdir())) is case["expected"]["peer_written"]
+    assert bool(list(original.iterdir())) is case["expected"]["original_written"]
+
+
+@pytest.mark.parametrize("case", directory_boundary_cases("publish_wheel"))
+def test_prepare_rechecks_published_wheel_bytes(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    install = pypi_release._install_new_directory  # noqa: SLF001 -- Inject after draft verification.
+    changed: list[str] = []
+
+    def install_changed(
+        source: Path, target: Path, *, expected_source: os.stat_result
+    ) -> None:
+        wheel = min(source.glob("*.whl"))
+        data = wheel.read_bytes()
+        wheel.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+        changed.append(wheel.name)
+        install(source, target, expected_source=expected_source)
+
+    monkeypatch.setattr(pypi_release, "_install_new_directory", install_changed)
+    assert not case["expected"]["accepted"]
+    with pytest.raises(ValueError, match="published PyPI checksum"):
+        pypi_release.prepare_wheels(
+            "v1.2.3", root / "release.json", release_assets, output
+        )
+
+    (name,) = changed
+    assert output.exists() is case["expected"]["occupied"]
+    assert (output / name).read_bytes() != (release_assets / name).read_bytes()
+    assert not pypi_staging.stage_path(output).exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="uses Windows directory sharing")
+def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> None:
+    output = tmp_path / "dist"
+    approved = {"wheel.whl": hashlib.sha256(b"wheel").hexdigest()}
+    with (
+        pypi_release.new_staging_output(output, approved=approved) as draft,
+        pypi_staging.open_draft_file(draft / "wheel.whl") as target,
+    ):
+        with pytest.raises(PermissionError):
+            draft.rename(tmp_path / "moved")
+        target.write(b"wheel")
+    assert (output / "wheel.whl").read_bytes() == b"wheel"
+
+
 @pytest.mark.parametrize("marked", [False, True], ids=["unmarked", "unknown-entry"])
 def test_staging_preserves_unrecognized_directory_contents(
     tmp_path: Path, *, marked: bool
@@ -374,7 +483,7 @@ def test_staging_preserves_unrecognized_directory_contents(
 
     with (
         pytest.raises(ValueError, match="unexpected"),
-        pypi_release.new_staging_output(output),
+        pypi_release.new_staging_output(output, approved={}),
     ):
         pytest.fail("an unrecognized staging directory was used")
 
@@ -385,7 +494,8 @@ def test_staging_preserves_unrecognized_directory_contents(
 @pytest.mark.skipif(sys.platform == "win32", reason="uses a POSIX flock probe")
 def test_active_stage_holds_the_parent_lock(release_assets: Path) -> None:
     output = release_assets.parent / "dist"
-    with pypi_release.new_staging_output(output) as draft:
+    approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
+    with pypi_release.new_staging_output(output, approved=approved) as draft:
         contender = subprocess.run(  # noqa: S603 -- Probe the same local parent directory.
             [
                 sys.executable,

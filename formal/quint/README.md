@@ -1642,6 +1642,13 @@ the public path in place. Retirement of that entry requires external removal.
 The checks bracket the rename, which acts on names. Four Lean-generated
 fixtures substitute regular lookalike directories and directory symlinks at
 both boundaries and verify refusal, preservation and retry after removal.
+The same model checks child creation through an open draft directory and
+requires matching published bytes before success. The POSIX replay moves the
+draft just before creating a wheel and checks that the bytes go to the open
+directory. The publication replays change a wheel or an attestation after
+the draft checks and exercise the second SHA-256 check on the public files.
+These checks finish while the parent lease is still held. A mismatching entry
+at the public path remains in place when the command reports failure.
 
 The [reclamation model](pypi_stage_reclamation.qnt) follows a stage reserved
 for one output name. Linux and macOS lock the destination parent directory.

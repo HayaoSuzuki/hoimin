@@ -212,8 +212,22 @@ private def identityFixturesJson : List Json := identityFixtures.map fun (name, 
       ("stage_retained", toJson observed.retained),
       ("retry_needs_repair", toJson (needsExternalRepair observed))])]
 
-private def publicationCorpus :=
-  String.join ((exitFixtures ++ identityFixturesJson).map (·.compress ++ "\n"))
+private def boundaryFixturesJson : List Json :=
+  let copied := createDraftChild .approved .directoryLink
+  let confirmed := confirmPublishedBytes (publishWithIdentity none .approved .approved) false
+  [Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "replace_parent_at_child_create"),
+      ("boundary", .str "copy_parent"), ("expected", Json.mkObj [
+        ("peer_written", toJson (copied == some .directoryLink)),
+        ("original_written", toJson (copied == some .approved))])],
+    Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "change_bytes_before_rename"),
+      ("boundary", .str "publish_wheel"), ("expected", Json.mkObj [
+        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])],
+    Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "change_attestation_after_rename"),
+      ("boundary", .str "publish_sidecar"), ("expected", Json.mkObj [
+        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])]]
+
+private def publicationCorpus := String.join
+  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
@@ -285,6 +299,15 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed PyPI directory identity variant: {name}"
         return 2
       IO.println s!"{name}: {id}"
+    if createDraftChild .approved .directoryLink == createDraftChild .approved .directoryLink false then
+      IO.eprintln "missed PyPI directory mutation: reopen_parent_by_name"
+      return 2
+    IO.println "reopen_parent_by_name: replace_parent_at_child_create"
+    let published := publishWithIdentity none .approved .approved
+    if confirmPublishedBytes published false == confirmPublishedBytes published false false then
+      IO.eprintln "missed PyPI directory mutation: accept_without_matching_bytes"
+      return 2
+    IO.println "accept_without_matching_bytes: change_bytes_before_rename"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"

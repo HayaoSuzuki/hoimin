@@ -182,9 +182,9 @@ def open_then_replace(file, mode="r", *args, **kwargs):
     return open_file(file, mode, *args, **kwargs)
 
 @contextmanager
-def claim_then_replace(path):
+def claim_then_replace(path, **options):
     global copying
-    with claim(path) as draft:
+    with claim(path, **options) as draft:
         if event == "occupied_draft":
             os.link(peer, foreign)
         copying = True
@@ -349,7 +349,7 @@ class PreparationReplay:
     ) -> None:
         require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
         validate = pypi_release.validate_wheel
-        copyfile = pypi_release.copy_release_file
+        copyfile = pypi_release.copy_draft_file
 
         def validate_wheel(wheel: Path, version: str) -> None:
             validate(wheel, version)
@@ -394,7 +394,7 @@ class PreparationReplay:
             )
         )
         mocks.enter_context(
-            patch.object(pypi_release, "copy_release_file", side_effect=copy_wheel)
+            patch.object(pypi_release, "copy_draft_file", side_effect=copy_wheel)
         )
 
     def classify(self, error: OSError | ValueError) -> str:

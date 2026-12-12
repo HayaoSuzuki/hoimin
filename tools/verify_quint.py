@@ -2991,7 +2991,12 @@ MODELS = (
         "pypi_draft_identity.qnt",
         "PyPIDraftIdentity",
         "pypi_draft_identity",
-        scenarios=("replacedSourceStep", "replacedOutputStep"),
+        scenarios=(
+            "replacedSourceStep",
+            "replacedOutputStep",
+            "relativeCreationStep",
+            "changedBytesStep",
+        ),
         scenario_steps=8,
         simulation_mutant_step="trustsRenameReceiptStep",
         test_suite=("pypi_draft_identity_test.qnt", "PyPIDraftIdentityTest"),
