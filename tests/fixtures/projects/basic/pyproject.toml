@@ -1,7 +1,7 @@
 [project]
 name = "hoimin-basic-fixture"
 version = "0.0.0"
-requires-python = ">=3.12"
+requires-python = ">=3.14,<3.16"
 
 [tool.pytest.ini_options]
 addopts = "-p no:cacheprovider"

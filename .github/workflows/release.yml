@@ -34,6 +34,9 @@ concurrency:
   group: release-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.sha || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   changes:
     name: Changes
@@ -49,9 +52,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       - name: Select preview inputs
         id: plan
         run: python tools/ci_selection.py plan
@@ -111,11 +115,10 @@ jobs:
           fetch-depth: 0
           # Required only to push the reserved tag for merged base-branch code.
           persist-credentials: true # zizmor: ignore[artipacked]
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           enable-cache: true
       - name: Install internal Python tooling
         run: uv sync --frozen --only-group internal-tooling --no-install-project
@@ -147,9 +150,10 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       - name: Reserve release tag or choose preview version
         id: version
         env:
@@ -185,11 +189,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           enable-cache: true
       - name: Install internal Python tooling
         run: uv sync --frozen --only-group internal-tooling --no-install-project
@@ -280,11 +283,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           enable-cache: true
       - name: Install internal Python tooling
         run: uv sync --frozen --only-group internal-tooling --no-install-project
@@ -321,9 +323,12 @@ jobs:
         run: |
           # Build in manylinux2014; host builds link against Ubuntu's newer glibc.
           # Keep container-owned Cargo outputs separate from subsequent host builds.
+          python_root=$(python -c 'import sys; print(sys.base_prefix)')
           docker run --rm --volume "$PWD:/io" --workdir /io \
+            --volume "$python_root:/opt/hoimin-python:ro" \
             --env CARGO_TARGET_DIR=/tmp/hoimin-wheel-target \
             --entrypoint /bin/bash "$MATURIN_IMAGE" -euc '
+              export PATH="/opt/hoimin-python/bin:$PATH"
               maturin build --release --locked --compatibility manylinux2014 \
                 --no-default-features --target x86_64-unknown-linux-gnu --out target/wheels
               cargo install cargo-cyclonedx --version 0.5.7 --locked --root /tmp/sbom-tools
@@ -390,11 +395,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           enable-cache: true
       - name: Install internal Python tooling
         run: uv sync --frozen --only-group internal-tooling --no-install-project
@@ -488,9 +492,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       # A single missing ID fails its own step. A combined request can
       # download a subset successfully, and an empty selector downloads all.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -567,7 +572,6 @@ jobs:
           ARTIFACT_ARCHIVE_DIR: release-archives/macos-aarch64
           ARTIFACT_OUTPUT_DIR: platform-artifacts/macos-aarch64
         run: *verify-release-archive
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Require all platforms and write checksums
         id: assemble
@@ -613,10 +617,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: &validated-archive-download
           artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
@@ -659,10 +663,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *validated-archive-download
       - name: Verify and unpack validated artifact
@@ -687,8 +691,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence
+          python_root=$(python -c 'import sys; print(sys.base_prefix)')
           docker run --rm --volume "$PWD:/io:ro" --volume "$PWD/evidence:/evidence" --workdir /io \
-            --env PATH=/opt/python/cp314-cp314/bin:/opt/bin:/usr/local/bin:/usr/bin:/bin \
+            --volume "$python_root:/opt/hoimin-python:ro" \
+            --env PATH=/opt/hoimin-python/bin:/opt/bin:/usr/local/bin:/usr/bin:/bin \
             --env HOIMIN_SMOKE_REPORT=/evidence/wheel-smoke.json \
             --env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt \
             --env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256" \
@@ -696,6 +702,8 @@ jobs:
             --entrypoint /bin/bash "$MANYLINUX_IMAGE" -euc '
               set -o pipefail
               python -c "import platform,sys; assert sys.version_info[:2] == (3,14); assert platform.libc_ver() == (\"glibc\", \"2.17\")"
+              python -m venv /tmp/smoke
+              export PATH="/tmp/smoke/bin:$PATH"
               python -m pip install --disable-pip-version-check "packaging==26.0"
               wheels=(/io/dist/*manylinux*whl)
               test "${#wheels[@]}" -eq 1
@@ -730,15 +738,15 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *validated-archive-download
       - name: Verify and unpack validated artifact
         env: *validated-archive-receipt
         run: *verify-release-archive
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         id: verified_assets
@@ -838,15 +846,15 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *validated-archive-download
       - name: Verify and unpack validated artifact
         env: *validated-archive-receipt
         run: *verify-release-archive
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         env:
@@ -990,10 +998,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --no-install-project --only-group provenance
       - name: Verify original release and stage signed wheels
         id: prepare
@@ -1072,10 +1080,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: &pypi-archive-download
@@ -1136,10 +1144,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *pypi-archive-download
@@ -1165,10 +1173,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *pypi-archive-download
@@ -1224,10 +1232,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: *pypi-archive-download

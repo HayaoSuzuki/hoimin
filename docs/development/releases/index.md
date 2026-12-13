@@ -59,6 +59,10 @@ The standalone Linux executable is built on Ubuntu 22.04; the wheel uses
 manylinux2014 for broader glibc compatibility. Wheels support Python 3.14 and 3.15.
 
 The Linux wheel build uses an official Maturin container pinned by OCI digest.
+Both the build and glibc-floor jobs mount the runner's uv-managed Python 3.14
+installation read-only at `/opt/hoimin-python`. The build captures the wheel
+SBOM inside Maturin. The smoke job installs its dependencies in a temporary
+virtual environment inside manylinux2014.
 When updating Maturin, update all three `MATURIN_VERSION` values and the Linux
 `MATURIN_IMAGE` tag and digest together. Confirm that the official image index
 includes `linux/amd64`; the build and disk-cleanup steps use the same image

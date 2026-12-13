@@ -23,10 +23,14 @@ RUN printf 'Acquire::https::CaInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /e
       -e 's/(^Suites:.*) [a-z]+-backports/\1/' \
       /etc/apt/sources.list.d/ubuntu.sources \
  && /bin/bash /tmp/install-packages.sh \
-      ca-certificates curl python3 opam build-essential autoconf pkg-config \
+      ca-certificates curl opam build-essential autoconf pkg-config \
       libgmp-dev zlib1g-dev libzip-dev libzmq3-dev git rsync unzip xz-utils time \
  && rm -f /tmp/install-packages.sh \
  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb /uv /usr/local/bin/uv
+ENV UV_PYTHON_INSTALL_DIR=/opt/creusot/python UV_PYTHON_BIN_DIR=/usr/local/bin
+RUN uv python install --default 3.14
 
 FROM prerequisites AS inputs
 ARG TOOLCHAIN_MANIFEST=toolchain.json

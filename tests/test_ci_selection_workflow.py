@@ -55,7 +55,7 @@ def test_planner_and_aggregate_explicitly_install_python_314(
     setup = next(
         i
         for i, step in enumerate(steps)
-        if step.get("uses", "").startswith("actions/setup-python@")
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
     )
 
     assert steps[setup]["with"]["python-version"] == "3.14"
@@ -331,7 +331,7 @@ def test_rust_ci_tests_both_python_versions_without_artifact_collisions() -> Non
     setup = next(
         step
         for step in rust["steps"]
-        if step.get("uses", "").startswith("actions/setup-python@")
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
     )
     upload = next(
         step

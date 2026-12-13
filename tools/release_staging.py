@@ -34,7 +34,7 @@ LINUX_RENAME_NOREPLACE = 1
 MACOS_RENAME_EXCL = 4
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class StageIdentity:
     directory: os.stat_result
     draft: os.stat_result | None = None

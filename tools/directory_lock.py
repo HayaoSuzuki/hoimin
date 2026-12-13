@@ -32,7 +32,7 @@ class DirectoryReplacedError(OSError):
     """The acquired lease covers an object that is no longer at the path."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class DirectoryLease:
     identity: os.stat_result
     descriptor: int | None
@@ -180,7 +180,7 @@ def stage_lock(stage: Path, *, blocking: bool = True) -> Generator[None]:
                 lease.enter_context(
                     _posix_lock(stage, blocking=blocking, follow_symlinks=False)
                 )
-            except (FileNotFoundError, DirectoryReplacedError):
+            except FileNotFoundError, DirectoryReplacedError:
                 # A previous owner removed the stage while we were acquiring it.
                 continue
             break
