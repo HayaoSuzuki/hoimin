@@ -310,11 +310,20 @@ private def stageCreationCorpus : String := String.join <| stageCreationCases.ma
     ("replacement_marked", toJson (target == some 1))
   ]).compress ++ "\n"
 
+private def directoryRemovalCorpus : String :=
+  let target := AssemblyOwnership.removalTarget 0 0 (some 0) (some 1)
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "stage-directory-removal"),
+    ("id", .str "parent_replaced_after_name_check"),
+    ("owned_removed", toJson (target == some 0)),
+    ("replacement_retained", toJson (target != some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
-    stageCleanupCorpus ++ stageCreationCorpus
+    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -404,6 +413,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release assembly variant: creates_marker_in_replacement_stage"
       return 2
     IO.println s!"creates_marker_in_replacement_stage: {creationCut}"
+    if AssemblyOwnership.removalTarget 0 0 (some 0) (some 1) != some 0 ||
+        AssemblyOwnership.removalTarget 0 0 (some 0) (some 1) false != some 1 then
+      IO.eprintln "missed stage cleanup variant: reopens_parent_for_removal"
+      return 2
+    IO.println "reopens_parent_for_removal: parent_replaced_after_name_check"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

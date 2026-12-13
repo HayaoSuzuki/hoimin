@@ -1295,6 +1295,73 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
     assert (original / marker).is_file() == case["original_marker_retained"]
 
 
+class DirectoryRemovalCase(TypedDict):
+    owned_removed: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("stage-directory-removal"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("entry", ["stage", "draft"])
+def test_final_cleanup_removes_the_entry_in_the_checked_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    entry: str,
+    case: DirectoryRemovalCase,
+) -> None:
+    parent = tmp_path / "installed"
+    parent.mkdir()
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+        discard_draft = release.discard_assembly_draft
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+        discard_draft = pypi_staging.discard_draft
+    stage.mkdir()
+    draft, draft_identity = create_marked_draft(
+        stage, marker, stage.stat(), purpose=consumer
+    )
+    target = stage if entry == "stage" else draft
+    moved_parent = tmp_path / "moved"
+    replacement_parent = tmp_path / "replacement"
+    replacement = replacement_parent / target.name
+    replacement.mkdir(parents=True)
+    replacement_identity = replacement.lstat()
+    rmdir = os.rmdir
+    moved = False
+
+    def remove_after_parent_swap(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        nonlocal moved
+        if os.fsdecode(path) in (str(target), target.name):
+            target.parent.rename(moved_parent)
+            replacement_parent.rename(target.parent)
+            moved = True
+        rmdir(path, dir_fd=dir_fd)
+
+    monkeypatch.setattr(os, "rmdir", remove_after_parent_swap)
+    if entry == "stage":
+        discard_stage(stage)
+    else:
+        discard_draft(draft, draft_identity)
+
+    assert moved
+    assert target.is_dir() is case["replacement_retained"]
+    if target.exists():
+        assert os.path.samestat(target.lstat(), replacement_identity)
+    assert (not (moved_parent / target.name).exists()) is case["owned_removed"]
+
+
 class StageCreationCase(TypedDict):
     id: str
     original_marked: bool

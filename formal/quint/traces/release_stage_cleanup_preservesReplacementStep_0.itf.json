@@ -22,6 +22,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Owned",
           "value": {
@@ -34,6 +35,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Missing",
           "value": {
@@ -60,6 +68,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Owned",
           "value": {
@@ -72,6 +81,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Missing",
           "value": {
@@ -98,6 +114,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Owned",
           "value": {
@@ -110,6 +127,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Missing",
           "value": {
@@ -136,6 +160,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -148,6 +173,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Missing",
           "value": {
@@ -174,6 +206,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -186,6 +219,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Owned",
           "value": {
@@ -212,6 +252,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -224,6 +265,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Owned",
           "value": {
@@ -250,6 +298,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -262,6 +311,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Owned",
           "value": {
@@ -288,6 +344,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -300,6 +357,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Owned",
           "value": {
@@ -326,6 +390,7 @@
             "#tup": []
           }
         },
+        "parentMoved": false,
         "path": {
           "tag": "Foreign",
           "value": {
@@ -338,6 +403,13 @@
             "#tup": []
           }
         },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
         "unlinkedMarker": {
           "tag": "Owned",
           "value": {

@@ -157,8 +157,7 @@ def discard_draft(draft: Path, identity: os.stat_result) -> None:
     ) as fd:
         entries = _draft_entry_stats(draft, directory_fd=fd)
         release_staging.clear_staged_files(draft, tuple(entries), directory_fd=fd)
-    release_staging.require_directory_identity(draft, identity, purpose="PyPI draft")
-    draft.rmdir()
+    release_staging.remove_empty_directory(draft, identity, purpose="PyPI draft")
 
 
 def reclaim_staging_output(output: Path) -> None:

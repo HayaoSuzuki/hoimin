@@ -186,8 +186,7 @@ def discard_directory_stage(
                 discard_draft(draft, draft_identity)
             # Keep the marker until every owned entry has been removed.
             clear_staged_files(stage, (marker_name,), directory_fd=fd)
-    require_directory_identity(stage, identity, purpose=staging_purpose)
-    stage.rmdir()
+    remove_empty_directory(stage, identity, purpose=staging_purpose)
 
 
 def require_unused_output(output: Path) -> None:
@@ -217,13 +216,36 @@ def regular_directory_identity(
 
 
 def require_directory_identity(
-    path: Path, expected: os.stat_result, *, purpose: str
+    path: Path,
+    expected: os.stat_result,
+    *,
+    purpose: str,
+    directory_fd: int | None = None,
 ) -> None:
     if not os.path.samestat(
-        regular_directory_identity(path, purpose=purpose), expected
+        regular_directory_identity(path, purpose=purpose, directory_fd=directory_fd),
+        expected,
     ):
         msg = f"{purpose} directory changed at {path}"
         raise ValueError(msg)
+
+
+def remove_empty_directory(
+    path: Path, expected: os.stat_result, *, purpose: str
+) -> None:
+    """Check and remove an empty entry in the same parent directory."""
+    if sys.platform == "win32":
+        with hold_windows_entry(path.parent, directory=True):
+            require_directory_identity(path, expected, purpose=purpose)
+            path.rmdir()
+        return
+
+    parent = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    try:
+        require_directory_identity(path, expected, purpose=purpose, directory_fd=parent)
+        os.rmdir(path.name, dir_fd=parent)
+    finally:
+        os.close(parent)
 
 
 def draft_receipt(identity: os.stat_result) -> bytes:

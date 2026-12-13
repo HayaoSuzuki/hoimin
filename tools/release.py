@@ -51,6 +51,7 @@ if TYPE_CHECKING or bool(__package__):
         open_draft_directory,
         owned_stage,
         regular_directory_identity,
+        remove_empty_directory,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -84,6 +85,7 @@ else:
         open_draft_directory,
         owned_stage,
         regular_directory_identity,
+        remove_empty_directory,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -412,8 +414,7 @@ def discard_assembly_draft(draft: Path, identity: os.stat_result) -> None:
                     draft / CHECKSUM_STAGE, checksum_stage, fd
                 )
             clear_staged_files(draft, tuple(names), directory_fd=fd)
-        require_directory_identity(draft, identity, purpose="release assembly draft")
-        draft.rmdir()
+        remove_empty_directory(draft, identity, purpose="release assembly draft")
 
 
 def discard_legacy_checksum_stage(

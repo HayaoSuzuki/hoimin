@@ -404,6 +404,24 @@ theorem stage_cleanup_authorizes_only_the_inspected_directory
       simp [stageCleanup, openedMatches, removalMatches]
   · simp [stageCleanup, openedMatches]
 
+def removalTarget (expected atCheck : Nat) (entryInParent entryAtPath : Option Nat)
+    (bindParent := true) : Option Nat :=
+  if expected != atCheck then none
+  else if bindParent then entryInParent else entryAtPath
+
+theorem final_removal_uses_the_entry_in_the_checked_parent
+    (expected atCheck : Nat) (entryInParent entryAtPath : Option Nat) :
+    removalTarget expected atCheck entryInParent entryAtPath =
+      if expected = atCheck then entryInParent else none := by
+  by_cases same : expected = atCheck <;> simp [removalTarget, same]
+
+theorem reopening_parent_can_remove_a_different_directory :
+    removalTarget 0 0 (some 0) (some 1) false = some 1 ∧
+      removalTarget 0 0 (some 0) (some 1) = some 0 := by decide
+
+theorem parent_binding_does_not_make_the_child_check_atomic :
+    removalTarget 0 0 (some 1) (some 1) = some 1 := by decide
+
 end AssemblyOwnership
 
 namespace AssemblyRecovery

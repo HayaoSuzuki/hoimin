@@ -3186,9 +3186,9 @@ MODELS = (
         "release_stage_cleanup.qnt",
         "ReleaseStageCleanup",
         "release_stage_cleanup",
-        scenarios=("preservesReplacementStep",),
+        scenarios=("preservesReplacementStep", "preservesReplacementParentStep"),
         scenario_steps=8,
-        simulation_mutant_step="removesReplacementStep",
+        simulation_mutant_step="reopensReplacementParentStep",
         test_suite=("release_stage_cleanup_test.qnt", "ReleaseStageCleanupTest"),
     ),
     Model(

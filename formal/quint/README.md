@@ -364,7 +364,13 @@ Both assembly and PyPI recovery bind the receipt and marker unlink to the
 opened stage. POSIX replays move the stage before opening its draft and after
 deleting the draft. They check that the replacement draft and marker are
 preserved, respectively. Authorization uses the identity observed before the
-filesystem removes the stage name.
+filesystem removes the stage name. On POSIX the final identity check and
+removal resolve that name in the same open parent directory. On Windows a
+parent handle denies moving the parent during both operations. The POSIX
+replays move the parent immediately before removal and verify that the
+replacement retains its directory. The model includes a separate witness
+where replacing the name within the checked parent after authorization
+changes which empty directory the filesystem removes.
 
 The [stage creation model](release_stage_creation.qnt) begins with the
 recorded stage identity. Creation binds the marker and draft to that parent
