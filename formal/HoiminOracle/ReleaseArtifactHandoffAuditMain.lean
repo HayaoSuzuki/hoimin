@@ -235,8 +235,21 @@ private def assemblyInputCorpus : String := String.join <| assemblyInputCases.ma
     ("accepted", toJson (AssemblyInputOpen.accepts (.regular 0) opened))
   ]).compress ++ "\n"
 
+private def assemblyOwnershipCases : List (String × Nat × Nat) := [
+  ("unchanged", 0, 0), ("before-rename", 1, 1), ("after-rename", 0, 1)
+]
+
+private def assemblyOwnershipCorpus : String := String.join <| assemblyOwnershipCases.map fun
+    (id, beforeRename, afterRename) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-ownership"), ("id", .str id),
+    ("accepted", toJson (AssemblyOwnership.acceptsPublication 0 beforeRename afterRename)),
+    ("reclaimable", toJson (AssemblyOwnership.allowsRecovery (some 0) beforeRename))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
-  selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++ assemblyInputCorpus
+  selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
+    assemblyInputCorpus ++ assemblyOwnershipCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -294,6 +307,20 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: copies_unchecked_input"
       return 2
     IO.println s!"copies_unchecked_input: {id}"
+    for cut in ["before-rename", "after-rename"] do
+      let some (_, beforeRename, afterRename) := assemblyOwnershipCases.find? (fun (id, _, _) => id == cut) | do
+        IO.eprintln s!"missing release assembly ownership case: {cut}"
+        return 2
+      unless AssemblyOwnership.acceptsPublication 0 beforeRename afterRename false &&
+          !AssemblyOwnership.acceptsPublication 0 beforeRename afterRename do
+        IO.eprintln s!"missed release assembly publication substitute: {cut}"
+        return 2
+      IO.println s!"publishes_substituted_draft: {cut}"
+    if AssemblyOwnership.allowsRecovery (some 0) 1 ||
+        !AssemblyOwnership.allowsRecovery (some 0) 1 false then
+      IO.eprintln "missed release assembly variant: reclaims_substituted_draft"
+      return 2
+    IO.println "reclaims_substituted_draft: before-rename"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

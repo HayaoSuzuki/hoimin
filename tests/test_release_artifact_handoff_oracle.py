@@ -782,6 +782,67 @@ def test_assembly_opens_the_inspected_input(
     assert not list(tmp_path.glob(".release-assembly-*"))
 
 
+class AssemblyOwnershipCase(TypedDict):
+    id: str
+    accepted: bool
+    reclaimable: bool
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-ownership"))
+def test_assembly_preserves_directory_ownership(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyOwnershipCase,
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    unrelated = tmp_path / "unrelated"
+    unrelated.mkdir()
+    filename = "hoimin-v1.2.3-windows-x86_64.zip"
+    (unrelated / filename).write_bytes(b"independent output")
+    install = release.install_new_directory
+
+    def install_at_cut(
+        source: Path,
+        destination: Path,
+        *,
+        expected_source: os.stat_result | None = None,
+    ) -> None:
+        if case["id"] == "before-rename":
+            source.rename(tmp_path / "validated")
+            unrelated.rename(source)
+        install(source, destination, expected_source=expected_source)
+        if case["id"] == "after-rename":
+            destination.rename(tmp_path / "validated")
+            unrelated.rename(destination)
+
+    monkeypatch.setattr(release, "install_new_directory", install_at_cut)
+    if case["accepted"]:
+        manifest = release.assemble_platform_artifacts(
+            isolated_builds, output, "1.2.3", "a" * 40
+        )
+        assert manifest == (output / "SHA256SUMS").read_bytes()
+        assert not stage.exists()
+    else:
+        with pytest.raises(ValueError, match="directory changed"):
+            release.assemble_platform_artifacts(
+                isolated_builds, output, "1.2.3", "a" * 40
+            )
+        if case["reclaimable"]:
+            assert not stage.exists()
+            assert (output / filename).read_bytes() == b"independent output"
+        else:
+            assert not output.exists()
+            monkeypatch.setattr(release, "install_new_directory", install)
+            with pytest.raises(ValueError, match="directory changed"):
+                release.assemble_platform_artifacts(
+                    isolated_builds, output, "1.2.3", "a" * 40
+                )
+            assert (stage / DRAFT / filename).read_bytes() == b"independent output"
+        checksums(tmp_path / "validated", "1.2.3", "a" * 40, verify=True)
+
+
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     isolated_builds: Path,
     tmp_path: Path,
@@ -792,9 +853,11 @@ def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     approved = []
     install = release.install_new_directory
 
-    def install_then_change_manifest(source: Path, destination: Path) -> None:
+    def install_then_change_manifest(
+        source: Path, destination: Path, *, expected_source: os.stat_result
+    ) -> None:
         approved.append((source / "SHA256SUMS").read_bytes())
-        install(source, destination)
+        install(source, destination, expected_source=expected_source)
         (destination / "SHA256SUMS").write_bytes(b"replacement after installation\n")
 
     monkeypatch.setattr(release, "install_new_directory", install_then_change_manifest)
@@ -845,18 +908,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import release
+from tools.release_staging import DRAFT
 
 cut = sys.argv[3]
 copy = release.shutil.copyfileobj
-touch = Path.touch
+open_path = Path.open
 replace = Path.replace
 install = release.install_new_directory
 cleanup = release.clear_staged_files
 
-def mark_or_exit(path, *args, **kwargs):
-    if cut == "before-marker" and path.name == release.ASSEMBLY_STAGE_MARKER:
+def mark_or_exit(path, mode="r", *args, **kwargs):
+    if (
+        cut == "before-marker"
+        and mode == "xb"
+        and path.name == release.ASSEMBLY_STAGE_MARKER
+    ):
         os._exit(74)
-    return touch(path, *args, **kwargs)
+    return open_path(path, mode, *args, **kwargs)
 
 def interrupted_copy(source, destination):
     if cut == "during-copy":
@@ -870,23 +938,23 @@ def checksum_or_exit(path, output):
         os._exit(74)
     return replace(path, output)
 
-def install_or_exit(source, output):
+def install_or_exit(source, output, *, expected_source):
     if cut == "during-cleanup":
         raise OSError("controlled installation failure")
     if cut == "before-install":
         os._exit(74)
-    install(source, output)
+    install(source, output, expected_source=expected_source)
     if cut == "after-install":
         os._exit(74)
 
 def cleanup_or_exit(directory, filenames):
-    if cut == "during-cleanup" and directory.name == release.DRAFT:
+    if cut == "during-cleanup" and directory.name == DRAFT:
         (directory / filenames[0]).unlink()
         os._exit(74)
     return cleanup(directory, filenames)
 
 with (
-    patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
+    patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
     patch.object(release.shutil, "copyfileobj", side_effect=interrupted_copy),
     patch.object(Path, "replace", autospec=True, side_effect=checksum_or_exit),
     patch.object(release, "install_new_directory", side_effect=install_or_exit),

@@ -3165,6 +3165,18 @@ MODELS = (
         simulation_mutant_step="acceptsReplacementStep",
         test_suite=("release_assembly_input_test.qnt", "ReleaseAssemblyInputTest"),
     ),
+    Model(
+        "release_assembly_ownership.qnt",
+        "ReleaseAssemblyOwnership",
+        "release_assembly_ownership",
+        scenarios=("detectsReplacedOutputStep",),
+        scenario_steps=8,
+        simulation_mutant_step="trustsRenameAloneStep",
+        test_suite=(
+            "release_assembly_ownership_test.qnt",
+            "ReleaseAssemblyOwnershipTest",
+        ),
+    ),
 )
 
 

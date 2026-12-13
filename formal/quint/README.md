@@ -324,6 +324,17 @@ a destination created while assembly was in progress. Six Lean-generated
 cases interrupt the real assembler before, during, and after installation
 and check the next attempt's result and directory contents.
 
+Assembly records its draft directory's device and inode in the staging
+marker. It checks that identity before renaming the draft, on the published
+path before reporting success, and before reclaiming a recorded draft.
+The [ownership model](release_assembly_ownership.qnt) separates the precheck,
+the rename, and confirmation. A directory change between those operations
+can leave an output visible, but a mismatching confirmation fails the
+operation. Recovery preserves a draft with a mismatching receipt. Lean cases
+exercise the actual assembler with replacements immediately before and after
+installation. Empty markers from previous releases still permit recovery of a
+recognized draft.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

@@ -6,12 +6,12 @@ import ctypes
 import errno
 import hashlib
 import os
-import re
 import shutil
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
 from ctypes import wintypes
+from functools import partial
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
@@ -43,38 +43,8 @@ def discard_stage(stage: Path) -> None:
         marker_name=MARKER,
         purpose="PyPI",
         discard_draft=discard_draft,
-        validate_marker=_validate_draft_receipt,
+        validate_marker=partial(release_staging.validate_draft_receipt, purpose="PyPI"),
     )
-
-
-def draft_receipt(identity: os.stat_result) -> bytes:
-    return f"{identity.st_dev}:{identity.st_ino}\n".encode("ascii")
-
-
-def _read_draft_receipt(marker: Path) -> bytes:
-    with open_release_file(marker) as source:
-        receipt = source.read(128)
-    if receipt and re.fullmatch(rb"[0-9]{1,20}:[0-9]{1,20}\n", receipt) is None:
-        msg = f"invalid PyPI staging marker at {marker}"
-        raise ValueError(msg)
-    return receipt
-
-
-def _require_receipt(draft: Path, receipt: bytes, identity: os.stat_result) -> None:
-    if receipt != draft_receipt(identity):
-        msg = f"PyPI draft directory changed at {draft}"
-        raise ValueError(msg)
-
-
-def _validate_draft_receipt(marker: Path) -> None:
-    receipt = _read_draft_receipt(marker)
-    draft = marker.parent / DRAFT
-    # Empty legacy markers still permit recovery of a recognized draft.
-    if receipt and os.path.lexists(draft):
-        identity = release_staging.regular_directory_identity(
-            draft, purpose="PyPI draft"
-        )
-        _require_receipt(draft, receipt, identity)
 
 
 @contextmanager
@@ -126,7 +96,7 @@ def _hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
 def open_draft_file(path: Path) -> Generator[BufferedWriter]:
     """Create a child exclusively inside the directory named by the receipt."""
     draft = path.parent
-    receipt = _read_draft_receipt(draft.parent / MARKER)
+    receipt = release_staging.read_draft_receipt(draft.parent / MARKER, purpose="PyPI")
     if sys.platform == "win32":
         with (
             _hold_windows_entry(draft.parent, directory=True),
@@ -135,7 +105,9 @@ def open_draft_file(path: Path) -> Generator[BufferedWriter]:
             identity = release_staging.regular_directory_identity(
                 draft, purpose="PyPI draft"
             )
-            _require_receipt(draft, receipt, identity)
+            release_staging.require_draft_receipt(
+                draft, receipt, identity, purpose="PyPI"
+            )
             with path.open("xb") as target:
                 yield target
         return
@@ -143,7 +115,9 @@ def open_draft_file(path: Path) -> Generator[BufferedWriter]:
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
     directory = os.open(draft, flags)
     try:
-        _require_receipt(draft, receipt, os.fstat(directory))
+        release_staging.require_draft_receipt(
+            draft, receipt, os.fstat(directory), purpose="PyPI"
+        )
 
         def create_relative(_path: str, flags: int) -> int:
             return os.open(path.name, flags, 0o666, dir_fd=directory)

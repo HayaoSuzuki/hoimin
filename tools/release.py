@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tomllib
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -37,15 +38,17 @@ if TYPE_CHECKING or bool(__package__):
         ReleasePlatform,
     )
     from .release_staging import (
-        DRAFT,
         artifact_directory_lock,
         clear_staged_files,
+        create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
         install_new_directory,
         owned_stage,
+        require_directory_identity,
         require_unused_output,
         staging_entries,
+        validate_draft_receipt,
     )
     from .release_version import update_version_files
 else:
@@ -64,15 +67,17 @@ else:
         ReleasePlatform,
     )
     from release_staging import (
-        DRAFT,
         artifact_directory_lock,
         clear_staged_files,
+        create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
         install_new_directory,
         owned_stage,
+        require_directory_identity,
         require_unused_output,
         staging_entries,
+        validate_draft_receipt,
     )
     from release_version import update_version_files
 
@@ -402,31 +407,34 @@ def discard_assembly_draft(draft: Path) -> None:
         draft.rmdir()
 
 
+def discard_assembly_stage(stage: Path) -> None:
+    discard_directory_stage(
+        stage,
+        marker_name=ASSEMBLY_STAGE_MARKER,
+        purpose="release assembly",
+        discard_draft=discard_assembly_draft,
+        validate_marker=partial(validate_draft_receipt, purpose="release assembly"),
+    )
+
+
 @contextmanager
 def release_assembly_draft(output: Path) -> Generator[Path]:
     stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
     with artifact_directory_lock(output.parent, purpose="release assembly"):
-        discard_directory_stage(
-            stage,
-            marker_name=ASSEMBLY_STAGE_MARKER,
-            purpose="release assembly",
-            discard_draft=discard_assembly_draft,
-        )
+        discard_assembly_stage(stage)
         require_unused_output(output)
         stage.mkdir(mode=0o700)
         try:
-            (stage / ASSEMBLY_STAGE_MARKER).touch(exist_ok=False)
-            draft = stage / DRAFT
-            draft.mkdir()
-            yield draft
-            install_new_directory(draft, output)
-        finally:
-            discard_directory_stage(
-                stage,
-                marker_name=ASSEMBLY_STAGE_MARKER,
-                purpose="release assembly",
-                discard_draft=discard_assembly_draft,
+            draft, identity = create_marked_draft(
+                stage, ASSEMBLY_STAGE_MARKER, purpose="release assembly"
             )
+            yield draft
+            install_new_directory(draft, output, expected_source=identity)
+            require_directory_identity(
+                output, identity, purpose="published release assembly"
+            )
+        finally:
+            discard_assembly_stage(stage)
 
 
 def assemble_platform_artifacts(

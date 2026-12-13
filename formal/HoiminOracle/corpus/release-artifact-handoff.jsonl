@@ -39,3 +39,6 @@
 {"accepted":false,"id":"replacement","mode":"platform-assembly-input","schema":1}
 {"accepted":false,"id":"missing","mode":"platform-assembly-input","schema":1}
 {"accepted":false,"id":"directory","mode":"platform-assembly-input","schema":1}
+{"accepted":true,"id":"unchanged","mode":"platform-assembly-ownership","reclaimable":true,"schema":1}
+{"accepted":false,"id":"before-rename","mode":"platform-assembly-ownership","reclaimable":false,"schema":1}
+{"accepted":false,"id":"after-rename","mode":"platform-assembly-ownership","reclaimable":true,"schema":1}

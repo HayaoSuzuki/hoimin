@@ -360,6 +360,28 @@ theorem dropping_identity_accepts_a_replacement :
 
 end AssemblyInputOpen
 
+namespace AssemblyOwnership
+
+def acceptsPublication (created beforeRename afterRename : Nat) (bindIdentity := true) : Bool :=
+  !bindIdentity || (beforeRename == created && afterRename == created)
+
+def allowsRecovery (recorded : Option Nat) (observed : Nat) (bindIdentity := true) : Bool :=
+  !bindIdentity || match recorded with
+    | none => true
+    | some identity => identity == observed
+
+theorem accepted_publication_has_the_created_identity (created beforeRename afterRename : Nat)
+    (accepted : acceptsPublication created beforeRename afterRename = true) :
+    beforeRename = created ∧ afterRename = created := by
+  simpa [acceptsPublication] using accepted
+
+theorem recovery_with_a_receipt_owns_the_observed_directory (recorded observed : Nat)
+    (authorized : allowsRecovery (some recorded) observed = true) :
+    recorded = observed := by
+  simpa [allowsRecovery] using authorized
+
+end AssemblyOwnership
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

@@ -221,8 +221,9 @@ with (
             if case["stage_after_exit"] == "marker"
             else stage / pypi_staging.DRAFT
         )
-        assert (stage / pypi_staging.MARKER).read_bytes() == pypi_staging.draft_receipt(
-            recorded.stat()
+        identity = recorded.stat()
+        assert (stage / pypi_staging.MARKER).read_bytes() == (
+            f"{identity.st_dev}:{identity.st_ino}\n".encode("ascii")
         )
         if case["stage_after_exit"] == "marker":
             assert entries == {pypi_staging.MARKER}

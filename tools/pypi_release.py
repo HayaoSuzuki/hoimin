@@ -21,8 +21,8 @@ from tools.pypi_staging import copy_draft_file
 from tools.release_file import digest_release_file as sha256
 from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_staging import create_marked_draft, require_directory_identity
 from tools.release_staging import install_new_directory as _install_new_directory
-from tools.release_staging import regular_directory_identity, require_directory_identity
 from tools.release_staging import require_unused_output as _require_unused_output
 from tools.wheel_metadata import read_metadata
 
@@ -134,11 +134,9 @@ def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[P
         _require_unused_output(output)
         stage.mkdir(mode=0o700)
         try:
-            draft = stage / pypi_staging.DRAFT
-            with (stage / pypi_staging.MARKER).open("xb") as marker:
-                draft.mkdir()
-                identity = regular_directory_identity(draft, purpose="PyPI draft")
-                marker.write(pypi_staging.draft_receipt(identity))
+            draft, identity = create_marked_draft(
+                stage, pypi_staging.MARKER, purpose="PyPI"
+            )
             yield draft
             _install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(output, identity, purpose="published PyPI")

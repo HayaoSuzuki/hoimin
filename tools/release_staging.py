@@ -6,6 +6,7 @@ import ctypes
 import errno
 import hashlib
 import os
+import re
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
@@ -13,8 +14,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
     from .directory_lock import directory_lock
+    from .release_file import open_release_file
 else:
     from directory_lock import directory_lock
+    from release_file import open_release_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -168,6 +171,47 @@ def require_directory_identity(
     ):
         msg = f"{purpose} directory changed at {path}"
         raise ValueError(msg)
+
+
+def draft_receipt(identity: os.stat_result) -> bytes:
+    return f"{identity.st_dev}:{identity.st_ino}\n".encode("ascii")
+
+
+def create_marked_draft(
+    stage: Path, marker_name: str, *, purpose: str
+) -> tuple[Path, os.stat_result]:
+    draft = stage / DRAFT
+    with (stage / marker_name).open("xb") as marker:
+        draft.mkdir()
+        identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
+        marker.write(draft_receipt(identity))
+    return draft, identity
+
+
+def read_draft_receipt(marker: Path, *, purpose: str) -> bytes:
+    with open_release_file(marker) as source:
+        receipt = source.read(128)
+    if receipt and re.fullmatch(rb"[0-9]{1,20}:[0-9]{1,20}\n", receipt) is None:
+        msg = f"invalid {purpose} staging marker at {marker}"
+        raise ValueError(msg)
+    return receipt
+
+
+def require_draft_receipt(
+    draft: Path, receipt: bytes, identity: os.stat_result, *, purpose: str
+) -> None:
+    if receipt != draft_receipt(identity):
+        msg = f"{purpose} draft directory changed at {draft}"
+        raise ValueError(msg)
+
+
+def validate_draft_receipt(marker: Path, *, purpose: str) -> None:
+    receipt = read_draft_receipt(marker, purpose=purpose)
+    draft = marker.parent / DRAFT
+    # Empty legacy markers still permit recovery of a recognized draft.
+    if receipt and os.path.lexists(draft):
+        identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
+        require_draft_receipt(draft, receipt, identity, purpose=purpose)
 
 
 def install_new_directory(
