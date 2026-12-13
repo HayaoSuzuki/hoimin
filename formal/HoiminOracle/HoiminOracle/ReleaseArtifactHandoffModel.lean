@@ -520,6 +520,44 @@ theorem relative_rename_still_uses_the_child_name_at_commit :
 
 end StagePublicationParents
 
+namespace PrivateDraftHandoff
+
+inductive Draft | absent | approved | substitute | contender
+  deriving DecidableEq, Repr
+
+structure Stage where
+  draft : Draft
+  privateDraft : Draft
+  deriving DecidableEq, Repr
+
+def restore (stage : Stage) : Stage :=
+  if stage.draft = .absent then ⟨stage.privateDraft, .absent⟩ else stage
+
+def publishChecked (checked atRename : Draft) (occupied : Bool) : Option Draft :=
+  if checked == .approved && !occupied then some atRename else none
+
+def reclaimAllowed (stage : Stage) (hasReceipt : Bool) : Bool :=
+  hasReceipt && stage.draft == .absent && stage.privateDraft == .approved
+
+theorem unapproved_capture_cannot_authorize_publication (checked atRename : Draft)
+    (occupied : Bool) (different : checked ≠ .approved) :
+    publishChecked checked atRename occupied = none := by
+  simp [publishChecked, different]
+
+theorem occupied_restore_preserves_both_private_entries (stage : Stage)
+    (occupied : stage.draft ≠ .absent) : restore stage = stage := by
+  simp [restore, occupied]
+
+theorem private_recovery_requires_a_receipt_for_the_only_draft (stage : Stage)
+    (hasReceipt : Bool) (reclaims : reclaimAllowed stage hasReceipt = true) :
+    hasReceipt = true ∧ stage.draft = .absent ∧ stage.privateDraft = .approved := by
+  simpa [reclaimAllowed, Bool.and_eq_true, and_assoc] using reclaims
+
+theorem changing_the_private_name_after_its_check_can_still_affect_the_move :
+    publishChecked .approved .substitute false = some .substitute := by decide
+
+end PrivateDraftHandoff
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

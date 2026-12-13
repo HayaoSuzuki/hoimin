@@ -1436,8 +1436,9 @@ def test_publication_uses_the_checked_rename_parents(
     load_library = release_staging.ctypes.CDLL
 
     def move_before_rename(name: None, *, use_errno: bool) -> CDLL:
-        directory_to_move.rename(saved)
-        incoming.rename(directory_to_move)
+        if not saved.exists():
+            directory_to_move.rename(saved)
+            incoming.rename(directory_to_move)
         return load_library(name, use_errno=use_errno)
 
     failure: OSError | ValueError | None = None
@@ -1469,6 +1470,179 @@ class PublicationCollisionCase(TypedDict):
     preserves_replacement: bool
 
 
+class PrivateDraftRollbackCase(TypedDict):
+    rollback_occupied: bool
+    retained_at_draft: bool
+    retained_in_private_slot: bool
+    published: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open draft")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("private-draft-rollback"))
+def test_replaced_draft_stays_private_during_publication(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PrivateDraftRollbackCase,
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"approved bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+    draft = stage / DRAFT
+    saved = tmp_path / "original"
+    load_library = release_staging.ctypes.CDLL
+    calls = 0
+    rollback_occupied = case["rollback_occupied"]
+
+    def replace_at_rename(path: None, *, use_errno: bool) -> CDLL:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            draft.rename(saved)
+            draft.mkdir()
+            (draft / name).write_bytes(b"substituted bytes")
+        elif calls == 2 and rollback_occupied:
+            draft.mkdir()
+            (draft / name).write_bytes(b"new contender")
+        return load_library(path, use_errno=use_errno)
+
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", replace_at_rename)
+    expected_error = "unexpected contents" if rollback_occupied else "directory changed"
+    with pytest.raises(ValueError, match=expected_error), staging as (target, _):
+        (target / name).write_bytes(approved)
+
+    assert output.exists() is case["published"]
+    assert (saved / name).read_bytes() == approved
+    assert ((draft / name).read_bytes() == b"substituted bytes") is case[
+        "retained_at_draft"
+    ]
+    candidates = [
+        entry for entry in stage.iterdir() if entry.is_dir() and entry != draft
+    ]
+    assert bool(candidates) is case["retained_in_private_slot"]
+    if candidates:
+        (candidate,) = candidates
+        assert (draft / name).read_bytes() == b"new contender"
+        assert (candidate / name).read_bytes() == b"substituted bytes"
+
+
+class PrivateDraftRecoveryCase(TypedDict):
+    id: str
+    reclaimed: bool
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("private-draft-recovery"))
+def test_recovery_after_move_to_private_name(
+    tmp_path: Path, consumer: str, case: PrivateDraftRecoveryCase
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+
+    stage.mkdir()
+    draft, _ = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    candidate = stage / (".publish-" + "a" * 32)
+    receipt = case["id"]
+    if receipt == "foreign":
+        draft.rename(tmp_path / "retained")
+        candidate.mkdir()
+    else:
+        draft.rename(candidate)
+    if receipt == "empty":
+        (stage / marker).write_bytes(b"")
+    (candidate / name).write_bytes(b"unfinished")
+
+    if case["reclaimed"]:
+        discard_stage(stage)
+        assert not stage.exists()
+    else:
+        expected_error = (
+            "missing .* draft receipt" if receipt == "empty" else "directory changed"
+        )
+        with pytest.raises(ValueError, match=expected_error):
+            discard_stage(stage)
+        assert (candidate / name).read_bytes() == b"unfinished"
+        assert (stage / marker).is_file()
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_publish_retry_reclaims_an_interrupted_private_draft(
+    tmp_path: Path, consumer: str
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(b"retry").hexdigest()}
+        )
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import pypi_release, release, release_staging
+
+output, name, consumer = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+move = release_staging._rename_new_directory
+
+def move_and_exit(source, target, source_fd, target_fd):
+    move(source, target, source_fd, target_fd)
+    if target.name.startswith(release_staging.PUBLISH_PREFIX):
+        os._exit(74)
+
+staging = (
+    release.release_assembly_draft(output) if consumer == "assembly"
+    else pypi_release.new_staging_output(output, approved={})
+)
+with (
+    patch.object(release_staging, "_rename_new_directory", move_and_exit),
+    staging as (draft, _),
+):
+    (draft / name).write_bytes(b"interrupted")
+""",
+        str(output),
+        name,
+        consumer,
+        cwd=ROOT,
+    )
+    assert crashed.returncode == 74, crashed.stderr
+    (captured,) = [entry for entry in stage.iterdir() if entry.is_dir()]
+    assert captured.name.startswith(release_staging.PUBLISH_PREFIX)
+    assert (captured / name).read_bytes() == b"interrupted"
+    assert not output.exists()
+
+    with staging as (draft, _):
+        (draft / name).write_bytes(b"retry")
+    assert (output / name).read_bytes() == b"retry"
+    assert not stage.exists()
+
+
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open parent")
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
 @pytest.mark.parametrize("case", cases("publication-collision-recovery"))
@@ -1496,11 +1670,12 @@ def test_publish_collision_reclaims_draft_in_moved_parent(
     load_library = release_staging.ctypes.CDLL
 
     def occupy_then_move(name: None, *, use_errno: bool) -> CDLL:
-        output.mkdir()
-        (output / "contender").write_bytes(b"preexisting output")
-        parent.rename(saved)
-        replacement_file.parent.mkdir(parents=True)
-        replacement_file.write_bytes(b"another attempt")
+        if not saved.exists():
+            output.mkdir()
+            (output / "contender").write_bytes(b"preexisting output")
+            parent.rename(saved)
+            replacement_file.parent.mkdir(parents=True)
+            replacement_file.write_bytes(b"another attempt")
         return load_library(name, use_errno=use_errno)
 
     monkeypatch.setattr(release_staging.ctypes, "CDLL", occupy_then_move)

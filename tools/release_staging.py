@@ -9,6 +9,7 @@ import os
 import re
 import stat
 import sys
+import uuid
 from contextlib import ExitStack, contextmanager, suppress
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 
 
 DRAFT = "draft"
+PUBLISH_PREFIX = ".publish-"
 LINUX_RENAME_NOREPLACE = 1
 MACOS_RENAME_EXCL = 4
 
@@ -186,9 +188,7 @@ def discard_directory_stage(
         with os.scandir(stage if fd is None else fd) as listing:
             names = {entry.name for entry in listing}
         if names:
-            if marker_name not in names or not names <= {marker_name, DRAFT}:
-                msg = f"unexpected contents in {purpose} staging directory {stage}"
-                raise ValueError(msg)
+            draft_name = _staged_draft_name(names, marker, purpose=purpose)
             marker_info = _lstat_entry(marker, fd)
             if not stat.S_ISREG(marker_info.st_mode) or marker_info.st_nlink != 1:
                 msg = f"invalid {purpose} staging marker at {marker}"
@@ -196,8 +196,11 @@ def discard_directory_stage(
             receipt = read_draft_receipt(
                 marker, purpose=purpose, directory_fd=fd, inspected=marker_info
             )
-            if DRAFT in names:
-                draft = stage / DRAFT
+            if draft_name is not None:
+                draft = stage / draft_name
+                if draft_name != DRAFT and not receipt:
+                    msg = f"missing {purpose} draft receipt for {draft}"
+                    raise ValueError(msg)
                 draft_identity = regular_directory_identity(
                     draft, purpose=f"{purpose} draft", directory_fd=fd
                 )
@@ -218,6 +221,24 @@ def discard_directory_stage(
     remove_empty_directory(
         stage, identity, purpose=staging_purpose, parent_fd=parent_fd
     )
+
+
+def _staged_draft_name(names: set[str], marker: Path, *, purpose: str) -> str | None:
+    children = names - {marker.name}
+    child = next(iter(children), None)
+    valid_child = (
+        child is None
+        or child == DRAFT
+        or (
+            child.startswith(PUBLISH_PREFIX)
+            and re.fullmatch(r"[0-9a-f]{32}", child.removeprefix(PUBLISH_PREFIX))
+            is not None
+        )
+    )
+    if marker.name not in names or len(children) > 1 or not valid_child:
+        msg = f"unexpected contents in {purpose} staging directory {marker.parent}"
+        raise ValueError(msg)
+    return child
 
 
 def require_unused_output(output: Path, *, parent_fd: int | None = None) -> None:
@@ -454,27 +475,52 @@ def install_new_directory(
     parent_fd: int | None,
 ) -> None:
     """Publish a complete directory without replacing even an empty destination."""
-    with open_draft_directory(
-        source.parent,
-        draft_receipt(expected_stage),
-        purpose="staging",
-        parent_fd=parent_fd,
-    ) as stage_fd:
+    with (
+        open_draft_directory(
+            source.parent,
+            draft_receipt(expected_stage),
+            purpose="staging",
+            parent_fd=parent_fd,
+        ) as stage_fd,
+        ExitStack() as handles,
+    ):
         require_directory_identity(
             source, expected_source, purpose="staging", directory_fd=stage_fd
         )
-        if sys.platform == "win32":
-            source.rename(output)
-        elif stage_fd is not None and parent_fd is not None:
-            _rename_new_directory_at(source, output, stage_fd, parent_fd)
-        else:
-            msg = "exclusive directory rename requires open staging and output parents"
-            raise OSError(errno.EBADF, msg, str(output))
+        if stage_fd is not None:
+            handles.enter_context(
+                open_draft_directory(
+                    source,
+                    draft_receipt(expected_source),
+                    purpose="publication",
+                    parent_fd=stage_fd,
+                )
+            )
+        # Capture the name inside the stage so a substituted draft stays private.
+        candidate = source.with_name(f"{PUBLISH_PREFIX}{uuid.uuid4().hex}")
+        _rename_new_directory(source, candidate, stage_fd, stage_fd)
+        try:
+            require_directory_identity(
+                candidate, expected_source, purpose="staging", directory_fd=stage_fd
+            )
+        except (OSError, ValueError) as failure:
+            try:
+                _rename_new_directory(candidate, source, stage_fd, stage_fd)
+            except OSError as restore_error:
+                failure.add_note(f"could not restore {candidate}: {restore_error}")
+            raise
+        _rename_new_directory(candidate, output, stage_fd, parent_fd)
 
 
-def _rename_new_directory_at(
-    source: Path, output: Path, stage_fd: int, parent_fd: int
+def _rename_new_directory(
+    source: Path, output: Path, stage_fd: int | None, parent_fd: int | None
 ) -> None:
+    if sys.platform == "win32":
+        source.rename(output)
+        return
+    if stage_fd is None or parent_fd is None:
+        msg = "exclusive directory rename requires open staging and output parents"
+        raise OSError(errno.EBADF, msg, str(output))
     source_name, output_name = os.fsencode(source.name), os.fsencode(output.name)
     if b"\0" in source_name or b"\0" in output_name:
         msg = "embedded null byte in staging pathname"

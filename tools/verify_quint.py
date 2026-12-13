@@ -3228,6 +3228,18 @@ MODELS = (
             "ReleaseStagePublicationParentsTest",
         ),
     ),
+    Model(
+        "release_private_draft_handoff.qnt",
+        "ReleasePrivateDraftHandoff",
+        "release_private_draft_handoff",
+        scenarios=("keepsReplacementPrivateStep",),
+        scenario_steps=8,
+        simulation_mutant_step="publishesReplacedDraftStep",
+        test_suite=(
+            "release_private_draft_handoff_test.qnt",
+            "ReleasePrivateDraftHandoffTest",
+        ),
+    ),
 )
 
 

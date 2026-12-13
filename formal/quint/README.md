@@ -393,8 +393,17 @@ after the source name has been checked and tracks the native rename separately
 from the result reported by the workflow. On POSIX the rename uses the open
 stage and output parent. Moving either parent at the syscall boundary leaves
 the replacement draft untouched, and a late destination inside the leased
-directory still blocks the move. The model records the remaining case where
-the source child name changes inside the open stage after its identity check.
+directory still blocks the move. The model records the case where the
+private source name changes inside the open stage after its final check.
+
+The [private draft handoff model](release_private_draft_handoff.qnt) starts
+with the original draft name. The first rename moves it to a fresh private
+name inside the marked stage. A mismatch never proceeds to publication. The
+attempt restores the captured draft only if the old name is free. An
+interrupted retry reclaims a private draft only when its receipt matches and
+it is the only draft in the stage. The model also includes a replay that
+replaces the fresh private name after validation and checks that publication
+reports failure even though the final rename took effect.
 
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory

@@ -362,12 +362,34 @@ private def publicationCollisionCorpus : String :=
     ("preserves_replacement", toJson (draft != some 1))
   ]).compress ++ "\n"
 
+private def privateDraftRollbackCorpus : String := String.join <|
+  [("restore_to_draft", false), ("preserve_occupied_draft", true)].map fun (id, occupied) =>
+    let stage : PrivateDraftHandoff.Stage :=
+      ⟨if occupied then .contender else .absent, .substitute⟩
+    let restored := PrivateDraftHandoff.restore stage
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "private-draft-rollback"),
+      ("id", .str id), ("rollback_occupied", toJson occupied),
+      ("retained_at_draft", toJson (restored.draft == .substitute)),
+      ("retained_in_private_slot", toJson (restored.privateDraft == .substitute)),
+      ("published", toJson ((PrivateDraftHandoff.publishChecked .substitute .substitute false).isSome))
+    ]).compress ++ "\n"
+
+private def privateDraftRecoveryCorpus : String := String.join <|
+  [("approved", true, PrivateDraftHandoff.Draft.approved), ("foreign", true, .substitute),
+   ("empty", false, .approved)].map fun (id, receipt, draft) =>
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "private-draft-recovery"),
+      ("id", .str id), ("reclaimed", toJson (PrivateDraftHandoff.reclaimAllowed ⟨.absent, draft⟩ receipt))
+    ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
-    publicationParentCorpus ++ publicationCollisionCorpus
+    publicationParentCorpus ++ publicationCollisionCorpus ++
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -481,6 +503,16 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed recovery variant: masks_collision_with_reopened_draft"
       return 2
     IO.println "masks_collision_with_reopened_draft: collision_after_parent_move"
+    if (PrivateDraftHandoff.publishChecked .substitute .substitute false).isSome ||
+        PrivateDraftHandoff.publishChecked .approved .substitute false != some .substitute then
+      IO.eprintln "missed handoff variant: installs_a_draft_without_checking_its_private_name"
+      return 2
+    if PrivateDraftHandoff.reclaimAllowed ⟨.absent, .approved⟩ false ||
+        !PrivateDraftHandoff.reclaimAllowed ⟨.absent, .approved⟩ true then
+      IO.eprintln "missed handoff variant: reclaims_private_name_without_receipt"
+      return 2
+    IO.println "installs_a_draft_without_checking_its_private_name: restore_to_draft"
+    IO.println "reclaims_private_name_without_receipt: empty"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

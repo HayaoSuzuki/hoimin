@@ -60,3 +60,8 @@
 {"accepted":false,"approved_in_leased_parent":true,"id":"stage","mode":"stage-publication-parents","replacement_retained":true,"schema":1}
 {"accepted":false,"approved_in_leased_parent":true,"id":"output_parent","mode":"stage-publication-parents","replacement_retained":true,"schema":1}
 {"id":"collision_after_parent_move","mode":"publication-collision-recovery","preserves_replacement":true,"reclaims_opened_stage":true,"reports_collision":true,"schema":1}
+{"id":"restore_to_draft","mode":"private-draft-rollback","published":false,"retained_at_draft":true,"retained_in_private_slot":false,"rollback_occupied":false,"schema":1}
+{"id":"preserve_occupied_draft","mode":"private-draft-rollback","published":false,"retained_at_draft":false,"retained_in_private_slot":true,"rollback_occupied":true,"schema":1}
+{"id":"approved","mode":"private-draft-recovery","reclaimed":true,"schema":1}
+{"id":"foreign","mode":"private-draft-recovery","reclaimed":false,"schema":1}
+{"id":"empty","mode":"private-draft-recovery","reclaimed":false,"schema":1}
