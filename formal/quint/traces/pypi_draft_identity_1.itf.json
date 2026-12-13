@@ -29,6 +29,7 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Idle",
@@ -52,7 +53,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -64,9 +65,10 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Idle",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -99,14 +101,15 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Ready",
+          "tag": "Checked",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": false
+        "sourceChecked": true
       }
     },
     {
@@ -133,7 +136,8 @@
             "#tup": []
           }
         },
-        "payloadMatches": true,
+        "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Checked",
@@ -157,7 +161,7 @@
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -169,6 +173,7 @@
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Checked",
@@ -192,7 +197,7 @@
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -204,6 +209,7 @@
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Checked",
@@ -239,9 +245,10 @@
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -274,9 +281,10 @@
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -309,6 +317,7 @@
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -326,24 +335,25 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": false,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -367,7 +377,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -378,15 +388,16 @@
             "#tup": []
           }
         },
-        "payloadMatches": false,
+        "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": true
+        "sourceChecked": false
       }
     },
     {
@@ -402,7 +413,7 @@
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -414,6 +425,7 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Ready",
@@ -437,7 +449,7 @@
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -449,9 +461,10 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Ready",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -466,27 +479,28 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "DirectoryLink",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Ready",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -501,24 +515,25 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "DirectoryLink",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -536,24 +551,25 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "DirectoryLink",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "OtherDirectory",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -577,7 +593,7 @@
           }
         },
         "draft": {
-          "tag": "DirectoryLink",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -589,6 +605,7 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -606,7 +623,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -618,12 +635,13 @@
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -659,6 +677,7 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Done",
@@ -682,7 +701,7 @@
           }
         },
         "draft": {
-          "tag": "Missing",
+          "tag": "Approved",
           "value": {
             "#tup": []
           }
@@ -694,9 +713,10 @@
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -711,7 +731,7 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
@@ -723,12 +743,13 @@
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
           "tag": "Ready",
@@ -746,32 +767,33 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": true
+        "sourceChecked": false
       }
     },
     {
@@ -781,32 +803,33 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": true
+        "sourceChecked": false
       }
     },
     {
@@ -816,32 +839,33 @@
       "s": {
         "accepted": false,
         "contender": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
         "draft": {
-          "tag": "Approved",
+          "tag": "DirectoryLink",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Missing",
+          "tag": "OtherDirectory",
           "value": {
             "#tup": []
           }
         },
-        "payloadMatches": false,
+        "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": true
+        "sourceChecked": false
       }
     },
     {
@@ -857,7 +881,7 @@
           }
         },
         "draft": {
-          "tag": "DirectoryLink",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -868,15 +892,16 @@
             "#tup": []
           }
         },
-        "payloadMatches": false,
+        "payloadMatches": true,
+        "peerDiscarded": false,
         "peerWritten": false,
         "phase": {
-          "tag": "Checked",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sourceChecked": true
+        "sourceChecked": false
       }
     }
   ],

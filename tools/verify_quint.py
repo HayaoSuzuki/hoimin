@@ -2998,6 +2998,7 @@ MODELS = (
             "replacedOutputStep",
             "relativeCreationStep",
             "changedBytesStep",
+            "refusesReplacementReceiptStep",
         ),
         scenario_steps=8,
         simulation_mutant_step="trustsRenameReceiptStep",

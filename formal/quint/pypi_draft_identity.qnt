@@ -2,13 +2,15 @@ module PyPIDraftIdentity {
   type Entry = Missing | Approved | OtherDirectory | DirectoryLink
   type Phase = Idle | Ready | Checked | Installed | Done
   type State = { phase: Phase, draft: Entry, output: Entry, contender: Entry,
-    sourceChecked: bool, accepted: bool, peerWritten: bool, payloadMatches: bool }
+    sourceChecked: bool, accepted: bool, peerWritten: bool, peerDiscarded: bool,
+    payloadMatches: bool }
 
   var s: State
   pure val replacements = Set(OtherDirectory, DirectoryLink)
 
   action init = s' = { phase: Idle, draft: Missing, output: Missing, contender: Missing,
-    sourceChecked: false, accepted: false, peerWritten: false, payloadMatches: true }
+    sourceChecked: false, accepted: false, peerWritten: false, peerDiscarded: false,
+    payloadMatches: true }
 
   action createDraft = all {
     s.phase.in(Set(Idle, Done)) and s.output == Missing and s.draft == Missing,
@@ -24,6 +26,20 @@ module PyPIDraftIdentity {
   action childCreateAfterParentSwap(relative: bool): bool = all {
     s.phase == Ready and s.draft == Approved,
     s' = { ...s, draft: DirectoryLink, peerWritten: s.peerWritten or not(relative) },
+  }
+
+  action createUsingReceipt(useClaim: bool): bool = all {
+    s.phase == Ready and s.draft == OtherDirectory,
+    val expected = if (useClaim) Approved else s.draft
+    s' = { ...s, phase: Done, peerWritten: s.peerWritten or s.draft == expected },
+  }
+
+  action discardUsingReceipt(useClaim: bool): bool = all {
+    s.phase == Done and s.draft == OtherDirectory,
+    val expected = if (useClaim) Approved else s.draft
+    val discard = s.draft == expected
+    s' = { ...s, draft: if (discard) Missing else s.draft,
+      peerDiscarded: s.peerDiscarded or discard },
   }
 
   action inspectSource(check: bool): bool = all {
@@ -71,6 +87,7 @@ module PyPIDraftIdentity {
   action step = {
     nondet entry = replacements.oneOf()
     any { createDraft, replaceDraft(entry), childCreateAfterParentSwap(true), inspectSource(true),
+      createUsingReceipt(true), discardUsingReceipt(true),
       contend, renameExclusive, replaceInstalled(entry), changePayload, inspectOutput(true, true),
       externalRemoval, s' = s }
   }
@@ -115,11 +132,19 @@ module PyPIDraftIdentity {
   action changedBytesStep = changedBytes(true)
   action skipsPublishedByteCheckStep = changedBytes(false)
 
+  action refusesReplacementReceiptStep = match s.phase {
+    | Idle => createDraft
+    | Ready => if (s.draft == Approved) replaceDraft(OtherDirectory) else createUsingReceipt(true)
+    | Done => if (s.draft == OtherDirectory) discardUsingReceipt(true) else s' = s
+    | _ => s' = s
+  }
+
   val Safety = all {
     s.phase.in(Set(Checked, Installed)) implies s.sourceChecked,
     s.accepted implies s.phase == Done and s.sourceChecked and s.output == Approved
       and s.draft == Missing and s.payloadMatches,
     not(s.peerWritten),
+    not(s.peerDiscarded),
     s.contender != Missing implies s.output == s.contender,
     (s.phase == Done and s.draft.in(replacements)) implies not(s.accepted),
   }

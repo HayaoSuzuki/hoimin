@@ -224,7 +224,13 @@ private def boundaryFixturesJson : List Json :=
         ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])],
     Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "change_attestation_after_rename"),
       ("boundary", .str "publish_sidecar"), ("expected", Json.mkObj [
-        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])]]
+        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])]] ++
+  ["replace_marked_stage", "replace_draft_and_rewrite_receipt"].map fun id =>
+    let target := claimedDraftTarget .otherDirectory .otherDirectory
+    Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str id),
+      ("boundary", .str "copy_receipt"), ("expected", Json.mkObj [
+        ("replacement_written", toJson target.isSome),
+        ("replacement_retained", toJson (target.isNone))])]
 
 private def originalVersion : FileVersion := ⟨1, 0⟩
 
@@ -324,6 +330,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI directory mutation: reopen_parent_by_name"
       return 2
     IO.println "reopen_parent_by_name: replace_parent_at_child_create"
+    unless claimedDraftTarget .otherDirectory .otherDirectory false == some .otherDirectory &&
+        claimedDraftTarget .otherDirectory .otherDirectory == none do
+      IO.eprintln "missed PyPI directory mutation: trust_replacement_receipt"
+      return 2
+    IO.println "trust_replacement_receipt: replace_draft_and_rewrite_receipt"
     let published := publishWithIdentity none .approved .approved
     if confirmPublishedBytes published false == confirmPublishedBytes published false false then
       IO.eprintln "missed PyPI directory mutation: accept_without_matching_bytes"

@@ -1703,7 +1703,11 @@ both boundaries and verify refusal, preservation and retry after removal.
 The same model checks child creation through an open draft directory and
 requires matching published bytes before success. The POSIX replay moves the
 draft just before creating a wheel and checks that the bytes go to the open
-directory. The publication replays change a wheel or an attestation after
+directory. Wheel preparation and attestation staging use the draft identity
+captured at reservation for child creation and cleanup in that attempt.
+Replays substitute a marked stage and separately substitute a draft while
+rewriting its receipt. The replacement stays intact and receives no files.
+The publication replays change a wheel or an attestation after
 the draft checks and exercise the second SHA-256 check on the public files.
 These checks finish while the parent lease is still held. A mismatching entry
 at the public path remains in place when the command reports failure.

@@ -10,6 +10,8 @@
 {"boundary":"copy_parent","expected":{"original_written":true,"peer_written":false},"id":"replace_parent_at_child_create","schema":1}
 {"boundary":"publish_wheel","expected":{"accepted":false,"occupied":true},"id":"change_bytes_before_rename","schema":1}
 {"boundary":"publish_sidecar","expected":{"accepted":false,"occupied":true},"id":"change_attestation_after_rename","schema":1}
+{"boundary":"copy_receipt","expected":{"replacement_retained":true,"replacement_written":false},"id":"replace_marked_stage","schema":1}
+{"boundary":"copy_receipt","expected":{"replacement_retained":true,"replacement_written":false},"id":"replace_draft_and_rewrite_receipt","schema":1}
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"during_hash","schema":1}
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"between_hashes","schema":1}
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"replace_inode","schema":1}

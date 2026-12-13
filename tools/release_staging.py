@@ -11,7 +11,7 @@ import stat
 import sys
 from contextlib import ExitStack, contextmanager, suppress
 from ctypes import wintypes
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING or bool(__package__):
     from .directory_lock import directory_lock
@@ -30,6 +30,11 @@ DRAFT = "draft"
 LINUX_AT_FDCWD = -100
 LINUX_RENAME_NOREPLACE = 1
 MACOS_RENAME_EXCL = 4
+
+
+class StageIdentity(NamedTuple):
+    directory: os.stat_result
+    draft: os.stat_result | None = None
 
 
 @contextmanager
@@ -134,7 +139,7 @@ def discard_directory_stage(
     marker_name: str,
     purpose: str,
     discard_draft: Callable[[Path, os.stat_result], None],
-    stage_identity: os.stat_result | None = None,
+    claim: StageIdentity | None = None,
 ) -> None:
     """Remove a recognized stage while the caller holds its parent's lease."""
     if not os.path.lexists(stage):
@@ -142,8 +147,8 @@ def discard_directory_stage(
     staging_purpose = f"{purpose} staging"
     identity = (
         regular_directory_identity(stage, purpose=staging_purpose)
-        if stage_identity is None
-        else stage_identity
+        if claim is None
+        else claim.directory
     )
     with open_draft_directory(
         stage, draft_receipt(identity), purpose=staging_purpose
@@ -170,6 +175,13 @@ def discard_directory_stage(
                 if receipt:
                     require_draft_receipt(
                         draft, receipt, draft_identity, purpose=purpose
+                    )
+                if claim is not None and claim.draft is not None:
+                    require_draft_receipt(
+                        draft,
+                        draft_receipt(claim.draft),
+                        draft_identity,
+                        purpose=purpose,
                     )
                 discard_draft(draft, draft_identity)
             # Keep the marker until every owned entry has been removed.

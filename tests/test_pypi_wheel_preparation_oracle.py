@@ -364,7 +364,7 @@ class PreparationReplay:
                 raise OutputClaimError
             require_unused_output(path)
 
-        def copy_wheel(source: Path, target: Path) -> None:
+        def copy_wheel(source: Path, target: Path, *, receipt: bytes) -> None:
             assert self.claim_attempted
             assert source.parent == self.assets
             assert target.name == source.name
@@ -376,7 +376,7 @@ class PreparationReplay:
                 name, payload = self.replacement
                 if source.name == name:
                     source.write_bytes(payload)
-            copyfile(source, target)
+            copyfile(source, target, receipt=receipt)
 
         mocks.enter_context(
             patch.object(

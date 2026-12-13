@@ -19,6 +19,7 @@ import pytest
 import yaml
 
 from tools import pypi_release, pypi_staging
+from tools.release_staging import create_marked_draft
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = (
@@ -248,7 +249,7 @@ def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -
     output = tmp_path / "release"
     approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
     with ExitStack() as stack:
-        draft = stack.enter_context(
+        draft, _receipt = stack.enter_context(
             pypi_release.new_staging_output(output, approved=approved)
         )
         (draft / "wheel.whl").write_bytes(b"verified bundle")
@@ -425,6 +426,55 @@ def test_prepare_does_not_copy_into_replacement_parent(
     assert bool(list(original.iterdir())) is case["expected"]["original_written"]
 
 
+def replace_copy_draft(output: Path, *, replace_stage: bool) -> Path:
+    stage = pypi_staging.stage_path(output)
+    marker = stage / pypi_staging.MARKER
+    original = output.parent / "original-draft"
+    if replace_stage:
+        stage.rename(original)
+        stage.mkdir()
+    else:
+        (stage / pypi_staging.DRAFT).rename(original)
+        marker.unlink()
+    create_marked_draft(stage, marker.name, stage.stat(), purpose="PyPI")
+    return original
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", directory_boundary_cases("copy_receipt"))
+def test_prepare_refuses_another_draft_with_its_own_receipt(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    stage = pypi_staging.stage_path(output)
+    draft = stage / pypi_staging.DRAFT
+    original: Path | None = None
+    copy = pypi_release.copy_draft_file
+
+    def copy_after_replacement(
+        source: Path, destination: Path, *, receipt: bytes
+    ) -> None:
+        nonlocal original
+        if original is None:
+            original = replace_copy_draft(
+                output, replace_stage=case["id"] == "replace_marked_stage"
+            )
+        copy(source, destination, receipt=receipt)
+
+    monkeypatch.setattr(pypi_release, "copy_draft_file", copy_after_replacement)
+    with pytest.raises(ValueError, match="directory changed"):
+        pypi_release.prepare_wheels(
+            "v1.2.3", root / "release.json", release_assets, output
+        )
+
+    assert original is not None
+    assert original.is_dir()
+    assert not output.exists()
+    assert draft.is_dir() is case["expected"]["replacement_retained"]
+    assert any(draft.iterdir()) is case["expected"]["replacement_written"]
+
+
 @pytest.mark.parametrize("case", directory_boundary_cases("publish_wheel"))
 def test_prepare_rechecks_published_wheel_bytes(
     release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
@@ -510,8 +560,8 @@ def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> 
     output = tmp_path / "dist"
     approved = {"wheel.whl": hashlib.sha256(b"wheel").hexdigest()}
     with (
-        pypi_release.new_staging_output(output, approved=approved) as draft,
-        pypi_staging.open_draft_file(draft / "wheel.whl") as target,
+        pypi_release.new_staging_output(output, approved=approved) as (draft, receipt),
+        pypi_staging.open_draft_file(draft / "wheel.whl", receipt) as target,
     ):
         with pytest.raises(PermissionError):
             draft.rename(tmp_path / "moved")
@@ -574,7 +624,10 @@ def test_staging_preserves_unrecognized_directory_contents(
 def test_active_stage_holds_the_parent_lock(release_assets: Path) -> None:
     output = release_assets.parent / "dist"
     approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
-    with pypi_release.new_staging_output(output, approved=approved) as draft:
+    with pypi_release.new_staging_output(output, approved=approved) as (
+        draft,
+        _receipt,
+    ):
         contender = subprocess.run(  # noqa: S603 -- Probe the same local parent directory.
             [
                 sys.executable,

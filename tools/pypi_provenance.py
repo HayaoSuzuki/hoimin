@@ -133,10 +133,12 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
     )
 
 
-def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
+def _copy_attested_file(
+    source: str | Path, destination: str | Path, *, receipt: bytes
+) -> None:
     with (
         open_release_file(Path(source)) as payload,
-        open_draft_file(Path(destination)) as draft,
+        open_draft_file(Path(destination), receipt) as draft,
     ):
         shutil.copyfileobj(payload, draft)
         draft.flush()
@@ -148,7 +150,9 @@ def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
         os.fchmod(fd, stat.S_IMODE(attributes.st_mode))
 
 
-def _copy_attested_files(staged: Path, draft: Path, approved: dict[str, str]) -> None:
+def _copy_attested_files(
+    staged: Path, draft: Path, approved: dict[str, str], *, receipt: bytes
+) -> None:
     if draft_entries(staged) != approved.keys():
         msg = "source inventory differs from the verified bundle"
         raise ValueError(msg)
@@ -156,7 +160,7 @@ def _copy_attested_files(staged: Path, draft: Path, approved: dict[str, str]) ->
     for name in sorted(approved):
         source, destination = staged / name, draft / name
         try:
-            _copy_attested_file(source, destination)
+            _copy_attested_file(source, destination, receipt=receipt)
         except OSError as error:
             failures.append((str(source), str(destination), str(error)))
     if failures:
@@ -254,8 +258,8 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
             with attestation.open("xb") as sidecar:
                 sidecar.write(data)
             approved[attestation.name] = hashlib.sha256(data).hexdigest()
-        with new_staging_output(output, approved=approved) as draft:
-            _copy_attested_files(staged, draft, approved)
+        with new_staging_output(output, approved=approved) as (draft, receipt):
+            _copy_attested_files(staged, draft, approved, receipt=receipt)
             if draft_entries(draft) != approved.keys():
                 msg = "draft inventory differs from the verified bundle"
                 raise ValueError(msg)

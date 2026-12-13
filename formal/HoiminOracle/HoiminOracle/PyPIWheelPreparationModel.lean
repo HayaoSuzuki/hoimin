@@ -145,6 +145,15 @@ theorem guarded_child_creation_uses_approved_directory (opened visible target : 
     (created : createDraftChild opened visible = some target) : target = .approved := by
   cases opened <;> simp_all [createDraftChild]
 
+def claimedDraftTarget (opened recorded : DirectoryIdentity) (useClaim := true) :
+    Option DirectoryIdentity :=
+  if opened == (if useClaim then .approved else recorded) then some opened else none
+
+theorem using_the_claim_only_targets_the_approved_draft
+    (opened recorded target : DirectoryIdentity)
+    (targeted : claimedDraftTarget opened recorded = some target) : target = .approved := by
+  cases opened <;> simp_all [claimedDraftTarget]
+
 def confirmPublishedBytes (observed : IdentityObservation) (bytesMatch : Bool)
     (verify : Bool := true) : IdentityObservation :=
   { observed with accepted := observed.accepted && (!verify || bytesMatch) }

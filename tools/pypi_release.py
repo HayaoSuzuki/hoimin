@@ -22,7 +22,9 @@ from tools.release_file import digest_release_file as sha256
 from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 from tools.release_staging import (
+    StageIdentity,
     create_marked_draft,
+    draft_receipt,
     regular_directory_identity,
     require_directory_identity,
 )
@@ -130,25 +132,28 @@ def validate_wheel(wheel: Path, version: str) -> None:
 
 
 @contextmanager
-def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[Path]:
+def new_staging_output(
+    output: Path, *, approved: dict[str, str]
+) -> Generator[tuple[Path, bytes]]:
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = pypi_staging.stage_path(output)
     with directory_lock(output.parent):
         pypi_staging.discard_stage(stage)
         _require_unused_output(output)
         stage.mkdir(mode=0o700)
-        stage_identity = regular_directory_identity(stage, purpose="PyPI staging")
+        claim = StageIdentity(regular_directory_identity(stage, purpose="PyPI staging"))
         try:
             draft, identity = create_marked_draft(
-                stage, pypi_staging.MARKER, stage_identity, purpose="PyPI"
+                stage, pypi_staging.MARKER, claim.directory, purpose="PyPI"
             )
-            yield draft
+            claim = StageIdentity(claim.directory, identity)
+            yield draft, draft_receipt(identity)
             _install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(output, identity, purpose="published PyPI")
             pypi_staging.verify_published_files(output, approved)
             require_directory_identity(output, identity, purpose="published PyPI")
         finally:
-            pypi_staging.discard_stage(stage, stage_identity=stage_identity)
+            pypi_staging.discard_stage(stage, claim=claim)
 
 
 def _manifest_lines(chunks: Iterable[str]) -> Iterator[str]:
@@ -266,9 +271,9 @@ def prepare_wheels(
             raise ValueError(msg)
         validate_wheel(wheel, version)
     # Stage nothing until every wheel passes; reject a reused output directory.
-    with new_staging_output(output, approved=approved) as draft:
+    with new_staging_output(output, approved=approved) as (draft, receipt):
         for wheel in wheels:
-            copy_draft_file(wheel, draft / wheel.name)
+            copy_draft_file(wheel, draft / wheel.name, receipt=receipt)
         _verify_copied_wheels(draft, approved, version)
     return approved
 

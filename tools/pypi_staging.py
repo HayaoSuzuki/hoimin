@@ -7,7 +7,7 @@ import os
 import shutil
 import stat
 import sys
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
@@ -20,7 +20,7 @@ else:
     from release_file import open_release_file
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from contextlib import AbstractContextManager
     from pathlib import Path
     from typing import BinaryIO
 
@@ -33,27 +33,27 @@ def stage_path(output: Path) -> Path:
     return release_staging.directory_stage_path(output, ".pypi-stage-")
 
 
-def discard_stage(stage: Path, *, stage_identity: os.stat_result | None = None) -> None:
+def discard_stage(
+    stage: Path, *, claim: release_staging.StageIdentity | None = None
+) -> None:
     release_staging.discard_directory_stage(
         stage,
         marker_name=MARKER,
         purpose="PyPI",
         discard_draft=discard_draft,
-        stage_identity=stage_identity,
+        claim=claim,
     )
 
 
-@contextmanager
-def open_draft_file(path: Path) -> Generator[BinaryIO]:
-    receipt = release_staging.read_draft_receipt(
-        path.parent.parent / MARKER, purpose="PyPI"
-    )
-    with release_staging.open_draft_child(path, receipt, purpose="PyPI") as target:
-        yield target
+def open_draft_file(path: Path, receipt: bytes) -> AbstractContextManager[BinaryIO]:
+    return release_staging.open_draft_child(path, receipt, purpose="PyPI")
 
 
-def copy_draft_file(source: Path, destination: Path) -> None:
-    with open_release_file(source) as payload, open_draft_file(destination) as draft:
+def copy_draft_file(source: Path, destination: Path, *, receipt: bytes) -> None:
+    with (
+        open_release_file(source) as payload,
+        open_draft_file(destination, receipt) as draft,
+    ):
         shutil.copyfileobj(payload, draft)
 
 
