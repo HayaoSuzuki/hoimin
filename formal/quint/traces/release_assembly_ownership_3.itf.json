@@ -39,7 +39,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -84,7 +89,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -129,7 +139,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -145,52 +160,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
-          "value": {
-            "#tup": []
-          }
-        },
-        "draft": {
-          "tag": "Foreign",
-          "value": {
-            "#tup": []
-          }
-        },
-        "openedDraft": {
-          "tag": "Owned",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
           "tag": "Missing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "OpeningValidation",
-          "value": {
-            "#tup": []
-          }
-        },
-        "removedForeign": false,
-        "reported": false,
-        "validatedFrom": {
-          "tag": "Missing",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "copiedTo": {
-          "tag": "Owned",
           "value": {
             "#tup": []
           }
@@ -219,7 +189,62 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "copiedTo": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedDraft": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -235,7 +260,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -264,7 +289,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -280,7 +310,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -309,7 +339,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -325,7 +360,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -354,7 +389,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -370,7 +410,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -399,7 +439,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -415,7 +460,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -444,7 +489,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -460,7 +510,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -489,7 +539,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -505,7 +560,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -534,7 +589,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -550,7 +610,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -579,7 +639,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -595,7 +660,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -624,7 +689,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -640,7 +710,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -669,7 +739,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -685,7 +760,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -714,7 +789,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -730,7 +810,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -759,7 +839,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -775,7 +860,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -804,7 +889,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -820,7 +910,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -849,7 +939,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -865,7 +960,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -894,7 +989,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -910,7 +1010,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -939,7 +1039,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -955,7 +1060,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -984,7 +1089,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -1000,7 +1110,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1029,7 +1139,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -1045,7 +1160,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1074,7 +1189,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",
@@ -1090,7 +1210,7 @@
       },
       "s": {
         "copiedTo": {
-          "tag": "Owned",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1119,7 +1239,12 @@
             "#tup": []
           }
         },
-        "removedForeign": false,
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "reported": false,
         "validatedFrom": {
           "tag": "Missing",

@@ -9,7 +9,7 @@ import os
 import re
 import stat
 import sys
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from ctypes import wintypes
 from typing import TYPE_CHECKING
 
@@ -44,9 +44,14 @@ def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]
 
 
 def staging_entries(
-    directory: Path, marker: str, filenames: tuple[str, ...], *, purpose: str
+    directory: Path,
+    marker: str,
+    filenames: tuple[str, ...],
+    *,
+    purpose: str,
+    directory_fd: int | None = None,
 ) -> set[Path]:
-    info = directory.lstat()
+    info = directory.lstat() if directory_fd is None else os.fstat(directory_fd)
     if not stat.S_ISDIR(info.st_mode) or (
         hasattr(info, "st_reparse_tag")
         and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
@@ -54,12 +59,20 @@ def staging_entries(
     ):
         msg = f"expected a regular staging directory at {directory}"
         raise ValueError(msg)
-    entries = set(directory.iterdir())
+    if directory_fd is None:
+        entries = set(directory.iterdir())
+    else:
+        with os.scandir(directory_fd) as listing:
+            entries = {directory / entry.name for entry in listing}
     if entries and directory / marker not in entries:
         msg = f"missing {purpose} staging marker at {directory}"
         raise ValueError(msg)
     for entry in entries:
-        info = entry.lstat()
+        info = (
+            entry.lstat()
+            if directory_fd is None
+            else os.stat(entry.name, dir_fd=directory_fd, follow_symlinks=False)
+        )
         if (
             entry.name not in (*filenames, marker)
             or not stat.S_ISREG(info.st_mode)
@@ -71,8 +84,14 @@ def staging_entries(
     return entries
 
 
-def clear_staged_files(directory: Path, filenames: tuple[str, ...]) -> None:
+def clear_staged_files(
+    directory: Path, filenames: tuple[str, ...], *, directory_fd: int | None = None
+) -> None:
     for filename in filenames:
+        if directory_fd is not None:
+            with suppress(FileNotFoundError):
+                os.unlink(filename, dir_fd=directory_fd)
+            continue
         path = directory / filename
         try:
             path.unlink(missing_ok=True)

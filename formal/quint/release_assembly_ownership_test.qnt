@@ -48,5 +48,13 @@ module ReleaseAssemblyOwnershipTest {
 
   run reclaimingUnownedDraftViolatesSafetyTest =
     init.then(interrupt).then(replaceDraft).then(recoverDraft(false))
-      .expect(s.removedForeign and not(Safety))
+      .expect(s.removed == Foreign and not(Safety))
+
+  run moveWhileRecoveringPreservesReplacementTest =
+    init.then(interrupt).then(recoverDraft(true)).then(replaceDraft).then(removeOpenedDraft(true))
+      .expect(s.removed == Owned and s.draft == Foreign and Safety)
+
+  run pathnameCleanupViolatesSafetyTest =
+    init.then(interrupt).then(recoverDraft(true)).then(replaceDraft).then(removeOpenedDraft(false))
+      .expect(s.removed == Foreign and not(Safety))
 }

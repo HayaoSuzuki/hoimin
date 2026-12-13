@@ -21,7 +21,12 @@ from test_release import command, release_assets
 
 from tools import release
 from tools.release import checksums
-from tools.release_staging import DRAFT, artifact_directory_lock, directory_stage_path
+from tools.release_staging import (
+    DRAFT,
+    artifact_directory_lock,
+    create_marked_draft,
+    directory_stage_path,
+)
 from tools.sbom import filename as sbom_filename
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1101,11 +1106,11 @@ def install_or_exit(source, output, *, expected_source):
     if cut == "after-install":
         os._exit(74)
 
-def cleanup_or_exit(directory, filenames):
+def cleanup_or_exit(directory, filenames, **kwargs):
     if cut == "during-cleanup" and directory.name == DRAFT:
         (directory / filenames[0]).unlink()
         os._exit(74)
-    return cleanup(directory, filenames)
+    return cleanup(directory, filenames, **kwargs)
 
 with (
     patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
@@ -1176,6 +1181,47 @@ def test_assembly_recovers_legacy_checksum_stage(
 
     assert not stage.exists()
     checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+class AssemblyCleanupCase(TypedDict):
+    id: str
+    owned_retained: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-cleanup"))
+def test_assembly_cleanup_stays_in_the_opened_draft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: AssemblyCleanupCase
+) -> None:
+    stage = directory_stage_path(tmp_path / "dist", release.ASSEMBLY_STAGE_PREFIX)
+    stage.mkdir()
+    draft, _ = create_marked_draft(
+        stage, release.ASSEMBLY_STAGE_MARKER, purpose="release assembly"
+    )
+    name = "hoimin-v1.2.3-windows-x86_64.zip"
+    (draft / name).write_bytes(b"owned")
+    original = tmp_path / "original"
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / name).write_bytes(b"independent")
+    clear_files = release.clear_staged_files
+
+    def clear_at_cut(
+        directory: Path, filenames: tuple[str, ...], **options: int | None
+    ) -> None:
+        draft.rename(original)
+        replacement.rename(draft)
+        clear_files(directory, filenames, **options)
+
+    monkeypatch.setattr(release, "clear_staged_files", clear_at_cut)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.discard_assembly_stage(stage)
+
+    assert (original / name).exists() == case["owned_retained"]
+    assert (draft / name).exists() == case["replacement_retained"]
+    assert (draft / name).read_bytes() == b"independent"
+    assert (stage / release.ASSEMBLY_STAGE_MARKER).is_file()
 
 
 @pytest.mark.parametrize(

@@ -353,6 +353,11 @@ original draft after temporarily presenting a different directory at its
 path. The replay supplies a replacement with consistent SBOMs and verifies
 that the installed manifest describes the original assets.
 
+Recovery enumerates and removes files through the opened draft directory.
+Before removing the directory entry it rechecks the identity at its path.
+The recovery replay moves the draft at the first file removal and verifies
+that the replacement files remain untouched.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

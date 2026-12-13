@@ -49,6 +49,8 @@ if TYPE_CHECKING or bool(__package__):
         open_draft_child,
         open_draft_directory,
         owned_stage,
+        read_draft_receipt,
+        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -81,6 +83,8 @@ else:
         open_draft_child,
         open_draft_directory,
         owned_stage,
+        read_draft_receipt,
+        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -377,41 +381,81 @@ def attestation_inputs(manifest: bytes, version: str) -> str:
 
 
 def discard_assembly_draft(draft: Path) -> None:
-    if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
-        msg = f"expected a regular release assembly draft directory at {draft}"
-        raise ValueError(msg)
+    identity = regular_directory_identity(draft, purpose="release assembly draft")
     with artifact_directory_lock(draft, purpose="release assembly draft"):
-        names: list[str] = []
-        checksum_stage = draft / CHECKSUM_STAGE
-        for entry in draft.iterdir():
-            if entry == checksum_stage:
-                staging_entries(
-                    entry, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+        receipt = read_draft_receipt(
+            draft.parent / ASSEMBLY_STAGE_MARKER, purpose="release assembly"
+        )
+        with open_draft_directory(
+            draft, receipt or draft_receipt(identity), purpose="release assembly"
+        ) as fd:
+            names: list[str] = []
+            checksum_stage: os.stat_result | None = None
+            with os.scandir(draft if fd is None else fd) as entries:
+                for entry in entries:
+                    path = draft / entry.name
+                    info = (
+                        path.lstat()
+                        if fd is None
+                        else entry.stat(follow_symlinks=False)
+                    )
+                    if entry.name == CHECKSUM_STAGE and stat.S_ISDIR(info.st_mode):
+                        checksum_stage = info
+                        continue
+                    is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
+                        (".whl", ".zip", ".tar.gz", ".cdx.json")
+                    )
+                    if not (
+                        (is_asset or entry.name == CHECKSUM_NAME)
+                        and stat.S_ISREG(info.st_mode)
+                        and info.st_nlink == 1
+                    ):
+                        msg = f"unexpected release assembly staging entry at {path}"
+                        raise ValueError(msg)
+                    names.append(entry.name)
+            if checksum_stage is not None:
+                discard_legacy_checksum_stage(
+                    draft / CHECKSUM_STAGE, checksum_stage, fd
                 )
-                continue
-            info = entry.lstat()
-            is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
-                (".whl", ".zip", ".tar.gz", ".cdx.json")
-            )
-            if not (
-                (is_asset or entry.name == CHECKSUM_NAME)
-                and stat.S_ISREG(info.st_mode)
-                and info.st_nlink == 1
-            ):
-                msg = f"unexpected release assembly staging entry at {entry}"
-                raise ValueError(msg)
-            names.append(entry.name)
-
-        if checksum_stage.is_dir():
-            with owned_stage(
-                checksum_stage,
-                CHECKSUM_STAGE_MARKER,
-                (CHECKSUM_NAME,),
-                purpose="checksum",
-            ):
-                pass
-        clear_staged_files(draft, tuple(names))
+            clear_staged_files(draft, tuple(names), directory_fd=fd)
+        require_directory_identity(draft, identity, purpose="release assembly draft")
         draft.rmdir()
+
+
+def discard_legacy_checksum_stage(
+    stage: Path, inspected: os.stat_result, directory_fd: int | None
+) -> None:
+    if directory_fd is None:
+        require_directory_identity(stage, inspected, purpose="checksum stage")
+        with owned_stage(
+            stage, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+        ):
+            pass
+        return
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(stage.name, flags, dir_fd=directory_fd)
+    try:
+        if not os.path.samestat(os.fstat(descriptor), inspected):
+            msg = f"checksum stage directory changed at {stage}"
+            raise ValueError(msg)
+        staging_entries(
+            stage,
+            CHECKSUM_STAGE_MARKER,
+            (CHECKSUM_NAME,),
+            purpose="checksum",
+            directory_fd=descriptor,
+        )
+        clear_staged_files(
+            stage, (CHECKSUM_NAME, CHECKSUM_STAGE_MARKER), directory_fd=descriptor
+        )
+        current = os.stat(stage.name, dir_fd=directory_fd, follow_symlinks=False)
+        if not os.path.samestat(current, inspected):
+            msg = f"checksum stage directory changed at {stage}"
+            raise ValueError(msg)
+        os.rmdir(stage.name, dir_fd=directory_fd)
+    finally:
+        os.close(descriptor)
 
 
 def discard_assembly_stage(stage: Path) -> None:
