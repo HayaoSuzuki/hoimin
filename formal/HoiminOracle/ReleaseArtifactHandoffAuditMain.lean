@@ -259,9 +259,17 @@ private def assemblyCopyCorpus : String := String.join <| assemblyCopyCases.map 
     ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
   ]).compress ++ "\n"
 
+private def assemblyManifestOutputCorpus : String :=
+  let target := AssemblyOwnership.copyTarget 0 1 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-manifest-output"),
+    ("id", .str "after-validation"),
+    ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
-    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus
+    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++ assemblyManifestOutputCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args

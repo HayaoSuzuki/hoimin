@@ -909,6 +909,36 @@ def test_assembly_copy_stays_in_its_owned_directory(
     assert bool(list(draft.iterdir())) == case["wrote_replacement"]
 
 
+@pytest.mark.parametrize("case", cases("platform-assembly-manifest-output"))
+def test_assembly_writes_manifest_only_to_owned_directory(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyCopyCase,
+) -> None:
+    output = tmp_path / "dist"
+    draft = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX) / DRAFT
+    moved = tmp_path / "validated"
+    last = max(path.name for path in isolated_builds.glob("*/*"))
+    hash_asset = release.hash_release_asset
+
+    def hash_at_cut(path: Path) -> str:
+        digest = hash_asset(path)
+        if path == draft / last:
+            draft.rename(moved)
+            shutil.copytree(moved, draft)
+        return digest
+
+    monkeypatch.setattr(release, "hash_release_asset", hash_at_cut)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not output.exists()
+    assert moved.is_dir()
+    assert (moved / "SHA256SUMS").is_file() == case["wrote_owned"]
+    assert (draft / "SHA256SUMS").is_file() == case["wrote_replacement"]
+
+
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     isolated_builds: Path,
     tmp_path: Path,
@@ -970,6 +1000,7 @@ def test_release_assembly_process_exit_matches_lean(
         """\
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -979,9 +1010,9 @@ from tools.release_staging import DRAFT
 cut = sys.argv[3]
 copy = release.shutil.copyfileobj
 open_path = Path.open
-replace = Path.replace
 install = release.install_new_directory
 cleanup = release.clear_staged_files
+open_child = release.open_draft_child
 
 def mark_or_exit(path, mode="r", *args, **kwargs):
     if (
@@ -999,10 +1030,14 @@ def interrupted_copy(source, destination):
         os._exit(74)
     return copy(source, destination)
 
-def checksum_or_exit(path, output):
-    if cut == "during-checksum" and path.parent.name == release.CHECKSUM_STAGE:
-        os._exit(74)
-    return replace(path, output)
+@contextmanager
+def checksum_or_exit(path, receipt, **kwargs):
+    with open_child(path, receipt, **kwargs) as child:
+        if cut == "during-checksum" and path.name == release.CHECKSUM_NAME:
+            child.write(b"partial")
+            child.flush()
+            os._exit(74)
+        yield child
 
 def install_or_exit(source, output, *, expected_source):
     if cut == "during-cleanup":
@@ -1022,7 +1057,7 @@ def cleanup_or_exit(directory, filenames):
 with (
     patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
     patch.object(release.shutil, "copyfileobj", side_effect=interrupted_copy),
-    patch.object(Path, "replace", autospec=True, side_effect=checksum_or_exit),
+    patch.object(release, "open_draft_child", side_effect=checksum_or_exit),
     patch.object(release, "install_new_directory", side_effect=install_or_exit),
     patch.object(release, "clear_staged_files", side_effect=cleanup_or_exit),
 ):
@@ -1051,10 +1086,9 @@ with (
         assert entries == {release.ASSEMBLY_STAGE_MARKER}
     else:
         assert entries == {release.ASSEMBLY_STAGE_MARKER, DRAFT}
-        assert (draft / release.CHECKSUM_STAGE).exists() == (
-            expected_stage == "checksum_draft"
-        )
-        if expected_stage == "ready":
+        if expected_stage == "checksum_draft":
+            assert (draft / release.CHECKSUM_NAME).read_bytes() == b"partial"
+        elif expected_stage == "ready":
             checksums(draft, "1.2.3", "a" * 40, verify=True)
 
     assert output.exists() == case["published_after_exit"]
@@ -1071,6 +1105,23 @@ with (
 
     assert output.exists() == case["published_after_retry"]
     assert (not abandoned.exists()) == case["stage_reclaimed"]
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+def test_assembly_recovers_legacy_checksum_stage(
+    isolated_builds: Path, tmp_path: Path
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    old_checksum_stage = stage / DRAFT / release.CHECKSUM_STAGE
+    old_checksum_stage.mkdir(parents=True)
+    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
+    (old_checksum_stage / release.CHECKSUM_STAGE_MARKER).touch()
+    (old_checksum_stage / release.CHECKSUM_NAME).write_bytes(b"partial")
+
+    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not stage.exists()
     checksums(output, "1.2.3", "a" * 40, verify=True)
 
 

@@ -22,8 +22,8 @@ else:
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
-    from io import BufferedWriter
     from pathlib import Path
+    from typing import BinaryIO, Literal
 
 
 DRAFT = "draft"
@@ -263,8 +263,12 @@ def hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
 
 @contextmanager
 def open_draft_child(
-    path: Path, receipt: bytes, *, purpose: str
-) -> Generator[BufferedWriter]:
+    path: Path,
+    receipt: bytes,
+    *,
+    purpose: str,
+    mode: Literal["xb", "x+b"] = "xb",
+) -> Generator[BinaryIO]:
     """Create a child exclusively inside the directory named by the receipt."""
     draft = path.parent
     if sys.platform == "win32":
@@ -274,7 +278,7 @@ def open_draft_child(
         ):
             identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
             require_draft_receipt(draft, receipt, identity, purpose=purpose)
-            with path.open("xb") as target:
+            with path.open(mode) as target:
                 yield target
         return
 
@@ -286,7 +290,7 @@ def open_draft_child(
         def create_relative(_path: str, flags: int) -> int:
             return os.open(path.name, flags, 0o666, dir_fd=directory)
 
-        with open(path, "xb", opener=create_relative) as target:
+        with open(path, mode, opener=create_relative) as target:
             yield target
     finally:
         os.close(directory)

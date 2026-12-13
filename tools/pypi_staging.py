@@ -22,8 +22,8 @@ else:
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from io import BufferedWriter
     from pathlib import Path
+    from typing import BinaryIO
 
 
 MARKER = ".hoimin-pypi-stage"
@@ -45,7 +45,7 @@ def discard_stage(stage: Path) -> None:
 
 
 @contextmanager
-def open_draft_file(path: Path) -> Generator[BufferedWriter]:
+def open_draft_file(path: Path) -> Generator[BinaryIO]:
     receipt = release_staging.read_draft_receipt(
         path.parent.parent / MARKER, purpose="PyPI"
     )

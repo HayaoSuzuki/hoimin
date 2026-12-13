@@ -341,6 +341,11 @@ place while the file is created. The ownership model separates observing
 the draft and creating the child. Its negative control reopens the path and
 writes into a replacement. The generated POSIX replays move the real draft
 before and after the directory open and check where any bytes were copied.
+The assembled `SHA256SUMS` uses the same directory handle and is read back
+through the file opened for writing. An interrupted manifest write remains
+inside the unpublished assembly directory and is reclaimed on retry. The
+manifest replay changes the directory after checksum validation and checks
+that the replacement directory receives no manifest.
 
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory

@@ -44,3 +44,4 @@
 {"accepted":false,"id":"after-rename","mode":"platform-assembly-ownership","reclaimable":true,"schema":1}
 {"id":"before-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":false,"wrote_replacement":false}
 {"id":"after-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":true,"wrote_replacement":false}
+{"id":"after-validation","mode":"platform-assembly-manifest-output","schema":1,"wrote_owned":false,"wrote_replacement":false}

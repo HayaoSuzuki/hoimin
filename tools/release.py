@@ -474,12 +474,41 @@ def assemble_platform_artifacts(
                 ):
                     shutil.copyfileobj(asset, out)
         # Installation must succeed before the caller receives these exact bytes.
-        return checksums(draft, version, commit)
+        return write_assembly_manifest(draft, receipt, version, commit)
+
+
+def write_assembly_manifest(
+    draft: Path, receipt: bytes, version: str, commit: str
+) -> bytes:
+    with artifact_directory_lock(draft, purpose="checksum"):
+        content = checksum_contents(draft, version, commit)
+        # The entire assembly directory is already private until installation.
+        with open_draft_child(
+            draft / CHECKSUM_NAME, receipt, purpose="release assembly", mode="x+b"
+        ) as manifest:
+            if manifest.write(content) != len(content):
+                msg = "short write while staging SHA256SUMS"
+                raise OSError(msg)
+            manifest.seek(0)
+            if manifest.read(len(content) + 1) != content:
+                msg = "staged SHA256SUMS differs from the validated manifest"
+                raise OSError(msg)
+        return content
 
 
 def checksums_under_lock(
     directory: Path, version: str, commit: str, *, verify: bool
 ) -> bytes:
+    content = checksum_contents(directory, version, commit)
+    path = directory / CHECKSUM_NAME
+    if verify:
+        verify_checksum_file(path, content)
+    else:
+        write_checksum_file(path, content)
+    return content
+
+
+def checksum_contents(directory: Path, version: str, commit: str) -> bytes:
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
     names = {path.name for path in directory.iterdir()}
     packages = {
@@ -517,15 +546,9 @@ def checksums_under_lock(
         if digest != approved[name]:
             msg = f"release asset changed after validation: {name}"
             raise ValueError(msg)
-    content = "".join(
-        f"{digest}  {name}\n" for name, digest in observed.items()
-    ).encode("utf-8")
-    path = directory / CHECKSUM_NAME
-    if verify:
-        verify_checksum_file(path, content)
-    else:
-        write_checksum_file(path, content)
-    return content
+    return "".join(f"{digest}  {name}\n" for name, digest in observed.items()).encode(
+        "utf-8"
+    )
 
 
 def hash_release_asset(path: Path) -> str:
