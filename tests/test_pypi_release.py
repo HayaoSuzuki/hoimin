@@ -158,13 +158,13 @@ assets = Path(sys.argv[1])
 cut = sys.argv[2]
 copy = shutil.copyfileobj
 install = pypi_release._install_new_directory
-open_path = Path.open
+open_child_file = release_staging._open_exclusive_child
 discard = release_staging.clear_staged_files
 
-def mark_or_exit(path, mode="r", *args, **kwargs):
+def mark_or_exit(path, mode, directory_fd):
     if cut == "before-marker" and path.name == pypi_staging.MARKER and mode == "xb":
         os._exit(74)
-    return open_path(path, mode, *args, **kwargs)
+    return open_child_file(path, mode, directory_fd)
 
 def copy_or_exit(source, destination, length=0):
     if cut == "during-copy":
@@ -188,7 +188,7 @@ def discard_or_exit(path, names, **kwargs):
     return discard(path, names, **kwargs)
 
 with (
-    patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
+    patch.object(release_staging, "_open_exclusive_child", side_effect=mark_or_exit),
     patch.object(shutil, "copyfileobj", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
     patch.object(release_staging, "clear_staged_files", side_effect=discard_or_exit),
@@ -398,8 +398,12 @@ def test_prepare_does_not_copy_into_replacement_parent(
         dir_fd: int | None = None,
     ) -> int:
         nonlocal replaced
-        if dir_fd is not None and flags & os.O_EXCL and not replaced:
-            assert os.fsdecode(name).endswith(".whl")
+        if (
+            dir_fd is not None
+            and flags & os.O_EXCL
+            and os.fsdecode(name).endswith(".whl")
+            and not replaced
+        ):
             draft.rename(original)
             draft.symlink_to(peer, target_is_directory=True)
             replaced = True

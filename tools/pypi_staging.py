@@ -33,12 +33,13 @@ def stage_path(output: Path) -> Path:
     return release_staging.directory_stage_path(output, ".pypi-stage-")
 
 
-def discard_stage(stage: Path) -> None:
+def discard_stage(stage: Path, *, stage_identity: os.stat_result | None = None) -> None:
     release_staging.discard_directory_stage(
         stage,
         marker_name=MARKER,
         purpose="PyPI",
         discard_draft=discard_draft,
+        stage_identity=stage_identity,
     )
 
 

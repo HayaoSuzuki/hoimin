@@ -134,12 +134,17 @@ def discard_directory_stage(
     marker_name: str,
     purpose: str,
     discard_draft: Callable[[Path, os.stat_result], None],
+    stage_identity: os.stat_result | None = None,
 ) -> None:
     """Remove a recognized stage while the caller holds its parent's lease."""
     if not os.path.lexists(stage):
         return
     staging_purpose = f"{purpose} staging"
-    identity = regular_directory_identity(stage, purpose=staging_purpose)
+    identity = (
+        regular_directory_identity(stage, purpose=staging_purpose)
+        if stage_identity is None
+        else stage_identity
+    )
     with open_draft_directory(
         stage, draft_receipt(identity), purpose=staging_purpose
     ) as fd:
@@ -214,13 +219,25 @@ def draft_receipt(identity: os.stat_result) -> bytes:
 
 
 def create_marked_draft(
-    stage: Path, marker_name: str, *, purpose: str
+    stage: Path, marker_name: str, stage_identity: os.stat_result, *, purpose: str
 ) -> tuple[Path, os.stat_result]:
     draft = stage / DRAFT
-    with (stage / marker_name).open("xb") as marker:
-        draft.mkdir()
-        identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
+    staging_purpose = f"{purpose} staging"
+    with (
+        open_draft_directory(
+            stage, draft_receipt(stage_identity), purpose=staging_purpose
+        ) as fd,
+        _open_exclusive_child(stage / marker_name, "xb", fd) as marker,
+    ):
+        if fd is None:
+            draft.mkdir()
+        else:
+            os.mkdir(DRAFT, dir_fd=fd)
+        identity = regular_directory_identity(
+            draft, purpose=f"{purpose} draft", directory_fd=fd
+        )
         marker.write(draft_receipt(identity))
+    require_directory_identity(stage, stage_identity, purpose=staging_purpose)
     return draft, identity
 
 
@@ -327,17 +344,23 @@ def open_draft_child(
     mode: Literal["xb", "x+b"] = "xb",
 ) -> Generator[BinaryIO]:
     """Create a child exclusively inside the directory named by the receipt."""
-    with open_draft_directory(path.parent, receipt, purpose=purpose) as directory:
-        if directory is None:
-            with path.open(mode) as target:
-                yield target
-            return
+    with (
+        open_draft_directory(path.parent, receipt, purpose=purpose) as directory,
+        _open_exclusive_child(path, mode, directory) as target,
+    ):
+        yield target
 
-        def create_relative(_path: str, flags: int) -> int:
-            return os.open(path.name, flags, 0o666, dir_fd=directory)
 
-        with open(path, mode, opener=create_relative) as target:
-            yield target
+def _open_exclusive_child(
+    path: Path, mode: Literal["xb", "x+b"], directory_fd: int | None
+) -> BinaryIO:
+    if directory_fd is None:
+        return path.open(mode)
+
+    def create_relative(_path: str, flags: int) -> int:
+        return os.open(path.name, flags, 0o666, dir_fd=directory_fd)
+
+    return open(path, mode, opener=create_relative)
 
 
 def install_new_directory(

@@ -21,7 +21,11 @@ from tools.pypi_staging import copy_draft_file
 from tools.release_file import digest_release_file as sha256
 from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
-from tools.release_staging import create_marked_draft, require_directory_identity
+from tools.release_staging import (
+    create_marked_draft,
+    regular_directory_identity,
+    require_directory_identity,
+)
 from tools.release_staging import install_new_directory as _install_new_directory
 from tools.release_staging import require_unused_output as _require_unused_output
 from tools.wheel_metadata import read_metadata
@@ -133,9 +137,10 @@ def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[P
         pypi_staging.discard_stage(stage)
         _require_unused_output(output)
         stage.mkdir(mode=0o700)
+        stage_identity = regular_directory_identity(stage, purpose="PyPI staging")
         try:
             draft, identity = create_marked_draft(
-                stage, pypi_staging.MARKER, purpose="PyPI"
+                stage, pypi_staging.MARKER, stage_identity, purpose="PyPI"
             )
             yield draft
             _install_new_directory(draft, output, expected_source=identity)
@@ -143,7 +148,7 @@ def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[P
             pypi_staging.verify_published_files(output, approved)
             require_directory_identity(output, identity, purpose="published PyPI")
         finally:
-            pypi_staging.discard_stage(stage)
+            pypi_staging.discard_stage(stage, stage_identity=stage_identity)
 
 
 def _manifest_lines(chunks: Iterable[str]) -> Iterator[str]:

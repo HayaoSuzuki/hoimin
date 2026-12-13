@@ -50,3 +50,6 @@
 {"id":"unchanged","mode":"platform-assembly-stage-cleanup","original_marker_retained":false,"replacement_retained":true,"schema":1,"success":true}
 {"id":"replaced_after_child_removed","mode":"platform-assembly-stage-cleanup","original_marker_retained":false,"replacement_retained":true,"schema":1,"success":false}
 {"id":"replaced_before_child_open","mode":"platform-assembly-stage-cleanup","original_marker_retained":true,"replacement_retained":true,"schema":1,"success":false}
+{"id":"replaced_before_open","mode":"platform-assembly-stage-creation","original_marked":false,"replacement_marked":false,"schema":1}
+{"id":"replaced_before_marker","mode":"platform-assembly-stage-creation","original_marked":true,"replacement_marked":false,"schema":1}
+{"id":"replaced_before_draft","mode":"platform-assembly-stage-creation","original_marked":true,"replacement_marked":false,"schema":1}

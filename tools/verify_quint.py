@@ -3190,6 +3190,15 @@ MODELS = (
         simulation_mutant_step="removesReplacementStep",
         test_suite=("release_stage_cleanup_test.qnt", "ReleaseStageCleanupTest"),
     ),
+    Model(
+        "release_stage_creation.qnt",
+        "ReleaseStageCreation",
+        "release_stage_creation",
+        scenarios=("refusesReplacedStageStep",),
+        scenario_steps=8,
+        simulation_mutant_step="marksReplacedStageStep",
+        test_suite=("release_stage_creation_test.qnt", "ReleaseStageCreationTest"),
+    ),
 )
 
 

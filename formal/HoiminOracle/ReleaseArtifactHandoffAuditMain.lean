@@ -299,10 +299,22 @@ private def stageCleanupCorpus : String := String.join <| stageCleanupCases.map 
     ("replacement_retained", toJson (marker != some 1 && directory != some 1))
   ]).compress ++ "\n"
 
+private def stageCreationCases : List (String × Nat) :=
+  [("replaced_before_open", 1), ("replaced_before_marker", 0), ("replaced_before_draft", 0)]
+
+private def stageCreationCorpus : String := String.join <| stageCreationCases.map fun (id, opened) =>
+  let target := AssemblyOwnership.copyTarget 0 opened 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-stage-creation"),
+    ("id", .str id), ("original_marked", toJson (target == some 0)),
+    ("replacement_marked", toJson (target == some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
-    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++ stageCleanupCorpus
+    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
+    stageCleanupCorpus ++ stageCreationCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -386,6 +398,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release assembly variant: removes_replaced_stage_marker"
       return 2
     IO.println s!"removes_replaced_stage_marker: {stageCut}"
+    let some (creationCut, _) := stageCreationCases.find? (fun (_, opened) =>
+        AssemblyOwnership.copyTarget 0 opened 1 == some 0 &&
+        AssemblyOwnership.copyTarget 0 opened 1 false == some 1) | do
+      IO.eprintln "missed release assembly variant: creates_marker_in_replacement_stage"
+      return 2
+    IO.println s!"creates_marker_in_replacement_stage: {creationCut}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

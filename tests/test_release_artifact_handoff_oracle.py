@@ -19,7 +19,7 @@ from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
-from tools import pypi_staging, release
+from tools import pypi_release, pypi_staging, release
 from tools.release import checksums
 from tools.release_staging import (
     DRAFT,
@@ -894,7 +894,12 @@ def test_assembly_copy_stays_in_its_owned_directory(
         dir_fd: int | None = None,
     ) -> int:
         before_open = case["id"] == "before-open" and path == draft
-        after_open = case["id"] == "after-open" and dir_fd is not None
+        after_open = (
+            case["id"] == "after-open"
+            and dir_fd is not None
+            and bool(flags & os.O_EXCL)
+            and path != release.ASSEMBLY_STAGE_MARKER
+        )
         if before_open or after_open:
             move_draft()
         return open_fd(path, flags, mode, dir_fd=dir_fd)
@@ -1062,24 +1067,24 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import release
+from tools import release, release_staging
 from tools.release_staging import DRAFT
 
 cut = sys.argv[3]
 copy = release.shutil.copyfileobj
-open_path = Path.open
+open_child_file = release_staging._open_exclusive_child
 install = release.install_new_directory
 cleanup = release.clear_staged_files
 open_child = release.open_draft_child
 
-def mark_or_exit(path, mode="r", *args, **kwargs):
+def mark_or_exit(path, mode, directory_fd):
     if (
         cut == "before-marker"
         and mode == "xb"
         and path.name == release.ASSEMBLY_STAGE_MARKER
     ):
         os._exit(74)
-    return open_path(path, mode, *args, **kwargs)
+    return open_child_file(path, mode, directory_fd)
 
 def interrupted_copy(source, destination):
     if cut == "during-copy":
@@ -1113,7 +1118,7 @@ def cleanup_or_exit(directory, filenames, **kwargs):
     return cleanup(directory, filenames, **kwargs)
 
 with (
-    patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
+    patch.object(release_staging, "_open_exclusive_child", side_effect=mark_or_exit),
     patch.object(release.shutil, "copyfileobj", side_effect=interrupted_copy),
     patch.object(release, "open_draft_child", side_effect=checksum_or_exit),
     patch.object(release, "install_new_directory", side_effect=install_or_exit),
@@ -1197,7 +1202,7 @@ def test_assembly_cleanup_stays_in_the_opened_draft(
     stage = directory_stage_path(tmp_path / "dist", release.ASSEMBLY_STAGE_PREFIX)
     stage.mkdir()
     draft, _ = create_marked_draft(
-        stage, release.ASSEMBLY_STAGE_MARKER, purpose="release assembly"
+        stage, release.ASSEMBLY_STAGE_MARKER, stage.stat(), purpose="release assembly"
     )
     name = "hoimin-v1.2.3-windows-x86_64.zip"
     (draft / name).write_bytes(b"owned")
@@ -1255,7 +1260,7 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
         module, callback = pypi_staging, "discard_draft"
 
     stage.mkdir()
-    create_marked_draft(stage, marker, purpose=consumer)
+    create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
     original = tmp_path / "original"
     replacement = tmp_path / "replacement"
     replacement.mkdir()
@@ -1288,6 +1293,91 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
         if case["id"] == "replaced_before_child_open":
             assert (stage / DRAFT / other_child.name).read_bytes() == b"independent"
     assert (original / marker).is_file() == case["original_marker_retained"]
+
+
+class StageCreationCase(TypedDict):
+    id: str
+    original_marked: bool
+    replacement_marked: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-stage-creation"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_stage_creation_stays_in_the_claimed_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: StageCreationCase,
+    consumer: str,
+) -> None:
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        staging = pypi_release.new_staging_output(output, approved={})
+
+    original = tmp_path / "original"
+    open_path = Path.open
+    open_fd = os.open
+    mkdir = os.mkdir
+
+    def replace_stage() -> None:
+        if not original.exists():
+            stage.rename(original)
+            stage.mkdir()
+
+    def marker_by_name(path: Path, mode: str = "r") -> IO[str] | IO[bytes]:
+        if path == stage / marker and mode == "xb":
+            replace_stage()
+        return open_path(path, mode)
+
+    def stage_or_marker_open(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        before_parent = case["id"] == "replaced_before_open" and path == stage
+        before_marker = (
+            case["id"] == "replaced_before_marker"
+            and dir_fd is not None
+            and path == marker
+            and bool(flags & os.O_CREAT)
+        )
+        if before_parent or before_marker:
+            replace_stage()
+        return open_fd(path, flags, mode, dir_fd=dir_fd)
+
+    def draft_mkdir(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        if (
+            case["id"] == "replaced_before_draft"
+            and path == DRAFT
+            and dir_fd is not None
+        ):
+            replace_stage()
+        mkdir(path, mode, dir_fd=dir_fd)
+
+    monkeypatch.setattr(Path, "open", marker_by_name)
+    monkeypatch.setattr(os, "open", stage_or_marker_open)
+    monkeypatch.setattr(os, "mkdir", draft_mkdir)
+    with pytest.raises(ValueError, match="directory changed"), staging:
+        pytest.fail("the replacement stage was admitted")
+
+    assert not output.exists()
+    assert stage.is_dir()
+    assert (stage / marker).is_file() == case["replacement_marked"]
+    assert (original / marker).is_file() == case["original_marked"]
+    assert (original / DRAFT).is_dir() == case["original_marked"]
 
 
 @pytest.mark.parametrize(

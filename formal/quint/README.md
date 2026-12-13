@@ -366,6 +366,12 @@ deleting the draft. They check that the replacement draft and marker are
 preserved, respectively. Authorization uses the identity observed before the
 filesystem removes the stage name.
 
+The [stage creation model](release_stage_creation.qnt) begins with the
+recorded stage identity. Creation binds the marker and draft to that parent
+and confirms the stage name before admitting it. Cleanup in the same attempt
+also uses the recorded identity. POSIX replays for assembly and PyPI move the
+stage before its directory open, marker creation, and draft creation.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

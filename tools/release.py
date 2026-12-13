@@ -49,6 +49,7 @@ if TYPE_CHECKING or bool(__package__):
         open_draft_child,
         open_draft_directory,
         owned_stage,
+        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -80,6 +81,7 @@ else:
         open_draft_child,
         open_draft_directory,
         owned_stage,
+        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
@@ -448,12 +450,15 @@ def discard_legacy_checksum_stage(
         os.close(descriptor)
 
 
-def discard_assembly_stage(stage: Path) -> None:
+def discard_assembly_stage(
+    stage: Path, *, stage_identity: os.stat_result | None = None
+) -> None:
     discard_directory_stage(
         stage,
         marker_name=ASSEMBLY_STAGE_MARKER,
         purpose="release assembly",
         discard_draft=discard_assembly_draft,
+        stage_identity=stage_identity,
     )
 
 
@@ -464,9 +469,12 @@ def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
         discard_assembly_stage(stage)
         require_unused_output(output)
         stage.mkdir(mode=0o700)
+        stage_identity = regular_directory_identity(
+            stage, purpose="release assembly staging"
+        )
         try:
             draft, identity = create_marked_draft(
-                stage, ASSEMBLY_STAGE_MARKER, purpose="release assembly"
+                stage, ASSEMBLY_STAGE_MARKER, stage_identity, purpose="release assembly"
             )
             yield draft, draft_receipt(identity)
             install_new_directory(draft, output, expected_source=identity)
@@ -474,7 +482,7 @@ def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
                 output, identity, purpose="published release assembly"
             )
         finally:
-            discard_assembly_stage(stage)
+            discard_assembly_stage(stage, stage_identity=stage_identity)
 
 
 def assemble_platform_artifacts(
