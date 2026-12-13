@@ -2285,6 +2285,8 @@ MODELS = (
             "quotedConstantsReportStep",
         ),
         scenario_steps=6,
+        # The 119,188-state search exceeded the default on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="normalizesStdoutStep",
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),
     ),
