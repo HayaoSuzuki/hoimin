@@ -1,0 +1,904 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "expected": [],
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Prepare",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "expected": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "opened": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

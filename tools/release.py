@@ -11,23 +11,69 @@ import stat
 import subprocess
 import sys
 import tomllib
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory, gettempdir
 from typing import TYPE_CHECKING, cast
 
 import deal
-from filelock import FileLock, Timeout
 from returns.result import Failure, Result, Success
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
-    from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
-    from .release_staging import owned_stage, staging_entries
+    from .release_draft import verified_digests
+    from .release_file import (
+        NonRegularReleaseFileError,
+        copy_release_file,
+        digest_release_file,
+        open_release_file,
+    )
+    from .release_policy import (
+        PLATFORM_NAMES,
+        RELEASE_PLATFORMS,
+        SEMVER,
+        ReleasePlatform,
+    )
+    from .release_staging import (
+        DRAFT,
+        artifact_directory_lock,
+        clear_staged_files,
+        directory_stage_path,
+        discard_directory_stage,
+        install_new_directory,
+        owned_stage,
+        require_unused_output,
+        staging_entries,
+    )
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
-    from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
-    from release_staging import owned_stage, staging_entries
+    from release_draft import verified_digests
+    from release_file import (
+        NonRegularReleaseFileError,
+        copy_release_file,
+        digest_release_file,
+        open_release_file,
+    )
+    from release_policy import (
+        PLATFORM_NAMES,
+        RELEASE_PLATFORMS,
+        SEMVER,
+        ReleasePlatform,
+    )
+    from release_staging import (
+        DRAFT,
+        artifact_directory_lock,
+        clear_staged_files,
+        directory_stage_path,
+        discard_directory_stage,
+        install_new_directory,
+        owned_stage,
+        require_unused_output,
+        staging_entries,
+    )
     from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +85,11 @@ EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 CHECKSUM_NAME = "SHA256SUMS"
 CHECKSUM_STAGE = ".checksums-stage"
 CHECKSUM_STAGE_MARKER = ".hoimin-sha256sums"
+WHEEL_STAGE = ".release-wheel-stage"
+WHEEL_STAGE_MARKER = ".hoimin-release-wheels"
+WHEEL_DRAFT = "wheel.whl"
+ASSEMBLY_STAGE_PREFIX = ".release-assembly-"
+ASSEMBLY_STAGE_MARKER = ".hoimin-release-assembly"
 
 type VersionTuple = tuple[int, int, int]
 
@@ -260,17 +311,7 @@ def checksums(
     directory: Path, version: str, commit: str = "", *, verify: bool = False
 ) -> bytes:
     validate_version(version)
-    # Lock the artifact directory's identity from outside the public inventory.
-    identity = directory.stat()
-    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
-    lease = Path(gettempdir()) / lease_name
-    lock = FileLock(lease, mode=0o600, blocking=False, preserve_lock_file=True)
-    try:
-        acquired = lock.acquire()
-    except Timeout as error:
-        msg = f"checksum operation already running in {directory}"
-        raise BlockingIOError(msg) from error
-    with acquired:
+    with artifact_directory_lock(directory, purpose="checksum"):
         return checksums_under_lock(directory, version, commit, verify=verify)
 
 
@@ -287,36 +328,155 @@ def checksum_asset_names(directory: Path) -> set[str]:
     return names
 
 
+def release_package_names(
+    version: str, target: ReleasePlatform, names: set[str]
+) -> dict[str, str]:
+    python_version = re.escape(version.replace("-dev.", ".dev"))
+    pattern = (
+        rf"hoimin-{python_version}-[^-]+-[^-]+-{target.release_wheel_pattern}\.whl"
+    )
+    wheels = sorted(name for name in names if re.fullmatch(pattern, name))
+    if len(wheels) != 1:
+        msg = f"expected exactly one wheel for {target.name}, got {wheels}"
+        raise ValueError(msg)
+    suffix = "zip" if target.name.startswith("windows") else "tar.gz"
+    return {
+        "standalone": f"hoimin-v{version}-{target.name}.{suffix}",
+        "wheel": wheels[0],
+    }
+
+
+def attestation_inputs(manifest: bytes, version: str) -> str:
+    approved = verified_digests(manifest)
+    outputs = [
+        "subject-checksums<<SUBJECTS\n",
+        *(
+            f"{digest.removeprefix('sha256:')}  {name}\n"
+            for name, digest in approved.items()
+        ),
+        "SUBJECTS\n",
+    ]
+    names = set(approved)
+    for target in RELEASE_PLATFORMS:
+        wheel = release_package_names(version, target, names)["wheel"]
+        outputs.append(f"{target.name}-name={wheel}\n")
+        outputs.append(f"{target.name}-digest={approved[wheel]}\n")
+    return "".join(outputs)
+
+
+def discard_assembly_draft(draft: Path) -> None:
+    if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
+        msg = f"expected a regular release assembly draft directory at {draft}"
+        raise ValueError(msg)
+    with artifact_directory_lock(draft, purpose="release assembly draft"):
+        names: list[str] = []
+        checksum_stage = draft / CHECKSUM_STAGE
+        for entry in draft.iterdir():
+            if entry == checksum_stage:
+                staging_entries(
+                    entry, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+                )
+                continue
+            info = entry.lstat()
+            is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
+                (".whl", ".zip", ".tar.gz", ".cdx.json")
+            )
+            if not (
+                (is_asset or entry.name == CHECKSUM_NAME)
+                and stat.S_ISREG(info.st_mode)
+                and info.st_nlink == 1
+            ):
+                msg = f"unexpected release assembly staging entry at {entry}"
+                raise ValueError(msg)
+            names.append(entry.name)
+
+        if checksum_stage.is_dir():
+            with owned_stage(
+                checksum_stage,
+                CHECKSUM_STAGE_MARKER,
+                (CHECKSUM_NAME,),
+                purpose="checksum",
+            ):
+                pass
+        clear_staged_files(draft, tuple(names))
+        draft.rmdir()
+
+
+@contextmanager
+def release_assembly_draft(output: Path) -> Generator[Path]:
+    stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
+    with artifact_directory_lock(output.parent, purpose="release assembly"):
+        discard_directory_stage(
+            stage,
+            marker_name=ASSEMBLY_STAGE_MARKER,
+            purpose="release assembly",
+            discard_draft=discard_assembly_draft,
+        )
+        require_unused_output(output)
+        stage.mkdir(mode=0o700)
+        try:
+            (stage / ASSEMBLY_STAGE_MARKER).touch(exist_ok=False)
+            draft = stage / DRAFT
+            draft.mkdir()
+            yield draft
+            install_new_directory(draft, output)
+        finally:
+            discard_directory_stage(
+                stage,
+                marker_name=ASSEMBLY_STAGE_MARKER,
+                purpose="release assembly",
+                discard_draft=discard_assembly_draft,
+            )
+
+
+def assemble_platform_artifacts(
+    source: Path, output: Path, version: str, commit: str
+) -> bytes:
+    validate_version(version)
+    sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
+    with release_assembly_draft(output) as draft:
+        for target in RELEASE_PLATFORMS:
+            platform_dir = source / target.name
+            entries = list(platform_dir.iterdir())
+            actual = {entry.name for entry in entries}
+            packages = release_package_names(version, target, actual)
+            expected = set(packages.values()) | {
+                sbom.filename(version, target.name, kind) for kind in sbom.KINDS
+            }
+            if actual != expected:
+                msg = (
+                    f"unexpected release assets for {target.name}: "
+                    f"missing={expected - actual}, extra={actual - expected}"
+                )
+                raise ValueError(msg)
+            for entry in entries:
+                if not stat.S_ISREG(entry.lstat().st_mode):
+                    msg = f"expected a regular release asset: {entry}"
+                    raise ValueError(msg)
+                with (
+                    entry.open("rb") as asset,
+                    (draft / entry.name).open("xb") as out,
+                ):
+                    shutil.copyfileobj(asset, out)
+        # Installation must succeed before the caller receives these exact bytes.
+        return checksums(draft, version, commit)
+
+
 def checksums_under_lock(
     directory: Path, version: str, commit: str, *, verify: bool
 ) -> bytes:
-    expected = {
-        f"hoimin-v{version}-{platform}."
-        + ("zip" if platform.startswith("windows") else "tar.gz")
-        for platform in PLATFORMS
-    }
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
+    names = {path.name for path in directory.iterdir()}
+    packages = {
+        target.name: release_package_names(version, target, names)
+        for target in RELEASE_PLATFORMS
+    }
+    expected = {name for files in packages.values() for name in files.values()}
     expected.update(
         sbom.filename(version, platform, kind)
         for platform in PLATFORMS
         for kind in sbom.KINDS
     )
-    wheels = {}
-    python_version = re.escape(version.replace("-dev.", ".dev"))
-    for target in RELEASE_PLATFORMS:
-        platform = target.name
-        wheel_platform = target.release_wheel_pattern
-        pattern = rf"hoimin-{python_version}-[^-]+-[^-]+-{wheel_platform}\.whl"
-        matches = [
-            path.name
-            for path in directory.iterdir()
-            if re.fullmatch(pattern, path.name)
-        ]
-        if len(matches) != 1:
-            msg = f"expected exactly one wheel for {platform}, got {matches}"
-            raise ValueError(msg)
-        expected.update(matches)
-        wheels[platform] = matches[0]
     actual = checksum_asset_names(directory)
     if actual != expected:
         msg = (
@@ -327,14 +487,9 @@ def checksums_under_lock(
     lock_digests = set()
     approved = {}
     for platform in PLATFORMS:
-        suffix = "zip" if platform.startswith("windows") else "tar.gz"
         for kind in sbom.KINDS:
             path = directory / sbom.filename(version, platform, kind)
-            asset = directory / (
-                wheels[platform]
-                if kind == "wheel"
-                else f"hoimin-v{version}-{platform}.{suffix}"
-            )
+            asset = directory / packages[platform][kind]
             validated = sbom.validate(path, asset, platform, kind, version, commit)
             lock_digests.add(validated.lock_digest)
             approved[path.name] = validated.report_digest
@@ -359,15 +514,25 @@ def checksums_under_lock(
 
 
 def hash_release_asset(path: Path) -> str:
+    msg = f"empty or non-file release asset: {path.name}"
     if not path.is_file() or not path.stat().st_size:
-        msg = f"empty or non-file release asset: {path.name}"
         raise ValueError(msg)
-    with path.open("rb") as source:
-        actual_digest = hashlib.file_digest(source, "sha256").hexdigest()
+    try:
+        actual_digest = digest_release_file(path)
+    except NonRegularReleaseFileError as error:
+        raise ValueError(msg) from error
     if actual_digest == EMPTY_SHA256:
-        msg = f"empty or non-file release asset: {path.name}"
         raise ValueError(msg)
     return actual_digest
+
+
+def _checksum_file_matches(path: Path, content: bytes) -> bool:
+    try:
+        with open_release_file(path) as stream:
+            # The extra byte distinguishes an exact file from an extended prefix.
+            return stream.read(len(content) + 1) == content
+    except IsADirectoryError, NonRegularReleaseFileError:
+        return False
 
 
 def write_checksum_file(path: Path, content: bytes) -> None:
@@ -381,30 +546,67 @@ def write_checksum_file(path: Path, content: bytes) -> None:
         if candidate.write_bytes(content) != len(content):
             msg = "short write while staging SHA256SUMS"
             raise OSError(msg)
-        if candidate.read_bytes() != content:
+        if not _checksum_file_matches(candidate, content):
             msg = "staged SHA256SUMS differs from the validated manifest"
             raise OSError(msg)
         candidate.replace(path)
 
 
 def verify_checksum_file(path: Path, content: bytes) -> None:
-    if not path.is_file() or path.read_bytes() != content:
+    if not path.is_file() or not _checksum_file_matches(path, content):
         msg = "SHA256SUMS does not match the validated release assets"
         raise ValueError(msg)
 
 
-def stage_wheel(source: Path, destination: Path) -> None:
+def stage_wheel(source: Path, destination: Path, candidate: Path) -> None:
     if stat.S_ISFIFO(source.stat().st_mode):
         msg = f"wheel source is a named pipe: {source}"
         raise shutil.SpecialFileError(msg)
     expected = fingerprint_file(source)
-    with TemporaryDirectory(prefix=".wheel-", dir=destination.parent) as staging:
-        candidate = Path(staging) / destination.name
-        shutil.copyfile(source, candidate)
-        if fingerprint_file(candidate) != expected:
-            msg = f"wheel content changed during staging: {source.name}"
-            raise ValueError(msg)
-        candidate.replace(destination)
+    copy_release_file(source, candidate)
+    if fingerprint_file(candidate) != expected:
+        msg = f"wheel content changed during staging: {source.name}"
+        raise ValueError(msg)
+    candidate.replace(destination)
+
+
+def stage_wheels(wheels: Path, directory: Path) -> None:
+    with (
+        artifact_directory_lock(directory, purpose="wheel staging"),
+        owned_stage(
+            directory / WHEEL_STAGE, WHEEL_STAGE_MARKER, (WHEEL_DRAFT,), purpose="wheel"
+        ) as stage,
+    ):
+        candidate = stage / WHEEL_DRAFT
+        for wheel in wheels.glob("*.whl"):
+            stage_wheel(wheel, directory / wheel.name, candidate)
+
+
+def manifest_sha256_argument(value: str) -> str:
+    if re.fullmatch("[a-f0-9]{64}", value) is None:
+        msg = "expected a full lowercase manifest SHA-256"
+        raise argparse.ArgumentTypeError(msg)
+    return value
+
+
+def run_checksums_command(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> None:
+    expected = args.expected_manifest_sha256
+    if args.print_manifest and not args.verify:
+        parser.error("--print-manifest requires --verify")
+    if args.print_attestation_inputs and not args.verify:
+        parser.error("--print-attestation-inputs requires --verify")
+    if expected is not None and not args.verify:
+        parser.error("--expected-manifest-sha256 requires --verify")
+    content = checksums(args.directory, args.version, args.commit, verify=args.verify)
+    if expected is not None and hashlib.sha256(content).hexdigest() != expected:
+        msg = "SHA256SUMS differs from the validation job's manifest"
+        raise ValueError(msg)
+    if args.print_manifest:
+        sys.stdout.buffer.write(content)
+    elif args.print_attestation_inputs:
+        sys.stdout.write(attestation_inputs(content, args.version))
 
 
 def main() -> None:
@@ -420,15 +622,32 @@ def main() -> None:
     archive.add_argument("--platform", choices=PLATFORMS, required=True)
     archive.add_argument("--version", required=True)
     archive.add_argument("--directory", type=Path, required=True)
+    assembly = commands.add_parser("assemble")
+    assembly.add_argument("--platform-artifacts", type=Path, required=True)
+    assembly.add_argument("--directory", type=Path, required=True)
+    assembly.add_argument("--version", required=True)
+    assembly.add_argument("--commit", required=True)
+    assembly.add_argument(
+        "--print-manifest-sha256",
+        action="store_true",
+        help="Write the assembled manifest's SHA-256 to stdout",
+    )
     sums = commands.add_parser("checksums")
     sums.add_argument("--directory", type=Path, required=True)
     sums.add_argument("--version", required=True)
     sums.add_argument("--commit", required=True)
     sums.add_argument("--verify", action="store_true", help="Verify without rewriting")
-    sums.add_argument(
+    sums.add_argument("--expected-manifest-sha256", type=manifest_sha256_argument)
+    output = sums.add_mutually_exclusive_group()
+    output.add_argument(
         "--print-manifest",
         action="store_true",
         help="Write verified manifest to stdout",
+    )
+    output.add_argument(
+        "--print-attestation-inputs",
+        action="store_true",
+        help="Write GitHub Actions outputs from the verified manifest",
     )
     args = parser.parse_args()
     if args.command == "tag":
@@ -444,16 +663,15 @@ def main() -> None:
         set_version(args.root, args.version)
     elif args.command == "package":
         package(args.root, args.binary, args.platform, args.version, args.directory)
-        for wheel in (args.root / "target/wheels").glob("*.whl"):
-            stage_wheel(wheel, args.directory / wheel.name)
-    else:
-        if args.print_manifest and not args.verify:
-            sums.error("--print-manifest requires --verify")
-        content = checksums(
-            args.directory, args.version, args.commit, verify=args.verify
+        stage_wheels(args.root / "target/wheels", args.directory)
+    elif args.command == "assemble":
+        manifest = assemble_platform_artifacts(
+            args.platform_artifacts, args.directory, args.version, args.commit
         )
-        if args.print_manifest:
-            sys.stdout.buffer.write(content)
+        if args.print_manifest_sha256:
+            sys.stdout.write(hashlib.sha256(manifest).hexdigest() + "\n")
+    else:
+        run_checksums_command(args, sums)
 
 
 if __name__ == "__main__":

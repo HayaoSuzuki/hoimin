@@ -28,7 +28,7 @@
           }
         },
         "phase": {
-          "tag": "Metadata",
+          "tag": "Capturing",
           "value": {
             "#tup": []
           }
@@ -86,13 +86,13 @@
           }
         },
         "phase": {
-          "tag": "Download",
+          "tag": "Metadata",
           "value": {
             "#tup": []
           }
         },
         "reported": {
-          "tag": "Original",
+          "tag": "Unobserved",
           "value": {
             "#tup": []
           }
@@ -165,7 +165,7 @@
           "#bigint": "0"
         },
         "staged": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -181,6 +181,64 @@
     {
       "#meta": {
         "index": 3
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
       },
       "s": {
         "body": {

@@ -137,4 +137,105 @@ theorem late_close_error_can_leave_verifiable_manifest (payload old : Bytes) :
     failed.outcome = .closeFailed ∧ (finish payload failed.file (.verify true)).outcome = .verified := by
   simp [finish]
 
+inductive RecoveryCut | afterMarker | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+inductive RecoveryStage | absent | marked | draft | foreign
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  file : File
+  stage : RecoveryStage
+  deriving DecidableEq, Repr
+
+/-- A process exits while the checksum lock is held. The next process can take
+    the lock. The after-replace cut presumes a successful replacement. -/
+def interruptedState (payload : Bytes) (before : File) (cut : RecoveryCut) : RecoveryState :=
+  match cut with
+  | .afterMarker => ⟨before, .marked⟩
+  | .beforeReplace => ⟨before, .draft⟩
+  | .afterReplace => ⟨.bytes payload, .marked⟩
+
+def verifyRecovery (payload : Bytes) (state : RecoveryState) : Option Outcome × RecoveryState :=
+  (if state.stage == .foreign then none else some (finish payload state.file (.verify true)).outcome, state)
+
+def retryRecovery (payload : Bytes) (state : RecoveryState) : RecoveryState :=
+  if state.stage == .foreign || state.file == .directory then state else ⟨.bytes payload, .absent⟩
+
+theorem interruption_before_replace_preserves_public_bytes (payload : Bytes) (before : File)
+    (cut : RecoveryCut) (notReplaced : cut ≠ .afterReplace) :
+    (interruptedState payload before cut).file = before := by
+  cases cut <;> simp_all [interruptedState]
+
+theorem interruption_after_replace_leaves_verifiable_bytes (payload : Bytes) (before : File) :
+    (verifyRecovery payload (interruptedState payload before .afterReplace)).1 = some .verified := by
+  simp [verifyRecovery, interruptedState, finish]
+
+theorem verification_preserves_recovery_stage (payload : Bytes) (state : RecoveryState) :
+    (verifyRecovery payload state).2 = state := rfl
+
+theorem successful_retry_reclaims_interrupted_stage (payload freshPayload : Bytes) (before : File)
+    (cut : RecoveryCut) (regularDestination : before ≠ .directory) :
+    retryRecovery freshPayload (interruptedState payload before cut) = ⟨.bytes freshPayload, .absent⟩ := by
+  cases cut <;> simp [retryRecovery, interruptedState, regularDestination]
+
+theorem foreign_stage_is_preserved (payload : Bytes) (before : File) :
+    retryRecovery payload ⟨before, .foreign⟩ = ⟨before, .foreign⟩ := rfl
+
+inductive ChecksumHandle
+  | regular (data : Bytes)
+  | linkedRegular (data : Bytes)
+  | absent | directory | fifo
+  deriving DecidableEq, Repr
+
+def ChecksumHandle.contents : ChecksumHandle → Option Bytes
+  | .regular data | .linkedRegular data => some data
+  | .absent | .directory | .fifo => none
+
+inductive ChecksumReadback | equal | mismatch | openFailed | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure ChecksumProbe where
+  result : ChecksumReadback
+  requested : Option Nat := none
+  deriving DecidableEq, Repr
+
+def checksumProbe (expected : Bytes) (opened : ChecksumHandle)
+    (nonblocking := true) (bounded := true) : ChecksumProbe :=
+  match opened with
+  | .absent => ⟨.openFailed, none⟩
+  | .directory => ⟨.mismatch, none⟩
+  | .fifo => ⟨if nonblocking then .mismatch else .waitingForWriter, none⟩
+  | .regular data | .linkedRegular data =>
+    let count := if bounded then expected.length + 1 else data.length
+    ⟨if data.take count = expected then .equal else .mismatch, some count⟩
+
+def checksumVerification (expected : Bytes) (before opened : ChecksumHandle) : ChecksumProbe :=
+  if before.contents.isSome then checksumProbe expected opened else ⟨.mismatch, none⟩
+
+theorem exact_length_probe (actual expected : Bytes) :
+    actual.take (expected.length + 1) = expected ↔ actual = expected := by
+  constructor
+  · intro equal
+    have size := congrArg List.length equal
+    rw [List.length_take] at size
+    have within : actual.length ≤ expected.length + 1 := by omega
+    simpa [List.take_of_length_le within] using equal
+  · rintro rfl
+    exact List.take_of_length_le (by omega)
+
+theorem checksum_probe_requires_exact_opened_bytes (expected : Bytes) (opened : ChecksumHandle) :
+    (checksumProbe expected opened).result = .equal ↔ opened.contents = some expected := by
+  cases opened <;> simp [checksumProbe, ChecksumHandle.contents, exact_length_probe]
+
+theorem checksum_verification_does_not_follow_a_replacement_fifo (expected : Bytes)
+    (before : ChecksumHandle) :
+    checksumVerification expected before .fifo = ⟨.mismatch, none⟩ := by
+  simp [checksumVerification, checksumProbe]
+
+theorem checksum_probe_requests_at_most_one_extra_byte (expected : Bytes) (opened : ChecksumHandle)
+    (count : Nat) (requested : (checksumProbe expected opened).requested = some count) :
+    count = expected.length + 1 := by
+  cases opened <;> simp_all [checksumProbe]
+
 end HoiminOracle.ReleaseManifestWrite

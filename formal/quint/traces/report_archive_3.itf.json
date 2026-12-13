@@ -294,7 +294,7 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -372,7 +372,7 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -450,7 +450,7 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -528,18 +528,28 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "ProgressRead",
+          "tag": "ReviewRead",
           "value": {
-            "tag": "Usable",
-            "value": {
-              "#tup": []
-            }
+            "#tup": [
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
           }
         }
       }

@@ -84,6 +84,71 @@ def run (layout : Layout) (state : State) : List Event → Option State
   | [] => some state
   | event :: rest => (step layout state event).bind fun next => run layout next rest
 
+inductive RecoveryDraft | absent | marked | prefix (count : Nat) | complete | unowned
+  deriving DecidableEq, Repr
+
+inductive ExitPoint | duringWrite (count : Nat) | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+structure RecoverySlot where
+  live : Bool
+  draft : RecoveryDraft
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  slots : Caller → RecoverySlot
+  published : List UInt8
+
+def exitFinalization (state : RecoveryState) (key : Caller) (approved : List UInt8)
+    (cut : ExitPoint) : RecoveryState :=
+  let draft := match cut with
+    | .duringWrite count => RecoveryDraft.prefix count
+    | .beforeReplace => .complete
+    | .afterReplace => .marked
+  ⟨setAt state.slots key ⟨false, draft⟩,
+    if cut = .afterReplace then approved else state.published⟩
+
+/-- Claims in the same slot are serialized. An owned draft from a dead
+    process is discarded before the new attempt can write. -/
+def beginRecovery (state : RecoveryState) (key : Caller) : Option RecoveryState :=
+  let previous := state.slots key
+  if previous.live || previous.draft == .unowned then none
+  else some { state with slots := setAt state.slots key ⟨true, .marked⟩ }
+
+def finishRecovery (state : RecoveryState) (key : Caller) (approved : List UInt8) : RecoveryState :=
+  ⟨setAt state.slots key ⟨false, .absent⟩, approved⟩
+
+theorem exit_before_replace_keeps_report (state : RecoveryState) (key : Caller)
+    (approved : List UInt8) (cut : ExitPoint) (notReplaced : cut ≠ .afterReplace) :
+    (exitFinalization state key approved cut).published = state.published := by
+  simp [exitFinalization, notReplaced]
+
+theorem recovery_refuses_live_slot (state : RecoveryState) (key : Caller)
+    (live : (state.slots key).live = true) : beginRecovery state key = none := by
+  simp [beginRecovery, live]
+
+theorem recovery_refuses_unowned_slot (state : RecoveryState) (key : Caller)
+    (unowned : (state.slots key).draft = .unowned) : beginRecovery state key = none := by
+  simp [beginRecovery, unowned]
+
+theorem recovery_preserves_other_slot (state next : RecoveryState) (key other : Caller)
+    (different : other ≠ key) (claimed : beginRecovery state key = some next) :
+    next.slots other = state.slots other := by
+  simp only [beginRecovery] at claimed
+  split at claimed
+  · contradiction
+  · injection claimed with equal
+    subst next
+    simp [setAt, different]
+
+theorem successful_retry_clears_exited_slot (state : RecoveryState) (key : Caller)
+    (first fresh : List UInt8) (cut : ExitPoint) :
+    (beginRecovery (exitFinalization state key first cut) key).map
+        (fun started => finishRecovery started key fresh) =
+      some ⟨setAt state.slots key ⟨false, .absent⟩, fresh⟩ := by
+  cases cut <;> simp [beginRecovery, exitFinalization, finishRecovery, setAt]
+  all_goals funext other; by_cases same : other = key <;> simp [setAt, same]
+
 def phasePreservesBinding : Phase → Prop
   | .cleaning (.published checked moved) | .done (.published checked moved) => checked = moved
   | _ => True

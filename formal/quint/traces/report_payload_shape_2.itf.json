@@ -1,0 +1,825 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "checked": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Selecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "NamedReport",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "checked": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "checked": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "VariantReport",
+          "value": {
+            "shape": {
+              "tag": "VariantName",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "ControlledMode",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -96,10 +96,135 @@ private def replay (fixed useCurrentAttempt : Bool) (state : State) : List Event
       | some results => .arr (results.map downloadJson).toArray
     observation :: replay fixed useCurrentAttempt state rest
 
-private def corpus : String := String.join <| fixtures.map fun (id, events) =>
+private def selectionCorpus : String := String.join <| fixtures.map fun (id, events) =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
     ("events", .arr (events.map eventJson).toArray),
     ("expected", .arr (replay false false {} events).toArray)]).compress ++ "\n"
+
+private def receiptCases : List (String × Option ValidatedArchive.Archive × Option ValidatedArchive.Archive) := [
+  ("validated_archive", some .validated, some .validated),
+  ("missing_validation_digest", none, some .validated),
+  ("unavailable_validated_zip", some .validated, none),
+  ("different_zip_with_matching_embedded_manifest", some .validated, some .otherWithManifest),
+  ("different_zip_with_stale_embedded_manifest", some .validated, some .staleManifest)
+]
+
+private def archiveName : ValidatedArchive.Archive → String
+  | .validated => "validated" | .otherWithManifest => "consistent" | .staleManifest => "stale"
+
+private def observationName : ValidatedArchive.Observation → String
+  | .missingArchive => "missing_archive" | .digestError => "digest_error"
+  | .checksumError => "checksum_error" | .accepted => "accepted"
+
+private def receiptCorpus : String := String.join <| receiptCases.map fun (id, receipt, downloaded) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "validated-archive-digest"), ("id", .str id),
+    ("receipt", toJson (receipt.map archiveName)), ("downloaded", toJson (downloaded.map archiveName)),
+    ("expected", .str (observationName (ValidatedArchive.check receipt downloaded))),
+    ("checksums_only", .str (observationName (ValidatedArchive.check receipt downloaded false)))
+  ]).compress ++ "\n"
+
+private structure ManifestFixture where
+  id : String
+  receipt : ManifestHandoff.Receipt := .supplied .approved
+  receivedZip : Option ValidatedArchive.Archive := some .validated
+  downloaded : Option ValidatedArchive.Archive := some .validated
+  afterUnpack : Option ValidatedArchive.Archive := none
+
+private def manifestFixtures : List ManifestFixture := [
+  { id := "validated_manifest_reaches_all_consumers" },
+  { id := "consistent_replacement_after_unpack", afterUnpack := some .otherWithManifest },
+  { id := "consistent_replacement_before_upload", receivedZip := some .otherWithManifest,
+    downloaded := some .otherWithManifest },
+  { id := "checksums_disagree_with_installed_files", afterUnpack := some .staleManifest },
+  { id := "missing_validation_manifest_receipt", receipt := .missing },
+  { id := "malformed_validation_manifest_receipt", receipt := .malformed },
+  { id := "matching_manifest_cannot_override_zip_receipt", receivedZip := some .otherWithManifest },
+  { id := "changed_build_is_valid_with_its_own_receipts", receipt := .supplied .replacement,
+    receivedZip := some .otherWithManifest, downloaded := some .otherWithManifest }
+]
+
+private def manifestReceiptName : ManifestHandoff.Receipt → String
+  | .missing => "missing" | .malformed => "malformed"
+  | .supplied .approved => "validated" | .supplied .replacement => "consistent"
+
+private def manifestResultName : ManifestHandoff.Result → String
+  | .missingArchive => "missing_archive" | .archiveMismatch => "archive_mismatch"
+  | .invalidReceipt => "invalid_receipt" | .checksumMismatch => "checksum_mismatch"
+  | .manifestMismatch => "manifest_mismatch" | .accepted => "accepted"
+
+private def observeManifest (fixture : ManifestFixture) (requireReceipt := true) :
+    ManifestHandoff.Result :=
+  ManifestHandoff.check fixture.receivedZip fixture.downloaded fixture.receipt fixture.afterUnpack requireReceipt
+
+private def manifestCorpus : String := String.join <| manifestFixtures.map fun fixture =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "validation-manifest-handoff"), ("id", .str fixture.id),
+    ("manifest_receipt", .str (manifestReceiptName fixture.receipt)),
+    ("archive_receipt", toJson (fixture.receivedZip.map archiveName)),
+    ("downloaded", toJson (fixture.downloaded.map archiveName)),
+    ("after_unpack", toJson (fixture.afterUnpack.map archiveName)),
+    ("expected", .str (manifestResultName (observeManifest fixture)))
+  ]).compress ++ "\n"
+
+private def assemblyCases : List (String × PlatformAssembly.Transfers) :=
+  let windows := PlatformAssembly.inventory .windows
+  let linux := PlatformAssembly.inventory .linux
+  [
+    ("all_platforms_own_four_files", {}),
+    ("swap_windows_and_linux_archives", PlatformAssembly.swapped),
+    ("windows_archive_overlaps_linux_archive", { windows := ⟨windows ++ linux.take 1, .matching⟩ }),
+    ("same_member_occurs_twice_in_one_archive", { windows := ⟨windows ++ windows.take 1, .matching⟩ }),
+    ("windows_missing_one_file", { windows := ⟨windows.drop 1, .matching⟩ }),
+    ("missing_windows_digest", { windows := ⟨windows, .missing⟩ }),
+    ("wrong_windows_digest", { windows := ⟨windows, .mismatching⟩ }),
+    ("verified_archives_with_invalid_sbom_binding", { checksumsValid := false })
+  ]
+
+private def entryKey : PlatformAssembly.Entry → String
+  | (producer, kind) => jobName producer ++ ":" ++ match kind with
+    | .standalone => "standalone" | .wheel => "wheel"
+    | .standaloneSbom => "standalone-sbom" | .wheelSbom => "wheel-sbom"
+
+private def platformArchiveJson (archive : PlatformAssembly.Archive) : Json :=
+  let digest := match archive.digest with
+    | .matching => "match" | .mismatching => "mismatch" | .missing => "missing"
+  Json.mkObj [("files", toJson (archive.entries.map entryKey)), ("digest", .str digest)]
+
+private def assemblyCorpus : String := String.join <| assemblyCases.map fun (id, input) =>
+  let status := match PlatformAssembly.assembled input with
+    | .assembled => "assembled" | .rejectedZip => "rejected_zip" | .rejectedInventory => "rejected_inventory"
+    | .rejectedChecksums => "rejected_checksums"
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly"), ("id", .str id),
+    ("archives", Json.mkObj [
+      ("windows-wheel", platformArchiveJson input.windows), ("linux-wheel", platformArchiveJson input.linux),
+      ("macos-wheel", platformArchiveJson input.macos)]),
+    ("checksums_valid", toJson input.checksumsValid), ("expected", .str status),
+    ("flat_copy_would_pass", toJson (PlatformAssembly.legacyAssembles input))
+  ]).compress ++ "\n"
+
+private def recoveryCuts : List (String × AssemblyRecovery.Cut) := [
+  ("before-marker", .beforeMarker), ("during-copy", .duringCopy), ("during-checksum", .duringChecksum),
+  ("before-install", .beforeInstall), ("after-install", .afterInstall), ("during-cleanup", .duringCleanup)
+]
+
+private def recoveryStage : AssemblyRecovery.Stage → String
+  | .absent => "absent" | .empty => "empty" | .marked => "marked" | .partialCopy => "partial"
+  | .checksumDraft => "checksum_draft" | .ready => "ready" | .foreign => "foreign"
+
+private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name, cut) =>
+  let exited := AssemblyRecovery.afterExit cut
+  let (decision, retried) := AssemblyRecovery.retry exited
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-recovery"), ("id", .str name),
+    ("cut", .str name), ("stage_after_exit", .str (recoveryStage exited.stage)),
+    ("published_after_exit", toJson (exited.output == .installed)),
+    ("published_after_retry", toJson (retried.output == .installed)),
+    ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
+  ]).compress ++ "\n"
+
+private def corpus : String := selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -123,6 +248,34 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: select_by_consumer_attempt"
       return 2
     IO.println s!"select_by_consumer_attempt: {id}"
+    let some (id, _, _) := receiptCases.find? (fun (_, receipt, downloaded) =>
+        downloaded = some .otherWithManifest &&
+          ValidatedArchive.check receipt downloaded = .digestError &&
+          ValidatedArchive.check receipt downloaded false = .accepted) | do
+      IO.eprintln "missed release artifact handoff variant: trusts_embedded_manifest_alone"
+      return 2
+    IO.println s!"trusts_embedded_manifest_alone: {id}"
+    let some fixture := manifestFixtures.find? (fun fixture =>
+        observeManifest fixture == .manifestMismatch && observeManifest fixture false == .accepted) | do
+      IO.eprintln "missed release artifact handoff variant: trusts_only_consumer_checksums"
+      return 2
+    IO.println s!"trusts_only_consumer_checksums: {fixture.id}"
+    let some (id, _) := assemblyCases.find? (fun (_, input) =>
+        PlatformAssembly.assembled input = .rejectedInventory &&
+          PlatformAssembly.legacyAssembles input) | do
+      IO.eprintln "missed release artifact handoff variant: overlays_platform_archives"
+      return 2
+    IO.println s!"overlays_platform_archives: {id}"
+    let some (cutName, _) := recoveryCuts.find? (fun (_, cut) =>
+        let exited := AssemblyRecovery.afterExit cut
+        cut = .duringCopy && exited.stage != (AssemblyRecovery.retry exited).2.stage) | do
+      IO.eprintln "missed release artifact handoff variant: leaves_abandoned_draft"
+      return 2
+    IO.println s!"leaves_abandoned_draft: {cutName}"
+    if AssemblyRecovery.offerPublication .contender == AssemblyRecovery.offerPublication .contender false then
+      IO.eprintln "missed release artifact handoff variant: replaces_late_destination"
+      return 2
+    IO.println "replaces_late_destination: empty_contender_before_install"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

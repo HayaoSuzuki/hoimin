@@ -10,7 +10,6 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from tempfile import mkstemp
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
@@ -19,9 +18,17 @@ from jsonschema.protocols import Validator
 from referencing import Registry, Resource
 
 if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import stage_lock
+    from .release_file import digest_release_file as digest
+    from .release_file import open_release_file
     from .release_policy import RELEASE_PLATFORMS
+    from .release_staging import owned_stage
 else:
+    from directory_lock import stage_lock
+    from release_file import digest_release_file as digest
+    from release_file import open_release_file
     from release_policy import RELEASE_PLATFORMS
+    from release_staging import owned_stage
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {platform.name: platform.rust_target for platform in RELEASE_PLATFORMS}
@@ -31,6 +38,7 @@ REPOSITORY = "https://github.com/HayaoSuzuki/hoimin"
 PARSER = "ruff_python_parser"
 RUFF_VERSION = "0.0.23"
 UPSTREAM = "a7ba68b4919e56b6af949a42b2da38fe4eec67a9"
+SBOM_STAGE_MARKER = ".hoimin-release-sbom"
 
 
 @dataclass(frozen=True)
@@ -38,11 +46,6 @@ class ValidatedPair:
     report_digest: str
     asset_digest: str
     lock_digest: str
-
-
-def digest(path: Path) -> str:
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def filename(version: str, platform: str, kind: str) -> str:
@@ -174,7 +177,8 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
     path: Path, asset: Path, platform: str, kind: str, version: str, commit: str
 ) -> ValidatedPair:
     try:
-        content = path.read_bytes()
+        with open_release_file(path) as report:
+            content = report.read()
         data = json.loads(content.decode("utf-8"))
         schema_validator().validate(data)
         require(data["specVersion"] == "1.5", "wrong CycloneDX version")
@@ -302,15 +306,17 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
                 }
             )
     output = asset.parent / filename(version, platform, kind)
-    descriptor, name = mkstemp(prefix=".sbom-", suffix=".tmp", dir=output.parent)
-    temporary = Path(name)
-    try:
-        os.close(descriptor)
-        temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        validate(temporary, asset, platform, kind, version, commit)
-        temporary.replace(output)
-    finally:
-        temporary.unlink(missing_ok=True)
+    names = b"\0".join((os.fsencode(output.name), os.fsencode(asset.name)))
+    stage = output.parent / f".release-sbom-{hashlib.sha256(names).hexdigest()}"
+    with (
+        stage_lock(stage),
+        owned_stage(stage, SBOM_STAGE_MARKER, (output.name,), purpose="SBOM"),
+    ):
+        candidate = stage / output.name
+        candidate.touch(mode=0o600, exist_ok=False)
+        candidate.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        validate(candidate, asset, platform, kind, version, commit)
+        candidate.replace(output)
     return output
 
 

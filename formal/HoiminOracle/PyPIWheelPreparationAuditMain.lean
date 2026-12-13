@@ -124,7 +124,131 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("passes_copy_recheck", toJson (passesCopyRecheck (sources none none) observed))] ++
     transfer ++ change ++ retryJson fixture observed)
 
-private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+private def wheelOpenCases : List (String × WheelOpenFault) := [
+  ("release_json", .fifo .releaseJson),
+  ("manifest", .fifo .manifest),
+  ("wheel_digest", .fifo .wheelDigest),
+  ("project", .fifo .project),
+  ("wheel_metadata", .fifo .wheelMetadata),
+  ("license", .fifo .license),
+  ("copy_source", .fifo .copySource),
+  ("occupied_draft", .occupiedDraft),
+  ("draft_digest", .fifo .draftDigest),
+  ("draft_metadata", .fifo .draftMetadata),
+  ("extra_draft", .extraDraft),
+  ("linked_readback", .linkedReadback)
+]
+
+private def wheelOpenObservationJson (observed : WheelOpenObservation) : Json :=
+  let result := match observed.outcome with
+    | .nonRegular => "nonregular"
+    | .foreignStage => "foreign_stage"
+    | .outputExists => "output_exists"
+    | .copyMismatch => "copy_mismatch"
+    | .inventoryMismatch => "inventory_mismatch"
+    | .prepared => "prepared"
+    | .waitingForWriter => "waiting_for_writer"
+  Json.mkObj [("result", .str result), ("published", toJson observed.published.isSome),
+    ("stage_retained", toJson (observed.stage != .absent)), ("peer_changed", toJson observed.peerChanged)]
+
+private def wheelOpenBundle : Bundle := inventory.map fun wheel => (name wheel, [1, 2])
+
+private def wheelOpenFixtureJson (label : String) (fault : WheelOpenFault) : Json :=
+  let first := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+  let blockedRetry := if first.stage = .foreign then
+    some (prepareWithFileAccess none wheelOpenBundle wheelOpenBundle first.published first.stage)
+    else none
+  let recoveredStage := if first.stage = .foreign then .payload else first.stage
+  let cleanRetry := prepareWithFileAccess none wheelOpenBundle wheelOpenBundle first.published recoveredStage
+  let observed := [first] ++ blockedRetry.toList ++ [cleanRetry]
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str s!"pypi_wheel_open_{label}"),
+    ("wheel_open", .str label), ("observed", .arr (observed.map wheelOpenObservationJson).toArray)]
+
+private def corpus := String.join ((fixtures.map fixtureJson ++
+  wheelOpenCases.map (fun (label, event) => wheelOpenFixtureJson label event)).map
+  fun row => Json.compress row ++ "\n")
+
+private def publicationCuts : List (String × PublicationCut) :=
+  [("before-marker", .beforeMarker), ("during-copy", .duringCopy), ("before-publish", .beforePublish),
+    ("after-publish", .afterPublish), ("during-discard", .duringDiscard)]
+
+private def draftStageName : DraftStage → String
+  | .absent => "absent"
+  | .empty => "empty"
+  | .markerOnly => "marker"
+  | .payload => "payload"
+  | .foreign => "foreign"
+
+private def exitFixtures : List Json := publicationCuts.map fun (name, cut) =>
+  let bundle : Bundle := [("first.whl", [0]), ("second.whl", [1]), ("third.whl", [2])]
+  let copied := if cut = PublicationCut.duringCopy then bundle.take 1 else bundle
+  let visible := afterProcessExit cut bundle copied none
+  let draft := stageAtExit cut
+  let reclaimed := (acquireStage ⟨false, draft, visible⟩).bind reclaimStage
+  let retry := publishDirectory bundle bundle visible
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name), ("cut", .str name),
+    ("published_after_exit", toJson visible.isSome), ("retry_allowed", toJson visible.isNone),
+    ("stage_after_exit", .str (draftStageName draft)),
+    ("stage_reclaimed", toJson (reclaimed.any (fun state => state.draft == DraftStage.absent))),
+    ("published_after_retry", toJson retry.isSome)]
+
+private def identityFixtures : List (String × DirectoryIdentity × Bool) := [
+  ("directory_before_rename", .otherDirectory, true),
+  ("link_before_rename", .directoryLink, true),
+  ("directory_after_rename", .otherDirectory, false),
+  ("link_after_rename", .directoryLink, false)]
+
+private def observeIdentity (replacement : DirectoryIdentity) (beforeRename : Bool)
+    (checkSource checkReceipt : Bool := true) : IdentityObservation :=
+  publishWithIdentity none (if beforeRename then replacement else .approved)
+    replacement checkSource checkReceipt
+
+private def identityFixturesJson : List Json := identityFixtures.map fun (name, replacement, beforeRename) =>
+  let observed := observeIdentity replacement beforeRename
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name),
+    ("timing", .str (if beforeRename then "before_rename" else "after_rename")),
+    ("linked", toJson (replacement == DirectoryIdentity.directoryLink)), ("expected", Json.mkObj [
+      ("accepted", toJson observed.accepted), ("occupied", toJson observed.output.isSome),
+      ("stage_retained", toJson observed.retained),
+      ("retry_needs_repair", toJson (needsExternalRepair observed))])]
+
+private def boundaryFixturesJson : List Json :=
+  let copied := createDraftChild .approved .directoryLink
+  let confirmed := confirmPublishedBytes (publishWithIdentity none .approved .approved) false
+  [Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "replace_parent_at_child_create"),
+      ("boundary", .str "copy_parent"), ("expected", Json.mkObj [
+        ("peer_written", toJson (copied == some .directoryLink)),
+        ("original_written", toJson (copied == some .approved))])],
+    Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "change_bytes_before_rename"),
+      ("boundary", .str "publish_wheel"), ("expected", Json.mkObj [
+        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])],
+    Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str "change_attestation_after_rename"),
+      ("boundary", .str "publish_sidecar"), ("expected", Json.mkObj [
+        ("accepted", toJson confirmed.accepted), ("occupied", toJson confirmed.output.isSome)])]]
+
+private def originalVersion : FileVersion := ⟨1, 0⟩
+
+private def originalReadback : PublishedReadback :=
+  ⟨originalVersion, originalVersion, originalVersion, originalVersion, true⟩
+
+private def readbackFixtures : List (String × PublishedReadback) := [
+  ("during_hash", { originalReadback with hashed := ⟨1, 1⟩, final := ⟨1, 1⟩ }),
+  ("between_hashes", { originalReadback with final := ⟨1, 1⟩ }),
+  ("replace_inode", { originalReadback with final := ⟨2, 0⟩ })]
+
+private def observeVersions (row : PublishedReadback) (checkVersions : Bool := true) :
+    IdentityObservation :=
+  confirmReadback (publishWithIdentity none .approved .approved)
+    [row, originalReadback, originalReadback] checkVersions
+
+private def readbackFixturesJson : List Json := readbackFixtures.map fun (id, row) =>
+  let observed := observeVersions row
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str id),
+    ("boundary", .str "publication_version"), ("expected", Json.mkObj [
+      ("accepted", toJson observed.accepted), ("occupied", toJson observed.output.isSome)])]
+
+private def publicationCorpus := String.join
+  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson ++ readbackFixturesJson).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
@@ -149,7 +273,22 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale PyPI wheel preparation corpus: {path}"
     return 1
+  | ["--output-publication", path] =>
+    IO.FS.writeFile path publicationCorpus
+    return 0
+  | ["--check-publication", path] =>
+    if (← IO.FS.readFile path) == publicationCorpus then return 0
+    IO.eprintln s!"stale PyPI directory publication corpus: {path}"
+    return 1
   | ["--sensitivity"] =>
+    for (event, fault) in wheelOpenCases do
+      let guarded := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+      let withoutGuards := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+        (nonblocking := false) (exclusive := false) (inspectDraft := false)
+      if guarded == withoutGuards then
+        IO.eprintln s!"missed unsafe PyPI wheel open variant: {event}"
+        return 2
+      IO.println s!"unsafe_pypi_wheel_open: {event}"
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => observedJson (mutant f) != observedJson (evaluate f)) then
         IO.println s!"{label}: {fixture.id}"
@@ -168,7 +307,34 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI wheel preparation variant: recheck_uses_current_source_digests"
       return 2
     IO.println s!"recheck_uses_current_source_digests: {witness.id}"
+    let bundle : Bundle := [("wheel.whl", [0])]
+    unless publishDirectory bundle bundle (some []) != (some bundle : Option Bundle) do
+      IO.eprintln "missed PyPI directory publication variant: replace_empty_destination"
+      return 2
+    IO.println "replace_empty_destination: existing empty directory"
+    for (name, checkSource, checkReceipt) in
+        [("rename_replaced_draft", false, true), ("accept_without_readback", true, false)] do
+      let some (id, _, _) := identityFixtures.find? (fun (_, replacement, beforeRename) =>
+          observeIdentity replacement beforeRename checkSource checkReceipt !=
+            observeIdentity replacement beforeRename) | do
+        IO.eprintln s!"missed PyPI directory identity variant: {name}"
+        return 2
+      IO.println s!"{name}: {id}"
+    if createDraftChild .approved .directoryLink == createDraftChild .approved .directoryLink false then
+      IO.eprintln "missed PyPI directory mutation: reopen_parent_by_name"
+      return 2
+    IO.println "reopen_parent_by_name: replace_parent_at_child_create"
+    let published := publishWithIdentity none .approved .approved
+    if confirmPublishedBytes published false == confirmPublishedBytes published false false then
+      IO.eprintln "missed PyPI directory mutation: accept_without_matching_bytes"
+      return 2
+    IO.println "accept_without_matching_bytes: change_bytes_before_rename"
+    for (name, row) in readbackFixtures do
+      if observeVersions row == observeVersions row false then
+        IO.eprintln s!"missed PyPI readback version change: {name}"
+        return 2
+      IO.println s!"trust_digest_without_file_version: {name}"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"
     return 2

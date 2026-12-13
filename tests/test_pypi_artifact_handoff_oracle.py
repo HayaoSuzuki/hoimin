@@ -8,7 +8,7 @@ import zipfile
 from contextlib import chdir
 from email.message import Message
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -78,7 +78,11 @@ class Fixture(TypedDict):
 def cases() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == "internal-fixture"
+    ]
 
 
 def build_proof(entry: str, proof: str) -> bytes:
@@ -120,9 +124,25 @@ def write_archive(path: Path, layout: str, proof: str) -> dict[str, bytes]:
     return payload
 
 
-def test_release_pypi_jobs_download_the_named_archive_with_default_validation() -> None:
+def release_jobs() -> dict[str, Any]:
     path = ROOT / ".github/workflows/release.yml"
-    jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+
+
+def test_release_pypi_jobs_require_the_producer_id_and_digest() -> None:
+    jobs = release_jobs()
+    prepare = jobs["pypi-prepare"]
+    assert (
+        prepare["outputs"]["artifact-id"] == "${{ steps.upload.outputs.artifact-id }}"
+    )
+    assert (
+        prepare["outputs"]["artifact-digest"]
+        == "${{ steps.upload.outputs.artifact-digest }}"
+    )
+    upload = next(step for step in prepare["steps"] if step.get("id") == "upload")
+    assert upload["uses"].startswith("actions/upload-artifact@")
+    assert upload["with"]["name"] == "${{ steps.prepare.outputs.artifact }}"
+    scripts = set()
     for index in ("testpypi", "pypi"):
         for job in (index + "-inspect", index + "-publish", index):
             download = next(
@@ -132,11 +152,25 @@ def test_release_pypi_jobs_download_the_named_archive_with_default_validation() 
             )
             assert download["uses"] == f"actions/download-artifact@{ACTION_SHA}"
             assert download["with"] == {
-                "name": "${{ needs.pypi-prepare.outputs.artifact }}",
-                "path": "dist",
+                "artifact-ids": (
+                    "${{ needs.pypi-prepare.outputs.artifact-id "
+                    "|| 'missing-artifact-id' }}"
+                ),
+                "path": "release-archive",
+                "skip-decompress": True,
             }
+            steps = jobs[job]["steps"]
+            verify = steps[steps.index(download) + 1]
+            assert verify["name"] == "Verify and unpack prepared artifact"
+            assert verify["env"] == {
+                "ARTIFACT_DIGEST": "${{ needs.pypi-prepare.outputs.artifact-digest }}"
+            }
+            assert verify.get("if") == download.get("if")
+            assert not verify.get("continue-on-error", False)
+            scripts.add(verify["run"])
             assert not download.get("continue-on-error", False)
             assert not jobs[job].get("continue-on-error", False)
+    assert len(scripts) == 1
 
 
 def inspect_download(
@@ -319,10 +353,7 @@ def test_pypi_inspection_after_archive_delivery_matches_lean(
     assert_handoff(fixture, tmp_path, payload, transfer, index=index)
 
 
-@pytest.mark.parametrize("fixture", cases())
-def test_pinned_artifact_download_and_inspection_match_lean(
-    fixture: Fixture, tmp_path: Path
-) -> None:
+def pinned_download_source() -> Path:
     configured = os.environ.get("HOIMIN_ARTIFACT_REPLAY_ROOT", "")
     if not configured:
         pytest.skip("fixed artifact action and SDK required for the upstream replay")
@@ -331,6 +362,14 @@ def test_pinned_artifact_download_and_inspection_match_lean(
         assert hashlib.sha256((upstream / filename).read_bytes()).hexdigest() == digest
     manifest = upstream / "node_modules/@actions/artifact/package.json"
     assert json.loads(manifest.read_text(encoding="utf-8"))["version"] == SDK_VERSION
+    return upstream
+
+
+@pytest.mark.parametrize("fixture", cases())
+def test_pinned_artifact_download_and_inspection_match_lean(
+    fixture: Fixture, tmp_path: Path
+) -> None:
+    upstream = pinned_download_source()
     archive = tmp_path / "release.zip"
     destination = tmp_path / "dist"
     payload = write_archive(archive, fixture["layout"], fixture["proof"])
@@ -366,3 +405,108 @@ def test_pinned_artifact_download_and_inspection_match_lean(
         "requested": bool(observed["requested"]),
     }
     assert_handoff(fixture, tmp_path, payload, transfer, index="testpypi")
+
+
+class ProducerDigestFixture(TypedDict):
+    id: str
+    receipt: str | None
+    downloaded: list[str]
+    expected: str | None
+
+
+def producer_digest_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == "producer-digest"
+    ]
+
+
+def verify_archive(tmp_path: Path, digest: str) -> subprocess.CompletedProcess[str]:
+    verify_step = release_jobs()["pypi-publish"]["steps"][1]
+    with patch.dict(os.environ, {"ARTIFACT_DIGEST": digest}):
+        return command("bash", "-e", "-c", verify_step["run"], cwd=tmp_path)
+
+
+@pytest.fixture
+def producer_archives(tmp_path: Path) -> dict[str, bytes]:
+    archives = {}
+    for variant in ("prepared", "different"):
+        archive = tmp_path / f"{variant}.zip"
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr(NAMES[0], variant.encode())
+        archives[variant] = archive.read_bytes()
+    return archives | {"invalid_zip": b"incomplete artifact download"}
+
+
+@pytest.mark.parametrize("case", producer_digest_cases())
+def test_workflow_archive_verifier_matches_lean(
+    case: ProducerDigestFixture, tmp_path: Path, producer_archives: dict[str, bytes]
+) -> None:
+    directory = tmp_path / "release-archive"
+    directory.mkdir()
+    for index, variant in enumerate(case["downloaded"]):
+        output = directory / f"archive-{index}"
+        if variant == "symlink":
+            output.symlink_to(tmp_path / "prepared.zip")
+        else:
+            output.write_bytes(producer_archives[variant])
+    receipt = (
+        hashlib.sha256(producer_archives[case["receipt"]]).hexdigest()
+        if case["receipt"] is not None
+        else ""
+    )
+    result = verify_archive(tmp_path, receipt)
+    destination = tmp_path / "dist"
+    if case["expected"] is None:
+        assert result.returncode != 0
+        assert not destination.exists()
+    else:
+        assert result.returncode == 0, result.stderr
+        assert {item.name: item.read_bytes() for item in destination.iterdir()} == {
+            NAMES[0]: case["expected"].encode()
+        }
+
+
+@pytest.mark.parametrize("catalogue_digest", ["matches", "missing"])
+@pytest.mark.parametrize("variant", ["prepared", "different"])
+def test_pinned_raw_download_is_checked_against_producer(
+    catalogue_digest: str,
+    variant: str,
+    tmp_path: Path,
+    producer_archives: dict[str, bytes],
+) -> None:
+    upstream = pinned_download_source()
+    directory = tmp_path / "release-archive"
+    result = command(
+        "node",
+        str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mjs"),
+        str(upstream),
+        str(tmp_path / f"{variant}.zip"),
+        str(directory),
+        catalogue_digest,
+        "raw",
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    observed = json.loads(result.stdout)
+    assert "failure" not in observed, observed
+    assert observed["requested"] == 1
+    assert [item.read_bytes() for item in directory.iterdir()] == [
+        producer_archives[variant]
+    ]
+    assert not (tmp_path / "dist").exists()
+    result = verify_archive(
+        tmp_path, hashlib.sha256(producer_archives["prepared"]).hexdigest()
+    )
+    if variant == "prepared":
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / "dist" / NAMES[0]).read_bytes() == b"prepared"
+    else:
+        assert result.returncode != 0
+        assert (
+            "Release artifact digest differs from the upload receipt" in result.stderr
+        )
+        assert not (tmp_path / "dist").exists()

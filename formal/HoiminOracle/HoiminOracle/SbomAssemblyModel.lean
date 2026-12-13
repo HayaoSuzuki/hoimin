@@ -7,7 +7,7 @@ namespace HoiminOracle.SbomAssembly
 inductive Claim | digest (value : Nat) | malformed (identity : Nat)
   deriving DecidableEq, Repr
 
-inductive Asset | bytes (revision : Nat) | empty | absent
+inductive Asset | bytes (revision : Nat) | empty | absent | fifo
   deriving DecidableEq, Repr
 
 structure Report where
@@ -17,8 +17,32 @@ structure Report where
   declaredAsset : Asset := .bytes 0
   deriving DecidableEq, Repr
 
-inductive Document | json (report : Report) | badJson | empty | absent
+inductive Document | json (report : Report) | badJson | empty | absent | fifo
   deriving DecidableEq, Repr
+
+inductive FileKind | regular | absent | fifo
+  deriving DecidableEq, Repr
+
+inductive OpenResult | opened | rejected | waitingForWriter
+  deriving DecidableEq, Repr
+
+def openInput (kind : FileKind) (nonblocking := true) : OpenResult :=
+  match kind with
+  | .regular => .opened
+  | .absent => .rejected
+  | .fifo => if nonblocking then .rejected else .waitingForWriter
+
+def FileKind.readable (kind : FileKind) : Bool := openInput kind == .opened
+
+def Asset.kind : Asset → FileKind
+  | .absent => .absent
+  | .fifo => .fifo
+  | _ => .regular
+
+def Document.kind : Document → FileKind
+  | .absent => .absent
+  | .fifo => .fifo
+  | _ => .regular
 
 structure Pair where
   checkedReport : Document
@@ -35,9 +59,9 @@ inductive Error | invalidReport | unreadableLockClaim | differentLocks | unreada
   deriving DecidableEq, Repr
 
 def validDocument (document : Document) (asset : Asset) : Bool :=
-  match document with
+  document.kind.readable && asset.kind.readable && match document with
   | .json report =>
-    report.graphOK && asset != .absent && report.declaredAsset == asset &&
+    report.graphOK && report.declaredAsset == asset &&
       match report.lock with | some (.digest _) => true | _ => false
   | _ => false
 
@@ -68,7 +92,7 @@ def agreedClaim (claims : List Claim) : Option Claim :=
 
 def hashable (pair : Pair) : Bool :=
   pair.reportPassedProbe && pair.assetPassedProbe &&
-    pair.hashedReport != .absent && pair.hashedAsset != .absent
+    pair.hashedReport.kind.readable && pair.hashedAsset.kind.readable
 
 def assemble (pairs : List Pair) : Except Error Claim :=
   match readPairs pairs with
@@ -125,7 +149,7 @@ def frozen (pair : Pair) : Pair := { pair with
 /-- The copy records the input bytes selected before validation. A listed
     file can disappear before it has been captured. -/
 def capture (pairs : List Pair) : Except Error (List Pair) :=
-  if pairs.any (fun pair => pair.checkedReport == .absent || pair.checkedAsset == .absent) then
+  if pairs.any (fun pair => !pair.checkedReport.kind.readable || !pair.checkedAsset.kind.readable) then
     .error .snapshotUnavailable
   else .ok (pairs.map frozen)
 
@@ -212,6 +236,24 @@ theorem accepted_bound_assembly_binds_every_pair (pairs : List Pair) (claim : Cl
         ⟨rfl, congrArg Prod.fst pairEqual, congrArg Prod.snd pairEqual⟩
       exact validated
     · simp [assembleBound, assembled, same] at accepted
+
+theorem nonblocking_input_open_cannot_wait (kind : FileKind) :
+    openInput kind ≠ .waitingForWriter := by
+  cases kind <;> decide
+
+theorem accepted_bound_assembly_reads_only_regular_inputs (pairs : List Pair) (claim : Claim)
+    (accepted : assembleBound pairs = .ok claim) (pair : Pair) (member : pair ∈ pairs) :
+    openInput pair.checkedReport.kind = .opened ∧ openInput pair.checkedAsset.kind = .opened ∧
+      openInput pair.hashedReport.kind = .opened ∧ openInput pair.hashedAsset.kind = .opened := by
+  cases assembled : assemble (pairs.map sampleFromValidation) with
+  | error err => simp [assembleBound, assembled] at accepted
+  | ok actual =>
+    have ⟨valid, _, hashed⟩ := accepted_observed_every_pair _ actual assembled
+      (sampleFromValidation pair) (List.mem_map_of_mem member)
+    simp only [validDocument, sampleFromValidation, Bool.and_eq_true] at valid
+    simp only [hashable, sampleFromValidation, Bool.and_eq_true] at hashed
+    simpa [FileKind.readable] using
+      And.intro valid.1.1 (And.intro valid.1.2 (And.intro hashed.1.2 hashed.2))
 
 theorem accepted_snapshot_binds_every_captured_pair (inputs pairs : List Pair) (claim : Claim)
     (captured : capture inputs = .ok pairs) (accepted : assemble pairs = .ok claim)

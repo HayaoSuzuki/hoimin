@@ -91,7 +91,6 @@ provenance = [
 internal-tooling = [
     "returns>=0.29.0,<1",
     "deal>=4.24.6,<5",
-    "filelock>=4.4.2,<5",
     "tomlkit>=0.15.3,<1",
 ]
 fuzz = [
@@ -125,6 +124,11 @@ extend-exclude = [
 ]
 
 [tool.ruff.per-file-target-version]
+# SBOM capture also runs with the build container's stdlib Python.
+"tools/cargo_lock_recovery.py" = "py39"
+"tools/capture_sbom.py" = "py39"
+"tools/directory_lock.py" = "py39"
+"tools/release_staging.py" = "py39"
 # The proof runner executes in the pinned Python 3.12 tool image.
 "tools/verify_creusot.py" = "py312"
 

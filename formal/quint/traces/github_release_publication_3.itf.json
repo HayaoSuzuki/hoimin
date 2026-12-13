@@ -52,6 +52,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": false,
         "kept": {
@@ -75,7 +76,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -90,7 +94,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -101,7 +105,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -121,27 +125,28 @@
           ]
         },
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
-        "initialReadAvailable": true,
+        "initialReadAvailable": false,
         "kept": {
           "#set": []
         },
         "localExtra": false,
         "matchedRelease": false,
         "phase": {
-          "tag": "Creating",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
         },
         "publishedByJob": false,
         "release": {
-          "tag": "Missing",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -149,7 +154,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -164,7 +172,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -175,7 +183,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -200,22 +208,23 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
           "#set": []
         },
         "localExtra": false,
-        "matchedRelease": false,
+        "matchedRelease": true,
         "phase": {
-          "tag": "ConfirmingCreation",
+          "tag": "PlanningDraft",
           "value": {
             "#tup": []
           }
         },
         "publishedByJob": false,
         "release": {
-          "tag": "Missing",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -223,7 +232,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -238,7 +250,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -249,7 +261,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -274,13 +286,14 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
           "#set": []
         },
         "localExtra": false,
-        "matchedRelease": false,
+        "matchedRelease": true,
         "phase": {
           "tag": "Failed",
           "value": {
@@ -289,7 +302,7 @@
         },
         "publishedByJob": false,
         "release": {
-          "tag": "Missing",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -297,7 +310,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -312,7 +328,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -323,7 +339,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -348,6 +364,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": false,
         "kept": {
@@ -363,7 +380,7 @@
         },
         "publishedByJob": false,
         "release": {
-          "tag": "Missing",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -371,7 +388,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -386,7 +406,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -397,7 +417,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -422,154 +442,7 @@
         "completed": {
           "#set": []
         },
-        "extraAsset": false,
-        "initialReadAvailable": true,
-        "kept": {
-          "#set": []
-        },
-        "localExtra": false,
-        "matchedRelease": false,
-        "phase": {
-          "tag": "Creating",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Missing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#set": []
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 6
-      },
-      "s": {
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
-          "#set": []
-        },
-        "extraAsset": false,
-        "initialReadAvailable": true,
-        "kept": {
-          "#set": []
-        },
-        "localExtra": false,
-        "matchedRelease": false,
-        "phase": {
-          "tag": "ConfirmingCreation",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#set": []
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
-          "#set": []
-        },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -593,12 +466,15 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
       "#meta": {
-        "index": 8
+        "index": 6
       },
       "s": {
         "assets": {
@@ -608,7 +484,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -619,7 +495,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -644,12 +520,491 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
         },
         "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "confirmedIdentity": false,
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "confirmedIdentity": false,
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": true,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "confirmedIdentity": false,
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": true,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "confirmedIdentity": false,
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": true,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "InspectingAssets",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Starter",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "confirmedIdentity": false,
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": true,
         "matchedRelease": true,
         "phase": {
           "tag": "Failed",
@@ -665,9 +1020,19 @@
           }
         },
         "selected": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     }
   ],

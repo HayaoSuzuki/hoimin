@@ -4,6 +4,10 @@ use camino::Utf8PathBuf;
 use hoimin_budget_math::MutantTimeout;
 use serde::{Deserialize, Serialize};
 
+use crate::report::{
+    deserialize_report_enum_name, deserialize_report_object, deserialize_report_termination,
+    read_report_tagged_payload,
+};
 use crate::{
     CommandArg, FingerprintInputFile, MutationCandidate, MutationProfile, MutationStatus,
     OutputSpoolRef, ProcessOutputState, ProcessTermination, ResourceMode, RunConfig, RunLimits,
@@ -151,14 +155,13 @@ pub struct StoredResult {
 
 /// A completed execution, a reusable conclusive result, or no classified completion.
 /// Diagnostics are independent evidence and never determine this outcome.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MutationOutcome {
     Executed {
         termination: ProcessTermination,
         output_state: ProcessOutputState,
         output: OutputSpoolRef,
-        #[serde(deserialize_with = "deserialize_report_duration")]
         elapsed: Duration,
     },
     Reused {
@@ -166,6 +169,78 @@ pub enum MutationOutcome {
     },
     /// No classified completed result is available; the process may have started.
     NotRun,
+}
+
+impl<'de> Deserialize<'de> for MutationOutcome {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Executed {
+            #[serde(deserialize_with = "deserialize_report_termination")]
+            termination: ProcessTermination,
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
+            output_state: ProcessOutputState,
+            #[serde(deserialize_with = "deserialize_report_object")]
+            output: OutputSpoolRef,
+            #[serde(deserialize_with = "deserialize_report_duration")]
+            elapsed: Duration,
+        }
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reused {
+            #[serde(deserialize_with = "deserialize_report_enum_name")]
+            status: ReusedMutationStatus,
+        }
+
+        // Struct variants also accept positional fields. Decode each payload as a map.
+        #[derive(Deserialize)]
+        #[serde(rename = "MutationOutcome", rename_all = "snake_case")]
+        enum Wire {
+            Executed(#[serde(deserialize_with = "deserialize_report_object")] Executed),
+            Reused(#[serde(deserialize_with = "deserialize_report_object")] Reused),
+        }
+
+        struct OutcomeVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for OutcomeVisitor {
+            type Value = MutationOutcome;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("the not_run string or an executed or reused outcome object")
+            }
+
+            fn visit_str<E: serde::de::Error>(self, name: &str) -> Result<Self::Value, E> {
+                if name == "not_run" {
+                    Ok(MutationOutcome::NotRun)
+                } else {
+                    Err(E::invalid_value(serde::de::Unexpected::Str(name), &self))
+                }
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                map: A,
+            ) -> Result<Self::Value, A::Error> {
+                Ok(match read_report_tagged_payload(map)? {
+                    Wire::Executed(Executed {
+                        termination,
+                        output_state,
+                        output,
+                        elapsed,
+                    }) => MutationOutcome::Executed {
+                        termination,
+                        output_state,
+                        output,
+                        elapsed,
+                    },
+                    Wire::Reused(Reused { status }) => MutationOutcome::Reused { status },
+                })
+            }
+        }
+
+        deserializer.deserialize_any(OutcomeVisitor)
+    }
 }
 
 // Keep report durations equal to the public wire schema. Serde's standard Duration

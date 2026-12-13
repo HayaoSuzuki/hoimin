@@ -81,12 +81,70 @@ private def inputJson : Input → Lean.Json
   | .undecodable => Lean.Json.mkObj [("kind", .str "undecodable")]
   | .text contents => Lean.Json.mkObj [("kind", .str "text"), ("contents", .str contents)]
 
-private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+private def checksumRows : List Lean.Json := fixtures.map fun fixture => Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("assets", Lean.Json.mkObj (assets.map fun asset => (asset.name, .str asset.digest))),
   ("input", inputJson fixture.input), ("corrupt_download", Lean.toJson fixture.corruptDownload),
   ("github", Lean.toJson (verifyGitHub assets fixture.input)),
-  ("pypi", .str (resultName (verifyPyPI fixture.measured fixture.input)))]).compress ++ "\n")
+  ("pypi", .str (resultName (verifyPyPI fixture.measured fixture.input)))]
+
+private structure StreamFixture where
+  id : String
+  text : String
+  chunkBytes : Nat := 3
+  approval : String := "matching"
+  invalidSuffix : List UInt8 := []
+
+private def wireRow (name : String) (digest : Char := '0') : String :=
+  s!"{digestToken digest}  {name}"
+
+private def streamFixtures : List StreamFixture :=
+  let wheel := wireRow "first.whl"
+  let archive := wireRow "other.tar.gz"
+  let delimiters := ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\u0085", "\u2028", "\u2029"]
+  let allBreaks := String.join (delimiters.zipIdx.map fun (ending, index) => wireRow s!"wheel-{index}.whl" ++ ending)
+  [
+    { id := "empty_unapproved", text := "", approval := "none" },
+    { id := "empty_approved", text := "" },
+    { id := "no_final_linebreak", text := wheel },
+    { id := "split_crlf", text := wheel ++ "\r\n" ++ archive, chunkBytes := 1 },
+    { id := "terminal_crlf", text := wheel ++ "\r\n", chunkBytes := 1 },
+    { id := "terminal_cr", text := wheel ++ "\r", chunkBytes := 2 },
+    { id := "all_unicode_linebreaks", text := allBreaks, chunkBytes := 1 },
+    { id := "mixed_lines", text := archive ++ "\u0085" ++ wheel ++ "\r\n" },
+    { id := "blank_before_rows", text := "\r\n" ++ wheel },
+    { id := "interior_blank", text := wheel ++ "\r\n\u2028" ++ archive },
+    { id := "terminal_blank", text := wheel ++ "\n\n" },
+    { id := "unit_separator_is_not_a_break", text := wheel ++ "\x1f" ++ archive },
+    { id := "duplicate_nonwheel_with_different_digest", text := archive ++ "\n" ++ wireRow "other.tar.gz" '1' },
+    { id := "duplicate_wheel", text := wheel ++ "\r" ++ wheel },
+    { id := "uppercase_suffix_is_nonwheel", text := wireRow "other.WHL" ++ "\n" ++ wheel },
+    { id := "bad_unrelated_name", text := wheel ++ "\n" ++ wireRow "nested/other.tar.gz" },
+    { id := "uppercase_digest", text := wireRow "first.whl" 'A' },
+    { id := "unapproved_suffix_encoding", text := wheel ++ "\n", approval := "none", invalidSuffix := [255] },
+    { id := "utf8_wins_over_bad_row", text := "malformed\n" ++ wheel ++ "\r\n", invalidSuffix := [255] },
+    { id := "digest_wins_over_utf8_and_bad_row", text := "malformed\n" ++ wheel ++ "\n",
+      approval := "mismatch", invalidSuffix := [255] },
+    { id := "digest_wins_over_bad_row", text := "malformed\n", approval := "mismatch" },
+    { id := "incomplete_utf8_at_eof", text := wheel ++ "\u2028", chunkBytes := 1, invalidSuffix := [226, 130] }
+  ]
+
+private def streamRows : List Lean.Json := streamFixtures.map fun fixture =>
+  let bytes := fixture.text.toUTF8.data.toList ++ fixture.invalidSuffix
+  let chars := fixture.text.toList
+  let chunks := [chars.take fixture.chunkBytes, chars.drop fixture.chunkBytes]
+  let expected := scanManifest chunks (fixture.approval != "mismatch") fixture.invalidSuffix.isEmpty
+  Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str s!"scan_{fixture.id}"),
+    ("stream", Lean.Json.mkObj [("wire", Lean.toJson (bytes.map UInt8.toNat)),
+      ("chunk_bytes", Lean.toJson fixture.chunkBytes), ("approval", .str fixture.approval)]),
+    ("expected", match expected with
+      | .wrongDigest => .str "wrong_digest"
+      | .invalidUtf8 => .str "undecodable"
+      | .invalidRows => .str "invalid_rows"
+      | .wheelChecksums rows => Lean.Json.mkObj (rows.map fun row => (row.name, .str row.digest)))]
+
+private def corpus : String := String.join ((checksumRows ++ streamRows).map fun row => row.compress ++ "\n")
 
 private def variants : List (String × (Fixture → PyPIResult)) := [
   ("require_canonical_for_pypi", fun fixture => match verifyPyPI fixture.measured fixture.input with
@@ -112,6 +170,13 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale release checksum corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let splitPair := [((wireRow "first.whl").toList ++ ['\r']), '\n' :: (wireRow "other.tar.gz").toList]
+    let independently := collectWheels [] (splitPair.flatMap (fun chars => splitRows chars [] false))
+    unless independently.isNone &&
+        scanManifest splitPair true true == .wheelChecksums [⟨"first.whl", digestToken '0'⟩] do
+      IO.eprintln "missed treating CR and LF in separate reads as two line breaks"
+      return 2
+    IO.println "separate_crlf_across_reads: split_crlf"
     for (name, evaluate) in variants do
       if let some witness := fixtures.find? (fun fixture => evaluate fixture != verifyPyPI fixture.measured fixture.input) then
         IO.println s!"{name}: {witness.id}"

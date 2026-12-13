@@ -77,6 +77,7 @@ private def assetName : Asset → String
   | .bytes value => s!"bytes_{value}"
   | .empty => "empty"
   | .absent => "absent"
+  | .fifo => "fifo"
 
 private def documentJson : Document → Lean.Json
   | .json report => Lean.Json.mkObj [
@@ -87,6 +88,7 @@ private def documentJson : Document → Lean.Json
   | .badJson => Lean.Json.mkObj [("kind", .str "bad_json")]
   | .empty => Lean.Json.mkObj [("kind", .str "empty")]
   | .absent => Lean.Json.mkObj [("kind", .str "absent")]
+  | .fifo => Lean.Json.mkObj [("kind", .str "fifo")]
 
 private def pairJson (pair : Pair) : Lean.Json := Lean.Json.mkObj [
   ("checked_report", documentJson pair.checkedReport), ("checked_asset", .str (assetName pair.checkedAsset)),
@@ -120,7 +122,7 @@ private def evaluateBound (fixture : Fixture) : Except Error Claim :=
   | .verifyHashed => verifyBound fixture.pairs (some (hashedVersions fixture.pairs))
   | .verifyMissing => verifyBound fixture.pairs none
 
-private def corpus : String := String.join (fixtures.map fun fixture =>
+private def pairCorpus : String := String.join (fixtures.map fun fixture =>
   (Lean.Json.mkObj [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("pairs", .arr (fixture.pairs.map pairJson).toArray),
@@ -128,6 +130,22 @@ private def corpus : String := String.join (fixtures.map fun fixture =>
     ("with_snapshot", .str (outcomeName (evaluate fixture true))),
     ("with_bound_digests", .str (outcomeName (evaluateBound fixture)))
   ]).compress ++ "\n")
+
+private def fifoCases : List (String × Pair) := [
+  ("sbom_report", { regular with checkedReport := .fifo }),
+  ("sbom_asset", { regular with checkedAsset := .fifo }),
+  ("checksum_report", { regular with hashedReport := .fifo }),
+  ("checksum_asset", { regular with hashedAsset := .fifo })
+]
+
+private def fifoCorpus : String := String.join (fifoCases.flatMap fun (consumer, pair) =>
+  [Manifest.write, .verifyChecked].map fun manifest =>
+    let fixture := Fixture.mk s!"fifo_at_{consumer}_{manifestName manifest}" (six pair) manifest
+    (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("id", .str fixture.id),
+      ("fifo", .str consumer), ("manifest", .str (manifestName manifest)),
+      ("with_bound_digests", .str (outcomeName (evaluateBound fixture)))]).compress ++ "\n")
+
+private def corpus : String := pairCorpus ++ fifoCorpus
 
 private def disagreesBeforeReadFailure (first : Claim) : List Pair → Bool
   | [] => false
@@ -191,6 +209,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed bound digest variant: accept_unchecked_digest"
       return 2
     IO.println s!"accept_unchecked_digest: {witness.id}"
+    unless openInput .fifo (nonblocking := false) == .waitingForWriter &&
+        openInput .fifo == .rejected do
+      IO.eprintln "missed file open variant: wait_for_fifo_writer"
+      return 2
+    IO.println "wait_for_fifo_writer: fifo_at_checksum_asset_write"
     return 0
   | _ =>
     IO.eprintln "usage: generate_sbom_assembly --output PATH | --check PATH | --sensitivity"

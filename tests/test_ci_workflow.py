@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -33,7 +34,8 @@ VERIFIED_RELEASE_DOWNLOAD = {
     "artifact-ids": (
         "${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}"
     ),
-    "path": "dist",
+    "path": "release-archive",
+    "skip-decompress": True,
 }
 RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
 LEAN_ORACLE = ROOT / "formal" / "HoiminOracle"
@@ -41,7 +43,7 @@ LEAN_LAKEFILE = LEAN_ORACLE / "lakefile.toml"
 LEAN_TOOLCHAIN = LEAN_ORACLE / "lean-toolchain"
 STABLE_CANARY_WORKFLOW = ROOT / ".github" / "workflows" / "rust-stable-canary.yml"
 REPOSITORY_RUST_JOBS = {
-    "quint",
+    "quint-replay",
     "boundary-contracts",
     "quality",
     "rust",
@@ -108,10 +110,14 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_frame": "corpus/report-archive-frame.jsonl",
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
+    "generate_report_payload_shape": "corpus/report-payload-shape.jsonl",
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
     "generate_release_tag_timeout": "corpus/release-tag-timeout.jsonl",
     "generate_release_tag_snapshot": "corpus/release-tag-snapshot.jsonl",
     "generate_release_ancestry": "corpus/release-ancestry.jsonl",
+    "generate_release_attestation": "corpus/release-attestation.jsonl",
+    "generate_smoke_artifact": "corpus/smoke-artifact.jsonl",
+    "generate_smoke_report_wire": "corpus/smoke-report-wire.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
@@ -569,6 +575,22 @@ def assert_github_release(workflow: str) -> None:
                     "type": "string",
                     "default": "",
                 },
+                "pypi_commit": {
+                    "description": (
+                        "Expected full release commit SHA "
+                        "(optional for manual recovery)"
+                    ),
+                    "type": "string",
+                    "default": "",
+                },
+                "pypi_manifest_sha256": {
+                    "description": (
+                        "Expected SHA-256 of the published SHA256SUMS "
+                        "(optional for manual recovery)"
+                    ),
+                    "type": "string",
+                    "default": "",
+                },
                 "pypi_production": {
                     "description": "Publish to PyPI after TestPyPI verification",
                     "type": "boolean",
@@ -638,7 +660,8 @@ def assert_github_release(workflow: str) -> None:
         assert job["needs"] == "prepare"
         assert job["runs-on"] == runner
         assert job["outputs"] == {
-            "artifact-id": "${{ steps.upload.outputs.artifact-id }}"
+            "artifact-id": "${{ steps.upload.outputs.artifact-id }}",
+            "artifact-digest": "${{ steps.upload.outputs.artifact-digest }}",
         }
         steps = job_steps(job)
         assert_standalone_build(job, target, platform)
@@ -769,9 +792,17 @@ def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
         "github.ref == 'refs/heads/main' && github.event_name == 'push' && "
         "needs.publish.result == 'success' && vars.PYPI_AUTO_PUBLISH == 'true'"
     )
-    assert named_step(dispatch, "Dispatch publication on main")["run"] == (
+    send = named_step(dispatch, "Dispatch publication on main")
+    assert mapping(send["env"])["COMMIT"] == "${{ needs.prepare.outputs.commit }}"
+    assert (
+        mapping(send["env"])["MANIFEST_SHA256"]
+        == "${{ needs.publish.outputs.manifest-sha256 }}"
+    )
+    dispatch_command = " ".join(string(send["run"]).replace("\\\n", " ").split())
+    assert dispatch_command.endswith(
         'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
-        "-f pypi_production=true"
+        '-f pypi_commit="$COMMIT" '
+        '-f pypi_manifest_sha256="$MANIFEST_SHA256" -f pypi_production=true'
     )
 
 
@@ -789,7 +820,10 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         )
         assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(smoke_job, "Verify unchanged release assets")
-        assert " --verify" in string(check["run"])
+        assert (
+            ' --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"'
+            in string(check["run"])
+        )
     attest = jobs["attest"]
     assert jobs["publish"]["needs"] == ["prepare", "validate", "attest"]
     assert attest["needs"] == ["prepare", "validate", "archive-smoke", "linux-abi"]
@@ -818,19 +852,30 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         )
         assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(job, "Verify unchanged release assets")
-        commit_check = '--commit "$COMMIT" --verify'
+        commit_check = (
+            '--commit "$COMMIT" --verify '
+            '--expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"'
+        )
         if job is attest:
-            assert string(check["run"]).endswith(commit_check)
+            assert check["id"] == "verified_assets"
+            assert string(check["run"]).endswith(
+                f'{commit_check} --print-attestation-inputs >> "$GITHUB_OUTPUT"'
+            )
         else:
             assert string(check["run"]).endswith(
                 f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
             )
-    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    publish_step = named_step(jobs["publish"], "Publish complete release")
+    assert publish_step["id"] == "publish"
+    assert jobs["publish"]["outputs"] == {
+        "manifest-sha256": "${{ steps.publish.outputs.manifest-sha256 }}"
+    }
+    publish = string(publish_step["run"])
     select_uploads = (
         "python tools/release_draft.py verified-release.SHA256SUMS"
-        " --list-pending release-assets.json"
+        " --plan-upload release-assets.json"
     )
-    upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
+    upload = 'gh api --method POST "https://uploads.github.com/$release_endpoint/assets?name=$name"'
     list_assets = 'gh api --paginate --slurp "$1/assets"'
     check_remote_assets = (
         "python tools/release_draft.py verified-release.SHA256SUMS"
@@ -839,19 +884,62 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     verify_remote_assets = 'verify_remote_assets "$release_endpoint"'
     read_remote_assets = 'read_remote_assets "$release_endpoint"'
     publish_draft = 'gh api --method PATCH "$release_endpoint"'
-    confirm_publish = """gh api "$release_endpoint" --jq '.draft == false'"""
+    read_publication = 'gh api "$release_endpoint" > published-release.json'
+    confirm_publish = 'published-release.json --verify-published "$release_id" "$TAG"'
     assert publish.index(list_assets) < publish.index(check_remote_assets)
-    assert publish.index(read_remote_assets) < publish.index(select_uploads)
-    assert publish.index(select_uploads) < publish.index(upload)
-    assert publish.index(verify_remote_assets, publish.index(upload)) < publish.index(
-        publish_draft
+    assert publish.index(read_publication) < publish.index(confirm_publish)
+    assert (
+        publish.index(read_remote_assets)
+        < publish.index(select_uploads)
+        < publish.index('replacement=$(verify_replacement_target "$name" "$asset_id")')
+        < publish.index(
+            'gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id"'
+        )
+        < publish.index(upload)
+        < publish.index(verify_remote_assets, publish.index(upload))
+        < publish.rindex("verify_draft --verified-manifest verified-release.SHA256SUMS")
+        < publish.index(publish_draft)
+        < publish.index("if ! verify_publication; then")
+        < publish.rindex("confirm_published_assets")
     )
-    assert publish.index(publish_draft) < publish.index(confirm_publish)
-    assert publish.index(confirm_publish) < publish.rindex(verify_remote_assets)
-    action = next(
-        step for step in job_steps(attest) if step.get("uses") == "actions/attest"
+    assert_attestation_subjects(attest)
+
+
+def test_release_smoke_snapshots_require_the_validation_manifest() -> None:
+    jobs = workflow_jobs(
+        workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
     )
-    assert action["with"] == {"subject-path": "dist/*"}
+    archive = named_step(
+        jobs["archive-smoke"], "Run packaged executable outside checkout"
+    )
+    abi = named_step(jobs["linux-abi"], "Check wheel ABI and execute at glibc floor")
+    expected = "${{ needs.validate.outputs.manifest-sha256 }}"
+    assert mapping(archive["env"])["VALIDATED_MANIFEST_SHA256"] == expected
+    assert mapping(abi["env"])["VALIDATED_MANIFEST_SHA256"] == expected
+    command = string(abi["run"])
+    assert '--env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256"' in command
+    assert "--env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt" in command
+    assert "python tests/wheel_smoke.py" in command
+
+
+def assert_attestation_subjects(attest: dict[str, object]) -> None:
+    signing_steps = [
+        step["with"]
+        for step in job_steps(attest)
+        if step.get("uses") == "actions/attest"
+    ]
+    outputs = "steps.verified_assets.outputs"
+    subject_checksums = f"${{{{ {outputs}.subject-checksums }}}}"
+    assert signing_steps == [
+        {"subject-checksums": subject_checksums},
+        *(
+            {
+                "subject-name": f"${{{{ {outputs}.{platform}-name }}}}",
+                "subject-digest": f"${{{{ {outputs}.{platform}-digest }}}}",
+            }
+            for platform in ("windows-x86_64", "linux-x86_64", "macos-aarch64")
+        ),
+    ]
     identity = string(
         named_step(attest, "Record source and workflow identities")["run"]
     )
@@ -859,7 +947,8 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     assert 'test "$SOURCE_SHA" = "$COMMIT"' in identity
     verification = named_step(attest, "Verify provenance and rejection policies")
     command = string(verification["run"])
-    assert "for asset in dist/*; do" in command
+    assert 'sha256sum -c - <<< "$SUBJECT_CHECKSUMS"' in command
+    assert 'done <<< "$SUBJECT_CHECKSUMS"' in command
     for flag in (
         "--repo",
         "--signer-workflow",
@@ -873,6 +962,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         "GH_TOKEN": "${{ github.token }}",
         "GH_REPO": "${{ github.repository }}",
         "BUNDLE": "${{ steps.provenance.outputs.bundle-path }}",
+        "SUBJECT_CHECKSUMS": subject_checksums,
         "SOURCE_SHA": "${{ github.sha }}",
         "WORKFLOW_SHA": "${{ github.workflow_sha }}",
     }
@@ -1096,6 +1186,10 @@ def run_provenance_verification(
         {
             "BUNDLE": git_bash_path(tmp_path / "bundle.json"),
             "RUNNER_TEMP": git_bash_path(tmp_path),
+            "SUBJECT_CHECKSUMS": "\n".join(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}"
+                for path in sorted(dist.iterdir())
+            ),
             "GH_REPO": "HayaoSuzuki/hoimin",
             "SOURCE_SHA": "a" * 40,
             "WORKFLOW_SHA": "b" * 40,
@@ -1172,9 +1266,14 @@ def test_provenance_evidence_is_not_collected_as_a_platform_build() -> None:
             "artifact-ids": (
                 f"${{{{ needs.{job}.outputs.artifact-id || 'missing-artifact-id' }}}}"
             ),
-            "path": "dist",
+            "path": f"release-archives/{platform}",
+            "skip-decompress": True,
         }
-        for job in ("windows-wheel", "linux-wheel", "macos-wheel")
+        for job, platform in (
+            ("windows-wheel", "windows-x86_64"),
+            ("linux-wheel", "linux-x86_64"),
+            ("macos-wheel", "macos-aarch64"),
+        )
     ]
 
 
@@ -1572,6 +1671,7 @@ def test_rust_jobs_install_only_their_classified_toolchain() -> None:
         "changes",
         "creusot",
         "workflow-lint",
+        "quint",
         "result",
     }
     assert "RUSTUP_TOOLCHAIN" not in workflow
@@ -1822,6 +1922,28 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             for selected in (executable,)
             if selected in LEAN_SENSITIVITY_EXECUTABLES
         )
+    staging_corpora = {
+        "generate_release_manifest_write": (
+            "--check-recovery",
+            "corpus/release-manifest-recovery.jsonl",
+        ),
+        "generate_release_wheel_stage": (
+            "--check-recovery",
+            "corpus/release-wheel-recovery.jsonl",
+        ),
+        "generate_sbom_finalize": (
+            "--check-recovery",
+            "corpus/sbom-finalize-recovery.jsonl",
+        ),
+        "generate_pypi_wheel_preparation": (
+            "--check-publication",
+            "corpus/pypi-directory-publication.jsonl",
+        ),
+    }
+    expected_remaining.extend(
+        ["lake", "exe", executable, "--", flag, corpus]
+        for executable, (flag, corpus) in staging_corpora.items()
+    )
     process_companions = {
         "--check-drain": "corpus/process-output-drain.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
@@ -2130,6 +2252,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     assert guarded_commands[module_count:] == expected_remaining
     assert (
         set(LEAN_CORPUS_BY_EXECUTABLE.values())
+        | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())
         | set(disk_companions.values())
         | set(session_companions.values())

@@ -28,6 +28,9 @@
           "#bigint": "0"
         },
         "runs": [],
+        "tagRevision": {
+          "#bigint": "1"
+        },
         "waiting": {
           "#set": []
         }
@@ -48,7 +51,7 @@
           "#bigint": "1"
         },
         "publication": {
-          "tag": "PublishedWithoutReceipt",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -57,6 +60,9 @@
           "#bigint": "0"
         },
         "runs": [],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -74,10 +80,10 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "publication": {
-          "tag": "Confirmed",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
@@ -86,6 +92,9 @@
           "#bigint": "0"
         },
         "runs": [],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -94,6 +103,38 @@
     {
       "#meta": {
         "index": 3
+      },
+      "s": {
+        "lastResult": {
+          "tag": "NotRun",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "runs": [],
+        "tagRevision": {
+          "#bigint": "2"
+        },
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
       },
       "s": {
         "lastResult": {
@@ -115,35 +156,9 @@
           "#bigint": "0"
         },
         "runs": [],
-        "waiting": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "lastResult": {
-          "tag": "NotRun",
-          "value": {
-            "#tup": []
-          }
+        "tagRevision": {
+          "#bigint": "2"
         },
-        "main": {
-          "#bigint": "1"
-        },
-        "publication": {
-          "tag": "Confirmed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "requests": {
-          "#bigint": "0"
-        },
-        "runs": [],
         "waiting": {
           "#set": []
         }
@@ -173,6 +188,9 @@
           "#bigint": "0"
         },
         "runs": [],
+        "tagRevision": {
+          "#bigint": "1"
+        },
         "waiting": {
           "#set": []
         }
@@ -190,7 +208,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -202,6 +220,9 @@
           "#bigint": "0"
         },
         "runs": [],
+        "tagRevision": {
+          "#bigint": "2"
+        },
         "waiting": {
           "#set": []
         }
@@ -219,7 +240,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -233,10 +254,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "Unchecked",
@@ -248,7 +272,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -258,6 +288,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "2"
+        },
         "waiting": {
           "#set": []
         }
@@ -275,7 +308,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -289,13 +322,16 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "NotReachable",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -304,16 +340,25 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
             },
             "resolved": {
-              "#bigint": "2"
+              "#bigint": "0"
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -325,13 +370,13 @@
       },
       "s": {
         "lastResult": {
-          "tag": "Failed",
+          "tag": "Acknowledged",
           "value": {
             "#tup": []
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -340,18 +385,21 @@
           }
         },
         "requests": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -360,7 +408,48 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -370,6 +459,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -381,13 +473,13 @@
       },
       "s": {
         "lastResult": {
-          "tag": "Failed",
+          "tag": "Acknowledged",
           "value": {
             "#tup": []
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -401,13 +493,16 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -416,7 +511,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -427,10 +528,13 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "Unchecked",
@@ -442,7 +546,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -452,6 +562,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -463,13 +576,13 @@
       },
       "s": {
         "lastResult": {
-          "tag": "Failed",
+          "tag": "Acknowledged",
           "value": {
             "#tup": []
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -483,10 +596,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -498,7 +614,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -509,10 +631,13 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "Unchecked",
@@ -524,7 +649,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -534,6 +665,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -551,7 +685,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -560,15 +694,18 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -580,7 +717,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -591,10 +734,13 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "Unchecked",
@@ -606,7 +752,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -616,6 +768,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -642,15 +797,18 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -662,7 +820,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -673,13 +837,16 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -688,7 +855,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -698,6 +871,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -729,10 +905,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -744,7 +923,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -755,13 +940,16 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -770,7 +958,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -780,6 +974,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -797,7 +994,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -811,10 +1008,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -826,7 +1026,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -837,13 +1043,16 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -852,7 +1061,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -862,6 +1077,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -879,7 +1097,7 @@
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -893,10 +1111,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -908,7 +1129,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -919,13 +1146,16 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -934,7 +1164,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -944,6 +1180,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -961,7 +1200,7 @@
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -975,36 +1214,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
-              "#bigint": "1"
-            },
-            "preparation": {
-              "tag": "NotReachable",
-              "value": {
-                "#tup": []
-              }
-            },
-            "request": {
-              "attempt": {
-                "#bigint": "1"
-              },
-              "production": true,
-              "tag": {
-                "#bigint": "1"
-              }
-            },
-            "resolved": {
-              "#bigint": "1"
-            }
-          },
-          {
-            "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1014,9 +1230,50 @@
             },
             "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "1"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1026,6 +1283,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -1057,36 +1317,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
-              "#bigint": "1"
-            },
-            "preparation": {
-              "tag": "NotReachable",
-              "value": {
-                "#tup": []
-              }
-            },
-            "request": {
-              "attempt": {
-                "#bigint": "1"
-              },
-              "production": true,
-              "tag": {
-                "#bigint": "1"
-              }
-            },
-            "resolved": {
-              "#bigint": "1"
-            }
-          },
-          {
-            "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1096,9 +1333,50 @@
             },
             "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "1"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1108,6 +1386,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -1139,36 +1420,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
-              "#bigint": "1"
-            },
-            "preparation": {
-              "tag": "NotReachable",
-              "value": {
-                "#tup": []
-              }
-            },
-            "request": {
-              "attempt": {
-                "#bigint": "1"
-              },
-              "production": true,
-              "tag": {
-                "#bigint": "1"
-              }
-            },
-            "resolved": {
-              "#bigint": "1"
-            }
-          },
-          {
-            "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1178,9 +1436,50 @@
             },
             "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "1"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1190,6 +1489,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -1207,7 +1509,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1221,10 +1523,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1236,7 +1541,13 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1247,13 +1558,16 @@
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -1262,7 +1576,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1272,6 +1592,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -1303,36 +1626,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
-              "#bigint": "1"
-            },
-            "preparation": {
-              "tag": "NotReachable",
-              "value": {
-                "#tup": []
-              }
-            },
-            "request": {
-              "attempt": {
-                "#bigint": "1"
-              },
-              "production": true,
-              "tag": {
-                "#bigint": "1"
-              }
-            },
-            "resolved": {
-              "#bigint": "1"
-            }
-          },
-          {
-            "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1342,9 +1642,50 @@
             },
             "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "1"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1354,6 +1695,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "0"
+        },
         "waiting": {
           "#set": []
         }
@@ -1371,7 +1715,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1385,36 +1729,13 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
-              "#bigint": "1"
-            },
-            "preparation": {
-              "tag": "NotReachable",
-              "value": {
-                "#tup": []
-              }
-            },
-            "request": {
-              "attempt": {
-                "#bigint": "1"
-              },
-              "production": true,
-              "tag": {
-                "#bigint": "1"
-              }
-            },
-            "resolved": {
-              "#bigint": "1"
-            }
-          },
-          {
-            "checkout": {
-              "#bigint": "3"
-            },
-            "id": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "observedTag": {
+              "#bigint": "0"
             },
             "preparation": {
               "tag": "UnresolvedRevision",
@@ -1424,9 +1745,50 @@
             },
             "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "1"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "observedTag": {
+              "#bigint": "0"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1436,6 +1798,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "2"
+        },
         "waiting": {
           "#set": []
         }
@@ -1453,7 +1818,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1467,13 +1832,16 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
             },
+            "observedTag": {
+              "#bigint": "2"
+            },
             "preparation": {
-              "tag": "NotReachable",
+              "tag": "CommitMismatch",
               "value": {
                 "#tup": []
               }
@@ -1482,24 +1850,33 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "2"
             }
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "0"
+            },
             "preparation": {
-              "tag": "UnresolvedRevision",
+              "tag": "Unchecked",
               "value": {
                 "#tup": []
               }
@@ -1508,7 +1885,13 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
@@ -1518,6 +1901,9 @@
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "2"
+        },
         "waiting": {
           "#set": []
         }
@@ -1535,7 +1921,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1549,13 +1935,16 @@
         "runs": [
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "1"
             },
+            "observedTag": {
+              "#bigint": "2"
+            },
             "preparation": {
-              "tag": "NotReachable",
+              "tag": "CommitMismatch",
               "value": {
                 "#tup": []
               }
@@ -1564,24 +1953,33 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "2"
             }
           },
           {
             "checkout": {
-              "#bigint": "3"
+              "#bigint": "2"
             },
             "id": {
               "#bigint": "2"
             },
+            "observedTag": {
+              "#bigint": "2"
+            },
             "preparation": {
-              "tag": "NotReachable",
+              "tag": "CommitMismatch",
               "value": {
                 "#tup": []
               }
@@ -1590,16 +1988,25 @@
               "attempt": {
                 "#bigint": "2"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
+              "releaseCommit": {
+                "#bigint": "1"
+              },
               "tag": {
                 "#bigint": "1"
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "2"
             }
           }
         ],
+        "tagRevision": {
+          "#bigint": "2"
+        },
         "waiting": {
           "#set": []
         }

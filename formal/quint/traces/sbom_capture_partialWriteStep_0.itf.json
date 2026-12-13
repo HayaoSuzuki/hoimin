@@ -15,15 +15,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -36,6 +29,12 @@
         },
         "phase": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -75,15 +74,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -96,6 +88,12 @@
         },
         "phase": {
           "tag": "RunningCommands",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -122,135 +120,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
-          "tag": "Previous",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "InspectingLock",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sidecars": {
-          "#set": [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "body": {
-          "tag": "Complete",
-          "value": {
-            "#tup": []
-          }
-        },
-        "changed": false,
-        "destination": {
-          "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
-          "tag": "Previous",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "CleaningSidecars",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sidecars": {
-          "#set": [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "body": {
-          "tag": "Complete",
-          "value": {
-            "#tup": []
-          }
-        },
-        "changed": false,
-        "destination": {
-          "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -267,8 +138,106 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "body": {
+          "tag": "Complete",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "WritingOutput",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "body": {
+          "tag": "Complete",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "WriteFailed",
           "value": {
             "#tup": []
           }
@@ -289,15 +258,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -309,13 +271,19 @@
           }
         },
         "phase": {
-          "tag": "WritingOutput",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "WriteFailed",
           "value": {
             "#tup": []
           }
@@ -336,27 +304,26 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -383,27 +350,26 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -430,27 +396,26 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -477,27 +442,26 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }

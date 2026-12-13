@@ -197,6 +197,69 @@ fn executed_wire_with_elapsed(elapsed: &serde_json::Value) -> serde_json::Value 
 }
 
 #[test]
+fn report_tagged_objects_require_exactly_one_key() {
+    let mut execution = executed_wire_with_elapsed(&serde_json::json!({"secs":0,"nanos":1}));
+    let mut mixed = execution.clone();
+    mixed["reused"] = serde_json::json!({"status":"killed"});
+    execution["executed"]["termination"] = serde_json::json!({"Exit":0,"Timeout":null});
+    for value in [mixed, execution] {
+        assert!(serde_json::from_str::<MutationOutcome>(&value.to_string()).is_err());
+        assert!(serde_json::from_value::<MutationOutcome>(value).is_err());
+    }
+    let repeated = r#"{"reused":{"status":"killed"},"reused":{"status":"survived"}}"#;
+    assert!(serde_json::from_str::<MutationOutcome>(repeated).is_err());
+}
+
+#[test]
+fn report_payload_shapes_match_lean() {
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        id: String,
+        site: String,
+        raw: String,
+        accepted: bool,
+    }
+
+    let corpus = include_str!("../../../formal/HoiminOracle/corpus/report-payload-shape.jsonl");
+    assert_ne!(corpus, "");
+    let document: serde_json::Value = serde_json::from_str(include_str!(
+        "../../hoimin-cli/tests/golden/reports/schema-v10-current.json"
+    ))
+    .unwrap();
+    for line in corpus.lines() {
+        let fixture: Fixture = serde_json::from_str(line).unwrap();
+        let accepted = match fixture.site.as_str() {
+            "baseline_output" | "baseline_termination" | "baseline_resource_mode" => {
+                serde_json::from_str::<hoimin_core::OutputEvent>(&fixture.raw).is_ok()
+            }
+            "executed" | "reused" | "mutant_output" | "elapsed" | "outcome" | "termination"
+            | "output_state" | "reuse_status" => {
+                serde_json::from_str::<MutationOutcome>(&fixture.raw).is_ok()
+            }
+            "resource_control_mode" => {
+                serde_json::from_str::<hoimin_core::ResourceControl>(&fixture.raw).is_ok()
+            }
+            "reported_status" | "mutant_resource_mode" => {
+                let mut event = document["mutants"][0].clone();
+                let name = if fixture.site == "reported_status" {
+                    "status"
+                } else {
+                    "resource_mode"
+                };
+                event[name] = serde_json::from_str(&fixture.raw).unwrap();
+                serde_json::from_value::<hoimin_core::OutputEvent>(event).is_ok()
+            }
+            site => panic!("unknown report payload site: {site}"),
+        };
+        assert_eq!(
+            accepted, fixture.accepted,
+            "{}: {}",
+            fixture.id, fixture.raw
+        );
+    }
+}
+
+#[test]
 fn executed_elapsed_rejects_sequence_alias() {
     // Arrange
     let encoded = executed_wire_with_elapsed(&serde_json::json!([0, 0]));

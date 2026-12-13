@@ -140,16 +140,41 @@ If CI or release fails on `main`, rerun the failed jobs of that **Build and
 release** run. The release reuses the tag for the same commit and resumes a
 draft release. It reads all pages of the release inventory and requires an
 unambiguous result for the reserved tag before creating or resuming a draft.
+Before creating a draft, it resolves the current Git tag and requires the
+commit used by the build.
 After a create request, a fresh inventory read can confirm the draft even if
 the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
 
-The job checks the draft assets, keeps matching files, and
-uploads only missing or mismatching files. After an upload attempt, it verifies
+The job checks the draft assets, keeps matching files, and uploads only missing
+or mismatching files to the selected release ID. Before deleting a file for
+replacement, the job confirms that the same name and asset ID still refer to
+a mismatching asset. It keeps an asset that now matches the checksum. If
+the required name has disappeared, it uploads without deletion. A different
+ID for a mismatching file or an ambiguous listing stops the job, so a retry
+can plan from the current inventory. If a deletion request reports an error,
+the job rereads the draft. It uploads if the name is absent, keeps a matching
+asset, and skips a replacement whose original nonmatching asset is still
+present. After asset writes, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
-assets against the run's checksum manifest and leaves those assets untouched.
-If the publish request returns an error, the job reads the same release by ID
-and succeeds only after confirming that it is published and its assets match.
+assets against the run's checksum manifest after a direct read confirms the
+release's ID, tag, and published full-release status. It leaves those assets
+untouched.
+Before each asset deletion, upload, or publish request, the job reads the
+release by ID, checks its reserved tag, draft status, and `prerelease: false`,
+and resolves the Git tag again. A failed read or a mismatch stops the job.
+The final draft response must also include every required asset in the
+uploaded state, each with the verified SHA-256 digest. The release read,
+Git tag read, and write are separate GitHub requests. A change between them
+can still affect the write.
+[Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
+After the publish request, the job reads the release by ID and checks its tag,
+`draft: false`, and `prerelease: false`. Both a new publication and a retry
+of an already published release require a matching asset listing and a
+final Git tag read that resolves to the build commit. These reads can also
+confirm publication if GitHub applied the request before its reply was lost.
+The job exports the SHA-256 of the manifest used in the final asset verification
+to the automatic PyPI dispatch.
 All three builds and wheel smoke tests must succeed before publication.
 Manually pushing a tag does not trigger this workflow.
 
@@ -178,12 +203,32 @@ initial hosted verification, enablement and partial-publication recovery.
 
 ## GitHub build provenance
 
+The validation job checks each platform artifact's SHA-256 before extracting
+it into a separate directory. Each platform provides its standalone archive,
+wheel, and both SBOMs. Validation assembles the release and writes
+`SHA256SUMS` after checking the inventories and SBOMs.
+Interrupted assembly can be retried. The next attempt reclaims the marked
+draft under its filesystem leases and preserves any existing destination.
+
 New merged-PR releases attest all thirteen validated files: three standalone
 archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and
-publication jobs download the same immutable `verified-release-<attempt>`
-artifact by the ID emitted by validation. Both revalidate the asset inventory,
-SBOM metadata and digests, and exact checksum bytes without rewriting the
-downloaded files.
+publication jobs download the `verified-release-<attempt>` artifact using the
+validation job's artifact ID. The smoke, attestation, and publication jobs
+compare the ZIP with the SHA-256 emitted by validation before extracting it.
+Successful assembly also emits the SHA-256 of the manifest it installed.
+After extraction, each consumer checks the asset inventory, SBOM metadata
+and digests, and exact manifest bytes against that assembly digest.
+The smoke scripts copy the selected package to a private temporary directory
+and check its SHA-256 against the validated manifest before use. Standalone
+archive extraction and the Linux wheel ABI and install checks consume those
+copies. The evidence records the SHA-256 of the package that was exercised.
+The attestation job supplies the action with the names and digests from that
+verified manifest, including a digest of the manifest itself. It uses the
+same values for the aggregate statement and the individual wheel
+statements required by PyPI. Before verifying the aggregate signature and
+build identity, the job checks each required pathname against the approved
+digests. [Pinned attestation subject inputs](https://github.com/actions/attest/blob/1e69f48acb82d1966a394da916b4c1698aa569d6/action.yml#L6-L35).
+
 GitHub stores the signed provenance separately; no new Release attachment is
 added, and attestation does not change the distribution format or version floor.
 Older releases made before this workflow change do not acquire provenance.

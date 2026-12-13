@@ -1,0 +1,299 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "available": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": false,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "available": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "available": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "available": {
+          "tag": "Recreated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspection": {
+          "tag": "PreparedArtifact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": true,
+        "upload": {
+          "tag": "Blocked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

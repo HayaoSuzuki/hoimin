@@ -189,4 +189,100 @@ theorem losing_a_wheel_during_zip_can_finalize_an_incomplete_archive :
       inspectUploaded upload false = .invalidUploadLayout ∧
       inspectUploaded upload true = .stagedWheelCount := by decide
 
+namespace Identity
+
+structure Artifact where
+  id : Nat
+  name : String
+  deriving DecidableEq, Repr
+
+inductive Selection | missingReceipt | unavailable | selected (id : Nat)
+  deriving DecidableEq, Repr
+
+def download (receipt : Option Nat) (catalog : List Artifact) : Selection :=
+  match receipt with
+  | none => .missingReceipt
+  | some id =>
+    if catalog.any (fun asset => asset.id == id) then .selected id else .unavailable
+
+def downloadByName (name : String) (catalog : List Artifact) : Selection :=
+  match catalog.find? (fun asset => asset.name == name) with
+  | none => .unavailable
+  | some asset => .selected asset.id
+
+theorem returned_id_is_the_producer_receipt (receipt : Option Nat)
+    (catalog : List Artifact) (id : Nat) (selected : download receipt catalog = .selected id) :
+    receipt = some id := by
+  cases receipt with
+  | none => simp [download] at selected
+  | some produced =>
+    by_cases present : catalog.any (fun asset => asset.id == produced) <;>
+      simp_all [download]
+
+theorem two_successful_reads_use_one_artifact (receipt : Option Nat)
+    (before after : List Artifact) (first second : Nat)
+    (inspected : download receipt before = .selected first)
+    (published : download receipt after = .selected second) : first = second := by
+  have a := returned_id_is_the_producer_receipt receipt before first inspected
+  have b := returned_id_is_the_producer_receipt receipt after second published
+  exact Option.some.inj (a.symm.trans b)
+
+def archiveName := "pypi-wheels-run-attempt-commit"
+def prepared : Artifact := ⟨41, archiveName⟩
+def replacement : Artifact := ⟨42, archiveName⟩
+def unrelated : Artifact := ⟨43, "other-attempt"⟩
+
+theorem same_name_replacement_is_not_a_matching_receipt :
+    download (some prepared.id) [replacement] = .unavailable ∧
+      downloadByName prepared.name [replacement] = .selected replacement.id := by decide
+
+end Identity
+
+namespace ArchiveReceipt
+
+-- Symbolic SHA-256 identities of the byte streams used in the replay.
+inductive Bytes | prepared | different | invalidZip
+  deriving DecidableEq, Repr
+
+inductive Entry | file (content : Bytes) | symlink
+  deriving DecidableEq, Repr
+
+def admit (receipt : Option Bytes) (downloaded : List Entry) : Option Bytes :=
+  match downloaded with
+  | [.file content] =>
+    if receipt = some content ∧ content ≠ .invalidZip then some content else none
+  | _ => none
+
+theorem admitted_archive_matches_receipt (receipt : Option Bytes) (downloaded : List Entry)
+    (content : Bytes) (accepted : admit receipt downloaded = some content) :
+    receipt = some content ∧ downloaded = [.file content] ∧ content ≠ .invalidZip := by
+  cases downloaded with
+  | nil => simp [admit] at accepted
+  | cons entry entries =>
+    cases entries with
+    | cons first rest => cases entry <;> simp [admit] at accepted
+    | nil =>
+      cases entry with
+      | symlink => simp [admit] at accepted
+      | file value =>
+        by_cases valid : receipt = some value ∧ value ≠ .invalidZip
+        · simp [admit, valid] at accepted
+          subst content
+          exact ⟨valid.1, rfl, valid.2⟩
+        · simp [admit, valid] at accepted
+
+theorem inspection_and_publication_reveal_same_bytes (receipt : Option Bytes)
+    (before after : List Entry) (first second : Bytes)
+    (inspection : admit receipt before = some first)
+    (publication : admit receipt after = some second) : first = second :=
+  Option.some.inj (
+    (admitted_archive_matches_receipt receipt before first inspection).1.symm.trans
+      (admitted_archive_matches_receipt receipt after second publication).1)
+
+theorem missing_catalogue_digest_does_not_override_producer_receipt :
+    (receive .missing .complete).status = .downloaded ∧
+      admit (some .prepared) [.file .different] = none := by decide
+
+end ArchiveReceipt
+
 end HoiminOracle.PyPIArtifactHandoff

@@ -1,149 +1,127 @@
-// A capture starts with a readable lock file and four possible stale sidecars.
-// Index 1 is the representative unlink failure. The first sidecar is at index 0.
+// Command outcomes and Cargo.lock changes affect only the private workspace.
 module SbomCapture {
-  type Phase = Starting | RunningCommands | InspectingLock | RestoringLock |
-    CleaningSidecars | CheckingResult | WritingOutput | Done
-  type Lock = Original | Changed | Missing | LockPrefix | LockCapture
+  type Phase = Starting | RunningCommands | CheckingResult | WritingOutput | ReadyToReplace | Done
+  type Lock = Original | Changed | Missing
   type Body = Complete | WrongVersion | CargoError | MissingBom | InvalidBom | RustcError
   type Destination = Separate | LockPath | FirstSidecar
   type Transfer = ParentError | FailedBeforeBytes | WrotePrefix | WroteAllBeforeError | Written
+  type Replacement = Replaced | RenameError | ReplacedBeforeError
   type Output = Previous | Prefix | Capture
-  type Outcome = Pending | PrecleanFailed | InspectFailed | RestoreFailed | CleanupFailed |
-    BodyFailed | LockChanged | MkdirFailed | WriteFailed | Succeeded
-  type State = { phase: Phase, destination: Destination, body: Body, lock: Lock,
-    changed: bool, sidecars: Set[int], output: Output, result: Outcome }
+  type Outcome = Pending | AliasRejected | PrecleanFailed | InspectFailed |
+    BodyFailed | LockChanged | MkdirFailed | WriteFailed | Interrupted | Succeeded
+  type State = { phase: Phase, destination: Destination, body: Body, privateLock: Lock,
+    sidecars: Set[int], output: Output, result: Outcome }
 
   var s: State
   pure val members = Set(0, 1, 2, 3)
   pure val initial: State = { phase: Starting, destination: Separate, body: Complete,
-    lock: Original, changed: false, sidecars: members, output: Previous, result: Pending }
+    privateLock: Original, sidecars: members, output: Previous, result: Pending }
   action init = s' = initial
 
-  pure def afterUnlink(files: Set[int], blocked: bool): Set[int] =
-    if (blocked) files.filter(i => i >= 1) else Set()
-
-  pure def possibleSidecars(body: Body): Set[Set[int]] = match body {
-    | WrongVersion => Set(Set())
-    | MissingBom => Set(Set(), Set(1, 2, 3))
-    | CargoError => Set(Set(), Set(0), members)
-    | _ => Set(Set(0), members)
-  }
-
-  action preclean(destination: Destination, blocked: bool): bool = all {
+  action preclean(destination: Destination, blocked: bool, allowAlias: bool): bool = all {
     s.phase == Starting,
-    s' = { ...s, destination: destination, sidecars: afterUnlink(s.sidecars, blocked),
-      phase: if (blocked) Done else RunningCommands,
-      result: if (blocked) PrecleanFailed else Pending },
+    s' = if (destination != Separate and not(allowAlias)) {
+        ...s, destination: destination, phase: Done, result: AliasRejected,
+      } else {
+        ...s, destination: destination, sidecars: if (blocked) members.exclude(Set(0)) else Set(),
+        phase: if (blocked) Done else RunningCommands,
+        result: if (blocked) PrecleanFailed else Pending,
+      },
   }
 
-  action runCommands(body: Body, lock: Lock, generated: Set[int]): bool = all {
+  action runCommands(body: Body, privateLock: Lock): bool = all {
     s.phase == RunningCommands,
-    possibleSidecars(body).contains(generated),
-    s' = { ...s, phase: InspectingLock, body: body, lock: lock, sidecars: generated },
+    s' = { ...s, phase: CheckingResult, body: body, privateLock: privateLock },
   }
 
-  action inspectLock(ok: bool): bool = all {
-    s.phase == InspectingLock,
-    s' = if (not(ok)) { ...s, phase: Done, result: InspectFailed }
-      else if (s.lock == Original) { ...s, phase: CleaningSidecars }
-      else { ...s, phase: RestoringLock, changed: true },
-  }
-
-  action restoreLock(ok: bool): bool = all {
-    s.phase == RestoringLock,
-    s' = if (ok) { ...s, phase: CleaningSidecars, lock: Original }
-      else { ...s, phase: Done, result: RestoreFailed, lock: LockPrefix },
-  }
-
-  action cleanSidecars(blocked: bool): bool = all {
-    s.phase == CleaningSidecars,
-    blocked implies s.sidecars.contains(1),
-    s' = { ...s, sidecars: afterUnlink(s.sidecars, blocked),
-      phase: if (blocked) Done else CheckingResult,
-      result: if (blocked) CleanupFailed else Pending },
-  }
-
-  action checkResult(allowChanged: bool): bool = all {
+  action checkResult(inspected: bool, allowChanged: bool): bool = all {
     s.phase == CheckingResult,
     s' = if (s.body != Complete) { ...s, phase: Done, result: BodyFailed }
-      else if (s.changed and not(allowChanged)) { ...s, phase: Done, result: LockChanged }
+      else if (not(inspected)) { ...s, phase: Done, result: InspectFailed }
+      else if (s.privateLock != Original and not(allowChanged)) { ...s, phase: Done, result: LockChanged }
       else { ...s, phase: WritingOutput },
   }
 
-  action writeOutput(transfer: Transfer): bool = all {
+  action stageOutput(transfer: Transfer, exposePrefix: bool): bool = all {
     s.phase == WritingOutput,
-    val output = if (transfer == WrotePrefix) Prefix
-      else if (Set(Written, WroteAllBeforeError).contains(transfer)) Capture else Previous
-    val result = if (transfer == Written) Succeeded
-      else if (transfer == ParentError) MkdirFailed else WriteFailed
-    s' = { ...s, phase: Done, output: output, result: result,
-      lock: if (s.destination != LockPath or output == Previous) s.lock
-        else if (output == Prefix) LockPrefix else LockCapture,
-      sidecars: if (s.destination == FirstSidecar and output != Previous) Set(0) else s.sidecars },
+    s' = if (transfer == Written) { ...s, phase: ReadyToReplace } else {
+        ...s, phase: Done, result: if (transfer == ParentError) MkdirFailed else WriteFailed,
+        output: if (transfer == WrotePrefix and exposePrefix) Prefix else Previous,
+      },
   }
 
-  action chooseDestination = {
-    nondet destination = Set(Separate, LockPath, FirstSidecar).oneOf()
-    nondet blocked = Set(false, true).oneOf()
-    preclean(destination, blocked)
+  action installOutput(replacement: Replacement): bool = all {
+    s.phase == ReadyToReplace,
+    s' = { ...s, phase: Done, result: if (replacement == Replaced) Succeeded else WriteFailed,
+      output: if (replacement == RenameError) Previous else Capture },
   }
 
-  action chooseBody = {
-    nondet body = Set(Complete, WrongVersion, CargoError, MissingBom, InvalidBom, RustcError).oneOf()
-    nondet lock = Set(Original, Changed, Missing).oneOf()
-    nondet generated = possibleSidecars(body).oneOf()
-    runCommands(body, lock, generated)
+  action stopBeforeReplace: bool = all {
+    s.phase.in(Set(WritingOutput, ReadyToReplace)),
+    s' = { ...s, phase: Done, result: Interrupted },
   }
 
-  action chooseWrite = {
-    nondet transfer = Set(ParentError, FailedBeforeBytes, WrotePrefix, WroteAllBeforeError, Written).oneOf()
-    writeOutput(transfer)
-  }
-
-  action step = {
-    nondet ok = Set(false, true).oneOf()
-    match s.phase {
-      | Starting => chooseDestination
-      | RunningCommands => chooseBody
-      | InspectingLock => inspectLock(ok)
-      | RestoringLock => restoreLock(ok)
-      | CleaningSidecars => cleanSidecars(not(ok))
-      | CheckingResult => checkResult(false)
-      | WritingOutput => chooseWrite
-      | Done => s' = s
-    }
-  }
-
-  action scenario(destination: Destination, lock: Lock, body: Body, blocked: bool,
-      transfer: Transfer, allowChanged: bool): bool = match s.phase {
-    | Starting => preclean(destination, false)
-    | RunningCommands => runCommands(body, lock, members)
-    | InspectingLock => inspectLock(true)
-    | RestoringLock => restoreLock(true)
-    | CleaningSidecars => cleanSidecars(blocked)
-    | CheckingResult => checkResult(allowChanged)
-    | WritingOutput => writeOutput(transfer)
+  action step = match s.phase {
+    | Starting => {
+        nondet destination = Set(Separate, LockPath, FirstSidecar).oneOf()
+        nondet blocked = Bool.oneOf()
+        preclean(destination, blocked, false)
+      }
+    | RunningCommands => {
+        nondet body = Set(Complete, WrongVersion, CargoError, MissingBom, InvalidBom, RustcError).oneOf()
+        nondet lock = Set(Original, Changed, Missing).oneOf()
+        runCommands(body, lock)
+      }
+    | CheckingResult => {
+        nondet inspected = Bool.oneOf()
+        checkResult(inspected, false)
+      }
+    | WritingOutput => {
+        nondet transfer = Set(ParentError, FailedBeforeBytes, WrotePrefix, WroteAllBeforeError, Written).oneOf()
+        any { stageOutput(transfer, false), stopBeforeReplace }
+      }
+    | ReadyToReplace => {
+        nondet replacement = Set(Replaced, RenameError, ReplacedBeforeError).oneOf()
+        any { installOutput(replacement), stopBeforeReplace }
+      }
     | Done => s' = s
   }
 
-  action changedLockStep = scenario(Separate, Changed, Complete, false, Written, false)
-  action deletedLockWithCargoErrorStep = scenario(Separate, Missing, CargoError, false, Written, false)
-  action cleanupMasksCargoErrorStep = scenario(Separate, Changed, CargoError, true, Written, false)
-  action lockAliasStep = scenario(LockPath, Original, Complete, false, Written, false)
-  action sidecarAliasStep = scenario(FirstSidecar, Original, Complete, false, Written, false)
-  action partialWriteStep = scenario(Separate, Original, Complete, false, WrotePrefix, false)
-  action acceptsChangedLockStep = scenario(Separate, Changed, Complete, false, Written, true)
+  action scenario(destination: Destination, lock: Lock, body: Body, inspected: bool,
+      transfer: Transfer, allowChanged: bool): bool = match s.phase {
+    | Starting => preclean(destination, false, false)
+    | RunningCommands => runCommands(body, lock)
+    | CheckingResult => checkResult(inspected, allowChanged)
+    | WritingOutput => stageOutput(transfer, false)
+    | ReadyToReplace => installOutput(Replaced)
+    | Done => s' = s
+  }
+
+  action changedLockStep = scenario(Separate, Changed, Complete, true, Written, false)
+  action deletedLockWithCargoErrorStep = scenario(Separate, Missing, CargoError, true, Written, false)
+  action inspectPrivateLockStep = scenario(Separate, Changed, Complete, false, Written, false)
+  action lockAliasStep = scenario(LockPath, Original, Complete, true, Written, false)
+  action sidecarAliasStep = scenario(FirstSidecar, Original, Complete, true, Written, false)
+  action partialWriteStep = scenario(Separate, Original, Complete, true, WrotePrefix, false)
+  action acceptsChangedLockStep = scenario(Separate, Changed, Complete, true, Written, true)
+
+  action exposeDraftPrefixStep = if (s.phase == WritingOutput)
+    stageOutput(WrotePrefix, true) else partialWriteStep
+
+  action allowManagedOutputStep = if (s.phase == Starting)
+    preclean(LockPath, false, true) else s' = s
 
   val Safety = all {
-    s.sidecars.subseteq(members),
+    s.output != Prefix,
     s.phase == Done iff s.result != Pending,
-    (s.phase == CheckingResult) implies (s.lock == Original and s.sidecars == Set()),
-    (s.phase == WritingOutput or s.output != Previous) implies (s.body == Complete and not(s.changed)),
-    s.result.in(Set(LockChanged, BodyFailed)) implies
-      (s.lock == Original and s.sidecars == Set() and s.output == Previous),
-    (s.result == CleanupFailed) implies (s.lock == Original and s.sidecars.contains(1)
-      and not(s.sidecars.contains(0)) and s.output == Previous),
-    (s.result == Succeeded and s.destination == Separate) implies
-      (s.lock == Original and s.sidecars == Set() and s.output == Capture),
+    (s.phase != Starting and s.destination != Separate) implies
+      (s.result == AliasRejected and s.sidecars == members and s.output == Previous),
+    (s.result == Interrupted or s.phase == ReadyToReplace) implies s.output == Previous,
+    (s.phase.in(Set(WritingOutput, ReadyToReplace)) or s.output != Previous) implies
+      (s.body == Complete and s.privateLock == Original and s.sidecars == Set()),
+    s.result.in(Set(LockChanged, BodyFailed, InspectFailed)) implies
+      (s.sidecars == Set() and s.output == Previous),
+    (s.result == PrecleanFailed) implies (s.sidecars == members.exclude(Set(0)) and s.output == Previous),
+    (s.result == Succeeded) implies s.output == Capture,
   }
 }

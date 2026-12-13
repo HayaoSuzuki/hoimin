@@ -1,0 +1,1306 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "addressed": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Planned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Unavailable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "addressed": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#set": [
+            {
+              "tag": "Original",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Replacement",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "tag": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wrote": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

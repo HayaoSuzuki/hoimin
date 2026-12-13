@@ -154,4 +154,246 @@ theorem expire_prevents_read_of_pinned_id (state : State) (producer : Producer) 
     download (expire state id) producer = .notFound id := by
   simp [download, expire, receipt, List.any_filter]
 
+namespace ValidatedArchive
+
+-- Byte identities model ZIPs and their embedded checksum manifests separately.
+inductive Archive | validated | otherWithManifest | staleManifest
+  deriving DecidableEq, Repr
+
+inductive Observation | missingArchive | digestError | checksumError | accepted
+  deriving DecidableEq, Repr
+
+def check (receipt downloaded : Option Archive) (requireReceipt : Bool := true) : Observation :=
+  match downloaded with
+  | none => .missingArchive
+  | some archive =>
+    if requireReceipt ∧ receipt ≠ some archive then .digestError
+    else if archive = .staleManifest then .checksumError
+    else .accepted
+
+theorem acceptance_binds_download_to_validation (receipt downloaded : Option Archive)
+    (accepted : check receipt downloaded = .accepted) :
+    receipt = downloaded ∧ downloaded.isSome = true := by
+  cases downloaded with
+  | none => simp [check] at accepted
+  | some archive =>
+    by_cases digestMatch : receipt = some archive
+    · simp [digestMatch]
+    · simp [check, digestMatch] at accepted
+
+theorem accepted_reads_match (receipt first second : Option Archive)
+    (before : check receipt first = .accepted) (after : check receipt second = .accepted) :
+    first = second :=
+  (acceptance_binds_download_to_validation receipt first before).1.symm.trans
+    (acceptance_binds_download_to_validation receipt second after).1
+
+theorem matching_embedded_manifest_does_not_bind_archive_to_validation :
+    check (some .validated) (some .otherWithManifest) false = .accepted ∧
+      check (some .validated) (some .otherWithManifest) = .digestError := by decide
+
+end ValidatedArchive
+
+namespace ManifestHandoff
+
+open ValidatedArchive (Archive)
+
+inductive Manifest | approved | replacement
+  deriving DecidableEq, Repr
+
+inductive Receipt | missing | malformed | supplied (manifest : Manifest)
+  deriving DecidableEq, Repr
+
+inductive Result | missingArchive | archiveMismatch | invalidReceipt | checksumMismatch | manifestMismatch | accepted
+  deriving DecidableEq, Repr
+
+def canonical : Archive → Manifest
+  | .validated => .approved
+  | .otherWithManifest | .staleManifest => .replacement
+
+def embedded : Archive → Manifest
+  | .validated | .staleManifest => .approved
+  | .otherWithManifest => .replacement
+
+def issue (assemblySucceeded : Bool) (manifest : Manifest) : Receipt :=
+  if assemblySucceeded then .supplied manifest else .missing
+
+theorem issued_receipt_requires_successful_assembly (succeeded : Bool) (manifest observed : Manifest)
+    (receipt : issue succeeded manifest = .supplied observed) :
+    succeeded = true ∧ observed = manifest := by
+  cases succeeded <;> simp_all [issue]
+
+def checkManifest (receipt : Receipt) (staged : Archive) (requireReceipt := true) : Result :=
+  if requireReceipt then
+    match receipt with
+    | .missing | .malformed => .invalidReceipt
+    | .supplied expected =>
+      if canonical staged ≠ embedded staged then .checksumMismatch
+      else if canonical staged ≠ expected then .manifestMismatch
+      else .accepted
+  else if canonical staged ≠ embedded staged then .checksumMismatch
+  else .accepted
+
+def check (archiveReceipt downloaded : Option Archive) (manifestReceipt : Receipt)
+    (replacementAfterUnpack : Option Archive := none) (requireManifestReceipt := true) : Result :=
+  match downloaded with
+  | none => .missingArchive
+  | some archive =>
+    if archiveReceipt ≠ some archive then .archiveMismatch
+    else checkManifest manifestReceipt (replacementAfterUnpack.getD archive) requireManifestReceipt
+
+theorem successful_verification_uses_both_receipts (archiveReceipt : Option Archive)
+    (archive : Archive) (receipt : Receipt) (replacementAfterUnpack : Option Archive)
+    (accepted : check archiveReceipt (some archive) receipt replacementAfterUnpack = .accepted) :
+    let staged := replacementAfterUnpack.getD archive
+    archiveReceipt = some archive ∧ receipt = .supplied (canonical staged) ∧
+      embedded staged = canonical staged := by
+  dsimp
+  by_cases sameZip : archiveReceipt = some archive
+  · refine ⟨sameZip, ?_⟩
+    let staged := replacementAfterUnpack.getD archive
+    change receipt = .supplied (canonical staged) ∧ embedded staged = canonical staged
+    have localAccepted : checkManifest receipt staged = .accepted := by
+      simpa [check, sameZip, staged] using accepted
+    cases receipt with
+    | missing | malformed => simp [checkManifest] at localAccepted
+    | supplied value =>
+      by_cases selfConsistent : canonical staged = embedded staged
+      · have agreed : embedded staged = value := by
+          simpa [checkManifest, selfConsistent] using localAccepted
+        exact ⟨congrArg Receipt.supplied (selfConsistent.trans agreed).symm, selfConsistent.symm⟩
+      · simp [checkManifest, selfConsistent] at localAccepted
+  · simp [check, sameZip] at accepted
+
+end ManifestHandoff
+
+namespace PlatformAssembly
+
+inductive Kind | standalone | wheel | standaloneSbom | wheelSbom
+  deriving DecidableEq, Repr
+
+abbrev Entry := Producer × Kind
+
+inductive Digest | matching | mismatching | missing
+  deriving DecidableEq, Repr
+
+structure Archive where
+  entries : List Entry
+  digest : Digest := .matching
+  deriving DecidableEq, Repr
+
+def inventory (producer : Producer) : List Entry :=
+  [.standalone, .wheel, .standaloneSbom, .wheelSbom].map (producer, ·)
+
+def sameNames (expected received : List Entry) : Bool :=
+  expected.all received.contains && received.all expected.contains
+
+def verified (archive : Archive) : Bool :=
+  archive.digest == .matching && archive.entries.eraseDups.length == archive.entries.length
+
+def owns (producer : Producer) (archive : Archive) : Bool :=
+  sameNames (inventory producer) archive.entries
+
+structure Transfers where
+  windows : Archive := ⟨inventory .windows, .matching⟩
+  linux : Archive := ⟨inventory .linux, .matching⟩
+  macos : Archive := ⟨inventory .macos, .matching⟩
+  checksumsValid : Bool := true
+
+inductive Outcome | rejectedZip | rejectedInventory | rejectedChecksums | assembled
+  deriving DecidableEq, Repr
+
+def assembled (input : Transfers) : Outcome :=
+  if verified input.windows && verified input.linux && verified input.macos then
+    if owns .windows input.windows && owns .linux input.linux && owns .macos input.macos
+    then if input.checksumsValid then .assembled else .rejectedChecksums
+    else .rejectedInventory
+  else .rejectedZip
+
+def legacyAssembles (input : Transfers) : Bool :=
+  input.checksumsValid && sameNames (inventory .windows ++ inventory .linux ++ inventory .macos)
+    (input.windows.entries ++ input.linux.entries ++ input.macos.entries)
+
+theorem assemblies_require_all_receipts_and_inventories (input : Transfers)
+    (success : assembled input = .assembled) :
+    (verified input.windows && verified input.linux && verified input.macos) = true ∧
+      (owns .windows input.windows && owns .linux input.linux && owns .macos input.macos) = true ∧
+      input.checksumsValid = true := by
+  by_cases receiptCheck : (verified input.windows && verified input.linux && verified input.macos) = true
+  · by_cases inventoryCheck :
+        (owns .windows input.windows && owns .linux input.linux && owns .macos input.macos) = true
+    · exact ⟨receiptCheck, inventoryCheck, by simpa [assembled, receiptCheck, inventoryCheck] using success⟩
+    · simp [assembled, receiptCheck, inventoryCheck] at success
+  · simp [assembled, receiptCheck] at success
+
+theorem admitted_entries_belong_to_producer (producer : Producer) (archive : Archive)
+    (owner : owns producer archive = true) (entry : Entry) (observed : entry ∈ archive.entries) :
+    entry ∈ inventory producer := by
+  simp [owns, sameNames, Bool.and_eq_true] at owner
+  exact owner.2 entry.1 entry.2 observed
+
+def swapped : Transfers :=
+  { windows := ⟨inventory .linux, .matching⟩, linux := ⟨inventory .windows, .matching⟩ }
+
+theorem flat_copy_can_hide_swapped_producers :
+    legacyAssembles swapped = true ∧ assembled swapped = .rejectedInventory := by decide
+
+end PlatformAssembly
+
+namespace AssemblyRecovery
+
+inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign
+  deriving DecidableEq, Repr
+
+inductive Output | absent | contender | installed
+  deriving DecidableEq, Repr
+
+inductive Cut | beforeMarker | duringCopy | duringChecksum | beforeInstall | afterInstall | duringCleanup
+  deriving DecidableEq, Repr
+
+structure State where
+  stage : Stage
+  output : Output
+  parentBusy : Bool := false
+  draftBusy : Bool := false
+  deriving DecidableEq, Repr
+
+def afterExit : Cut → State
+  | .beforeMarker => ⟨.empty, .absent, false, false⟩
+  | .duringCopy => ⟨.partialCopy, .absent, false, false⟩
+  | .duringChecksum => ⟨.checksumDraft, .absent, false, false⟩
+  | .beforeInstall => ⟨.ready, .absent, false, false⟩
+  | .afterInstall => ⟨.marked, .installed, false, false⟩
+  | .duringCleanup => ⟨.partialCopy, .absent, false, false⟩
+
+inductive Decision | busy | foreignStage | destinationExists | assembled
+  deriving DecidableEq, Repr
+
+def retry (state : State) : Decision × State :=
+  if state.parentBusy || state.draftBusy then (.busy, state)
+  else if state.stage = .foreign then (.foreignStage, state)
+  else if state.output ≠ .absent then (.destinationExists, { state with stage := .absent })
+  else (.assembled, { state with stage := .absent, output := .installed })
+
+def offerPublication (output : Output) (exclusive : Bool := true) : Output :=
+  if !exclusive || output = .absent then .installed else output
+
+theorem retry_leaves_an_occupied_destination (state : State) (occupied : state.output ≠ .absent) :
+    (retry state).2.output = state.output := by
+  by_cases busy : (state.parentBusy || state.draftBusy) = true
+  · simp [retry, busy]
+  by_cases foreignStage : state.stage = .foreign <;> simp [retry, busy, foreignStage, occupied]
+
+theorem busy_retry_does_not_reclaim (state : State)
+    (busy : (state.parentBusy || state.draftBusy) = true) : retry state = (.busy, state) := by
+  simp [retry, busy]
+
+theorem retry_reclaims_stage_after_every_interruption (cut : Cut) :
+    (retry (afterExit cut)).2.stage = .absent ∧ (retry (afterExit cut)).2.output = .installed := by
+  cases cut <;> decide
+
+theorem exclusive_publication_leaves_late_contender :
+    offerPublication .contender = .contender ∧ offerPublication .contender false = .installed := by decide
+
+end AssemblyRecovery
+
 end HoiminOracle.ReleaseArtifactHandoff

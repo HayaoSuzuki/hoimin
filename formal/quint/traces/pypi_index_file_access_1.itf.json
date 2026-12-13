@@ -1,0 +1,686 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "1"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

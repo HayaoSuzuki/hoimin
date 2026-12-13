@@ -3,31 +3,35 @@ from __future__ import annotations
 import errno
 import gzip
 import hashlib
-import io
 import json
+import os
+import subprocess
 import sys
 import tarfile
 import zipfile
 import zlib
-from contextlib import ExitStack
+from collections.abc import Callable, Generator
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from os import readlink
 from os.path import relpath
 from pathlib import Path
 from stat import S_ISREG
 from struct import Struct
-from typing import IO, Any, Literal, NotRequired, TypedDict, override
+from typing import BinaryIO, Literal, NotRequired, TypedDict, cast
 from unittest.mock import patch
 
 import pytest
 from archive_smoke import extract_binary
-from sbom_fixtures import COMMIT
+from sbom_fixtures import COMMIT, attach_sboms
+from test_release import command
 from test_release import release as run_release
 from test_release_checksum_oracle import release_files
 
 from tools import release, release_archive
 
 ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_CORPUS = ROOT / "formal/HoiminOracle/corpus/release-package.jsonl"
 MEMBERS = (
     "hoimin",
     "README.md",
@@ -75,6 +79,14 @@ class Fixture(TypedDict):
     installation: dict[str, object]
 
 
+class ArchiveOpenFixture(TypedDict):
+    schema: int
+    platform: str
+    archive_open: str
+    first: dict[str, object]
+    retry: dict[str, object]
+
+
 class PackageCloseError(OSError):
     """A reported failure after the archive library completed its close."""
 
@@ -87,32 +99,237 @@ class MemberReadError(OSError):
     """A reported failure while an archive copies an input file."""
 
 
-class InterruptedInput(io.BufferedReader):
-    def __init__(self, path: Path, fault: ReadFault, observed: dict[Path, str]) -> None:
-        super().__init__(io.FileIO(path, "r"))
+class InterruptedInput:
+    def __init__(
+        self, path: Path, source: BinaryIO, fault: ReadFault, observed: dict[Path, str]
+    ) -> None:
         self.path = path
+        self._read = source.read
         self.remaining = fault["written"]
         self.ending = fault.get("ending")
         self.observed = observed
 
-    @override
     def read(self, size: int | None = -1, /) -> bytes:
         assert size is not None
         assert size > 0
         if not self.remaining:
             self.observed[self.path] = "io_error"
             msg = "injected input read failure"
-            raise MemberReadError(errno.EIO, msg, self.name)
+            raise MemberReadError(errno.EIO, msg, str(self.path))
         if self.ending is None:
             assert size <= self.remaining
-        payload = super().read(min(size, self.remaining))
+        payload = self._read(min(size, self.remaining))
         self.remaining -= len(payload)
         return payload
 
 
 def package_rows() -> list[Fixture]:
-    path = ROOT / "formal/HoiminOracle/corpus/release-package.jsonl"
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    rows = map(json.loads, PACKAGE_CORPUS.read_text(encoding="utf-8").splitlines())
+    return [cast("Fixture", row) for row in rows if "archive_open" not in row]
+
+
+def archive_open_rows() -> list[object]:
+    rows = map(json.loads, PACKAGE_CORPUS.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows if "archive_open" in row]
+
+
+@pytest.mark.parametrize("fixture", archive_open_rows())
+def test_archive_file_access_matches_lean(
+    tmp_path: Path, fixture: ArchiveOpenFixture
+) -> None:
+    assert fixture["schema"] == 1
+    platform, event = fixture["platform"], fixture["archive_open"]
+    if event != "occupied_candidate" and not hasattr(os, "mkfifo"):
+        pytest.skip("named pipes require mkfifo")
+    binary = tmp_path / "compiled"
+    binary.write_bytes(b"new executable")
+    peer = tmp_path / "unrelated"
+    peer.write_bytes(b"unrelated file")
+    directory = tmp_path / "dist"
+    directory.mkdir()
+    extension = "zip" if platform.startswith("windows") else "tar.gz"
+    published = directory / f"hoimin-v{VERSION}-{platform}.{extension}"
+    published.write_bytes(PREVIOUS)
+    script = """\
+import json
+import os
+import sys
+import tarfile
+import zipfile
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release, release_archive
+
+binary, published, peer = map(Path, sys.argv[1:4])
+platform, version, event = sys.argv[4:]
+approved_peer = peer.read_bytes()
+previous = published.read_bytes()
+original_binary = binary.read_bytes()
+write_archive = release_archive.write_archive
+verify_archive = release_archive.verify_archive
+open_archive_file = release_archive.open_release_file
+writing = False
+changed_candidate = None
+
+def replace_with_fifo(path):
+    path.unlink()
+    os.mkfifo(path)
+
+def write_after_change(candidate, files, *, windows):
+    global writing
+    if event == "source_fifo":
+        replace_with_fifo(binary)
+    elif event == "occupied_candidate":
+        os.link(peer, candidate)
+    writing = True
+    try:
+        write_archive(candidate, files, windows=windows)
+    finally:
+        writing = False
+
+def verify_after_change(candidate, expected, *, windows):
+    global changed_candidate
+    if event == "readback_fifo":
+        replace_with_fifo(candidate)
+        changed_candidate = candidate
+    verify_archive(candidate, expected, windows=windows)
+
+@contextmanager
+def open_then_replace(path):
+    with open_archive_file(path) as stream:
+        if event == "source_fifo_after_open" and writing and path == binary:
+            replace_with_fifo(path)
+        yield stream
+
+def observe(result, expected_binary):
+    assert list(published.parent.iterdir()) == [published]
+    is_previous = published.read_bytes() == previous
+    if not is_previous:
+        if published.suffix == ".zip":
+            with zipfile.ZipFile(published) as archive:
+                contents = archive.read("hoimin.exe")
+        else:
+            with tarfile.open(published, "r:gz") as archive:
+                stream = archive.extractfile("hoimin")
+                assert stream is not None
+                with stream:
+                    contents = stream.read()
+        assert contents == expected_binary
+    print(json.dumps({
+        "result": result,
+        "published": "previous" if is_previous else "archive",
+        "peer_changed": peer.read_bytes() != approved_peer,
+    }))
+
+with (
+    patch.object(release_archive, "write_archive", write_after_change),
+    patch.object(release_archive, "verify_archive", verify_after_change),
+    patch.object(release_archive, "open_release_file", open_then_replace),
+):
+    try:
+        release.package(Path.cwd(), binary, platform, version, published.parent)
+    except FileExistsError:
+        observe("occupied_candidate", original_binary)
+    except release.NonRegularReleaseFileError as error:
+        if str(error).endswith(str(binary)):
+            observe("source_nonregular", original_binary)
+        else:
+            assert changed_candidate is not None
+            assert str(error).endswith(str(changed_candidate))
+            observe("draft_nonregular", original_binary)
+    else:
+        observe("packaged", original_binary)
+
+if event.startswith("source_fifo"):
+    assert binary.is_fifo()
+    binary.unlink()
+retry_binary = b"rebuilt executable"
+binary.write_bytes(retry_binary)
+release.package(Path.cwd(), binary, platform, version, published.parent)
+observe("packaged", retry_binary)
+"""
+    completed = subprocess.run(  # noqa: S603 -- Fixed script and fixture paths.
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(binary),
+            str(published),
+            str(peer),
+            platform,
+            VERSION,
+            event,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=4,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert list(map(json.loads, completed.stdout.splitlines())) == [
+        fixture["first"],
+        fixture["retry"],
+    ]
+
+
+@pytest.mark.parametrize("cut", ["before-replace", "after-replace"])
+def test_archive_retry_restores_inventory_after_process_exit(
+    tmp_path: Path, cut: str
+) -> None:
+    directory = tmp_path / "assets"
+    files = release_files(directory)
+    binary = tmp_path / "hoimin"
+    binary.write_bytes(b"new executable")
+    archive = directory / f"hoimin-v{VERSION}-linux-x86_64.tar.gz"
+    previous = archive.read_bytes()
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+root, binary, version, directory, cut = sys.argv[1:]
+replace = Path.replace
+
+def replace_or_exit(candidate, destination):
+    if cut == "after-replace":
+        replace(candidate, destination)
+    os._exit(74)
+
+with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+    release.package(Path(root), Path(binary), "linux-x86_64", version, Path(directory))
+""",
+        str(ROOT),
+        str(binary),
+        VERSION,
+        str(directory),
+        cut,
+        cwd=ROOT,
+    )
+
+    assert crashed.returncode == 74, crashed.stderr
+    if cut == "before-replace":
+        assert archive.read_bytes() == previous
+    else:
+        with tarfile.open(archive, "r:gz") as published:
+            executable = published.extractfile("hoimin")
+            assert executable is not None
+            assert executable.read() == binary.read_bytes()
+
+    release.package(ROOT, binary, "linux-x86_64", VERSION, directory)
+    attach_sboms([path for path in files if not path.name.endswith(".cdx.json")])
+    manifest = release.checksums(directory, VERSION, COMMIT)
+
+    assert (directory / "SHA256SUMS").read_bytes() == manifest
+    assert set(directory.iterdir()) == {*files, directory / "SHA256SUMS"}
 
 
 def prepare_source(path: Path, kind: str, *, root: Path, payload: bytes) -> None:
@@ -318,52 +535,48 @@ class PackageReplay:
             if fault.get("ending") == "premature_eof"
         )
         member_paths = set(self.sources.values())
-        original_open = io.open
-        sampled = (
-            self.observe_size_samples(mocks, sampled_sizes) if sampled_sizes else set()
-        )
+        open_file = release_archive.open_release_file
 
-        def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
-            path: Path,
-            mode: str = "r",
-            buffering: int = -1,
-            encoding: str | None = None,
-            errors: str | None = None,
-            newline: str | None = None,
-        ) -> IO[Any]:
-            if mode == "rb":
-                if path in growth_by_path and path not in self.before_growth:
-                    assert path in sampled
-                    growth = growth_by_path[path]
-                    with original_open(path, "rb") as stream:
-                        before = stream.read()
-                    assert len(before) == growth["sampled"]
-                    self.check_earlier_aliases(path, before)
-                    self.before_growth[path] = before
-                    assert growth["extra"] > 0
-                    with original_open(path, "ab") as stream:
-                        stream.write(b"+" * growth["extra"])
-                if (fault := faults_by_path.get(path)) is not None:
-                    if fault.get("ending") != "premature_eof":
-                        return InterruptedInput(path, fault, self.read_endings)
-                    assert path in sampled
-                    with original_open(path, "r+b") as stream:
-                        before = stream.read()
-                        assert len(before) == fault["bytes"]
-                        stream.truncate(fault["written"])
-                    self.opened_payloads[path] = before
-                    self.read_endings[path] = "premature_eof"
-                elif growing and path in member_paths and path.is_file():
-                    with original_open(path, "rb") as stream:
-                        self.opened_payloads[path] = stream.read()
-            return original_open(path, mode, buffering, encoding, errors, newline)
+        @contextmanager
+        def open_for_archive(path: Path) -> Generator[BinaryIO]:
+            with open_file(path) as source:
+                if growing and path in member_paths:
+                    self.opened_payloads[path] = path.read_bytes()
+                fault = faults_by_path.get(path)
+                reading = nullcontext()
+                if fault is not None and fault.get("ending") != "premature_eof":
+                    interrupt = InterruptedInput(path, source, fault, self.read_endings)
+                    reading = patch.object(source, "read", interrupt.read)
+                with reading:
+                    yield source
+
+        def after_metadata(path: Path) -> None:
+            if (
+                growth := growth_by_path.get(path)
+            ) is not None and path not in self.before_growth:
+                before = path.read_bytes()
+                assert len(before) == growth["sampled"]
+                self.check_earlier_aliases(path, before)
+                self.before_growth[path] = before
+                assert growth["extra"] > 0
+                with path.open("ab") as stream:
+                    stream.write(b"+" * growth["extra"])
+                self.opened_payloads[path] = path.read_bytes()
+            if (fault := faults_by_path.get(path)) is not None and fault.get(
+                "ending"
+            ) == "premature_eof":
+                with path.open("r+b") as stream:
+                    before = stream.read()
+                    assert len(before) == fault["bytes"]
+                    stream.truncate(fault["written"])
+                self.opened_payloads[path] = before
+                self.read_endings[path] = "premature_eof"
 
         mocks.enter_context(
-            patch.object(io, "open", autospec=True, side_effect=open_for_archive)
+            patch.object(release_archive, "open_release_file", open_for_archive)
         )
-        mocks.enter_context(
-            patch.object(zipfile, "open", new=open_for_archive, create=True)
-        )
+        if sampled_sizes:
+            self.observe_size_samples(mocks, sampled_sizes, after_metadata)
 
     def check_earlier_aliases(self, path: Path, before: bytes) -> None:
         for earlier in self.sources.values():
@@ -373,38 +586,38 @@ class PackageReplay:
                 assert self.opened_payloads[earlier] == before
 
     def observe_size_samples(
-        self, mocks: ExitStack, sizes: dict[Path, int]
-    ) -> set[Path]:
-        sampled: set[Path] = set()
-        zip_from_file = zipfile.ZipInfo.from_file
+        self,
+        mocks: ExitStack,
+        sizes: dict[Path, int],
+        after_metadata: Callable[[Path], None],
+    ) -> None:
+        zip_file_info = release_archive.zip_file_info
         tar_gettarinfo = tarfile.TarFile.gettarinfo
 
-        def zip_sample(
-            _cls: type[zipfile.ZipInfo],
-            filename: Path,
-            arcname: str,
-            *,
-            strict_timestamps: bool = True,
-        ) -> zipfile.ZipInfo:
-            info = zip_from_file(filename, arcname, strict_timestamps=strict_timestamps)
-            if filename in sizes:
-                assert info.file_size == sizes[filename]
-                sampled.add(filename)
+        def zip_sample(name: str, source: BinaryIO) -> zipfile.ZipInfo:
+            info = zip_file_info(name, source)
+            path = Path(source.name)
+            if path in sizes:
+                assert info.file_size == sizes[path]
+                after_metadata(path)
             return info
 
         def tar_sample(
-            archive: tarfile.TarFile, name: Path, arcname: str
+            archive: tarfile.TarFile,
+            name: Path,
+            arcname: str,
+            fileobj: BinaryIO | None = None,
         ) -> tarfile.TarInfo | None:
-            info = tar_gettarinfo(archive, name, arcname)
+            info = tar_gettarinfo(archive, name, arcname, fileobj)
             if name in sizes:
                 assert info is not None
                 assert info.size == (0 if info.islnk() else sizes[name])
-                sampled.add(name)
+                after_metadata(name)
             return info
 
         if self.format == "zip":
             mocks.enter_context(
-                patch.object(zipfile.ZipInfo, "from_file", new=classmethod(zip_sample))
+                patch.object(release_archive, "zip_file_info", side_effect=zip_sample)
             )
         else:
             mocks.enter_context(
@@ -412,7 +625,6 @@ class PackageReplay:
                     tarfile.TarFile, "gettarinfo", autospec=True, side_effect=tar_sample
                 )
             )
-        return sampled
 
     def opened_payload(self, path: Path) -> bytes:
         return (
@@ -438,7 +650,10 @@ class PackageReplay:
             self.version,
             self.directory,
         )
-        release_archive.write_archive(output, files, windows=self.format == "zip")
+        with output.open("wb") as stream:
+            release_archive.write_archive_to(
+                stream, files, windows=self.format == "zip"
+            )
 
     def classify_io_error(self, error: OSError) -> str:
         if isinstance(error, (PackageCloseError, GzipCloseError)):

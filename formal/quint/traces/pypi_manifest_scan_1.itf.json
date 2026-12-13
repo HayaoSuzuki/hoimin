@@ -1,0 +1,3346 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "0"
+        },
+        "hashed": [],
+        "index": {
+          "afterCr": false,
+          "line": [],
+          "rowsValid": true,
+          "seen": {
+            "#set": []
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": []
+          }
+        },
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "opened": false,
+        "result": {
+          "tag": "Unchecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wire": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "0"
+        },
+        "hashed": [],
+        "index": {
+          "afterCr": false,
+          "line": [],
+          "rowsValid": true,
+          "seen": {
+            "#set": []
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": []
+          }
+        },
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Unchecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "1"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": []
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": []
+          }
+        },
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Unchecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "2"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "index": {
+          "afterCr": true,
+          "line": [],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Unchecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Unchecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "approval": {
+          "tag": "Unspecified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "hashed": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ],
+        "index": {
+          "afterCr": false,
+          "line": [
+            {
+              "tag": "Asset",
+              "value": {
+                "digest": {
+                  "#bigint": "8"
+                },
+                "name": {
+                  "#bigint": "2"
+                }
+              }
+            }
+          ],
+          "rowsValid": true,
+          "seen": {
+            "#set": [
+              {
+                "#bigint": "1"
+              }
+            ]
+          },
+          "utf8Valid": true,
+          "wheels": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "opened": true,
+        "result": {
+          "tag": "Ready",
+          "value": {
+            "#set": [
+              {
+                "digest": {
+                  "#bigint": "7"
+                },
+                "name": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          }
+        },
+        "wire": [
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "7"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Asset",
+            "value": {
+              "digest": {
+                "#bigint": "8"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

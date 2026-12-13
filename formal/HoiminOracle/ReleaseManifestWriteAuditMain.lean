@@ -107,7 +107,60 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("valid", toJson fixture.valid), ("replace_ok", toJson fixture.replaceOK),
     ("expected", observedJson observed), ("atomic_expected", observedJson atomic)] ++ check ++ retry)
 
-private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
+private def handleJson : ChecksumHandle → Json
+  | .regular data => Json.mkObj [("kind", .str "regular"), ("data", toJson (data.map UInt8.toNat))]
+  | .linkedRegular data => Json.mkObj [("kind", .str "linked_regular"), ("data", toJson (data.map UInt8.toNat))]
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .directory => Json.mkObj [("kind", .str "directory")]
+  | .fifo => Json.mkObj [("kind", .str "fifo")]
+
+private def readbackName : ChecksumReadback → String
+  | .equal => "equal" | .mismatch => "mismatch"
+  | .openFailed => "open_failed" | .waitingForWriter => "waiting_for_writer"
+
+private def probeCases : List (String × Bytes × ChecksumHandle) := [
+  ("exact_manifest", [4, 3], .regular [4, 3]),
+  ("short_manifest", [4, 3], .regular [4]),
+  ("different_manifest_same_length", [4, 3], .regular [3, 4]),
+  ("extra_byte_after_exact_prefix", [4, 3], .regular [4, 3, 2]),
+  ("several_extra_bytes_after_exact_prefix", [4, 3], .regular [4, 3, 2, 1]),
+  ("exact_empty_manifest", [], .regular []),
+  ("nonempty_manifest_when_empty_expected", [], .regular [4]),
+  ("link_to_exact_manifest", [4, 3], .linkedRegular [4, 3]),
+  ("link_to_extended_manifest", [4, 3], .linkedRegular [4, 3, 2, 1]),
+  ("missing_manifest", [4, 3], .absent),
+  ("manifest_directory", [4, 3], .directory)
+]
+
+private def probeJson (name : String) (expected : Bytes) (file : ChecksumHandle) : Json :=
+  let probe := checksumVerification expected file file
+  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "readback"), ("id", .str name),
+    ("input", toJson (expected.map UInt8.toNat)), ("file", handleJson file),
+    ("result", .str (readbackName probe.result)), ("requested", toJson probe.requested)]
+
+private def corpus := String.join ((fixtures.map fixtureJson ++
+  probeCases.map (fun (name, expected, file) => probeJson name expected file)).map
+  fun row => Json.compress row ++ "\n")
+
+private def recoveryCuts : List (String × RecoveryCut) :=
+  [("after-marker", .afterMarker), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
+
+private def recoveryCases : List (File × (String × RecoveryCut)) :=
+  [File.absent, .bytes previous].flatMap fun before => recoveryCuts.map (before, ·)
+
+private def stageName : RecoveryStage → String
+  | .absent => "absent" | .marked => "marked" | .draft => "draft" | .foreign => "foreign"
+
+private def recoveryStateJson (state : RecoveryState) : Json :=
+  Json.mkObj [("file", fileJson state.file), ("stage", .str (stageName state.stage))]
+
+private def recoveryCorpus := String.join (recoveryCases.map fun (before, name, cut) =>
+  let stopped := interruptedState canonical before cut
+  let (verified, afterVerify) := verifyRecovery canonical stopped
+  (Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str s!"{name}-{if before = .absent then "missing" else "existing"}"),
+    ("cut", .str name), ("before", fileJson before), ("after_exit", recoveryStateJson stopped),
+    ("verified", toJson (decide (verified = some .verified))), ("after_verify", recoveryStateJson afterVerify),
+    ("after_retry", recoveryStateJson (retryRecovery canonical stopped))]).compress ++ "\n")
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("roll_back_interrupted_manifest", fun fixture =>
@@ -142,6 +195,13 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release manifest write corpus: {path}"
     return 1
+  | ["--output-recovery", path] =>
+    IO.FS.writeFile path recoveryCorpus
+    return 0
+  | ["--check-recovery", path] =>
+    if (← IO.FS.readFile path) == recoveryCorpus then return 0
+    IO.eprintln s!"stale release manifest recovery corpus: {path}"
+    return 1
   | ["--sensitivity"] =>
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => mutant f != evaluate f) then
@@ -158,7 +218,31 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed atomic manifest variant: replace_after_a_short_write"
       return 2
     IO.println s!"replace_after_a_short_write: {witness.id}"
+    let some (_, name, _) := recoveryCases.find? (fun (before, _, cut) =>
+      let stopped := interruptedState canonical before cut
+      retryRecovery canonical { stopped with stage := .foreign } != retryRecovery canonical stopped) | do
+      IO.eprintln "missed manifest recovery variant: lose_stage_marker"
+      return 2
+    IO.println s!"lose_stage_marker: {name}"
+    let expected : Bytes := [4, 3]
+    let extended := expected ++ [2]
+    unless extended.take expected.length = expected &&
+        (checksumProbe expected (.regular extended)).result == .mismatch do
+      IO.eprintln "missed manifest readback variant: read_only_expected_length"
+      return 2
+    IO.println "read_only_expected_length: extra_byte_after_exact_prefix"
+    let longer := extended ++ [1]
+    unless (checksumProbe expected (.regular longer) (bounded := false)).requested == some longer.length &&
+        (checksumProbe expected (.regular longer)).requested == some (expected.length + 1) do
+      IO.eprintln "missed manifest readback variant: read_entire_file"
+      return 2
+    IO.println "read_entire_file: several_extra_bytes_after_exact_prefix"
+    unless (checksumProbe expected .fifo false).result == .waitingForWriter &&
+        (checksumVerification expected (.regular expected) .fifo).result == .mismatch do
+      IO.eprintln "missed manifest readback variant: block_opening_replacement_fifo"
+      return 2
+    IO.println "block_opening_replacement_fifo: replaced_after_preflight"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --output-recovery PATH | --check-recovery PATH | --sensitivity"
     return 2

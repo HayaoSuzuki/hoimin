@@ -12,6 +12,14 @@ on:
         description: Existing release tag for PyPI recovery (empty for build preview)
         type: string
         default: ''
+      pypi_commit:
+        description: Expected full release commit SHA (optional for manual recovery)
+        type: string
+        default: ''
+      pypi_manifest_sha256:
+        description: Expected SHA-256 of the published SHA256SUMS (optional for manual recovery)
+        type: string
+        default: ''
       pypi_production:
         description: Publish to PyPI after TestPyPI verification
         type: boolean
@@ -171,6 +179,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -265,6 +274,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -374,6 +384,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -470,6 +481,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      manifest-sha256: ${{ steps.assemble.outputs.manifest-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -483,22 +496,89 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.windows-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/windows-x86_64
+          skip-decompress: true
+      - name: Verify and unpack windows-x86_64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.windows-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/windows-x86_64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/windows-x86_64
+        run: &verify-release-archive |
+          "${ARTIFACT_PYTHON:-python3}" -I - <<'PYVERIFY'
+          import hashlib
+          import os
+          import re
+          from pathlib import Path
+          from tempfile import TemporaryFile
+          from zipfile import ZipFile
+
+          # The download action's catalogue digest is optional.
+          source = Path(os.environ.get("ARTIFACT_ARCHIVE_DIR", "release-archive"))
+          entries = list(source.iterdir())
+          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
+              raise SystemExit("Expected exactly one regular release artifact archive")
+
+          digest = hashlib.sha256()
+          with entries[0].open("rb") as archive, TemporaryFile() as payload:
+              # Extract the same bytes we hashed without keeping the ZIP in memory.
+              while chunk := archive.read(1024 * 1024):
+                  digest.update(chunk)
+                  payload.write(chunk)
+              if digest.hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
+                  raise SystemExit("Release artifact digest differs from the upload receipt")
+
+              payload.seek(0)
+              with ZipFile(payload) as bundle:
+                  names = bundle.namelist()
+                  if len({name.casefold() for name in names}) != len(names):
+                      raise SystemExit("Duplicate filenames in release artifact archive")
+                  if any(
+                      not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in {".", ".."}
+                      for name in names
+                  ):
+                      raise SystemExit("Expected release artifact files at the archive root")
+
+                  destination = Path(os.environ.get("ARTIFACT_OUTPUT_DIR", "dist"))
+                  destination.mkdir(parents=True)
+                  bundle.extractall(destination)
+          PYVERIFY
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.linux-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/linux-x86_64
+          skip-decompress: true
+      - name: Verify and unpack linux-x86_64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.linux-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/linux-x86_64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/linux-x86_64
+        run: *verify-release-archive
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.macos-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/macos-aarch64
+          skip-decompress: true
+      - name: Verify and unpack macos-aarch64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.macos-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/macos-aarch64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/macos-aarch64
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Require all platforms and write checksums
+        id: assemble
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT"
+        run: |
+          manifest=$(uv run --frozen --no-sync python tools/release.py assemble \
+            --platform-artifacts platform-artifacts --directory dist --version "$VERSION" \
+            --commit "$COMMIT" --print-manifest-sha256)
+          printf 'manifest-sha256=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
@@ -538,18 +618,26 @@ jobs:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
+        with: &validated-archive-download
           artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archive
+          skip-decompress: true
+      - name: Verify and unpack validated artifact
+        env: &validated-archive-receipt
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.validate.outputs.artifact-digest }}
+        run: *verify-release-archive
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"
       - name: Run packaged executable outside checkout
         env:
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
           VERSION: ${{ needs.prepare.outputs.version }}
           ARCHIVE: dist/hoimin-v${{ needs.prepare.outputs.version }}-${{ matrix.platform }}.${{ matrix.extension }}
           SMOKE_REPORT: archive-smoke.json
@@ -576,21 +664,24 @@ jobs:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"
       - name: Set expected wheel version
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: uv run --frozen --no-sync python tools/release.py set-version "$VERSION"
       - name: Check wheel ABI and execute at glibc floor
         env:
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
           MANYLINUX_IMAGE: quay.io/pypa/manylinux2014_x86_64@sha256:f6a6f153c9cf45470507ebbc27013e5db14ce21331b62fd2c540561f25e5f0a5
         shell: bash
         run: |
@@ -599,6 +690,8 @@ jobs:
           docker run --rm --volume "$PWD:/io:ro" --volume "$PWD/evidence:/evidence" --workdir /io \
             --env PATH=/opt/python/cp314-cp314/bin:/opt/bin:/usr/local/bin:/usr/bin:/bin \
             --env HOIMIN_SMOKE_REPORT=/evidence/wheel-smoke.json \
+            --env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt \
+            --env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256" \
             --env PYTHONDONTWRITEBYTECODE=1 \
             --entrypoint /bin/bash "$MANYLINUX_IMAGE" -euc '
               set -o pipefail
@@ -606,7 +699,6 @@ jobs:
               python -m pip install --disable-pip-version-check "packaging==26.0"
               wheels=(/io/dist/*manylinux*whl)
               test "${#wheels[@]}" -eq 1
-              auditwheel show "${wheels[0]}" | tee /evidence/wheel-abi.txt
               export HOIMIN_WHEEL="${wheels[0]}"
               python tests/wheel_smoke.py
             '
@@ -642,16 +734,19 @@ jobs:
         with:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
+        id: verified_assets
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256" --print-attestation-inputs >> "$GITHUB_OUTPUT"
       - name: Record source and workflow identities
         env:
           COMMIT: ${{ needs.prepare.outputs.commit }}
@@ -673,35 +768,42 @@ jobs:
         id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*
+          subject-checksums: ${{ steps.verified_assets.outputs.subject-checksums }}
       # PyPI requires one independently signed statement per wheel.
       - name: Attest Windows wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-win_amd64.whl
+          subject-name: ${{ steps.verified_assets.outputs.windows-x86_64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.windows-x86_64-digest }}
       - name: Attest Linux wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+          subject-name: ${{ steps.verified_assets.outputs.linux-x86_64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.linux-x86_64-digest }}
       - name: Attest macOS wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-macosx_11_0_arm64.whl
+          subject-name: ${{ steps.verified_assets.outputs.macos-aarch64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.macos-aarch64-digest }}
       - name: Verify provenance and rejection policies
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SUBJECT_CHECKSUMS: ${{ steps.verified_assets.outputs.subject-checksums }}
           SOURCE_SHA: ${{ github.sha }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
+          : "${SUBJECT_CHECKSUMS:?Missing verified attestation subjects}"
           cp "$BUNDLE" provenance/bundle.json
-          for asset in dist/*; do
+          (cd dist && sha256sum -c - <<< "$SUBJECT_CHECKSUMS")
+          while read -r _ name; do
+            asset="dist/$name"
             gh attestation verify "$asset" --bundle "$BUNDLE" --repo "$GH_REPO" \
               --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
               --source-digest "$SOURCE_SHA" --signer-digest "$WORKFLOW_SHA" \
               --deny-self-hosted-runners --format json > "provenance/$(basename "$asset").json"
-          done
+          done <<< "$SUBJECT_CHECKSUMS"
           cp dist/SHA256SUMS "$RUNNER_TEMP/modified-checksums"
           printf '\nmodified\n' >> "$RUNNER_TEMP/modified-checksums"
           if gh attestation verify "$RUNNER_TEMP/modified-checksums" --bundle "$BUNDLE" --repo "$GH_REPO"; then
@@ -729,6 +831,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # Reserve release tags / publish validated assets.
+    outputs:
+      manifest-sha256: ${{ steps.publish.outputs.manifest-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -738,21 +842,25 @@ jobs:
         with:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-manifest > verified-release.SHA256SUMS
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256" --print-manifest > verified-release.SHA256SUMS
       - name: Publish complete release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
         run: |
           find_release() {
             gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > release-listing.json || return
@@ -762,11 +870,35 @@ jobs:
             gh api --paginate --slurp "$1/assets" > release-assets.json
           }
           verify_remote_assets() {
-            read_remote_assets "$1"
-            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
+            read_remote_assets "$1" || return
+            shift
+            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json "$@"
+          }
+          verify_tag_commit() {
+            python -m tools.github_release_tag --repository "$GH_REPO" --tag "$TAG" --commit "$COMMIT"
+          }
+          verify_draft() {
+            gh api "$release_endpoint" > draft-release.json || return
+            python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG" "$@" || return
+            verify_tag_commit
+          }
+          verify_replacement_target() {
+            verify_draft --verified-manifest verified-release.SHA256SUMS --replacement-target "$1" "$2"
+          }
+          verify_publication() {
+            gh api "$release_endpoint" > published-release.json || return
+            python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG" \
+              --verified-manifest verified-release.SHA256SUMS
+          }
+          confirm_published_assets() {
+            local manifest_sha256
+            manifest_sha256=$(verify_remote_assets "$release_endpoint" --print-manifest-sha256) || return
+            verify_tag_commit || return
+            printf 'manifest-sha256=%s\n' "$manifest_sha256" >> "$GITHUB_OUTPUT"
           }
           state=$(find_release)
           if [[ "$state" == missing ]]; then
+            verify_tag_commit
             create_status=0
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes || create_status=$?
             state=$(find_release)
@@ -781,34 +913,58 @@ jobs:
           read -r release_id is_draft <<< "$state"
           release_endpoint="repos/$GH_REPO/releases/$release_id"
           if [[ "$is_draft" == false ]]; then
-            verify_remote_assets "$release_endpoint"
+            verify_publication
+            confirm_published_assets
             echo "Verified the published assets for $TAG."
             exit 0
           fi
           read_remote_assets "$release_endpoint"
-          pending_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-pending release-assets.json)
-          if [[ -n "$pending_names" ]]; then
-            paths=()
-            while IFS= read -r name; do
-              paths+=("dist/$name")
-            done <<< "$pending_names"
-            if ! gh release upload "$TAG" "${paths[@]}" --clobber; then
-              echo "Upload returned an error. Checking the stored assets for $TAG."
+          upload_plan=$(python tools/release_draft.py verified-release.SHA256SUMS --plan-upload release-assets.json)
+          if [[ -n "$upload_plan" ]]; then
+            upload_failed=false
+            while read -r name asset_id; do
+              if [[ "$asset_id" != - ]]; then
+                replacement=$(verify_replacement_target "$name" "$asset_id")
+                if [[ "$replacement" == replace ]] &&
+                  ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
+                  replacement=$(verify_replacement_target "$name" "$asset_id")
+                  if [[ "$replacement" == replace ]]; then
+                    upload_failed=true
+                    continue
+                  fi
+                fi
+                case "$replacement" in
+                  keep) continue ;;
+                  upload|replace) ;;
+                  *)
+                    echo "Invalid replacement decision for $name." >&2
+                    exit 1
+                    ;;
+                esac
+              fi
+              verify_draft
+              if ! gh api --method POST "https://uploads.github.com/$release_endpoint/assets?name=$name" \
+                  --header 'Content-Type: application/octet-stream' --input "dist/$name" --silent; then
+                upload_failed=true
+              fi
+            done <<< "$upload_plan"
+            if [[ "$upload_failed" == true ]]; then
+              echo "An asset write returned an error. Checking the stored assets for $TAG."
             fi
             verify_remote_assets "$release_endpoint"
           fi
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
-          if gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy; then
-            exit 0
-          else
-            publish_status=$?
+          verify_draft --verified-manifest verified-release.SHA256SUMS
+          publish_status=0
+          gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy > /dev/null || publish_status=$?
+          if ! verify_publication; then
+            echo "Could not confirm publication of $TAG." >&2
+            exit "$((publish_status == 0 ? 1 : publish_status))"
           fi
-          if published=$(gh api "$release_endpoint" --jq '.draft == false') && [[ "$published" == true ]]; then
-            verify_remote_assets "$release_endpoint"
+          confirm_published_assets
+          if [[ "$publish_status" != 0 ]]; then
             echo "Confirmed publication of $TAG after the publish request returned an error."
-          else
-            exit "$publish_status"
           fi
 
 
@@ -826,7 +982,8 @@ jobs:
     outputs:
       tag: ${{ steps.prepare.outputs.tag }}
       commit: ${{ steps.prepare.outputs.commit }}
-      artifact: ${{ steps.prepare.outputs.artifact }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       production: ${{ inputs.pypi_production }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -844,23 +1001,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MANUAL_TAG: ${{ inputs.pypi_tag }}
+          EXPECTED_COMMIT: ${{ inputs.pypi_commit }}
+          EXPECTED_MANIFEST_SHA256: ${{ inputs.pypi_manifest_sha256 }}
         run: |
           set -euo pipefail
           tag="$MANUAL_TAG"
           [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          commit=$(git rev-parse "$tag^{commit}")
+          commit=$(git rev-parse "refs/tags/$tag^{commit}")
+          if [[ -n "$EXPECTED_COMMIT" && "$commit" != "$EXPECTED_COMMIT" ]]; then
+            echo 'PyPI tag does not match the requested release commit.' >&2
+            exit 1
+          fi
           git merge-base --is-ancestor "$commit" HEAD
-          gh release view "$tag" --json tagName,isDraft,isPrerelease > release.json
-          gh release download "$tag" --pattern '*.whl' --pattern SHA256SUMS --dir release-assets
-          uv run --frozen --no-sync python -m tools.pypi_provenance stage \
-            --tag "$tag" --commit "$commit" --directory release-assets \
-            --release-json release.json --output dist
+          uv run --frozen --no-sync python -m tools.pypi_provenance stage-release \
+            --tag "$tag" --commit "$commit" --output dist --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
           {
             echo "tag=$tag"
             echo "commit=$commit"
             echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$commit"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
           name: ${{ steps.prepare.outputs.artifact }}
           path: dist/*
@@ -884,7 +1045,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_production=true
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+          MANIFEST_SHA256: ${{ needs.publish.outputs.manifest-sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Cannot dispatch PyPI publication without the full build commit SHA.' >&2
+            exit 1
+          fi
+          if [[ ! "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo 'Cannot dispatch PyPI publication without the published manifest SHA-256.' >&2
+            exit 1
+          fi
+          gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_commit="$COMMIT" \
+            -f pypi_manifest_sha256="$MANIFEST_SHA256" -f pypi_production=true
 
   testpypi-inspect:
     needs: [pypi-prepare]
@@ -904,9 +1078,14 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: &pypi-archive-download
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
+          path: release-archive
+          skip-decompress: true
+      - name: Verify and unpack prepared artifact
+        env: &pypi-archive-receipt
+          ARTIFACT_DIGEST: ${{ needs.pypi-prepare.outputs.artifact-digest }}
+        run: *verify-release-archive
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -931,9 +1110,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.testpypi-inspect.outputs.published == 'false'
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        if: needs.testpypi-inspect.outputs.published == 'false'
+        env: *pypi-archive-receipt
+        run: *verify-release-archive
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
         # The index may already have committed the files when the action fails.
@@ -961,9 +1142,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-release-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: testpypi
@@ -989,9 +1171,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-release-archive
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -1016,9 +1199,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.pypi-inspect.outputs.published == 'false'
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        if: needs.pypi-inspect.outputs.published == 'false'
+        env: *pypi-archive-receipt
+        run: *verify-release-archive
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
         # Reconcile an uncertain upload through the dependent verification job.
@@ -1045,9 +1230,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-release-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: pypi

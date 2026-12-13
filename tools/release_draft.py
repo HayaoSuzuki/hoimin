@@ -71,51 +71,93 @@ def find_release(tag: str, pages: object) -> tuple[int, bool] | None:
     return selected
 
 
-def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
-    seen: set[str] = set()
-    matching: set[str] = set()
+def is_expected_release(
+    document: object, release_id: str, tag: str, *, draft: bool
+) -> bool:
+    if not isinstance(document, dict):
+        return False
+    observed_id = document.get("id")
+    return (
+        type(observed_id) is int
+        and str(observed_id) == release_id
+        and document.get("tag_name") == tag
+        and document.get("draft") is draft
+        and document.get("prerelease") is False
+    )
+
+
+def required_asset_rows(
+    expected: dict[str, str], pages: object
+) -> dict[str, dict[str, object]] | None:
+    required: dict[str, dict[str, object]] = {}
+    ids: set[int] = set()
     try:
         for asset in listing_rows(pages):
             name = asset.get("name")
-            if not isinstance(name, str):
+            asset_id = asset.get("id")
+            if (
+                not isinstance(name, str)
+                or type(asset_id) is not int
+                or asset_id <= 0
+                or asset_id in ids
+            ):
                 return None
+            ids.add(asset_id)
             if name not in expected:
                 continue
             state = asset.get("state")
-            if name in seen or state not in ("uploaded", "starter"):
+            if name in required or state not in ("uploaded", "starter"):
                 return None
-            seen.add(name)
-            if state == "uploaded" and asset.get("digest") == expected[name]:
-                matching.add(name)
+            required[name] = asset
     except TypeError:
         return None
-    return matching
+    return required
+
+
+def asset_matches(asset: dict[str, object], digest: str) -> bool:
+    return asset.get("state") == "uploaded" and asset.get("digest") == digest
+
+
+def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
+    required = required_asset_rows(expected, pages)
+    if required is None:
+        return None
+    return {
+        name for name, asset in required.items() if asset_matches(asset, expected[name])
+    }
+
+
+def draft_uploads(
+    expected: dict[str, str], pages: object
+) -> dict[str, int | None] | None:
+    if pages == []:
+        return None
+    required = required_asset_rows(expected, pages)
+    if required is None:
+        return None
+    return {
+        name: cast("int", required[name]["id"]) if name in required else None
+        for name, digest in expected.items()
+        if name not in required or not asset_matches(required[name], digest)
+    }
 
 
 def release_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
     return matching_asset_names(expected, pages) == expected.keys()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input_file", type=Path)
-    action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--find-release", metavar="TAG")
-    action.add_argument("--list-names", action="store_true")
-    action.add_argument("--list-pending", type=Path)
-    action.add_argument("--listing", type=Path)
-    args = parser.parse_args()
-    content = args.input_file.read_bytes()
-    if args.find_release is not None:
-        try:
-            release = find_release(args.find_release, json.loads(content))
-        except (TypeError, ValueError) as error:
-            sys.exit(str(error))
-        state = (
-            "missing" if release is None else f"{release[0]} {json.dumps(release[1])}"
+def print_draft_uploads(plan: dict[str, int | None] | None) -> None:
+    if plan is None:
+        sys.exit("Malformed release asset listing")
+    sys.stdout.write(
+        "".join(
+            f"{name} {asset_id if asset_id is not None else '-'}\n"
+            for name, asset_id in plan.items()
         )
-        sys.stdout.write(state + "\n")
-        return
+    )
+
+
+def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
     expected = verified_digests(content)
     if args.list_names:
         sys.stdout.write("".join(f"{name}\n" for name in expected))
@@ -128,10 +170,122 @@ def main() -> None:
         sys.stdout.write(
             "".join(f"{name}\n" for name in expected if name not in matching)
         )
-    elif not release_matches_verified_assets(
-        expected, json.loads(args.listing.read_bytes())
+    elif args.plan_upload:
+        print_draft_uploads(
+            draft_uploads(expected, json.loads(args.plan_upload.read_bytes()))
+        )
+    else:
+        if not release_matches_verified_assets(
+            expected, json.loads(args.listing.read_bytes())
+        ):
+            sys.exit("Remote assets differ from the verified release files")
+        if args.print_manifest_sha256:
+            sys.stdout.write(expected[MANIFEST].removeprefix("sha256:") + "\n")
+
+
+def verify_release_identity(
+    content: bytes,
+    release_id: str,
+    tag: str,
+    *,
+    draft: bool,
+) -> dict[str, object]:
+    try:
+        document: object = json.loads(content)
+    except ValueError:
+        sys.exit("Malformed release response")
+    if not is_expected_release(document, release_id, tag, draft=draft):
+        sys.exit(
+            f"Expected release {release_id} for tag {tag} "
+            f"with draft={json.dumps(draft)} and prerelease=false"
+        )
+    return cast("dict[str, object]", document)
+
+
+def replacement_action(
+    expected: dict[str, str], pages: object, name: str, planned_id: str
+) -> str:
+    if name not in expected:
+        sys.exit(f"Unknown release asset {name}")
+    plan = draft_uploads({name: expected[name]}, pages)
+    if plan is None:
+        sys.exit("Malformed draft response asset listing")
+    if name not in plan:
+        return "keep"
+    observed_id = plan[name]
+    if observed_id is None:
+        return "upload"
+    if str(observed_id) == planned_id:
+        return "replace"
+    sys.exit(f"Release asset {name} now uses ID {observed_id}, expected {planned_id}")
+
+
+def verify_response_assets(
+    release: dict[str, object], manifest: Path, replacement: list[str] | None
+) -> None:
+    expected = verified_digests(manifest.read_bytes())
+    pages = [release.get("assets")]
+    if replacement is not None:
+        name, planned_id = replacement
+        sys.stdout.write(replacement_action(expected, pages, name, planned_id) + "\n")
+    elif not release_matches_verified_assets(expected, pages):
+        sys.exit("Release response assets differ from the verified release files")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input_file", type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--find-release", metavar="TAG")
+    action.add_argument("--verify-draft", nargs=2, metavar=("ID", "TAG"))
+    action.add_argument("--verify-published", nargs=2, metavar=("ID", "TAG"))
+    action.add_argument("--list-names", action="store_true")
+    action.add_argument("--list-pending", type=Path)
+    action.add_argument("--plan-upload", type=Path)
+    action.add_argument("--listing", type=Path)
+    parser.add_argument("--print-manifest-sha256", action="store_true")
+    parser.add_argument("--verified-manifest", type=Path)
+    parser.add_argument("--replacement-target", nargs=2, metavar=("NAME", "ID"))
+    args = parser.parse_args()
+    if args.print_manifest_sha256 and args.listing is None:
+        parser.error("--print-manifest-sha256 requires --listing")
+    if args.verified_manifest is not None and not (
+        args.verify_draft or args.verify_published
     ):
-        sys.exit("Remote assets differ from the verified release files")
+        parser.error(
+            "--verified-manifest requires --verify-draft or --verify-published"
+        )
+    if args.replacement_target is not None and (
+        args.verify_draft is None or args.verified_manifest is None
+    ):
+        parser.error(
+            "--replacement-target requires --verify-draft and --verified-manifest"
+        )
+    content = args.input_file.read_bytes()
+    if args.find_release is not None:
+        try:
+            release = find_release(args.find_release, json.loads(content))
+        except (TypeError, ValueError) as error:
+            sys.exit(str(error))
+        state = (
+            "missing" if release is None else f"{release[0]} {json.dumps(release[1])}"
+        )
+        sys.stdout.write(state + "\n")
+        return
+    if selector := args.verify_draft or args.verify_published:
+        release_id, tag = selector
+        release = verify_release_identity(
+            content,
+            release_id,
+            tag,
+            draft=args.verify_draft is not None,
+        )
+        if args.verified_manifest is not None:
+            verify_response_assets(
+                release, args.verified_manifest, args.replacement_target
+            )
+        return
+    run_asset_command(content, args)
 
 
 if __name__ == "__main__":

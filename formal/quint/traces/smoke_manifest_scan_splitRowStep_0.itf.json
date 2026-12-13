@@ -1,0 +1,601 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "approved": [],
+        "hashed": [],
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "offset": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Prepare",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "0"
+          }
+        },
+        "source": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [],
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "offset": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "0"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "-1"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "0"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "3"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "0"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "4"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "1"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "2"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "2"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "hashed": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "largestRead": {
+          "#bigint": "1"
+        },
+        "offset": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scan": {
+          "listed": false,
+          "prefix": {
+            "#bigint": "2"
+          }
+        },
+        "source": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "6"
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

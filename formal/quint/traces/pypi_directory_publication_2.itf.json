@@ -1,0 +1,1286 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "firstOwner": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phases": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

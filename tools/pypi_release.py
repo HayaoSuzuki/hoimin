@@ -3,41 +3,84 @@
 from __future__ import annotations
 
 import argparse
+import codecs
 import hashlib
 import json
 import re
-import shutil
 import tomllib
 import zipfile
-from collections.abc import Generator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import contextmanager
-from email.parser import Parser
+from io import TextIOWrapper
 from pathlib import Path
+from typing import IO
 
+from tools import pypi_staging
+from tools.directory_lock import directory_lock
+from tools.pypi_staging import copy_draft_file
+from tools.release_file import digest_release_file as sha256
+from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_staging import install_new_directory as _install_new_directory
+from tools.release_staging import regular_directory_identity, require_directory_identity
+from tools.release_staging import require_unused_output as _require_unused_output
+from tools.wheel_metadata import read_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORM_PATTERNS = tuple(
-    re.escape(platform.published_wheel_tag) for platform in RELEASE_PLATFORMS
-)
 LICENSE_FILES = (
     "LICENSE",
     "vendor/ruff_python_parser/LICENSE",
     "licenses/zstandard.txt",
 )
+LICENSE_READ_CHUNK = 64 * 1024
+MANIFEST_READ_CHUNK = 64 * 1024
+_MANIFEST_LINE_BREAK = re.compile(r"\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]")
+_MANIFEST_ROW = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)")
 
 
-def _wheel_digest(wheel: Path) -> str:
-    with wheel.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+def release_wheel_names(tag: str) -> set[str]:
+    if re.fullmatch("v" + SEMVER, tag) is None:
+        msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
+        raise ValueError(msg)
+    return {
+        f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
+        for platform in RELEASE_PLATFORMS
+    }
+
+
+def license_matches(stream: IO[bytes], reference: bytes) -> bool:
+    """Compare the wheel license with the checkout copy, normalizing CRLF."""
+    expected = reference.replace(b"\r\n", b"\n")
+    offset = 0
+    pending_cr = False
+    matched = True
+    while chunk := stream.read(LICENSE_READ_CHUNK):
+        # Keep reading after a mismatch so the ZIP stream checks the CRC.
+        if not matched:
+            continue
+        if pending_cr:
+            chunk = b"\r" + chunk
+        pending_cr = chunk.endswith(b"\r")
+        if pending_cr:
+            chunk = chunk[:-1]
+        normalized = chunk.replace(b"\r\n", b"\n")
+        matched = expected.startswith(normalized, offset)
+        offset += len(normalized)
+    return (
+        matched
+        and offset + int(pending_cr) == len(expected)
+        and (not pending_cr or expected.endswith(b"\r"))
+    )
 
 
 def validate_wheel(wheel: Path, version: str) -> None:
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
-        "project"
-    ]
+    with (
+        open_release_file(ROOT / "pyproject.toml") as project_source,
+        TextIOWrapper(project_source, encoding="utf-8") as document,
+    ):
+        project = tomllib.loads(document.read())["project"]
     prefix = f"hoimin-{version}.dist-info/"
-    with zipfile.ZipFile(wheel) as archive:
+    with open_release_file(wheel) as source, zipfile.ZipFile(source) as archive:
         names = archive.namelist()
         metadata_files = [
             name for name in names if name.endswith(".dist-info/METADATA")
@@ -45,7 +88,7 @@ def validate_wheel(wheel: Path, version: str) -> None:
         if metadata_files != [prefix + "METADATA"] or len(names) != len(set(names)):
             msg = f"ambiguous wheel metadata: {wheel.name}"
             raise ValueError(msg)
-        metadata = Parser().parsestr(archive.read(metadata_files[0]).decode("utf-8"))
+        metadata = read_metadata(archive, metadata_files[0])
         expected = {
             "Name": "hoimin",
             "Version": version,
@@ -64,35 +107,138 @@ def validate_wheel(wheel: Path, version: str) -> None:
             if actual != [expected_value]:
                 msg = f"unexpected {field} in {wheel.name}"
                 raise ValueError(msg)
+        if metadata.get_all("Requires-Dist") is not None:
+            msg = f"unexpected Requires-Dist in {wheel.name}"
+            raise ValueError(msg)
         if set(metadata.get_all("License-File", [])) != set(LICENSE_FILES):
             msg = f"missing license declarations in {wheel.name}"
             raise ValueError(msg)
         for name in LICENSE_FILES:
             # Windows checkouts can package CRLF; compare text without rewriting wheels.
-            actual_license = archive.read(prefix + "licenses/" + name).replace(
-                b"\r\n", b"\n"
-            )
-            expected_license = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
-            if actual_license != expected_license:
+            with (
+                archive.open(prefix + "licenses/" + name) as stream,
+                open_release_file(ROOT / name) as reference,
+            ):
+                matching = license_matches(stream, reference.read())
+            if not matching:
                 msg = f"unexpected license text in {wheel.name}: {name}"
                 raise ValueError(msg)
 
 
 @contextmanager
-def new_staging_output(output: Path) -> Generator[None]:
-    output.mkdir(parents=True, exist_ok=False)
+def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[Path]:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = pypi_staging.stage_path(output)
+    with directory_lock(output.parent):
+        pypi_staging.discard_stage(stage)
+        _require_unused_output(output)
+        stage.mkdir(mode=0o700)
+        try:
+            draft = stage / pypi_staging.DRAFT
+            with (stage / pypi_staging.MARKER).open("xb") as marker:
+                draft.mkdir()
+                identity = regular_directory_identity(draft, purpose="PyPI draft")
+                marker.write(pypi_staging.draft_receipt(identity))
+            yield draft
+            _install_new_directory(draft, output, expected_source=identity)
+            require_directory_identity(output, identity, purpose="published PyPI")
+            pypi_staging.verify_published_files(output, approved)
+            require_directory_identity(output, identity, purpose="published PyPI")
+        finally:
+            pypi_staging.discard_stage(stage)
+
+
+def _manifest_lines(chunks: Iterable[str]) -> Iterator[str]:
+    """Frame decoded text using the same line boundaries as str.splitlines()."""
+    fragments: list[str] = []
+    after_cr = False
+    for decoded in chunks:
+        if not decoded:
+            continue
+        chunk = decoded[1:] if after_cr and decoded.startswith("\n") else decoded
+        after_cr = chunk.endswith("\r")
+        start = 0
+        for delimiter in _MANIFEST_LINE_BREAK.finditer(chunk):
+            fragments.append(chunk[start : delimiter.start()])
+            yield "".join(fragments)
+            fragments.clear()
+            start = delimiter.end()
+        if start < len(chunk):
+            fragments.append(chunk[start:])
+    if fragments:
+        yield "".join(fragments)
+
+
+def _decoded_manifest(
+    stream: IO[bytes], hash_chunk: Callable[[bytes], None]
+) -> Iterator[str]:
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    decode_error: UnicodeDecodeError | None = None
+    while raw := stream.read(MANIFEST_READ_CHUNK):
+        hash_chunk(raw)
+        if decode_error is None:
+            try:
+                yield decoder.decode(raw)
+            except UnicodeDecodeError as error:
+                decode_error = error
+    if decode_error is not None:
+        raise decode_error
+    yield decoder.decode(b"", final=True)
+
+
+def _collect_wheel_checksums(lines: Iterable[str]) -> dict[str, str] | None:
+    seen: set[str] = set()
+    checksums: dict[str, str] = {}
+    for line in lines:
+        match = _MANIFEST_ROW.fullmatch(line)
+        if match is None or match[2] in seen:
+            return None
+        name = match[2]
+        seen.add(name)
+        if name.endswith(".whl"):
+            checksums[name] = match[1]
+    return checksums
+
+
+def read_wheel_checksums(
+    stream: IO[bytes], expected_digest: str | None
+) -> dict[str, str]:
+    """Validate every manifest row and retain the wheel checksums."""
+    digest = hashlib.sha256()
+    chunks = _decoded_manifest(stream, digest.update)
+    checksums: dict[str, str] | None = None
+    decode_error: UnicodeDecodeError | None = None
     try:
-        yield
-    except BaseException:
-        shutil.rmtree(output)
-        raise
-
-
-def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> None:
-    if re.fullmatch("v" + SEMVER, tag) is None:
-        msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
+        checksums = _collect_wheel_checksums(_manifest_lines(chunks))
+        if checksums is None:
+            # A digest or UTF-8 error anywhere in the input takes precedence.
+            for _ in chunks:
+                pass
+    except UnicodeDecodeError as error:
+        decode_error = error
+    if expected_digest is not None and digest.hexdigest() != expected_digest:
+        msg = "SHA256SUMS differs from the published release manifest"
         raise ValueError(msg)
-    state = json.loads(release_json.read_text())
+    if decode_error is not None:
+        raise decode_error
+    if checksums is None:
+        msg = "invalid or duplicate SHA256SUMS entry"
+        raise ValueError(msg)
+    return checksums
+
+
+def prepare_wheels(
+    tag: str,
+    release_json: Path,
+    assets: Path,
+    output: Path,
+    *,
+    expected_manifest_sha256: str | None = None,
+) -> dict[str, str]:
+    """Stage the verified wheels and return their digests from SHA256SUMS."""
+    expected_wheels = release_wheel_names(tag)
+    with open_release_file(release_json) as source, TextIOWrapper(source) as document:
+        state = json.load(document)
     if (
         state.get("tagName") != tag
         or state.get("isDraft") is not False
@@ -102,54 +248,38 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         raise ValueError(msg)
     version = tag[1:]
     wheels = sorted(assets.glob("*.whl"))
-    if len(wheels) != len(PLATFORM_PATTERNS) or not all(
-        sum(
-            re.fullmatch(
-                rf"hoimin-{re.escape(version)}-py3-none-{platform}\.whl", p.name
-            )
-            is not None
-            for p in wheels
-        )
-        == 1
-        for platform in PLATFORM_PATTERNS
-    ):
+    if {wheel.name for wheel in wheels} != expected_wheels:
         msg = "expected exactly one Windows, manylinux and macOS wheel for the tag"
         raise ValueError(msg)
-    checksums: dict[str, str] = {}
-    for line in (assets / "SHA256SUMS").read_text().splitlines():
-        match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
-        if match is None or match[2] in checksums:
-            msg = "invalid or duplicate SHA256SUMS entry"
-            raise ValueError(msg)
-        checksums[match[2]] = match[1]
-    if {name for name in checksums if name.endswith(".whl")} != {
-        p.name for p in wheels
-    }:
+    with open_release_file(assets / "SHA256SUMS") as manifest:
+        checksums = read_wheel_checksums(manifest, expected_manifest_sha256)
+    if checksums.keys() != expected_wheels:
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
         raise ValueError(msg)
+    approved = {wheel.name: checksums[wheel.name] for wheel in wheels}
     for wheel in wheels:
-        if checksums[wheel.name] != _wheel_digest(wheel):
+        if approved[wheel.name] != sha256(wheel):
             msg = f"checksum mismatch: {wheel.name}"
             raise ValueError(msg)
         validate_wheel(wheel, version)
     # Stage nothing until every wheel passes; reject a reused output directory.
-    with new_staging_output(output):
+    with new_staging_output(output, approved=approved) as draft:
         for wheel in wheels:
-            shutil.copyfile(wheel, output / wheel.name)
-        _verify_copied_wheels(
-            output, [wheel.name for wheel in wheels], checksums, version
-        )
+            copy_draft_file(wheel, draft / wheel.name)
+        _verify_copied_wheels(draft, approved, version)
+    return approved
 
 
-def _verify_copied_wheels(
-    output: Path, names: list[str], approved: dict[str, str], version: str
-) -> None:
-    for name in names:
+def _verify_copied_wheels(output: Path, approved: dict[str, str], version: str) -> None:
+    for name, digest in approved.items():
         copied = output / name
-        if _wheel_digest(copied) != approved[name]:
+        if sha256(copied) != digest:
             msg = f"staged wheel checksum mismatch: {name}"
             raise ValueError(msg)
         validate_wheel(copied, version)
+    if pypi_staging.draft_entries(output) != approved.keys():
+        msg = "staged wheel inventory does not match the approved release"
+        raise ValueError(msg)
 
 
 def main() -> None:

@@ -1,0 +1,2231 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Primary",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Idle",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Opened",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Entered",
+                "value": {
+                  "generation": {
+                    "#bigint": "0"
+                  },
+                  "key": {
+                    "tag": "Inventory",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "generations": {
+          "#map": [
+            [
+              {
+                "tag": "Inventory",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "tag": "Primary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "tag": "Secondary",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

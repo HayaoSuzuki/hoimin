@@ -15,15 +15,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -36,6 +29,12 @@
         },
         "phase": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -75,15 +74,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -95,19 +87,38 @@
           }
         },
         "phase": {
-          "tag": "RunningCommands",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -122,15 +133,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -142,13 +146,19 @@
           }
         },
         "phase": {
-          "tag": "InspectingLock",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -182,15 +192,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -202,13 +205,19 @@
           }
         },
         "phase": {
-          "tag": "CleaningSidecars",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -242,15 +251,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -262,19 +264,38 @@
           }
         },
         "phase": {
-          "tag": "CheckingResult",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -289,15 +310,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -309,19 +323,38 @@
           }
         },
         "phase": {
-          "tag": "WritingOutput",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -336,21 +369,14 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -361,8 +387,14 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -371,6 +403,15 @@
           "#set": [
             {
               "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
             }
           ]
         }
@@ -387,21 +428,14 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -412,8 +446,14 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -422,6 +462,15 @@
           "#set": [
             {
               "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
             }
           ]
         }
@@ -438,21 +487,14 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -463,8 +505,14 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -473,6 +521,15 @@
           "#set": [
             {
               "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
             }
           ]
         }
@@ -489,21 +546,14 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "FirstSidecar",
           "value": {
             "#tup": []
           }
         },
-        "lock": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -514,8 +564,14 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -524,6 +580,15 @@
           "#set": [
             {
               "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
             }
           ]
         }

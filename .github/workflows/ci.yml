@@ -333,7 +333,7 @@ jobs:
           retention-days: 7
 
   quint:
-    name: Quint and TLC (${{ matrix.shard }}/3)
+    name: Quint and TLC (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.formal == 'true'
     runs-on: ubuntu-latest
@@ -341,7 +341,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       QUINT_HOME: ${{ github.workspace }}/formal/quint/_build/toolchain
     steps:
@@ -358,8 +358,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - if: matrix.shard == 1
-        run: rustup toolchain install
       - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
       - name: Cache pinned TLA toolchain
         id: tla-cache
@@ -382,29 +380,7 @@ jobs:
       - name: Check finite model, negative control, and oracle freshness
         env:
           QUINT_SHARD_INDEX: ${{ matrix.shard }}
-        run: python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" 3
-      - name: Check live Quint Connect correspondence and generated seeds
-        if: matrix.shard == 1
-        run: python tools/verify_quint_connect.py
-      - name: Replay SQLite lifecycle and resume selection histories
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-cli --test quint_session
-      - name: Replay model traces and check generated histories
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --test quint_budget --test budget_model --test quint_itf --test quint_report --test report_model --test quint_disk --test quint_disk_observation --test disk_model --test quint_stop --test stop_model --test quint_workers --test workers_model
-      - name: Check internal completion-ledger correspondence
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --lib machine::quint_completion
-      - name: Replay public candidate-loading protocols
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --test machine quint_
-      - name: Check cleanup admission and actual OS ownership
-        if: matrix.shard == 1
-        run: |
-          cargo test --locked -p hoimin-cli --lib shell::finalization::quint
-          cargo test --locked -p hoimin-cli --lib session::ownership::quint
-          cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint
-          cargo test --locked -p hoimin-cli --lib shell::tests::quint_startup_janitor
+        run: python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" 4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -413,6 +389,41 @@ jobs:
             formal/quint/_build/*.log
             formal/quint/_build/*.stats.json
           retention-days: 7
+
+  quint-replay:
+    name: Quint Connect and Rust replays
+    needs: changes
+    if: needs.changes.outputs.formal == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: rustup toolchain install
+      - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+      - name: Check live Quint Connect correspondence and generated seeds
+        run: python tools/verify_quint_connect.py
+      - name: Replay SQLite lifecycle and resume selection histories
+        run: cargo test --locked -p hoimin-cli --test quint_session
+      - name: Replay model traces and check generated histories
+        run: cargo test --locked -p hoimin-core --test quint_budget --test budget_model --test quint_itf --test quint_report --test report_model --test quint_disk --test quint_disk_observation --test disk_model --test quint_stop --test stop_model --test quint_workers --test workers_model
+      - name: Check internal completion-ledger correspondence
+        run: cargo test --locked -p hoimin-core --lib machine::quint_completion
+      - name: Replay public candidate-loading protocols
+        run: cargo test --locked -p hoimin-core --test machine quint_
+      - name: Check cleanup admission and actual OS ownership
+        run: |
+          cargo test --locked -p hoimin-cli --lib shell::finalization::quint
+          cargo test --locked -p hoimin-cli --lib session::ownership::quint
+          cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint
+          cargo test --locked -p hoimin-cli --lib shell::tests::quint_startup_janitor
 
   lean-audit:
     needs: [changes, quality]
@@ -472,23 +483,32 @@ jobs:
             HoiminOracle.ReportArchiveByteModel
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
+            HoiminOracle.ReportPayloadShapeModel
+            ReportPayloadShapeAuditMain
             HoiminOracle.ReleaseTagPushModel
             HoiminOracle.ReleaseAncestryModel
             HoiminOracle.PyPIPropagationModel
+            HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.PyPIIndexVerificationModel
             HoiminOracle.PyPIPublicationModel
             HoiminOracle.PyPIUploadTransportModel
             HoiminOracle.PyPIArtifactHandoffModel
             HoiminOracle.BuildAttestationChoiceModel
-            HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.GitHubReleasePublicationModel
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel
             HoiminOracle.WheelValidationModel
             HoiminOracle.ReleaseAdmissionModel
+            HoiminOracle.ReleaseAttestationModel
+            ReleaseAttestationAuditMain
+            HoiminOracle.SmokeReportWireModel
+            HoiminOracle.SmokeArtifactModel
+            HoiminOracle.SmokeManifestModel
+            SmokeArtifactAuditMain
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
+            HoiminOracle.ReleaseDirectoryLeaseModel
             HoiminOracle.SbomFinalizeModel
             HoiminOracle.SbomAssemblyModel
             HoiminOracle.ReleaseManifestWriteModel
@@ -589,6 +609,7 @@ jobs:
             HoiminOracle.ProcessOutputModel
             HoiminOracle.ProgressDecisionModel
             HoiminOracle.ReportSequenceModel
+            SmokeReportWireAuditMain
             HoiminOracle.ResourceCleanupModel
             HoiminOracle.ResultLifecycleModel
             HoiminOracle.SchemaMigrationModel
@@ -1044,10 +1065,14 @@ jobs:
             'generate_report_archive_frame|corpus/report-archive-frame.jsonl|sensitivity'
             'generate_report_archive_byte|corpus/report-archive-byte.jsonl|sensitivity'
             'generate_report_archive_stored|corpus/report-archive-stored.jsonl|sensitivity'
+            'generate_report_payload_shape|corpus/report-payload-shape.jsonl|sensitivity'
             'generate_release_tag_push|corpus/release-tag-push.jsonl|sensitivity'
             'generate_release_tag_timeout|corpus/release-tag-timeout.jsonl|sensitivity'
             'generate_release_tag_snapshot|corpus/release-tag-snapshot.jsonl|sensitivity'
             'generate_release_ancestry|corpus/release-ancestry.jsonl|sensitivity'
+            'generate_release_attestation|corpus/release-attestation.jsonl|sensitivity'
+            'generate_smoke_artifact|corpus/smoke-artifact.jsonl|sensitivity'
+            'generate_smoke_report_wire|corpus/smoke-report-wire.jsonl|sensitivity'
             'generate_build_attestation_staging|corpus/build-attestation-staging.jsonl|sensitivity'
             'generate_pypi_index_verification|corpus/pypi-index-verification.jsonl|sensitivity'
             'generate_pypi_propagation|corpus/pypi-propagation.jsonl|sensitivity'
@@ -1155,6 +1180,14 @@ jobs:
                 lake exe "$executable" -- --sensitivity
             fi
           done
+          run_guard check-release-manifest-recovery \
+            lake exe generate_release_manifest_write -- --check-recovery corpus/release-manifest-recovery.jsonl
+          run_guard check-release-wheel-recovery \
+            lake exe generate_release_wheel_stage -- --check-recovery corpus/release-wheel-recovery.jsonl
+          run_guard check-sbom-finalize-recovery \
+            lake exe generate_sbom_finalize -- --check-recovery corpus/sbom-finalize-recovery.jsonl
+          run_guard check-pypi-directory-publication \
+            lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl
           run_guard check-process-output-drain \
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
           run_guard check-process-output-resume \
@@ -1496,7 +1529,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [changes, quality, workflow-lint, fuzz, rust, creusot, lean-audit, quint, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort, linux-cgroup-v2-hard]
+    needs: [changes, quality, workflow-lint, fuzz, rust, creusot, lean-audit, quint, quint-replay, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort, linux-cgroup-v2-hard]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

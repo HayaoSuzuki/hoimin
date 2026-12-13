@@ -48,6 +48,67 @@ def verifyTransfer (duringCopy : Files) (wheel : Wheel) (approved destination : 
   | .directory => ⟨destination, some .sourceDirectory⟩
   | .bytes _ => verifyCopy approved destination (copy (duringCopy wheel) .absent failAfter)
 
+inductive WheelInput | bytes (data : List UInt8) | fifo
+  deriving DecidableEq, Repr
+
+structure WheelOpenPlan where
+  fingerprint : WheelInput
+  source : WheelInput
+  occupiedDraft : Bool := false
+  readback : Option WheelInput := none
+  deriving Repr
+
+inductive WheelOpenOutcome
+  | installed | nonRegular | occupiedDraft | transferFailed (issue : CopyIssue) | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure WheelOpenResult where
+  outcome : WheelOpenOutcome
+  published : File
+  peer : List UInt8
+  deriving DecidableEq, Repr
+
+/-- The occupied draft is a hard link to the peer. The readback normally
+    observes the transferred bytes but can see a replacement. -/
+def guardedWheelTransfer (plan : WheelOpenPlan) (prior : File) (peer : List UInt8)
+    (nonblocking := true) (exclusiveDraft := true) : WheelOpenResult :=
+  let rejected observedPeer : WheelOpenResult :=
+    ⟨if nonblocking then .nonRegular else .waitingForWriter, prior, observedPeer⟩
+  match plan.fingerprint, plan.source with
+  | .fifo, _ | _, .fifo => rejected peer
+  | .bytes approved, .bytes copied =>
+    if plan.occupiedDraft && exclusiveDraft then ⟨.occupiedDraft, prior, peer⟩
+    else
+      let observedPeer := if plan.occupiedDraft then copied else peer
+      match plan.readback.getD (.bytes copied) with
+      | .fifo => rejected observedPeer
+      | .bytes readback =>
+        let result := verifyCopy (.bytes approved) prior ⟨.bytes readback, none⟩
+        ⟨(result.issue.map .transferFailed).getD .installed, result.file, observedPeer⟩
+
+theorem guarded_transfer_returns_and_preserves_peer (plan : WheelOpenPlan) (prior : File)
+    (peer : List UInt8) :
+    let result := guardedWheelTransfer plan prior peer
+    result.outcome ≠ .waitingForWriter ∧ result.peer = peer := by
+  rcases plan with ⟨fingerprint, source, occupied, readback⟩
+  rcases readback with _ | (data | _) <;>
+    cases fingerprint <;> cases source <;> cases occupied <;> cases prior <;>
+    simp [guardedWheelTransfer, verifyCopy] <;> split <;> simp_all
+
+theorem guarded_transfer_installs_approved_or_keeps_prior (plan : WheelOpenPlan) (prior : File)
+    (peer : List UInt8) :
+    let result := guardedWheelTransfer plan prior peer
+    result.published =
+      if result.outcome = .installed then
+        match plan.fingerprint with
+        | .bytes approved => .bytes approved
+        | .fifo => prior
+      else prior := by
+  rcases plan with ⟨fingerprint, source, occupied, readback⟩
+  rcases readback with _ | (data | _) <;>
+    cases fingerprint <;> cases source <;> cases occupied <;> cases prior <;>
+    simp [guardedWheelTransfer, verifyCopy] <;> split <;> simp_all
+
 structure Stage where
   files : Files
   completed : List Wheel := []
@@ -106,6 +167,46 @@ def retry (previous : CommandResult) (archive : Attempt) (order : List Wheel) (s
 def retryStaged (previous : CommandResult) (archive : Attempt) (order : List Wheel)
     (sources : Files) (failAfter : Wheel → Option Nat) : CommandResult :=
   runStaged { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
+
+inductive ExitPoint | duringCopy (count : Nat) | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+inductive RecoveryStage | absent | marked | draft (file : File)
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  published : File
+  stage : RecoveryStage
+  deriving DecidableEq, Repr
+
+/-- The lock is released when the process exits. The after-replace cut
+    presumes that the replacement succeeded. -/
+def exitWheel (prior : File) (source : List UInt8) (cut : ExitPoint) : RecoveryState :=
+  match cut with
+  | .duringCopy count => ⟨prior, .draft (.bytes (source.take count))⟩
+  | .beforeReplace => ⟨prior, .draft (.bytes source)⟩
+  | .afterReplace => ⟨.bytes source, .marked⟩
+
+/-- After the archive succeeds, wheel staging reclaims its owned draft even
+    when this enumeration selects no wheel. A selected source is copied afresh. -/
+def recoverWheel (stopped : RecoveryState) (selected : Option File) : RecoveryState :=
+  let published := match selected with
+    | some source => (verifyTransfer (fun _ => source) .alpha source stopped.published none).file
+    | none => stopped.published
+  ⟨published, .absent⟩
+
+theorem exit_before_replace_keeps_public_wheel (prior : File) (source : List UInt8)
+    (cut : ExitPoint) (notReplaced : cut ≠ .afterReplace) :
+    (exitWheel prior source cut).published = prior := by
+  cases cut <;> simp_all [exitWheel]
+
+theorem retry_without_selection_clears_only_the_stage (stopped : RecoveryState) :
+    recoverWheel stopped none = ⟨stopped.published, .absent⟩ := rfl
+
+theorem retry_copies_fresh_bytes (stopped : RecoveryState) (fresh : List UInt8)
+    (regularDestination : stopped.published ≠ .directory) :
+    recoverWheel stopped (some (.bytes fresh)) = ⟨.bytes fresh, .absent⟩ := by
+  simp [recoverWheel, verifyTransfer, copy, verifyCopy, regularDestination]
 
 theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)

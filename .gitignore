@@ -26,3 +26,4 @@ coverage.xml
 .mypy_cache/
 /.hoimin-release-version.lock
 /.release-versions-*/
+/.release-sbom-lock/

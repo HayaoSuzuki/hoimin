@@ -86,85 +86,7 @@
             }
           },
           "encodingVariant": {
-            "#bigint": "0"
-          },
-          "end": {
-            "tag": "TruncatedFrame",
-            "value": {
-              "#tup": []
-            }
-          },
-          "frames": [
-            {
-              "outputBytes": {
-                "#bigint": "4096"
-              },
-              "window": {
-                "#bigint": "4096"
-              }
-            }
-          ],
-          "jsonl": {
-            "#bigint": "5"
-          },
-          "regular": true,
-          "report": {
-            "tag": "Unusable",
-            "value": {
-              "#tup": []
-            }
-          },
-          "reviewConfigValid": true,
-          "storedSize": {
-            "#bigint": "1400"
-          }
-        },
-        "exportStatus": {
-          "tag": "ExportPending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "nextFrame": {
-          "#bigint": "0"
-        },
-        "observedBytes": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "EncodingReport",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reader": {
-          "tag": "Progress",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 2
-      },
-      "ReportArchive::ReportArchiveModel::s": {
-        "archive": {
-          "encoding": {
-            "tag": "Zstd",
-            "value": {
-              "#tup": []
-            }
-          },
-          "encodingVariant": {
-            "#bigint": "0"
+            "#bigint": "4"
           },
           "end": {
             "tag": "CleanEof",
@@ -180,25 +102,33 @@
               "window": {
                 "#bigint": "4096"
               }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
             }
           ],
           "jsonl": {
-            "#bigint": "5"
+            "#bigint": "10"
           },
           "regular": true,
           "report": {
-            "tag": "Unusable",
+            "tag": "Usable",
             "value": {
               "#tup": []
             }
           },
           "reviewConfigValid": true,
           "storedSize": {
-            "#bigint": "1400"
+            "#bigint": "2800"
           }
         },
         "exportStatus": {
-          "tag": "ExportSaved",
+          "tag": "External",
           "value": {
             "#tup": []
           }
@@ -231,7 +161,7 @@
     },
     {
       "#meta": {
-        "index": 3
+        "index": 2
       },
       "ReportArchive::ReportArchiveModel::s": {
         "archive": {
@@ -242,7 +172,7 @@
             }
           },
           "encodingVariant": {
-            "#bigint": "0"
+            "#bigint": "4"
           },
           "end": {
             "tag": "CleanEof",
@@ -258,25 +188,33 @@
               "window": {
                 "#bigint": "4096"
               }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
             }
           ],
           "jsonl": {
-            "#bigint": "5"
+            "#bigint": "10"
           },
           "regular": true,
           "report": {
-            "tag": "Unusable",
+            "tag": "Usable",
             "value": {
               "#tup": []
             }
           },
           "reviewConfigValid": true,
           "storedSize": {
-            "#bigint": "1400"
+            "#bigint": "2800"
           }
         },
         "exportStatus": {
-          "tag": "ExportSaved",
+          "tag": "External",
           "value": {
             "#tup": []
           }
@@ -294,7 +232,93 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "4"
+          },
+          "end": {
+            "tag": "CleanEof",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "10"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "2800"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "0"
+        },
+        "observedBytes": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "DecodingFrame",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -320,7 +344,7 @@
             }
           },
           "encodingVariant": {
-            "#bigint": "0"
+            "#bigint": "4"
           },
           "end": {
             "tag": "CleanEof",
@@ -336,43 +360,51 @@
               "window": {
                 "#bigint": "4096"
               }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
             }
           ],
           "jsonl": {
-            "#bigint": "5"
+            "#bigint": "10"
           },
           "regular": true,
           "report": {
-            "tag": "Unusable",
+            "tag": "Usable",
             "value": {
               "#tup": []
             }
           },
           "reviewConfigValid": true,
           "storedSize": {
-            "#bigint": "1400"
+            "#bigint": "2800"
           }
         },
         "exportStatus": {
-          "tag": "ExportSaved",
+          "tag": "External",
           "value": {
             "#tup": []
           }
         },
         "nextFrame": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "observedBytes": {
-          "#bigint": "0"
+          "#bigint": "4096"
         },
         "phase": {
-          "tag": "DecodingFrame",
+          "tag": "Reading",
           "value": {
             "#tup": []
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -398,7 +430,7 @@
             }
           },
           "encodingVariant": {
-            "#bigint": "0"
+            "#bigint": "4"
           },
           "end": {
             "tag": "CleanEof",
@@ -414,25 +446,33 @@
               "window": {
                 "#bigint": "4096"
               }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
             }
           ],
           "jsonl": {
-            "#bigint": "5"
+            "#bigint": "10"
           },
           "regular": true,
           "report": {
-            "tag": "Unusable",
+            "tag": "Usable",
             "value": {
               "#tup": []
             }
           },
           "reviewConfigValid": true,
           "storedSize": {
-            "#bigint": "1400"
+            "#bigint": "2800"
           }
         },
         "exportStatus": {
-          "tag": "ExportSaved",
+          "tag": "External",
           "value": {
             "#tup": []
           }
@@ -444,13 +484,13 @@
           "#bigint": "4096"
         },
         "phase": {
-          "tag": "Reading",
+          "tag": "DecodingFrame",
           "value": {
             "#tup": []
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
@@ -476,7 +516,7 @@
             }
           },
           "encodingVariant": {
-            "#bigint": "0"
+            "#bigint": "4"
           },
           "end": {
             "tag": "CleanEof",
@@ -492,34 +532,128 @@
               "window": {
                 "#bigint": "4096"
               }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
             }
           ],
           "jsonl": {
-            "#bigint": "5"
+            "#bigint": "10"
           },
           "regular": true,
           "report": {
-            "tag": "Unusable",
+            "tag": "Usable",
             "value": {
               "#tup": []
             }
           },
           "reviewConfigValid": true,
           "storedSize": {
-            "#bigint": "1400"
+            "#bigint": "2800"
           }
         },
         "exportStatus": {
-          "tag": "ExportSaved",
+          "tag": "External",
           "value": {
             "#tup": []
           }
         },
         "nextFrame": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "observedBytes": {
-          "#bigint": "4096"
+          "#bigint": "8192"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Review",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "4"
+          },
+          "end": {
+            "tag": "CleanEof",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            },
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "8388608"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "10"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "2800"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "2"
+        },
+        "observedBytes": {
+          "#bigint": "8192"
         },
         "phase": {
           "tag": "Finished",
@@ -528,18 +662,28 @@
           }
         },
         "reader": {
-          "tag": "Progress",
+          "tag": "Review",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "ProgressRead",
+          "tag": "ReviewRead",
           "value": {
-            "tag": "Unusable",
-            "value": {
-              "#tup": []
-            }
+            "#tup": [
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "#bigint": "10"
+              },
+              {
+                "#bigint": "4"
+              }
+            ]
           }
         }
       }

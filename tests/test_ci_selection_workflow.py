@@ -125,37 +125,44 @@ def test_formal_only_changes_run_release_audit_wiring_checks() -> None:
     ]
 
 
-def test_quint_shards_each_verify_models_and_replay_once() -> None:
+def test_quint_model_shards_and_replays_run_independently() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     )
-    job = workflow["jobs"]["quint"]
+    jobs = workflow["jobs"]
+    job = jobs["quint"]
+    replay_job = jobs["quint-replay"]
     strategy = job["strategy"]
     shards = strategy["matrix"]["shard"]
     steps = job["steps"]
     verify = next(
         step for step in steps if "tools/verify_quint.py" in step.get("run", "")
     )
-    replays = [
-        step
-        for step in steps
-        if "cargo test " in step.get("run", "")
-        or "tools/verify_quint_connect.py" in step.get("run", "")
-    ]
+
+    def is_replay(step: dict[str, object]) -> bool:
+        run = str(step.get("run", ""))
+        return "cargo test " in run or "tools/verify_quint_connect.py" in run
+
+    replays = [step for step in replay_job["steps"] if is_replay(step)]
     artifact = next(
         step for step in steps if "upload-artifact@" in step.get("uses", "")
     )
 
     assert strategy["fail-fast"] is False
-    assert len(shards) > 1
+    assert len(shards) == 4
     assert shards == list(range(1, len(shards) + 1))
+    assert job["name"] == f"Quint and TLC (${{{{ matrix.shard }}}}/{len(shards)})"
     assert "if" not in verify
     assert verify["env"]["QUINT_SHARD_INDEX"] == "${{ matrix.shard }}"
     assert verify["run"] == (
         f'python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" {len(shards)}'
     )
-    assert replays
-    assert all(step.get("if") == "matrix.shard == 1" for step in replays)
+    assert not any(is_replay(step) for step in steps)
+    assert replay_job["needs"] == job["needs"] == "changes"
+    assert replay_job["if"] == job["if"] == "needs.changes.outputs.formal == 'true'"
+    assert len(replays) == 6
+    assert all("if" not in step for step in replays)
+    assert all(not step.get("continue-on-error", False) for step in replays)
     assert "${{ matrix.shard }}" in artifact["with"]["name"]
 
 

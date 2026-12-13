@@ -7,7 +7,8 @@ import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 
 // Run the pinned download action and SDK with local artifact metadata and bytes.
-const [root, archivePath, destination, digestStatus] = process.argv.slice(2);
+const [root, archivePath, destination, digestStatus, mode] = process.argv.slice(2);
+const raw = mode === "raw";
 const actionUrl = pathToFileURL(path.join(root, 'download-artifact.ts')).href;
 const constantsUrl = pathToFileURL(path.join(root, 'constants.ts')).href;
 const sdkUrl = pathToFileURL(path.join(
@@ -24,7 +25,10 @@ const artifact = {
     : digestStatus === 'matches' ? digest : undefined,
 };
 const downloadUrl = 'https://artifact-fixture.invalid/local-wheels.zip';
-const inputs = { name: artifact.name, path: destination };
+const inputs = {
+  ...(raw ? { 'artifact-ids': String(artifact.id) } : { name: artifact.name }),
+  path: destination,
+};
 const outputs = {};
 const finished = Promise.withResolvers();
 let failure;
@@ -37,7 +41,7 @@ globalThis.artifactReplay = {
     },
     getBooleanInput(name) {
       assert.ok(['merge-multiple', 'skip-decompress'].includes(name));
-      return false;
+      return raw && name === 'skip-decompress';
     },
     debug() {},
     info() {},
@@ -52,6 +56,10 @@ globalThis.artifactReplay = {
     },
   },
   artifactClient: {
+    async listArtifacts(options) {
+      assert.deepEqual(options, { latest: true });
+      return { artifacts: archive ? [artifact] : [] };
+    },
     async getArtifact(name, options) {
       assert.equal(name, artifact.name);
       assert.deepEqual(options, {});

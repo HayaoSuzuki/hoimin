@@ -650,9 +650,7 @@ def test_exercise_cli_rejects_exposed_python_option_before_mutation(
             subprocess.CompletedProcess(
                 [],
                 0,
-                mutation_jsonl_output(
-                    [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-                ),
+                mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")]),
                 "",
             ),
         ],
@@ -668,21 +666,28 @@ def test_exercise_cli_rejects_exposed_python_option_before_mutation(
     assert not (project / "src").exists()
 
 
-def executed_smoke_outcome(termination: object, output_state: str) -> dict[str, object]:
+def executed_smoke_mutant(
+    termination: object, output_state: str, status: str = "killed"
+) -> dict[str, object]:
     return {
-        "executed": {
-            "termination": termination,
-            "output_state": output_state,
-            "output": {"token": "smoke-output", "retained": 0, "observed": 0},
-            "elapsed": {"secs": 0, "nanos": 1},
-        }
+        "outcome": {
+            "executed": {
+                "termination": termination,
+                "output_state": output_state,
+                "output": {"token": "smoke-output", "retained": 0, "observed": 0},
+                "elapsed": {"secs": 0, "nanos": 1},
+            }
+        },
+        "status": status,
     }
 
 
 @given(exit_code=st.integers(min_value=-(2**31), max_value=2**31 - 1))
 def test_mutation_result_accepts_complete_executed_exits(exit_code: int) -> None:
-    outcome = executed_smoke_outcome({"Exit": exit_code}, "complete")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+    status = "survived" if exit_code == 0 else "killed"
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant({"Exit": exit_code}, "complete", status)]
+    )
 
     actual = assert_mutation_result(output)
 
@@ -691,7 +696,9 @@ def test_mutation_result_accepts_complete_executed_exits(exit_code: int) -> None
 
 @pytest.mark.parametrize("status", ["killed", "survived"])
 def test_mutation_result_accepts_conclusive_reused_outcomes(status: str) -> None:
-    output = mutation_jsonl_output([{"outcome": {"reused": {"status": status}}}])
+    output = mutation_jsonl_output(
+        [{"outcome": {"reused": {"status": status}}, "status": status}]
+    )
 
     actual = assert_mutation_result(output)
 
@@ -707,8 +714,9 @@ def test_mutation_result_accepts_conclusive_reused_outcomes(status: str) -> None
     )
 )
 def test_mutation_result_rejects_close_timeout_outcomes(termination: object) -> None:
-    outcome = executed_smoke_outcome(termination, "close_timed_out")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant(termination, "close_timed_out", "error")]
+    )
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -717,11 +725,20 @@ def test_mutation_result_rejects_close_timeout_outcomes(termination: object) -> 
 
 
 @pytest.mark.parametrize(
-    "termination", ["Timeout", "OutOfMemory", "ProcessLimit", "Cancelled"]
+    ("termination", "status"),
+    [
+        ("Timeout", "timeout"),
+        ("OutOfMemory", "out_of_memory"),
+        ("ProcessLimit", "process_limit"),
+        ("Cancelled", "not_run"),
+    ],
 )
-def test_mutation_result_rejects_complete_non_exit_outcomes(termination: str) -> None:
-    outcome = executed_smoke_outcome(termination, "complete")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+def test_mutation_result_rejects_complete_non_exit_outcomes(
+    termination: str, status: str
+) -> None:
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant(termination, "complete", status)]
+    )
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -730,7 +747,7 @@ def test_mutation_result_rejects_complete_non_exit_outcomes(termination: str) ->
 
 
 def test_mutation_result_rejects_not_run() -> None:
-    output = mutation_jsonl_output([{"outcome": "not_run"}])
+    output = mutation_jsonl_output([{"outcome": "not_run", "status": "not_run"}])
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -753,33 +770,154 @@ def test_mutation_result_rejects_an_empty_mutant_list() -> None:
 
 
 def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
-    events = [
-        {"kind": "run_started"},
-        *[{"kind": "mutant_finished", **mutant} for mutant in mutants],
-        {"kind": "run_finished", "complete": True, "exit_code": 0},
+    statuses = (
+        "killed",
+        "survived",
+        "timeout",
+        "out_of_memory",
+        "process_limit",
+        "error",
+        "not_run",
+    )
+    counts = {
+        status: sum(mutant.get("status") == status for mutant in mutants)
+        for status in statuses
+    }
+    decidable = counts["killed"] + counts["survived"]
+    events: list[dict[str, object]] = [
+        {
+            "kind": "run_started",
+            "resource_control": {"mode": "best_effort", "mechanism": "fixture"},
+        },
+        {
+            "kind": "baseline_finished",
+            "termination": {"Exit": 0},
+            "elapsed_ms": 1,
+            "resource_mode": "best_effort",
+            "output": {"token": "spool", "retained": 1, "observed": 2},
+        },
     ]
-    return "\n".join(json.dumps(event) for event in events) + "\n"
+    for sequence, mutant in enumerate(mutants, start=1):
+        mutant_id = f"fixture-{sequence}"
+        events.extend(
+            [
+                {
+                    "kind": "mutant_started",
+                    "mutant_id": mutant_id,
+                    "mutant_sequence": sequence,
+                },
+                {
+                    "kind": "mutant_finished",
+                    "candidate": {"id": mutant_id, "sequence": sequence},
+                    "resource_mode": "best_effort",
+                    **mutant,
+                },
+            ]
+        )
+    events.append(
+        {
+            "kind": "run_finished",
+            "complete": True,
+            "exit_code": 0,
+            "counts": {
+                **counts,
+                "inconclusive": len(mutants) - decidable,
+                "score": counts["killed"] / decidable if decidable else None,
+            },
+        }
+    )
+    return (
+        "\n".join(
+            json.dumps(
+                {
+                    **event,
+                    "run_id": "fixture-run",
+                    "schema_version": 10,
+                    "sequence": sequence,
+                }
+            )
+            for sequence, event in enumerate(events, start=1)
+        )
+        + "\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "problem", ["wrong_run", "duplicate_sequence", "missing_start"]
+)
+def test_mutation_result_rejects_mismatched_lifecycle(problem: str) -> None:
+    records = [
+        json.loads(line)
+        for line in mutation_jsonl_output(
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
+        ).splitlines()
+    ]
+    if problem == "wrong_run":
+        records[-1]["run_id"] = "different-run"
+    elif problem == "duplicate_sequence":
+        records[-1]["sequence"] = records[-2]["sequence"]
+    else:
+        del records[2]
+    with pytest.raises(AssertionError, match="smoke report lifecycle"):
+        assert_mutation_result("\n".join(json.dumps(event) for event in records))
 
 
 def test_mutation_result_accepts_default_jsonl_output() -> None:
-    output = mutation_jsonl_output(
-        [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-    )
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
     observed_result = assert_mutation_result(output)
 
     assert observed_result is None
 
 
+@pytest.mark.parametrize(
+    ("record", "field", "value", "error"),
+    [
+        (
+            0,
+            "resource_control",
+            {"mode": {"best_effort": None}, "mechanism": "fixture"},
+            "resource mode",
+        ),
+        (1, "output", ["spool", 1, 2], "output reference"),
+        (1, "elapsed_ms", True, "baseline elapsed"),
+        (1, "resource_mode", {"best_effort": None}, "resource mode"),
+        (3, "resource_mode", {"best_effort": None}, "resource mode"),
+    ],
+)
+def test_mutation_result_rejects_malformed_baseline_or_resource_evidence(
+    record: int, field: str, value: object, error: str
+) -> None:
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    events = [json.loads(line) for line in output.splitlines()]
+    events[record][field] = value
+
+    with pytest.raises(AssertionError, match=error):
+        assert_mutation_result("\n".join(json.dumps(event) for event in events))
+
+
+def test_mutation_result_rejects_duplicate_candidate_object() -> None:
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    duplicate = output.replace('"candidate": {', '"candidate": null, "candidate": {', 1)
+
+    with pytest.raises(
+        AssertionError, match="duplicate field in smoke report: 'candidate'"
+    ):
+        assert_mutation_result(duplicate)
+
+
 @given(payload=st.binary(max_size=8192))
 def test_saved_report_matches_exact_stdout_bytes(payload: bytes) -> None:
     # Arrange.
-    stream = io.BytesIO(zstd.compress(payload))
+    archived = zstd.compress(payload)
+    stream = io.BytesIO(archived)
+    snapshot = io.BytesIO()
 
     # Act.
-    result = wheel_smoke.assert_saved_report(stream, payload)
+    result = wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
 
     # Assert.
     assert result is None
+    assert snapshot.getvalue() == archived
 
 
 @pytest.mark.parametrize("damage", ["plain", "truncated", "appended", "mismatch"])
@@ -800,33 +938,220 @@ def test_saved_report_requires_the_complete_expected_frame(damage: str) -> None:
         wheel_smoke.assert_saved_report(stream, payload)
 
 
-def test_exercise_cli_uses_default_jsonl_output(
-    tmp_path: Path, mocker: MockerFixture
+@pytest.mark.parametrize("store_within_limit", [True, False])
+def test_saved_report_snapshot_copies_only_bounded_chunks(
+    monkeypatch: pytest.MonkeyPatch, *, store_within_limit: bool
+) -> None:
+    payload = bytes(range(64))
+    archived = zstd.compress(payload)
+    snapshot = io.BytesIO()
+    limit = len(archived) if store_within_limit else len(payload)
+    monkeypatch.setattr(wheel_smoke, "REPORT_BYTE_LIMIT", limit)
+    monkeypatch.setattr(wheel_smoke, "REPORT_CHUNK_BYTES", 7)
+    stream = io.BytesIO(archived)
+
+    if store_within_limit:
+        wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
+        assert snapshot.getvalue() == archived
+    else:
+        with pytest.raises(
+            AssertionError, match="saved report exceeds the stored limit"
+        ):
+            wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
+        assert len(snapshot.getvalue()) <= limit
+
+
+@pytest.mark.parametrize("stream", ["stdout", "stderr"])
+def test_bounded_command_stops_on_either_output_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stream: str
+) -> None:
+    limit = 64 * 1024
+    monkeypatch.setattr(wheel_smoke, "COMMAND_TIMEOUT_SECONDS", 4)
+    program = (
+        "import sys, time; "
+        f"pipe = sys.{stream}.buffer; pipe.write(b'x' * {limit + 1}); pipe.flush(); "
+        "time.sleep(30)"
+    )
+    with pytest.raises(AssertionError, match=rf"{stream} exceeds .*output limit"):
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=limit,
+        )
+
+
+def test_bounded_command_keeps_exact_limit_bytes_on_each_stream(tmp_path: Path) -> None:
+    repetitions = 512
+    payload = bytes(range(256)) * repetitions
+    program = (
+        f"import sys; data = bytes(range(256)) * {repetitions}; "
+        "sys.stdout.buffer.write(data); sys.stderr.buffer.write(data[::-1])"
+    )
+    completed = run(
+        [sys.executable, "-c", program],
+        cwd=tmp_path,
+        env=isolated_environment(os.environ),
+        text=False,
+        output_limit=len(payload),
+    )
+    assert completed.stdout == payload
+    assert completed.stderr == payload[::-1]
+
+
+def test_bounded_command_still_reports_a_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wheel_smoke, "COMMAND_TIMEOUT_SECONDS", 0.25)
+    with pytest.raises(subprocess.TimeoutExpired):
+        run(
+            [sys.executable, "-c", "import time; time.sleep(30)"],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=1024,
+        )
+
+
+def test_bounded_command_preserves_failure_diagnostics(tmp_path: Path) -> None:
+    program = (
+        "import sys; print('stdout detail'); "
+        "print('stderr detail', file=sys.stderr); sys.exit(3)"
+    )
+    with pytest.raises(AssertionError, match=r"command failed \(3\)") as error:
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=1024,
+        )
+    assert "stdout detail" in str(error.value)
+    assert "stderr detail" in str(error.value)
+
+
+def test_bounded_command_renders_only_failure_previews(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wheel_smoke, "DIAGNOSTIC_PREVIEW_LIMIT", 64, raising=False)
+    limit = 1024 * 1024
+    program = (
+        "import sys; "
+        f"body = bytes({limit - 8}); "
+        "sys.stdout.buffer.write(b'HEAD' + body + b'TAIL'); "
+        "sys.stderr.buffer.write(b'OPEN' + body + b'STOP'); sys.exit(3)"
+    )
+    with pytest.raises(AssertionError, match=r"command failed \(3\)") as error:
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=limit,
+        )
+    rendered = str(error.value)
+    assert len(rendered) < 1024
+    stdout, stderr = rendered.split("stdout:\n", 1)[1].split("\nstderr:\n", 1)
+    marker = f"{limit - 64} bytes omitted ({limit} total)"
+    assert "HEAD" in stdout
+    assert "TAIL" in stdout
+    assert marker in stdout
+    assert "OPEN" in stderr
+    assert "STOP" in stderr
+    assert marker in stderr
+
+
+@pytest.mark.parametrize(
+    ("invalid_field", "error"),
+    [
+        ("kind", "unknown event kind"),
+        ("status", "mutant status does not match its outcome"),
+        ("complete", "mutation run did not complete successfully"),
+    ],
+)
+def test_smoke_report_failure_diagnostics_are_bounded(
+    invalid_field: str, error: str
+) -> None:
+    payload = "\0" * 128_000
+    records = [
+        json.loads(line)
+        for line in mutation_jsonl_output(
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
+        ).splitlines()
+    ]
+    if invalid_field == "kind":
+        records[1]["kind"] = f"HEAD{payload}TAIL"
+    elif invalid_field == "status":
+        records[-2]["status"] = {"nested": [payload]}
+    else:
+        records[-1].update(complete=False, opaque=payload)
+
+    with pytest.raises(AssertionError, match=error) as failure:
+        assert_mutation_result("\n".join(map(json.dumps, records)))
+
+    diagnostic = str(failure.value)
+    assert len(diagnostic) < 50_000
+    if invalid_field == "kind":
+        assert "HEAD" in diagnostic
+        assert "TAIL" in diagnostic
+        assert "characters omitted" in diagnostic
+
+
+@pytest.mark.parametrize("readback_outcome", ["usable", "unusable", "wrong_source"])
+def test_exercise_cli_checks_the_report_snapshot(
+    tmp_path: Path, mocker: MockerFixture, readback_outcome: str
 ) -> None:
     executable = tmp_path / "hoimin"
     executable.touch()
-    output = mutation_jsonl_output(
-        [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-    )
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    archived = zstd.compress(output.encode("utf-8"))
+    project = tmp_path / "fixture"
+    report = project / "run.jsonl.zst"
 
     mutation_commands: list[list[str]] = []
+    progress_commands: list[list[str]] = []
 
-    def execute(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+    def execute(
+        argv: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
         if argv[1] == "--version":
             return subprocess.CompletedProcess(argv, 0, "hoimin 0.14.0\n", "")
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin <COMMAND>\n", "")
+        assert kwargs["text"] is False
+        assert kwargs.get("output_limit") == wheel_smoke.REPORT_BYTE_LIMIT
+        if argv[1] == "progress":
+            progress_commands.append(argv)
+            report.write_bytes(b"replacement")
+            snapshot = Path(argv[2])
+            assert argv[2:] == [str(snapshot), str(snapshot)]
+            assert snapshot.read_bytes() == archived
+            item = {"source": str(snapshot), "usable": True, "reason": None}
+            second = item.copy()
+            if readback_outcome == "unusable":
+                second.update(usable=False, reason="baseline_failed")
+            elif readback_outcome == "wrong_source":
+                second.update(source=str(report))
+            receipt = json.dumps({"inputs": [item, second]}).encode()
+            return subprocess.CompletedProcess(argv, 0, receipt, b"")
         mutation_commands.append(argv)
-        report = Path(argv[argv.index("--report-out") + 1])
-        report.write_bytes(zstd.compress(output.encode("utf-8")))
-        return subprocess.CompletedProcess(argv, 0, output, "")
+        assert Path(argv[argv.index("--report-out") + 1]) == report
+        report.write_bytes(archived)
+        return subprocess.CompletedProcess(argv, 0, output.encode("utf-8"), b"")
 
     mocker.patch("wheel_smoke.run", side_effect=execute)
 
-    exercise_cli(executable, Path(sys.executable), tmp_path / "fixture", "0.14.0")
+    if readback_outcome == "usable":
+        exercise_cli(executable, Path(sys.executable), project, "0.14.0")
+    else:
+        with pytest.raises(AssertionError, match="smoke report readback"):
+            exercise_cli(executable, Path(sys.executable), project, "0.14.0")
 
     assert len(mutation_commands) == 1
     assert "--format" not in mutation_commands[0]
+    assert len(progress_commands) == 1
+    assert not Path(progress_commands[0][2]).exists()
 
 
 @pytest.mark.parametrize(
@@ -836,7 +1161,7 @@ def test_mutation_result_rejects_invalid_jsonl_completion(boundary: str) -> None
     events = [
         json.loads(line)
         for line in mutation_jsonl_output(
-            [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
         ).splitlines()
     ]
     events = damaged_completion(events, boundary)
@@ -898,12 +1223,13 @@ def test_distribution_smoke_uses_the_running_python_without_report(
 
     assert result == 0
     assert not report.exists()
+    snapshot = calls.call_args_list[0].kwargs["cwd"] / wheel.name
     assert calls.call_args_list[0].args[0] == [
         "uvx",
         "--python",
         sys.executable,
         "--from",
-        str(wheel),
+        str(snapshot),
         "hoimin",
         "--help",
     ]
@@ -915,22 +1241,26 @@ def test_distribution_smoke_report_binds_wheel_and_running_python(
     wheel, report, calls, _exercise = prepare_distribution_smoke(
         tmp_path, mocker, write_report=True
     )
+    original = wheel.read_bytes()
+    consumed = []
 
+    def install(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        candidate = Path(
+            argv[argv.index("--from") + 1] if argv[0] == "uvx" else argv[-2]
+        )
+        consumed.append(candidate.read_bytes())
+        if argv[0] == "uvx":
+            wheel.write_bytes(b"replacement between installers")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    calls.side_effect = install
     result = main()
     evidence = json.loads(report.read_text(encoding="utf-8"))
 
     assert result == 0
     assert evidence["wheel"] == wheel.name
-    assert evidence["sha256"] == hashlib.sha256(wheel.read_bytes()).hexdigest()
-    assert calls.call_args_list[0].args[0] == [
-        "uvx",
-        "--python",
-        sys.executable,
-        "--from",
-        str(wheel),
-        "hoimin",
-        "--help",
-    ]
+    assert consumed == [original, original]
+    assert evidence["sha256"] == hashlib.sha256(original).hexdigest()
 
 
 @pytest.mark.parametrize(
@@ -951,7 +1281,15 @@ def test_distribution_smoke_installs_and_exercises_platform_environment(
         tmp_path, mocker, write_report=False
     )
     mocker.patch.object(
-        wheel_smoke, "os", SimpleNamespace(name=os_name, environ=os.environ)
+        wheel_smoke,
+        "os",
+        SimpleNamespace(
+            name=os_name,
+            environ=os.environ,
+            open=os.open,
+            fstat=os.fstat,
+            O_NONBLOCK=getattr(os, "O_NONBLOCK", 0),
+        ),
     )
     mocker.patch.object(
         wheel_smoke,
@@ -974,7 +1312,7 @@ def test_distribution_smoke_installs_and_exercises_platform_environment(
         "pip",
         "install",
         "--disable-pip-version-check",
-        str(wheel),
+        str(temporary_root / wheel.name),
         "pytest>=9,<10",
     ]
     exercise.assert_called_once_with(

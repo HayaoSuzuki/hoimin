@@ -1,0 +1,1199 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "Fifo",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "Fifo",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Manifest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelDigest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Project",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelMetadata",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "License",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Claiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "OutputExists",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Manifest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelDigest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Project",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelMetadata",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "License",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Claiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "OutputExists",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "ReleaseJson",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Manifest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelDigest",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "Project",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "WheelMetadata",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "before": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copiesMatch": false,
+        "fault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "tag": "License",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "NoStage",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

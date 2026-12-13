@@ -30,21 +30,50 @@ ARCHIVE_MEMBERS = {
 }
 
 
-def run_smoke_commands(version: str) -> Callable[..., subprocess.CompletedProcess[str]]:
-    def run(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+def run_smoke_commands(
+    version: str,
+) -> Callable[
+    ..., subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]
+]:
+    def run(
+        argv: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
         if argv[1] == "--version":
             return subprocess.CompletedProcess(argv, 0, f"hoimin {version}\n", "")
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
+        assert kwargs["text"] is False
+        if argv[1] == "progress":
+            receipt = json.dumps(
+                {
+                    "inputs": [
+                        {"source": path, "usable": True, "reason": None}
+                        for path in argv[2:]
+                    ]
+                }
+            ).encode()
+            return subprocess.CompletedProcess(argv, 0, receipt, b"")
         output = (
-            '{"kind":"run_started"}\n'
-            '{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
-            '"output_state":"complete"}}}\n'
-            '{"kind":"run_finished","complete":true,"exit_code":0}\n'
+            b'{"kind":"run_started","run_id":"fixture","schema_version":10,"sequence":1,'
+            b'"resource_control":{"mode":"best_effort","mechanism":"fixture"}}\n'
+            b'{"kind":"baseline_finished","run_id":"fixture","schema_version":10,"sequence":2,'
+            b'"termination":{"Exit":0},"elapsed_ms":1,"resource_mode":"best_effort",'
+            b'"output":{"token":"spool","retained":0,"observed":0}}\n'
+            b'{"kind":"mutant_started","run_id":"fixture","schema_version":10,"sequence":3,'
+            b'"mutant_id":"fixture-mutant","mutant_sequence":1}\n'
+            b'{"kind":"mutant_finished","run_id":"fixture","schema_version":10,"sequence":4,'
+            b'"candidate":{"id":"fixture-mutant","sequence":1},"resource_mode":"best_effort",'
+            b'"outcome":{"executed":{"termination":{"Exit":1},'
+            b'"output_state":"complete","output":{"token":"spool","retained":0,"observed":0},'
+            b'"elapsed":{"secs":0,"nanos":1}}},"status":"killed"}\n'
+            b'{"kind":"run_finished","run_id":"fixture","schema_version":10,"sequence":5,'
+            b'"complete":true,"exit_code":0,'
+            b'"counts":{"killed":1,"survived":0,"timeout":0,"out_of_memory":0,'
+            b'"process_limit":0,"error":0,"not_run":0,"inconclusive":0,"score":1.0}}\n'
         )
         report = Path(argv[argv.index("--report-out") + 1])
-        report.write_bytes(zstd.compress(output.encode("utf-8")))
-        return subprocess.CompletedProcess(argv, 0, output, "")
+        report.write_bytes(zstd.compress(output))
+        return subprocess.CompletedProcess(argv, 0, output, b"")
 
     return run
 
@@ -76,6 +105,22 @@ def test_extracts_exact_binary_without_using_archive_paths(
 
     assert result.read_bytes() == b"artifact binary"
     assert list(result.parent.iterdir()) == [result]
+
+
+def test_corrupt_zip_member_never_leaves_an_executable(tmp_path: Path) -> None:
+    archive = tmp_path / "release.zip"
+    payload = b"a" * (128 * 1024) + b"checked when reaching the end"
+    with zipfile.ZipFile(archive, "w") as stream:
+        for name, data in {**ARCHIVE_MEMBERS, "hoimin": payload}.items():
+            stream.writestr(name, data)
+    wire = archive.read_bytes()
+    offset = wire.index(payload) + len(payload) - 1
+    archive.write_bytes(wire[:offset] + b"!" + wire[offset + 1 :])
+
+    with pytest.raises(zipfile.BadZipFile, match="Bad CRC"):
+        extract_binary(archive, tmp_path / "unpacked", "hoimin")
+
+    assert set(tmp_path.iterdir()) == {archive}
 
 
 @pytest.mark.parametrize(
@@ -181,7 +226,7 @@ def test_venv_interpreter_symlink_keeps_its_environment(
     exercise_cli(Path(sys.executable), python, tmp_path / "fixture", "0.3.0")
 
     assert python.is_symlink()
-    assert command.call_args.args[0][-4] == str(python.absolute())
+    assert command.call_args_list[-2].args[0][-4] == str(python.absolute())
 
 
 @pytest.mark.parametrize(
@@ -198,6 +243,7 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
     original_run_spec = archive_smoke.run
     archive = tmp_path / "release.zip"
     write_zip(archive)
+    archive_digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     report = tmp_path / "report.json"
     mocker.patch.dict(os.environ, {"ARCHIVE": str(archive)})
     mocker.patch.dict(os.environ, {"VERSION": "1.2.3"})
@@ -213,9 +259,19 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
         archive_smoke.platform, "libc_ver", return_value=("glibc", "2.35")
     )
     extracted: list[tuple[Path, bytes, Path, Path, str]] = []
+    read_bytes = Path.read_bytes
+
+    def keep_binary_out_of_memory(path: Path) -> bytes:
+        assert path.parent.name != "unpacked"
+        return read_bytes(path)
+
+    mocker.patch.object(
+        Path, "read_bytes", autospec=True, side_effect=keep_binary_out_of_memory
+    )
 
     def exercise(binary: Path, python: Path, project: Path, version: str) -> None:
-        extracted.append((binary, binary.read_bytes(), python, project, version))
+        extracted.append((binary, read_bytes(binary), python, project, version))
+        archive.write_bytes(b"replacement after extracting the original")
 
     mocker.patch.object(
         archive_smoke,
@@ -244,7 +300,7 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
     assert evidence["python"] == "3.14.9"
     assert evidence["libc"] == ["glibc", "2.35"]
     assert "" not in evidence
-    assert evidence["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert evidence["sha256"] == archive_digest
     assert (
         evidence["binary_sha256"]
         == hashlib.sha256(ARCHIVE_MEMBERS["hoimin"]).hexdigest()

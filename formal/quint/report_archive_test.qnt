@@ -159,6 +159,24 @@ module ReportArchiveTest {
     .then(admitFrame(false))
     .expect(s.result == Rejected(WindowLimit) and s.observedBytes == smallFrame.outputBytes)
 
+  run allWindowDescriptorsHaveTheExpectedCutoffTest = init.expect(all {
+    0.to(255).forall(descriptor =>
+      (descriptorWindowForAdmission(descriptor) <= windowLimit) == (descriptor <= 104)),
+    descriptorWindowForAdmission(104) == windowLimit,
+    descriptorWindowForAdmission(105) == windowLimit + windowLimit / 8,
+  })
+
+  run encodedWindowAtTheLimitDecodesTest = init
+    .then(openExisting(descriptorAtLimit)).then(beginRead(Progress))
+    .then(decodeNext).then(decodeNext).then(finishRead)
+    .expect(s.result == ProgressRead(Usable) and s.nextFrame == 2 and Safety)
+
+  run encodedWindowPastTheLimitKeepsOnlyTheDecodedPrefixTest = init
+    .then(openExisting(descriptorPastLimit)).then(beginRead(Progress))
+    .then(decodeNext).then(admitFrame(false))
+    .expect(s.result == Rejected(WindowLimit) and s.observedBytes == smallFrame.outputBytes
+      and s.nextFrame == 1 and Safety)
+
   run duplicateBudgetTest = init.expect(all {
     not(progressIdentical(compressed, progressStoredOver)),
     not(progressIdentical(compressed, largeWindow)),

@@ -21,6 +21,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Idle",
           "value": {
@@ -45,7 +46,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
@@ -65,6 +67,99 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
+        "phase": {
+          "tag": "ClaimingDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "OpeningMember",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
         "phase": {
           "tag": "Writing",
           "value": {
@@ -89,12 +184,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 2
+        "index": 4
       },
       "s": {
         "candidate": {
@@ -109,6 +205,53 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
+        "phase": {
+          "tag": "OpeningReadback",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "candidate": {
+          "tag": "SameSizeEdit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
         "phase": {
           "tag": "Verifying",
           "value": {
@@ -133,12 +276,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 3
+        "index": 6
       },
       "s": {
         "candidate": {
@@ -153,6 +297,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -177,12 +322,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 4
+        "index": 7
       },
       "s": {
         "candidate": {
@@ -197,6 +343,99 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
+        "phase": {
+          "tag": "ClaimingDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "OpeningMember",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
         "phase": {
           "tag": "Writing",
           "value": {
@@ -221,12 +460,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 5
+        "index": 10
       },
       "s": {
         "candidate": {
@@ -241,6 +481,53 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
+        "phase": {
+          "tag": "OpeningReadback",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "candidate": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
         "phase": {
           "tag": "Verifying",
           "value": {
@@ -265,12 +552,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 6
+        "index": 12
       },
       "s": {
         "candidate": {
@@ -285,6 +573,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Replacing",
           "value": {
@@ -309,12 +598,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 7
+        "index": 13
       },
       "s": {
         "candidate": {
@@ -329,6 +619,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -353,12 +644,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 8
+        "index": 14
       },
       "s": {
         "candidate": {
@@ -373,6 +665,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -397,12 +690,13 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
       }
     },
     {
       "#meta": {
-        "index": 9
+        "index": 15
       },
       "s": {
         "candidate": {
@@ -417,6 +711,7 @@
             "#tup": []
           }
         },
+        "peerChanged": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -441,7 +736,54 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "sourceFifo": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceFifo": false
       }
     }
   ],

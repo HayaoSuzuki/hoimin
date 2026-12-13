@@ -36,4 +36,22 @@ module SbomAssemblyTest {
 
   run emptyAssetAfterSizeProbeIsRejectedTest = init.then(start(EmptyAfterProbe)).then(checkSix).then(hashNext(true))
     .expect(s.outcome == UnreadableHash and Safety)
+
+  run fifoReportFailsValidationTest = init.then(start(FifoAtReportRead)).then(validateNext)
+    .expect(s.outcome == InvalidReport and s.hashed == 0 and Safety)
+
+  run fifoCompanionFailsValidationTest = init.then(start(FifoAtAssetValidation)).then(validateNext)
+    .expect(s.outcome == InvalidReport and s.hashed == 0 and Safety)
+
+  run fifoReplacingReportAfterSizeProbeFailsHashTest = init.then(start(ReportFifoAfterProbe))
+    .then(checkSix).then(hashNext(true)).expect(s.outcome == UnreadableHash and s.hashed == 0 and Safety)
+
+  run fifoReplacingAssetAfterSizeProbeFailsHashTest = init.then(start(AssetFifoAfterProbe))
+    .then(checkSix).then(hashNext(true)).expect(s.outcome == UnreadableHash and s.hashed == 0 and Safety)
+
+  run blockingValidationViolatesSafetyTest = init.then(start(FifoAtReportRead)).then(validateWithOpen(false))
+    .expect(s.outcome == WaitingForWriter and not(Safety))
+
+  run blockingHashOpenViolatesSafetyTest = init.then(start(AssetFifoAfterProbe)).then(checkSix)
+    .then(blocksOnReplacementFifoStep).expect(s.outcome == WaitingForWriter and not(Safety))
 }

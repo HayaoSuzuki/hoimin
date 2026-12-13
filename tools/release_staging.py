@@ -2,21 +2,51 @@
 
 from __future__ import annotations
 
+import ctypes
+import errno
+import hashlib
 import os
 import stat
-from contextlib import contextmanager
+import sys
+from contextlib import ExitStack, contextmanager
 from typing import TYPE_CHECKING
 
+if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import directory_lock
+else:
+    from directory_lock import directory_lock
+
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from pathlib import Path
+
+
+DRAFT = "draft"
+LINUX_AT_FDCWD = -100
+LINUX_RENAME_NOREPLACE = 1
+MACOS_RENAME_EXCL = 4
+
+
+@contextmanager
+def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]:
+    with ExitStack() as lease:
+        try:
+            lease.enter_context(directory_lock(directory, blocking=False))
+        except BlockingIOError as error:
+            msg = f"{purpose} operation already running in {directory}"
+            raise BlockingIOError(msg) from error
+        yield
 
 
 def staging_entries(
     directory: Path, marker: str, filenames: tuple[str, ...], *, purpose: str
 ) -> set[Path]:
     info = directory.lstat()
-    if not stat.S_ISDIR(info.st_mode) or directory.is_junction():
+    if not stat.S_ISDIR(info.st_mode) or (
+        hasattr(info, "st_reparse_tag")
+        and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
+        and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    ):
         msg = f"expected a regular staging directory at {directory}"
         raise ValueError(msg)
     entries = set(directory.iterdir())
@@ -67,3 +97,121 @@ def owned_stage(
         clear_staged_files(directory, filenames)
         (directory / marker).unlink()
         directory.rmdir()
+
+
+def directory_stage_path(output: Path, prefix: str) -> Path:
+    name = os.fsencode(os.path.normcase(output.name))
+    return output.parent / f"{prefix}{hashlib.sha256(name).hexdigest()}"
+
+
+def discard_directory_stage(
+    stage: Path,
+    *,
+    marker_name: str,
+    purpose: str,
+    discard_draft: Callable[[Path], None],
+    validate_marker: Callable[[Path], None] | None = None,
+) -> None:
+    """Remove a recognized stage while the caller holds its parent's lease."""
+    if not os.path.lexists(stage):
+        return
+    if not stat.S_ISDIR(stage.lstat().st_mode) or stage.is_junction():
+        msg = f"expected a regular {purpose} staging directory at {stage}"
+        raise ValueError(msg)
+    entries = set(stage.iterdir())
+    marker = stage / marker_name
+    draft = stage / DRAFT
+    if entries:
+        if marker not in entries or not entries <= {marker, draft}:
+            msg = f"unexpected contents in {purpose} staging directory {stage}"
+            raise ValueError(msg)
+        marker_info = marker.lstat()
+        if (
+            not stat.S_ISREG(marker_info.st_mode)
+            or marker_info.st_nlink != 1
+            or (validate_marker is None and marker_info.st_size != 0)
+        ):
+            msg = f"invalid {purpose} staging marker at {marker}"
+            raise ValueError(msg)
+        if validate_marker is not None:
+            validate_marker(marker)
+        if draft in entries:
+            discard_draft(draft)
+        # Keep the marker until every owned entry has been removed.
+        marker.unlink()
+    stage.rmdir()
+
+
+def require_unused_output(output: Path) -> None:
+    if os.path.lexists(output):
+        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
+
+
+def regular_directory_identity(path: Path, *, purpose: str) -> os.stat_result:
+    info = path.lstat()
+    junction = (
+        hasattr(info, "st_reparse_tag")
+        and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
+        and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    )
+    if not stat.S_ISDIR(info.st_mode) or junction:
+        msg = f"expected a regular {purpose} directory at {path}"
+        raise ValueError(msg)
+    return info
+
+
+def require_directory_identity(
+    path: Path, expected: os.stat_result, *, purpose: str
+) -> None:
+    if not os.path.samestat(
+        regular_directory_identity(path, purpose=purpose), expected
+    ):
+        msg = f"{purpose} directory changed at {path}"
+        raise ValueError(msg)
+
+
+def install_new_directory(
+    source: Path, output: Path, *, expected_source: os.stat_result | None = None
+) -> None:
+    """Publish a complete directory without replacing even an empty destination."""
+    if expected_source is None:
+        regular_directory_identity(source, purpose="staging")
+    else:
+        require_directory_identity(source, expected_source, purpose="staging")
+    if sys.platform == "win32":
+        source.rename(output)
+        return
+
+    source_path, output_path = os.fsencode(source), os.fsencode(output)
+    if b"\0" in source_path or b"\0" in output_path:
+        msg = "embedded null byte in staging pathname"
+        raise ValueError(msg)
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        rename = libc.renameat2
+        rename.argtypes = [
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        ]
+        rename.restype = ctypes.c_int
+        result = rename(
+            LINUX_AT_FDCWD,
+            source_path,
+            LINUX_AT_FDCWD,
+            output_path,
+            LINUX_RENAME_NOREPLACE,
+        )
+    elif sys.platform == "darwin":
+        rename = libc.renamex_np
+        rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        rename.restype = ctypes.c_int
+        result = rename(source_path, output_path, MACOS_RENAME_EXCL)
+    else:
+        msg = "exclusive directory rename is unavailable on this platform"
+        raise OSError(errno.ENOTSUP, msg, str(output))
+    if result != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(output))

@@ -1,0 +1,575 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "approved": [],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Fingerprinting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "OpeningSource",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "ClaimingDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "LinkedToPeer",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "ClaimingDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "OccupiedDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "OccupiedDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "OccupiedDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "OccupiedDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "approved": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "draft": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "peer": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": [
+          {
+            "#bigint": "8"
+          }
+        ],
+        "result": {
+          "tag": "OccupiedDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Regular",
+          "value": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

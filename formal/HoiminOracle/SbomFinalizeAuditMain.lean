@@ -115,10 +115,40 @@ private def variants : List (String × (List Event → Except String Lean.Json))
     match op with | .unlink false => .unlink true | other => other) events)
 ]
 
+private def recoveryCuts : List (String × ExitPoint) :=
+  [("during-write", .duringWrite 1), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
+
+private def recoveryStateJson (state : RecoveryState) : Lean.Json :=
+  let report := if state.published = [0] then "prior" else if state.published = [1] then "first" else "retry"
+  let draft := match (state.slots .a).draft with
+    | .absent => Lean.Json.mkObj [("kind", .str "absent")]
+    | .marked => Lean.Json.mkObj [("kind", .str "marked")]
+    | .prefix count => Lean.Json.mkObj [("kind", .str "partial"), ("count", Lean.toJson count)]
+    | .complete => Lean.Json.mkObj [("kind", .str "complete")]
+    | .unowned => Lean.Json.mkObj [("kind", .str "unowned")]
+  Lean.Json.mkObj [("report", .str report), ("stage", draft)]
+
+private def recoveryCorpus : Except String String := do
+  let rows ← recoveryCuts.mapM fun (label, cut) => do
+    let initial : RecoveryState := ⟨fun _ => ⟨true, .marked⟩, [0]⟩
+    let stopped := exitFinalization initial .a [1] cut
+    let some claimed := beginRecovery stopped .a | throw s!"could not reclaim: {label}"
+    let rebuilt := finishRecovery claimed .a [2]
+    let options := match cut with
+      | .duringWrite count => [("write_count", Lean.toJson count)]
+      | _ => []
+    return (Lean.Json.mkObj ([("schema", Lean.toJson (1 : Nat)), ("id", .str label),
+      ("cut", .str label), ("after_exit", recoveryStateJson stopped),
+      ("after_retry", recoveryStateJson rebuilt)] ++ options)).compress ++ "\n"
+  return String.join rows
+
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
   let .ok rows := corpus | do
     if let .error reason := corpus then IO.eprintln reason
+    return 2
+  let .ok recovery := recoveryCorpus | do
+    if let .error reason := recoveryCorpus then IO.eprintln reason
     return 2
   match args with
   | ["--output", path] =>
@@ -127,6 +157,13 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] =>
     if (← IO.FS.readFile path) == rows then return 0
     IO.eprintln s!"stale SBOM finalization corpus: {path}"
+    return 1
+  | ["--output-recovery", path] =>
+    IO.FS.writeFile path recovery
+    return 0
+  | ["--check-recovery", path] =>
+    if (← IO.FS.readFile path) == recovery then return 0
+    IO.eprintln s!"stale SBOM recovery corpus: {path}"
     return 1
   | ["--sensitivity"] =>
     for (name, evaluate) in variants do
@@ -138,7 +175,13 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed SBOM finalization variant: {name}"
         return 2
+    let active : RecoveryState := ⟨fun _ => ⟨true, .complete⟩, [0]⟩
+    let ignored := beginRecovery { active with slots := fun _ => ⟨false, .complete⟩ } .a
+    unless (beginRecovery active .a).isNone && ignored.isSome do
+      IO.eprintln "missed SBOM recovery variant: reclaim_live_draft"
+      return 2
+    IO.println "reclaim_live_draft: active slot"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_sbom_finalize --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_sbom_finalize --output PATH | --check PATH | --output-recovery PATH | --check-recovery PATH | --sensitivity"
     return 2

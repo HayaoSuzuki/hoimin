@@ -2,18 +2,19 @@
 // release inventory before accepting a manifest.
 module SbomAssembly {
   type Claim = Captured | Different | Malformed | OtherMalformed | NoClaim
-  type Asset = OriginalAsset | DifferentAsset | EmptyAsset | MissingAsset
+  type Asset = OriginalAsset | DifferentAsset | EmptyAsset | MissingAsset | FifoAsset
   type Payload = { lock: Claim, graphOK: bool, declaredAsset: Asset }
-  type Document = Json(Payload) | BadJson | EmptyReport | MissingReport
+  type Document = Json(Payload) | BadJson | EmptyReport | MissingReport | FifoReport
   type Pair = { checkedReport: Document, checkedAsset: Asset, lockRead: Document,
     hashedReport: Document, hashedAsset: Asset, reportPassedProbe: bool, assetPassedProbe: bool }
   type Phase = Idle | Validating | SamplingLock | ComparingLocks | Hashing | Done
   type Mode = WriteManifest | VerifyHashed | VerifyChecked | VerifyMissing
   type Scenario = Stable | GraphReplaced | AssetReplaced | MalformedConsensus | DifferentMalformed |
     DifferentClaims | DisagreeAtValidation | BadJsonAtHash | MissingAtLockRead | ClaimRemoved | InvalidAtValidation |
-    RemovedAfterProbe | EmptyAtProbe | EmptyAfterProbe
+    RemovedAfterProbe | EmptyAtProbe | EmptyAfterProbe |
+    FifoAtReportRead | FifoAtAssetValidation | ReportFifoAfterProbe | AssetFifoAfterProbe
   type Outcome = Pending | InvalidReport | UnreadableLock | DifferentLocks | UnreadableHash |
-    ChangedAfterValidation | ManifestMismatch | Accepted
+    ChangedAfterValidation | ManifestMismatch | Accepted | WaitingForWriter
   type State = { phase: Phase, input: Scenario, index: int, claims: Set[Claim],
     outcome: Outcome, hashed: int, mode: Mode }
 
@@ -42,12 +43,17 @@ module SbomAssembly {
     | RemovedAfterProbe => first({ ...regular, hashedAsset: MissingAsset })
     | EmptyAtProbe => first({ ...regular, hashedReport: EmptyReport, reportPassedProbe: false })
     | EmptyAfterProbe => first({ ...regular, hashedAsset: EmptyAsset })
+    | FifoAtReportRead => first({ ...regular, checkedReport: FifoReport })
+    | FifoAtAssetValidation => first({ ...regular, checkedAsset: FifoAsset })
+    | ReportFifoAfterProbe => first({ ...regular, hashedReport: FifoReport })
+    | AssetFifoAfterProbe => first({ ...regular, hashedAsset: FifoAsset })
   }
 
   val pairs = observations(s.input)
 
   pure def valid(document: Document, asset: Asset): bool = match document {
-    | Json(payload) => payload.graphOK and asset != MissingAsset and payload.declaredAsset == asset
+    | Json(payload) => payload.graphOK and asset != MissingAsset and asset != FifoAsset
+      and payload.declaredAsset == asset
       and payload.lock.in(Set(Captured, Different))
     | _ => false
   }
@@ -61,8 +67,8 @@ module SbomAssembly {
 
   pure def hashable(pair: Pair): bool =
     pair.reportPassedProbe and pair.assetPassedProbe
-      and pair.hashedReport != MissingReport and pair.hashedAsset != MissingAsset
-    and pair.hashedReport != EmptyReport and pair.hashedAsset != EmptyAsset
+      and not(pair.hashedReport.in(Set(MissingReport, EmptyReport, FifoReport)))
+      and not(pair.hashedAsset.in(Set(MissingAsset, EmptyAsset, FifoAsset)))
 
   pure def sameBytes(pair: Pair): bool =
     pair.hashedReport == pair.checkedReport
@@ -84,12 +90,20 @@ module SbomAssembly {
 
   action start(input: Scenario): bool = startWith(input, WriteManifest)
 
-  action validateNext = all {
+  action validateWithOpen(nonblocking: bool): bool = all {
     s.phase == Validating,
     val pair = pairs.nth(s.index)
-    s' = if (valid(pair.checkedReport, pair.checkedAsset)) { ...s, phase: SamplingLock }
+    val reachesFifo = match pair.checkedReport {
+      | Json(_) => pair.checkedAsset == FifoAsset
+      | FifoReport => true
+      | _ => false
+    }
+    s' = if (not(nonblocking) and reachesFifo) { ...s, phase: Done, outcome: WaitingForWriter }
+      else if (valid(pair.checkedReport, pair.checkedAsset)) { ...s, phase: SamplingLock }
       else { ...s, phase: Done, outcome: InvalidReport },
   }
+
+  action validateNext = validateWithOpen(true)
 
   action sampleNext(useValidationRead: bool): bool = all {
     s.phase == SamplingLock,
@@ -106,15 +120,21 @@ module SbomAssembly {
       else { ...s, phase: Done, outcome: DifferentLocks },
   }
 
-  action hashNext(useValidationRead: bool): bool = all {
+  action hashWithOpen(useValidationRead: bool, nonblocking: bool): bool = all {
     s.phase == Hashing,
-    s' = if (not(hashable(pairs.nth(s.hashed)))) { ...s, phase: Done, outcome: UnreadableHash }
+    val pair = pairs.nth(s.hashed)
+    val reachesFifo = (pair.reportPassedProbe and pair.hashedReport == FifoReport)
+      or (pair.assetPassedProbe and pair.hashedAsset == FifoAsset)
+    s' = if (not(nonblocking) and reachesFifo) { ...s, phase: Done, outcome: WaitingForWriter }
+      else if (not(hashable(pair))) { ...s, phase: Done, outcome: UnreadableHash }
       else if (s.hashed + 1 == pairs.length()) { ...s, phase: Done, hashed: s.hashed + 1,
         outcome: if (useValidationRead and not(pairs.indices().forall(i => sameBytes(pairs.nth(i)))))
           ChangedAfterValidation
         else if (manifestMatches(s.mode, pairs)) Accepted else ManifestMismatch }
       else { ...s, hashed: s.hashed + 1 },
   }
+
+  action hashNext(useValidationRead: bool): bool = hashWithOpen(useValidationRead, true)
 
   action advance(useValidationRead: bool): bool = match s.phase {
     | Validating => validateNext
@@ -126,7 +146,8 @@ module SbomAssembly {
 
   pure val cases = Set(Stable, GraphReplaced, AssetReplaced, MalformedConsensus, DifferentMalformed,
     DifferentClaims, DisagreeAtValidation, BadJsonAtHash, MissingAtLockRead, ClaimRemoved, InvalidAtValidation,
-    RemovedAfterProbe, EmptyAtProbe, EmptyAfterProbe)
+    RemovedAfterProbe, EmptyAtProbe, EmptyAfterProbe,
+    FifoAtReportRead, FifoAtAssetValidation, ReportFifoAfterProbe, AssetFifoAfterProbe)
 
   action step = if (s.phase == Idle) {
     nondet input = cases.oneOf()
@@ -142,11 +163,18 @@ module SbomAssembly {
   action splitConsensusStep = scenario(DisagreeAtValidation)
   action badJsonAtHashStep = scenario(BadJsonAtHash)
   action emptyAfterProbeStep = scenario(EmptyAfterProbe)
+  action fifoAtValidationStep = scenario(FifoAtAssetValidation)
+  action fifoAfterProbeStep = scenario(AssetFifoAfterProbe)
   action verifyReplacementStep =
     if (s.phase == Idle) startWith(GraphReplaced, VerifyHashed) else advance(true)
   action verifyEarlierManifestStep =
     if (s.phase == Idle) startWith(GraphReplaced, VerifyChecked) else advance(true)
   action trustsUncheckedAssetStep = if (s.phase == Idle) start(AssetReplaced) else advance(false)
+  action blocksOnReplacementFifoStep = match s.phase {
+    | Idle => start(AssetFifoAfterProbe)
+    | Hashing => hashWithOpen(true, false)
+    | _ => advance(true)
+  }
 
   val Binding = s.outcome == Accepted implies pairs.indices().forall(i => {
     val pair = pairs.nth(i)
@@ -154,6 +182,7 @@ module SbomAssembly {
   })
 
   val Safety = all {
+    s.outcome != WaitingForWriter,
     s.hashed <= s.index and s.index <= pairs.length(),
     s.claims == pairs.slice(0, s.index).indices().map(i => sample(pairs.nth(i).checkedReport)),
     (s.phase == Done) iff s.outcome != Pending,

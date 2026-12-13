@@ -1,0 +1,625 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": [],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForStdout",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Comparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

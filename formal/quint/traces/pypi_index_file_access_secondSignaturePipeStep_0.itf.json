@@ -1,0 +1,364 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Provenance",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Signature",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Bundle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "identityChecked": false,
+        "peerChanged": false,
+        "phase": {
+          "tag": "BuildIdentity",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Signature",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "identityChecked": true,
+        "peerChanged": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "NonRegular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "signatures": {
+          "#set": [
+            {
+              "tag": "Build",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

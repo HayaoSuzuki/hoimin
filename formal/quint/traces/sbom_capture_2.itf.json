@@ -15,15 +15,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -36,6 +29,12 @@
         },
         "phase": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -75,15 +74,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -95,19 +87,35 @@
           }
         },
         "phase": {
-          "tag": "RunningCommands",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -117,20 +125,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -142,22 +143,25 @@
           }
         },
         "phase": {
-          "tag": "InspectingLock",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -177,20 +181,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -207,17 +204,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -237,20 +237,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -267,17 +260,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -297,20 +293,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -327,17 +316,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -357,20 +349,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -387,17 +372,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -417,20 +405,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -447,17 +428,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -477,20 +461,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -507,17 +484,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -537,20 +517,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -567,17 +540,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -597,20 +573,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -627,17 +596,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -657,20 +629,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -687,17 +652,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -717,20 +685,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -747,17 +708,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -777,20 +741,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -807,17 +764,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -837,20 +797,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -867,17 +820,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -897,20 +853,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -927,17 +876,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -957,20 +909,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -987,17 +932,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1017,20 +965,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1047,17 +988,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1077,20 +1021,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1107,17 +1044,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1137,20 +1077,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1167,17 +1100,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1197,20 +1133,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1227,17 +1156,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1257,20 +1189,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1287,17 +1212,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1317,20 +1245,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1347,17 +1268,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1377,20 +1301,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1407,17 +1324,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },
@@ -1437,20 +1357,13 @@
       },
       "s": {
         "body": {
-          "tag": "InvalidBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
-          "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Missing",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -1467,17 +1380,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "InspectFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
-            {
-              "#bigint": "0"
-            },
             {
               "#bigint": "1"
             },

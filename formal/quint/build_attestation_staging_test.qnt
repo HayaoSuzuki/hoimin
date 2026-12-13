@@ -30,7 +30,7 @@ module BuildAttestationStagingTest {
     .then(start).then(prepareUpload).then(upload(Accepted))
     .expect(indexEligible and fullBytes and Safety)
 
-  run directoryAttributesCanFailAfterAllBytesExistTest = init.then(verified).then(fullCopy)
+  run draftVerificationCanFailAfterAllBytesExistTest = init.then(verified).then(fullCopy)
     .then(finishCopy(false)).expect(s.phase == Discarding and fullBytes)
     .then(discard(true)).then(cleanup(true))
     .expect(s.failure == CopyFailed and s.target == Absent and Safety)

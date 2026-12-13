@@ -1,32 +1,40 @@
 module SbomCaptureTest {
   import SbomCapture.* from "./sbom_capture"
 
-  action changedLockCheck(body: Body): bool =
-    preclean(Separate, false).then(runCommands(body, Changed, members))
-      .then(inspectLock(true)).then(restoreLock(true))
+  action writeFromCleanCapture(transfer: Transfer): bool =
+    preclean(Separate, false, false).then(runCommands(Complete, Original))
+      .then(checkResult(true, false)).then(stageOutput(transfer, false))
 
-  action writeFromCleanCapture(destination: Destination, transfer: Transfer): bool =
-    preclean(destination, false).then(runCommands(Complete, Original, members))
-      .then(inspectLock(true)).then(cleanSidecars(false)).then(checkResult(false)).then(writeOutput(transfer))
+  run reportsPrivateLockChangeTest = init.then(preclean(Separate, false, false))
+    .then(runCommands(Complete, Changed)).then(checkResult(true, false))
+    .expect(s.result == LockChanged and s.sidecars == Set() and Safety)
 
-  run reportsLockChangeAfterRestorationTest = init.then(changedLockCheck(Complete))
-    .then(cleanSidecars(false)).then(checkResult(false))
-    .expect(s.result == LockChanged and s.lock == Original and Safety)
+  run commandErrorSurvivesPrivateLockDeletionTest = init.then(preclean(Separate, false, false))
+    .then(runCommands(CargoError, Missing)).then(checkResult(false, false))
+    .expect(s.result == BodyFailed and s.sidecars == Set() and Safety)
 
-  run reportsCargoErrorAfterRestoringDeletedLockTest = init.then(preclean(Separate, false))
-    .then(runCommands(CargoError, Missing, members)).then(inspectLock(true)).then(restoreLock(true))
-    .then(cleanSidecars(false)).then(checkResult(false))
-    .expect(s.result == BodyFailed and s.lock == Original and s.sidecars == Set() and Safety)
+  run precleanFailureLeavesLaterSidecarsTest = init.then(preclean(Separate, true, false))
+    .expect(s.result == PrecleanFailed and s.sidecars == Set(1, 2, 3) and Safety)
 
-  run cleanupErrorLeavesLaterSidecarsTest = init.then(changedLockCheck(CargoError)).then(cleanSidecars(true))
-    .expect(s.result == CleanupFailed and s.lock == Original and s.sidecars == Set(1, 2, 3) and Safety)
+  run rejectsLockAliasBeforePrecleanTest = init.then(preclean(LockPath, false, false))
+    .expect(s.result == AliasRejected and s.sidecars == members and Safety)
 
-  run captureCanOverwriteLockTest = init.then(writeFromCleanCapture(LockPath, Written))
-    .expect(s.result == Succeeded and s.lock == LockCapture and Safety)
+  run rejectsSidecarAliasBeforePrecleanTest = init.then(preclean(FirstSidecar, false, false))
+    .expect(s.result == AliasRejected and s.sidecars == members and Safety)
 
-  run captureCanRecreateSidecarTest = init.then(writeFromCleanCapture(FirstSidecar, Written))
-    .expect(s.result == Succeeded and s.sidecars == Set(0) and Safety)
+  run outputErrorKeepsPreviousContentsTest = init.then(writeFromCleanCapture(WrotePrefix))
+    .expect(s.result == WriteFailed and s.output == Previous and Safety)
 
-  run outputErrorLeavesAPrefixTest = init.then(writeFromCleanCapture(Separate, WrotePrefix))
-    .expect(s.result == WriteFailed and s.output == Prefix and s.lock == Original and Safety)
+  run completeDraftIsStillPrivateTest = init.then(writeFromCleanCapture(Written))
+    .expect(s.phase == ReadyToReplace and s.output == Previous and Safety)
+    .then(stopBeforeReplace)
+    .expect(s.result == Interrupted and s.output == Previous and Safety)
+
+  run reportsReplacementErrorWithoutPublishingTest = init.then(writeFromCleanCapture(Written))
+    .then(installOutput(RenameError))
+    .expect(s.result == WriteFailed and s.output == Previous and Safety)
+
+  run lostReplyRetainsCompleteCaptureTest = init.then(writeFromCleanCapture(Written))
+    .then(installOutput(ReplacedBeforeError))
+    .expect(s.result == WriteFailed and s.output == Capture and Safety)
 }

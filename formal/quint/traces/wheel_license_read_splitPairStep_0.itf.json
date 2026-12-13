@@ -1,0 +1,465 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "0"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "0"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Prepare",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [],
+        "wire": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "0"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "0"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "largestRead": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "1"
+          },
+          "pendingCr": true
+        },
+        "consumed": {
+          "#bigint": "2"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": true,
+        "crcValid": true,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Matched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": true,
+        "crcValid": true,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Matched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": true,
+        "crcValid": true,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Matched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": true,
+        "crcValid": true,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Matched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "comparison": {
+          "matched": true,
+          "offset": {
+            "#bigint": "3"
+          },
+          "pendingCr": false
+        },
+        "consumed": {
+          "#bigint": "4"
+        },
+        "crcChecked": true,
+        "crcValid": true,
+        "largestRead": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Matched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reference": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ],
+        "wire": [
+          {
+            "#bigint": "65"
+          },
+          {
+            "#bigint": "13"
+          },
+          {
+            "#bigint": "10"
+          },
+          {
+            "#bigint": "66"
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

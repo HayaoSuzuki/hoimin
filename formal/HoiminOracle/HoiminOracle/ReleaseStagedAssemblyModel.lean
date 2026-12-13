@@ -84,7 +84,9 @@ theorem accepted_pair_requires_nonempty_bound_wheel (name : String) (file : File
       | mk expected payload =>
         by_cases same : first :: rest = payload
         · subst payload
-          simp [boundPair, SbomAssembly.validDocument, SbomAssembly.regularReport] at valid ⊢
+          simp [boundPair, SbomAssembly.validDocument, SbomAssembly.regularReport,
+            SbomAssembly.Document.kind, SbomAssembly.Asset.kind, SbomAssembly.FileKind.readable,
+            SbomAssembly.openInput] at valid ⊢
           exact valid
         · cases payload <;> simp_all [boundPair, SbomAssembly.validDocument, SbomAssembly.regularReport]
 

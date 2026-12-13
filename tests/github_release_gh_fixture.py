@@ -25,90 +25,148 @@ class Job(TypedDict):
     asset_listing_available: bool
     unverified_local_asset: bool
     publish_status_available: bool
+    published_status: str
     published_listing: str
+    published_assets: str
+    final_draft_assets: str
+
+
+class AssetRow(TypedDict):
+    id: int
+    name: str
+    state: str
+    digest: str
 
 
 STORED = Path("stored-assets.json")
+RELEASE_COMMIT = "a" * 40
+ANNOTATED_TAG = "b" * 40
+READ_TAG = ["api", "--method", "GET", "repos/owner/project/git/ref/tags/v1.2.3"]
+READ_ANNOTATION = [
+    "api",
+    "--method",
+    "GET",
+    f"repos/owner/project/git/tags/{ANNOTATED_TAG}",
+]
+
+
+def emit_tag_ref(observation: str = "current") -> bool:
+    if observation == "unavailable":
+        return False
+    commit = {
+        "current": RELEASE_COMMIT,
+        "moved": "c" * 40,
+        "invalid": None,
+        "annotated": ANNOTATED_TAG,
+    }[observation]
+    kind = "tag" if observation == "annotated" else "commit"
+    sys.stdout.write(
+        json.dumps({"ref": "refs/tags/v1.2.3", "object": {"type": kind, "sha": commit}})
+    )
+    return True
+
+
+def emit_annotated_tag() -> None:
+    sys.stdout.write(
+        json.dumps(
+            {"sha": ANNOTATED_TAG, "object": {"type": "commit", "sha": RELEASE_COMMIT}}
+        )
+    )
 
 
 def approved_digests() -> dict[str, str]:
     return cast("dict[str, str]", json.loads(Path("verified-digests.json").read_text()))
 
 
-def stored_assets(release: Release) -> dict[str, dict[str, str]]:
+def stored_assets(release: Release) -> dict[str, AssetRow]:
     if STORED.exists():
-        return cast("dict[str, dict[str, str]]", json.loads(STORED.read_text()))
+        return cast("dict[str, AssetRow]", json.loads(STORED.read_text()))
     tracked = Path("tracked-assets.txt").read_text().splitlines()
     known = dict(zip(tracked, release["assets"], strict=True))
     return {
         name: {
             "name": name,
+            "id": asset_id,
             "state": "starter" if asset == "starter" else "uploaded",
             "digest": digest if asset == "verified" else "sha256:" + "0" * 64,
         }
-        for name, digest in approved_digests().items()
+        for asset_id, (name, digest) in enumerate(approved_digests().items(), 100)
         if (asset := known.get(name, "verified")) != "missing"
     }
 
 
-def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
-    assert release["phase"] == "draft"
+def transfer_outcome(job: Job, name: str) -> tuple[int | None, str]:
     tracked = Path("tracked-assets.txt").read_text().splitlines()
-    verified = approved_digests()
+    if name in tracked:
+        index = tracked.index(name)
+        return index, job["upload"][index]
+    return None, "acknowledged"
+
+
+def delete_asset(release: Release, job: Job, asset_id: int) -> bool:
+    assert release["phase"] == "draft"
     rows = stored_assets(release)
-    assert arguments[-1] == "--clobber"
-    expected = {
-        str(Path("dist") / name)
-        for name, digest in verified.items()
-        if rows.get(name) != {"name": name, "state": "uploaded", "digest": digest}
-    }
-    uploaded = set(arguments[:-1])
-    assert uploaded == expected
-    assert expected
-    assert len(arguments) == len(expected) + 1
-    observed = {
-        name: "sha256:" + hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
-        for name in verified
-        if str(Path("dist") / name) in uploaded
-    }
-    for name in observed.keys() - set(tracked):
-        assert observed[name] == verified[name]
-        rows[name] = {"name": name, "state": "uploaded", "digest": observed[name]}
-    acknowledged = True
-    for i, (asset, outcome, name) in enumerate(
-        zip(release["assets"], job["upload"], tracked, strict=True)
-    ):
-        if name not in observed:
-            continue
-        acknowledged = acknowledged and outcome == "acknowledged"
-        stored = "verified" if observed[name] == verified[name] else "changed"
-        release["assets"][i] = {
-            "unchanged": asset,
-            "removed_then_failed": "missing",
-            "left_starter": "starter",
-            "stored_without_reply": stored,
-            "acknowledged": stored,
-        }[outcome]
-        if outcome == "removed_then_failed":
-            rows.pop(name, None)
-        elif outcome == "left_starter":
-            rows[name] = {"name": name, "state": "starter"}
-        elif outcome in {"stored_without_reply", "acknowledged"}:
-            rows[name] = {"name": name, "state": "uploaded", "digest": observed[name]}
+    (asset,) = (record for record in rows.values() if record["id"] == asset_id)
+    name = asset["name"]
+    assert not (
+        asset["state"] == "uploaded" and asset["digest"] == approved_digests()[name]
+    )
+    index, outcome = transfer_outcome(job, name)
+    if outcome == "unchanged":
+        return False
+    del rows[name]
+    if index is not None:
+        release["assets"][index] = "missing"
     STORED.write_text(json.dumps(rows))
-    return acknowledged
+    return True
+
+
+def upload_asset(release: Release, job: Job, name: str, path: Path) -> bool:
+    assert release["phase"] == "draft"
+    assert path == Path("dist") / name
+    verified = approved_digests()
+    expected = verified[name]
+    rows = stored_assets(release)
+    assert name not in rows
+    index, outcome = transfer_outcome(job, name)
+    if outcome in {"unchanged", "removed_then_failed"}:
+        return False
+    digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+    asset_id = list(verified).index(name) + 100
+    state = "starter" if outcome == "left_starter" else "uploaded"
+    rows[name] = {"id": asset_id, "name": name, "state": state, "digest": digest}
+    if index is None:
+        assert digest == expected
+    else:
+        release["assets"][index] = (
+            "starter"
+            if state == "starter"
+            else "verified"
+            if digest == expected
+            else "changed"
+        )
+    STORED.write_text(json.dumps(rows))
+    return outcome == "acknowledged"
 
 
 def emit_listing(
-    release: Release, *, mismatching: bool = False, duplicate: bool = False
+    release: Release,
+    *,
+    mismatching: bool = False,
+    duplicate: bool = False,
+    duplicate_id: bool = False,
 ) -> None:
     rows = list(stored_assets(release).values())
     if mismatching:
         rows.pop(0)
     if duplicate:
         rows.append(rows[0])
+    if duplicate_id:
+        rows[-1] = {**rows[-1], "id": rows[0]["id"]}
     if release["extra_asset"]:
-        rows.append({"name": "older-extra-file", "state": "uploaded", "digest": ""})
+        rows.append(
+            {"id": 99, "name": "older-extra-file", "state": "uploaded", "digest": ""}
+        )
     sys.stdout.write(json.dumps([rows[:4], rows[4:]]))
 
 
@@ -135,6 +193,58 @@ def list_releases(release: Release, job: Job) -> tuple[str, bool]:
     ), listing != "unavailable"
 
 
+def emit_published_status(release: Release, status: str, snapshot: str) -> None:
+    # A nonzero command may still have written an apparently usable response.
+    observed: dict[str, object] = {
+        "id": 99 if status == "wrong_id" else 42,
+        "tag_name": "v1.2.33" if status == "wrong_tag" else "v1.2.3",
+        "draft": release["phase"] == "draft" or status == "stale_draft",
+        "prerelease": status == "prerelease",
+    }
+    if status == "malformed":
+        observed.pop("draft")
+    elif status == "missing_prerelease":
+        observed.pop("prerelease")
+    elif status == "malformed_prerelease":
+        observed["prerelease"] = 0
+    emit_release_snapshot(observed, release, snapshot)
+
+
+def emit_draft_status(release: Release, snapshot: str) -> None:
+    record: dict[str, object] = {
+        "id": 42,
+        "tag_name": "v1.2.3",
+        "draft": True,
+        "prerelease": False,
+    }
+    emit_release_snapshot(record, release, snapshot)
+
+
+def emit_release_snapshot(
+    record: dict[str, object], release: Release, snapshot: str
+) -> None:
+    rows = list(stored_assets(release).values())
+    if rows:
+        match snapshot:
+            case "mismatching":
+                rows[0] = {**rows[0], "digest": "sha256:" + "0" * 64}
+            case "incomplete":
+                rows.pop(0)
+            case "duplicate":
+                rows.append(rows[0])
+            case "duplicate_id":
+                rows[1] = {**rows[1], "id": rows[0]["id"]}
+            case "starter":
+                rows[0] = {**rows[0], "state": "starter"}
+    if release["extra_asset"]:
+        rows.append(
+            {"id": 99, "name": "older-extra-file", "state": "uploaded", "digest": ""}
+        )
+    if snapshot != "missing":
+        record["assets"] = {} if snapshot == "malformed" else rows
+    sys.stdout.write(json.dumps(record) + "\n")
+
+
 def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
     if arguments == [
         "--paginate",
@@ -145,10 +255,11 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
     if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
         if release["phase"] == "published":
             available = job["published_listing"] != "unavailable"
-            if available:
-                emit_listing(
-                    release, mismatching=job["published_listing"] == "mismatching"
-                )
+            emit_listing(
+                release,
+                mismatching=job["published_listing"] == "mismatching",
+                duplicate_id=job["published_listing"] == "duplicate_id",
+            )
             return "inspect_published_assets", available
         assert release["phase"] == "draft"
         calls = Path("calls.jsonl").read_text().splitlines()
@@ -157,13 +268,15 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
                 emit_listing(release)
             return "inspect_draft_assets", job["asset_listing_available"]
         available = job["preflight_listing"] != "unavailable"
-        if available:
-            emit_listing(release, duplicate=job["preflight_listing"] == "malformed")
+        if job["preflight_listing"] == "no_pages":
+            sys.stdout.write("[]")
+        elif available:
+            emit_listing(
+                release,
+                duplicate=job["preflight_listing"] == "malformed",
+                duplicate_id=job["preflight_listing"] == "duplicate_id",
+            )
         return "plan_draft_upload", available
-    if arguments == ["repos/owner/project/releases/42", "--jq", ".draft == false"]:
-        # A nonzero command may still have written a partial response.
-        sys.stdout.write(json.dumps(release["phase"] == "published") + "\n")
-        return "confirm_publication", job["publish_status_available"]
     assert release["phase"] == "draft"
     assert arguments == [
         "--method",
@@ -181,6 +294,28 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
 
 def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
     match arguments:
+        case ["api", "--method", "DELETE", endpoint, "--silent"]:
+            prefix = "repos/owner/project/releases/assets/"
+            assert endpoint.startswith(prefix)
+            return "upload", delete_asset(
+                release, job, int(endpoint.removeprefix(prefix))
+            )
+        case [
+            "api",
+            "--method",
+            "POST",
+            url,
+            "--header",
+            "Content-Type: application/octet-stream",
+            "--input",
+            path,
+            "--silent",
+        ]:
+            prefix = "https://uploads.github.com/repos/owner/project/releases/42/assets?name="
+            assert url.startswith(prefix)
+            return "upload", upload_asset(
+                release, job, url.removeprefix(prefix), Path(path)
+            )
         case [
             "release",
             "create",
@@ -196,8 +331,18 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
                 release["phase"] = "draft"
                 STORED.write_text("{}")
             return "create", job["create"] == "acknowledged"
-        case ["release", "upload", "v1.2.3", *files]:
-            return "upload", transfer(release, job, files)
+        case ["api", "repos/owner/project/releases/42"]:
+            if (
+                release["phase"] == "draft"
+                and json.dumps("publish")
+                not in Path("calls.jsonl").read_text().splitlines()
+            ):
+                emit_draft_status(release, job["final_draft_assets"])
+                return "observe_draft", True
+            emit_published_status(
+                release, job["published_status"], job["published_assets"]
+            )
+            return "confirm_publication", job["publish_status_available"]
         case ["api", *parameters]:
             return invoke_api(parameters, release, job)
         case _:
@@ -206,13 +351,22 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
 
 
 def main() -> int:
+    if sys.argv[1:] == READ_TAG:
+        # The per-request guard replay records tag checks separately.
+        return int(not emit_tag_ref())
     server = Path("server.json")
     release = cast("Release", json.loads(server.read_text()))
     job = cast("Job", json.loads(Path("job.json").read_text()))
     call, acknowledged = invoke(sys.argv[1:], release, job)
     server.write_text(json.dumps(release))
-    with Path("calls.jsonl").open("a") as calls:
-        calls.write(json.dumps(call) + "\n")
+    log = Path("calls.jsonl")
+    # This model groups asset writes into one batch. The separate guard replay
+    # checks each draft read and write in order.
+    if call != "observe_draft" and (
+        call != "upload" or json.dumps("upload") not in log.read_text().splitlines()
+    ):
+        with log.open("a") as calls:
+            calls.write(json.dumps(call) + "\n")
     return 0 if acknowledged else 1
 
 

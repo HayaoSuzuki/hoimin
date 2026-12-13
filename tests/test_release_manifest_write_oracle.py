@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import builtins
+import io
 import json
+import os
+import subprocess
 import sys
 from collections.abc import Buffer, Callable, Generator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
-from typing import IO, Any, BinaryIO, Literal, NotRequired, TypedDict
+from typing import IO, Any, BinaryIO, Literal, NotRequired, TypedDict, cast
 from unittest.mock import patch
 
 import pytest
@@ -49,6 +53,33 @@ class Fixture(TypedDict):
     atomic_expected: Observed
     atomic_verify_after: NotRequired[Observed]
     atomic_retry: NotRequired[Observed]
+
+
+class RecoveryState(TypedDict):
+    file: Manifest
+    stage: Literal["absent", "marked", "draft"]
+
+
+class RecoveryFixture(TypedDict):
+    cut: Literal["after-marker", "before-replace", "after-replace"]
+    before: Manifest
+    after_exit: RecoveryState
+    verified: bool
+    after_verify: RecoveryState
+    after_retry: RecoveryState
+
+
+class ProbeFile(TypedDict):
+    kind: Literal["regular", "linked_regular", "absent", "directory"]
+    data: NotRequired[list[int]]
+
+
+class ProbeFixture(TypedDict):
+    schema: int
+    input: list[int]
+    file: ProbeFile
+    result: Literal["equal", "mismatch"]
+    requested: int | None
 
 
 class ManifestOpenError(OSError):
@@ -95,10 +126,16 @@ class ManifestWriter:
         return self.stream.write(data)
 
 
-def cases() -> list[object]:
-    corpus = ROOT / "formal/HoiminOracle/corpus/release-manifest-write.jsonl"
+def cases(
+    name: str = "release-manifest-write", *, readback: bool = False
+) -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus" / f"{name}.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if (row.get("mode") == "readback") == readback
+    ]
 
 
 def altered_manifest(canonical: bytes) -> bytes:
@@ -182,6 +219,15 @@ def write_with_fault(
         raise ManifestCloseError
 
 
+def attempt_result(path: Path, operation: str) -> str:
+    verify = operation == "verify"
+    try:
+        release.checksums(path.parent, VERSION, COMMIT, verify=verify)
+    except (OSError, ValueError) as error:
+        return classify(error, path)
+    return "verified" if verify else "written"
+
+
 def run_attempt(
     path: Path,
     canonical: bytes,
@@ -208,11 +254,16 @@ def run_attempt(
                 raise ManifestOpenError
             if fault in {"transfer", "close", "short"}:
                 return write_with_fault(file, canonical, attempt, original_open)
-        elif file == path and mode == "rb":
+        return original_open(file, mode, buffering, encoding, errors, newline)
+
+    original_checksum_open = release.open_release_file
+
+    def tracked_checksum_open(file: Path) -> AbstractContextManager[BinaryIO]:
+        if file == path:
             accesses.append("read")
             if fault == "read":
                 raise ManifestReadError
-        return original_open(file, mode, buffering, encoding, errors, newline)
+        return original_checksum_open(file)
 
     def tracked_replace(candidate: Path, target: Path) -> Path:
         assert target == path
@@ -223,23 +274,21 @@ def run_attempt(
             raise ManifestReplaceError
         return original_replace(candidate, target)
 
-    verify = attempt["operation"] == "verify"
-    status = "verified" if verify else "written"
     with ExitStack() as mocks:
         mocks.enter_context(
             patch.object(Path, "open", autospec=True, side_effect=tracked_open)
         )
         mocks.enter_context(
+            patch.object(release, "open_release_file", tracked_checksum_open)
+        )
+        mocks.enter_context(
             patch.object(Path, "replace", autospec=True, side_effect=tracked_replace)
         )
-        try:
-            release.checksums(path.parent, VERSION, COMMIT, verify=verify)
-        except (OSError, ValueError) as error:
-            status = classify(error, path)
-    assert len(accesses) <= 1
+        status = attempt_result(path, attempt["operation"])
+    (access,) = accesses or ["none"]
     return {
         "result": status,
-        "access": accesses[0] if accesses else "none",
+        "access": access,
         "file": observe_manifest(path, canonical),
     }
 
@@ -279,17 +328,35 @@ def test_release_manifest_write_matches_lean(tmp_path: Path, fixture: Fixture) -
     assert set(directory.iterdir()) - {manifest} == set(files)
 
 
-@pytest.mark.parametrize(
-    "installed", [False, True], ids=["before-replace", "after-replace"]
-)
-def test_checksum_write_can_retry_after_process_exit(
-    tmp_path: Path, *, installed: bool
+def observe_recovery(manifest: Path, canonical: bytes) -> RecoveryState:
+    stage = manifest.parent / release.CHECKSUM_STAGE
+    state: RecoveryState = {
+        "file": observe_manifest(manifest, canonical),
+        "stage": "absent",
+    }
+    if stage.exists():
+        candidate = stage / manifest.name
+        marker = stage / release.CHECKSUM_STAGE_MARKER
+        assert marker.read_bytes() == b""
+        if candidate.exists():
+            assert candidate.read_bytes() == canonical
+            assert set(stage.iterdir()) == {marker, candidate}
+            state["stage"] = "draft"
+        else:
+            assert set(stage.iterdir()) == {marker}
+            state["stage"] = "marked"
+    return state
+
+
+@pytest.mark.parametrize("fixture", cases("release-manifest-recovery"))
+def test_checksum_process_exit_matches_lean(
+    tmp_path: Path, fixture: RecoveryFixture
 ) -> None:
     directory = tmp_path / "assets"
     files = release_files(directory)
     canonical = manifest_bytes({asset: asset.read_bytes() for asset in files})
-    manifest = directory / "SHA256SUMS"
-    manifest.write_bytes(PREVIOUS)
+    manifest = directory / release.CHECKSUM_NAME
+    materialize_manifest(manifest, fixture["before"], canonical)
 
     crashed = command(
         sys.executable,
@@ -302,33 +369,44 @@ from unittest.mock import patch
 
 from tools import release
 
-directory, version, commit, installed = sys.argv[1:]
+directory, version, commit, cut = sys.argv[1:]
+candidate = Path(directory) / release.CHECKSUM_STAGE / release.CHECKSUM_NAME
 replace = Path.replace
 
+def exit_before_write(draft, _data):
+    assert draft == candidate
+    os._exit(74)
+
 def replace_or_exit(draft, target):
-    if installed == "yes":
+    assert draft == candidate
+    if cut == "after-replace":
         replace(draft, target)
     os._exit(74)
 
-with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+if cut == "after-marker":
+    method, fault = "write_bytes", exit_before_write
+else:
+    method, fault = "replace", replace_or_exit
+with patch.object(Path, method, autospec=True, side_effect=fault):
     release.checksums(Path(directory), version, commit)
 """,
         str(directory),
         VERSION,
         COMMIT,
-        "yes" if installed else "no",
+        fixture["cut"],
         cwd=ROOT,
     )
 
     assert crashed.returncode == 74, crashed.stderr
-    assert manifest.read_bytes() == (canonical if installed else PREVIOUS)
-    stage = directory / release.CHECKSUM_STAGE
-    assert (stage / release.CHECKSUM_STAGE_MARKER).is_file()
-    if installed:
+    assert observe_recovery(manifest, canonical) == fixture["after_exit"]
+    if fixture["verified"]:
         assert release.checksums(directory, VERSION, COMMIT, verify=True) == canonical
-        assert stage.is_dir()
+    else:
+        with pytest.raises(ValueError, match="SHA256SUMS does not match"):
+            release.checksums(directory, VERSION, COMMIT, verify=True)
+    assert observe_recovery(manifest, canonical) == fixture["after_verify"]
     assert release.checksums(directory, VERSION, COMMIT) == canonical
-    assert manifest.read_bytes() == canonical
+    assert observe_recovery(manifest, canonical) == fixture["after_retry"]
     assert set(directory.iterdir()) - {manifest} == set(files)
 
 
@@ -368,3 +446,117 @@ def test_checksum_write_rejects_a_same_size_readback_mismatch(tmp_path: Path) ->
 
     assert manifest.read_bytes() == PREVIOUS
     assert not (directory / release.CHECKSUM_STAGE).exists()
+
+
+def track_checksum_read_requests(
+    path: Path, monkeypatch: pytest.MonkeyPatch, limit: int
+) -> list[int]:
+    original_open = cast("Callable[..., BinaryIO]", builtins.open)
+    requests: list[int] = []
+
+    def bounded_open(file: Path, *args: object, **kwargs: object) -> BinaryIO:
+        source = original_open(file, *args, **kwargs)
+        if file == path:
+            read = source.read
+
+            def probe(size: int = -1) -> bytes:
+                assert 0 < size <= limit
+                requests.append(size)
+                return read(size)
+
+            monkeypatch.setattr(source, "read", probe)
+        return source
+
+    monkeypatch.setattr(io, "open", bounded_open)
+    monkeypatch.setattr(builtins, "open", bounded_open)
+    return requests
+
+
+@pytest.mark.parametrize("fixture", cases(readback=True))
+def test_manifest_verification_readback_matches_lean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: ProbeFixture
+) -> None:
+    assert fixture["schema"] == 1
+    path = tmp_path / release.CHECKSUM_NAME
+    file = fixture["file"]
+    match file["kind"]:
+        case "regular":
+            path.write_bytes(bytes(file["data"]))
+        case "linked_regular":
+            if os.name == "nt":
+                pytest.skip("creating symlinks on Windows requires extra privileges")
+            target = tmp_path / "target"
+            target.write_bytes(bytes(file["data"]))
+            path.symlink_to(target)
+        case "directory":
+            path.mkdir()
+    expected = bytes(fixture["input"])
+    requests = track_checksum_read_requests(path, monkeypatch, len(expected) + 1)
+    if fixture["result"] == "equal":
+        release.verify_checksum_file(path, expected)
+    else:
+        with pytest.raises(
+            ValueError, match="does not match the validated release assets"
+        ):
+            release.verify_checksum_file(path, expected)
+    requested = fixture["requested"]
+    assert requests == ([] if requested is None else [requested])
+
+
+@pytest.mark.parametrize("extra", [b"", b"x" * (256 * 1024)])
+def test_manifest_verification_reads_only_the_expected_bytes_and_one_extra(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extra: bytes
+) -> None:
+    path = tmp_path / release.CHECKSUM_NAME
+    path.write_bytes(PREVIOUS + extra)
+    requests = track_checksum_read_requests(path, monkeypatch, len(PREVIOUS) + 1)
+    if extra:
+        with pytest.raises(
+            ValueError, match="does not match the validated release assets"
+        ):
+            release.verify_checksum_file(path, PREVIOUS)
+    else:
+        release.verify_checksum_file(path, PREVIOUS)
+    assert requests == [len(PREVIOUS) + 1]
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes require mkfifo")
+def test_manifest_verification_rejects_fifo_replaced_after_preflight(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / release.CHECKSUM_NAME
+    path.write_bytes(PREVIOUS)
+    script = """\
+import os
+import sys
+from pathlib import Path
+from tools import release
+
+path = Path(sys.argv[1])
+is_file = Path.is_file
+
+def replace_after_check(candidate):
+    regular = is_file(candidate)
+    if candidate == path and regular:
+        path.unlink()
+        os.mkfifo(path)
+    return regular
+
+Path.is_file = replace_after_check
+try:
+    release.verify_checksum_file(path, b"previous release manifest\\n")
+except ValueError as error:
+    assert "does not match the validated release assets" in str(error)
+else:
+    raise AssertionError("FIFO unexpectedly accepted")
+"""
+    completed = subprocess.run(  # noqa: S603 -- Fixed script and path within the test directory.
+        [sys.executable, "-c", script, str(path)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=4,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert path.is_fifo()

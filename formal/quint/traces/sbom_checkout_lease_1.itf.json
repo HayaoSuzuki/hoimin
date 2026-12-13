@@ -1,0 +1,789 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "holder": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "holder": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "holder": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "holder": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": false,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": false,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "holder": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": false,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": false,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "holder": {
+          "tag": "Capturing",
+          "value": {
+            "generated": true,
+            "snapshot": {
+              "#bigint": "1"
+            },
+            "who": {
+              "tag": "Second",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "sidecar": {
+          "tag": "Produced",
+          "value": {
+            "tag": "Second",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "version": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -6,9 +6,11 @@ open HoiminOracle.PyPIPropagation
 open Lean (Json toJson)
 
 private abbrev Operation := HoiminOracle.PyPIIndexVerification.Operation
+private abbrev Digest := HoiminOracle.PyPIIndexVerification.Digest
 
 private inductive Response
-  | verified | metadataMissing | downloadMissing | provenanceMissing | unavailable | incompleteInventory
+  | verified | replacementInventory | metadataMissing | downloadMissing | provenanceMissing
+  | unavailable | incompleteInventory
   deriving DecidableEq
 
 private structure Attempt where
@@ -16,6 +18,8 @@ private structure Attempt where
   duration : Nat := 0
   oversleep : Nat := 0
   startLag : Nat := 0
+  replaceAtMetadata : Bool := false
+  replaceDuringSleep : Bool := false
 
 private structure Fixture where
   id : String
@@ -28,7 +32,13 @@ private def fixtures : List Fixture := [
   { id := "inspection_metadata_404_allows_upload", mode := .inspect, attempts := [firstMissing, {}] },
   { id := "inspection_download_404_is_an_error", mode := .inspect, attempts := [{ response := .downloadMissing }, {}] },
   { id := "inspection_provenance_404_is_an_error", mode := .inspect, attempts := [{ response := .provenanceMissing }, {}] },
+  { id := "metadata_404_wait_rejects_replacement_inventory", attempts := [
+      { firstMissing with replaceDuringSleep := true }, { response := .replacementInventory }] },
   { id := "verification_restarts_after_metadata_404", attempts := [firstMissing, {}] },
+  { id := "metadata_404_wait_still_accepts_original_inventory", attempts := [
+      { firstMissing with replaceDuringSleep := true }, {}] },
+  { id := "first_metadata_request_cannot_change_local_snapshot", attempts := [
+      { response := .replacementInventory, replaceAtMetadata := true }] },
   { id := "verification_rechecks_earlier_wheel_after_download_404", attempts := [{ response := .downloadMissing }, {}] },
   { id := "verification_rechecks_earlier_wheel_after_provenance_404", attempts := [{ response := .provenanceMissing }, {}] },
   { id := "partial_inventory_after_retry_is_terminal", attempts := [
@@ -46,33 +56,55 @@ private def responseName : Response → String
   | .verified => "verified" | .metadataMissing => "metadata_404" | .downloadMissing => "download_404"
   | .provenanceMissing => "provenance_404" | .unavailable => "http_503"
   | .incompleteInventory => "incomplete_inventory"
+  | .replacementInventory => "replacement_inventory"
 
 private def reply : Response → Reply
-  | .verified => .verified
+  | .verified | .replacementInventory => .verified
   | .metadataMissing => .failed .releaseMissing
   | .downloadMissing | .provenanceMissing => .failed .wheelOrProvenanceMissing
   | .unavailable => .failed .otherHttp
   | .incompleteInventory => .failed .invalidPublication
 
-private def fullAttempt : List (Operation × Nat) :=
-  (HoiminOracle.PyPIIndexVerification.verify [{}, {}, {}]).events
+private def localReads : List (Operation × Nat) :=
+  HoiminOracle.PyPIIndexVerification.localDigestReads 3
+
+private def wheelChecks : List (Operation × Nat) :=
+  (HoiminOracle.PyPIIndexVerification.checkWheels [{}, {}, {}] 0 true).events
 
 private def through (target : Operation × Nat) : List (Operation × Nat) :=
-  fullAttempt.takeWhile (· != target) ++ [target]
+  wheelChecks.takeWhile (· != target) ++ [target]
 
-private def operations : Response → List (Operation × Nat)
-  | .verified => fullAttempt
-  | .metadataMissing | .unavailable => through (.releaseMetadata, 0)
-  | .incompleteInventory => through (.localDigest, 2)
+private def verificationOperations : Response → List (Operation × Nat)
+  | .verified | .replacementInventory => wheelChecks
+  | .metadataMissing | .unavailable | .incompleteInventory => []
   | .downloadMissing => through (.download, 1)
   | .provenanceMissing => through (.provenance, 1)
 
-private def attemptOperations (fixture : Fixture) (index : Nat) (response : Response) :
-    List (Operation × Nat) :=
-  let hadInventory := (fixture.attempts.take index).any fun attempt =>
-    attempt.response != .metadataMissing && attempt.response != .unavailable
-  if hadInventory then (operations response).filter (fun (op, _) => op != .localDigest)
-  else operations response
+private structure DigestState where
+  staged : Digest := .original
+  captured : Option Digest := none
+
+private structure AttemptObservation where
+  digests : DigestState
+  response : Response
+  events : List (Operation × Nat)
+
+private def observeAttempt (mode : Mode) (snapshotFirst : Bool) (attempt : Attempt)
+    (digests : DigestState) : AttemptObservation :=
+  let before := mode == .verify && snapshotFirst && digests.captured.isNone
+  let captured := if before then HoiminOracle.PyPIIndexVerification.captureDigest digests.captured digests.staged
+    else digests.captured
+  let staged := if attempt.replaceAtMetadata then .updated else digests.staged
+  let hasInventory := attempt.response != .metadataMissing && attempt.response != .unavailable
+  let after := hasInventory && captured.isNone
+  let captured := if after then HoiminOracle.PyPIIndexVerification.captureDigest captured staged else captured
+  let reported : Digest := if attempt.response == .replacementInventory then .updated else .original
+  let response := if hasInventory && captured != some reported then .incompleteInventory else attempt.response
+  let events := (if before then localReads else []) ++ [(.releaseMetadata, 0)] ++
+    (if after then localReads else []) ++ verificationOperations response
+  ⟨⟨staged, captured⟩, response, events⟩
+
+private def expectedAttempt (fixture : Fixture) (_ : Nat) := observeAttempt fixture.mode true
 
 private def operationName : Operation → String
   | .releaseMetadata => "release_metadata" | .localDigest => "local_digest"
@@ -87,40 +119,45 @@ private structure Observation where
   events : List (Operation × Nat)
   deriving DecidableEq
 
-private def terminal (attempt : Attempt) (index : Nat) (result : Result) : Observation :=
+private def terminal (response : Response) (index : Nat) (result : Result) : Observation :=
   match result with
   | .verified => ⟨"verified", none, [], [], []⟩
   | .absent => ⟨"absent", none, [], [], []⟩
-  | .failed _ => ⟨responseName attempt.response, some index, [], [], []⟩
+  | .failed _ => ⟨responseName response, some index, [], [], []⟩
 
 private def replay (cfg : Config) (classify : Response → Reply)
-    (attemptEvents : Nat → Response → List (Operation × Nat)) (state : State) :
+    (observe : Nat → Attempt → DigestState → AttemptObservation) (state : State) (digests : DigestState) :
     List Attempt → Except String Observation
   | [] => throw "missing scripted verification attempt"
   | attempt :: rest => do
     let startTime := state.time + attempt.startLag
     let some started := step cfg state (.start startTime) | throw "attempt not admitted"
-    let some finished := step cfg started (.complete (startTime + attempt.duration) (classify attempt.response))
-      | throw "cannot complete verification"
     let index := started.attempts - 1
+    let observed := observe index attempt digests
+    let some finished := step cfg started (.complete (startTime + attempt.duration) (classify observed.response))
+      | throw "cannot complete verification"
     let tail ← match finished.phase with
-      | .finished result => pure (terminal attempt index result)
+      | .finished result => pure (terminal observed.response index result)
       | .waiting wakeAfter _ => do
         let some woke := step cfg finished (.wake (wakeAfter + attempt.oversleep)) | throw "cannot wake"
         let next ← match woke.phase with
-          | .finished result => pure (terminal attempt index result)
-          | .admitted => replay cfg classify attemptEvents woke rest
+          | .finished result => pure (terminal observed.response index result)
+          | .admitted =>
+            let nextDigests := if attempt.replaceDuringSleep
+              then { observed.digests with staged := .updated } else observed.digests
+            replay cfg classify observe woke nextDigests rest
           | _ => throw "unexpected wake state"
         pure { next with sleeps := (wakeAfter - finished.time) :: next.sleeps }
       | _ => throw "unexpected completion state"
-    pure { tail with starts := startTime :: tail.starts, events := attemptEvents index attempt.response ++ tail.events }
+    pure { tail with starts := startTime :: tail.starts, events := observed.events ++ tail.events }
 
 private def evaluate (fixture : Fixture) : Except String Observation :=
-  replay production reply (attemptOperations fixture) (initial fixture.mode) fixture.attempts
+  replay production reply (expectedAttempt fixture) (initial fixture.mode) {} fixture.attempts
 
 private def attemptJson (attempt : Attempt) : Json := Json.mkObj [
   ("response", .str (responseName attempt.response)), ("duration", toJson attempt.duration),
-  ("oversleep", toJson attempt.oversleep), ("start_lag", toJson attempt.startLag)]
+  ("oversleep", toJson attempt.oversleep), ("start_lag", toJson attempt.startLag),
+  ("replace_at_metadata", toJson attempt.replaceAtMetadata), ("replace_during_sleep", toJson attempt.replaceDuringSleep)]
 
 private def outputJson (observed : Observation) : Json := Json.mkObj [
   ("result", .str observed.result), ("error_from", toJson observed.errorFrom),
@@ -141,25 +178,32 @@ private def variants : List (String × (Fixture → Except String Observation)) 
     let classify := fun response => match response with
       | .downloadMissing | .provenanceMissing => Reply.failed .releaseMissing
       | other => reply other
-    replay production classify (attemptOperations fixture) (initial fixture.mode) fixture.attempts),
+    replay production classify (expectedAttempt fixture) (initial fixture.mode) {} fixture.attempts),
   ("retry_after_exact_deadline", fun fixture =>
-    replay { production with deadline := production.deadline + 1 } reply (attemptOperations fixture)
-      (initial fixture.mode) fixture.attempts),
+    replay { production with deadline := production.deadline + 1 } reply (expectedAttempt fixture)
+      (initial fixture.mode) {} fixture.attempts),
   ("retry_incomplete_inventory", fun fixture =>
     let classify := fun response => match response with
       | .incompleteInventory => Reply.failed .releaseMissing
       | other => reply other
-    replay production classify (attemptOperations fixture) (initial fixture.mode) fixture.attempts),
+    replay production classify (expectedAttempt fixture) (initial fixture.mode) {} fixture.attempts),
+  ("capture_delayed_until_first_visible_metadata", fun fixture =>
+    replay production reply (fun _ => observeAttempt fixture.mode false) (initial fixture.mode) {} fixture.attempts),
   ("rehash_local_wheels_after_retry", fun fixture =>
-    replay production reply (fun _ => operations) (initial fixture.mode) fixture.attempts),
+    let rehash := fun (_ : Nat) (attempt : Attempt) (digests : DigestState) =>
+      observeAttempt fixture.mode true attempt { digests with captured := none }
+    replay production reply rehash (initial fixture.mode) {} fixture.attempts),
   ("reuse_first_wheel_after_retry", fun fixture =>
     let earlierVerified := fixture.attempts.head?.any fun attempt =>
       attempt.response == .downloadMissing || attempt.response == .provenanceMissing
-    let events := fun index response =>
-      let observed := attemptOperations fixture index response
+    let attemptWithoutFirstWheel := fun index attempt digests =>
+      let observed := expectedAttempt fixture index attempt digests
       if index = 0 || !earlierVerified then observed
-      else observed.filter (fun (op, wheel) => op == .releaseMetadata || op == .localDigest || wheel != 0)
-    replay production reply events (initial fixture.mode) fixture.attempts)
+      else
+        let events := observed.events.filter fun (op, wheel) =>
+          op == .releaseMetadata || op == .localDigest || wheel != 0
+        { observed with events }
+    replay production reply attemptWithoutFirstWheel (initial fixture.mode) {} fixture.attempts)
 ]
 
 def main (args : List String) : IO UInt32 := do

@@ -1,0 +1,481 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": [],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForStdout",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": false,
+        "phase": {
+          "tag": "Comparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": false,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -52,6 +52,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": false,
         "kept": {
@@ -75,7 +76,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -126,6 +130,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": false,
         "kept": {
@@ -149,7 +154,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -200,6 +208,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -208,7 +217,7 @@
         "localExtra": false,
         "matchedRelease": true,
         "phase": {
-          "tag": "InspectingPublishedAssets",
+          "tag": "ConfirmingPublication",
           "value": {
             "#tup": []
           }
@@ -223,7 +232,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -274,6 +286,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -297,7 +310,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -348,6 +364,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -356,7 +373,7 @@
         "localExtra": false,
         "matchedRelease": true,
         "phase": {
-          "tag": "InspectingPublishedAssets",
+          "tag": "ConfirmingPublication",
           "value": {
             "#tup": []
           }
@@ -371,7 +388,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -422,6 +442,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -445,7 +466,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -496,6 +520,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -504,7 +529,7 @@
         "localExtra": false,
         "matchedRelease": true,
         "phase": {
-          "tag": "InspectingPublishedAssets",
+          "tag": "ConfirmingPublication",
           "value": {
             "#tup": []
           }
@@ -519,7 +544,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -570,6 +598,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -593,7 +622,10 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedDraftSnapshot": false,
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     }
   ],

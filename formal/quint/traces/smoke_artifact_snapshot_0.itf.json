@@ -1,0 +1,1562 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Choosing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Standalone",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
+        "phase": {
+          "tag": "OpeningManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": false,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": false,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": false,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": false,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assertionsEnabled": true,
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

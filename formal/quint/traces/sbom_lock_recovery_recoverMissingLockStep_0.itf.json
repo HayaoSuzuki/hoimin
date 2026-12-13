@@ -1,0 +1,352 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Saving",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Saving",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Committed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Committed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "draft": {
+          "tag": "PrefixDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Committed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "draft": {
+          "tag": "CompleteDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Committed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Retiring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Committed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Stamped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "VersionUpdated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "draft": {
+          "tag": "NoDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "tag": "Stamped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "VersionUpdated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

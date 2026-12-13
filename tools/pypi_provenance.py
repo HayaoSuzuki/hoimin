@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -22,7 +23,10 @@ from pypi_attestations import Attestation, Distribution, GitHubPublisher
 from sigstore.models import Bundle
 
 from tools.ci_selection import object_mapping
-from tools.pypi_release import new_staging_output, prepare_wheels
+from tools.pypi_release import new_staging_output, prepare_wheels, sha256
+from tools.pypi_release_source import download_release_source
+from tools.pypi_staging import draft_entries, open_draft_file, reclaim_staging_output
+from tools.release_file import digest_release_file, open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -36,11 +40,6 @@ PROPAGATION_SECONDS = 600
 PROPAGATION_INTERVAL = 10
 PROPAGATION_MAX_INTERVAL = 60
 LOGGER = logging.getLogger(__name__)
-
-
-def sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def statement_of(value: object) -> dict[str, object]:
@@ -134,72 +133,152 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
     )
 
 
-def stage(
-    tag: str, commit: str, assets: Path, release_json: Path, output: Path
+def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
+    with (
+        open_release_file(Path(source)) as payload,
+        open_draft_file(Path(destination)) as draft,
+    ):
+        shutil.copyfileobj(payload, draft)
+        draft.flush()
+        # The pathname can be replaced between the write and metadata updates.
+        attributes = os.fstat(payload.fileno())
+        fd = draft.fileno()
+        if os.utime in os.supports_fd:
+            os.utime(fd, ns=(attributes.st_atime_ns, attributes.st_mtime_ns))
+        os.fchmod(fd, stat.S_IMODE(attributes.st_mode))
+
+
+def _copy_attested_files(staged: Path, draft: Path, approved: dict[str, str]) -> None:
+    if draft_entries(staged) != approved.keys():
+        msg = "source inventory differs from the verified bundle"
+        raise ValueError(msg)
+    failures = []
+    for name in sorted(approved):
+        source, destination = staged / name, draft / name
+        try:
+            _copy_attested_file(source, destination)
+        except OSError as error:
+            failures.append((str(source), str(destination), str(error)))
+    if failures:
+        raise shutil.Error(failures)
+
+
+def _release_distribution(wheel: Path) -> Distribution:
+    return Distribution(name=wheel.name, digest=digest_release_file(wheel))
+
+
+def _select_build_attestation(
+    wheel: Path, wheel_digest: str, commit: str, download: Path
+) -> Attestation:
+    download.mkdir()
+    run_gh(
+        [
+            "attestation",
+            "download",
+            str(wheel.resolve()),
+            "--repo",
+            REPOSITORY,
+            "--predicate-type",
+            SLSA,
+        ],
+        cwd=download,
+    )
+    candidates = list(download.glob("*.jsonl"))
+    if len(candidates) != 1:
+        msg = "Missing GitHub build attestations"
+        raise ValueError(msg)
+    matching: list[Attestation] = []
+    with open_release_file(candidates[0]) as source:
+        lines = source.read().decode("utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        # CLI JSONL contains bare bundles, not GitHub API wrappers.
+        bundle = Bundle.from_json(line)
+        value = Attestation.from_bundle(bundle)
+        statement = statement_of(value.model_dump(mode="json"))
+        if statement.get("subject") != [
+            {"name": wheel.name, "digest": {"sha256": wheel_digest}}
+        ]:
+            continue
+        bundle_path = download / f"selected-bundle-{number}.json"
+        with bundle_path.open("x", encoding="utf-8") as destination:
+            destination.write(line)
+        # A same-subject invalid signature is fatal, not a reason to fall back.
+        verify_build(wheel, bundle_path, commit)
+        value.verify(
+            GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW),
+            _release_distribution(wheel),
+        )
+        matching.append(value)
+    if not matching:
+        msg = "Missing original single-wheel build attestation"
+        raise ValueError(msg)
+    # Rerunning the original build may add equivalent valid signatures.
+    # Verify all matching candidates, then choose deterministically.
+    return min(matching, key=lambda value: value.model_dump_json())
+
+
+def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifest
+    tag: str,
+    commit: str,
+    assets: Path,
+    release_json: Path,
+    output: Path,
+    *,
+    expected_manifest_sha256: str | None = None,
 ) -> None:
     # Nothing is staged in the destination until all three signatures verify.
-    if output.exists():
+    if os.path.lexists(output):
+        reclaim_staging_output(output)
         msg = "Output already exists"
         raise ValueError(msg)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-stage-") as temporary:
         root = Path(temporary)
         staged = root / "dist"
-        prepare_wheels(tag, release_json, assets, staged)
-        for wheel in sorted(staged.glob("*.whl")):
+        wheel_digests = prepare_wheels(
+            tag,
+            release_json,
+            assets,
+            staged,
+            expected_manifest_sha256=expected_manifest_sha256,
+        )
+        approved = wheel_digests.copy()
+        for name, wheel_digest in wheel_digests.items():
+            wheel = staged / name
+            if sha256(wheel) != wheel_digest:
+                msg = f"prepared wheel differs from SHA256SUMS: {name}"
+                raise ValueError(msg)
             download = root / wheel.name
-            download.mkdir()
-            run_gh(
-                [
-                    "attestation",
-                    "download",
-                    str(wheel.resolve()),
-                    "--repo",
-                    REPOSITORY,
-                    "--predicate-type",
-                    SLSA,
-                ],
-                cwd=download,
-            )
-            candidates = list(download.glob("*.jsonl"))
-            if len(candidates) != 1:
-                msg = "Missing GitHub build attestations"
+            selected = _select_build_attestation(wheel, wheel_digest, commit, download)
+            attestation = wheel.with_suffix(".whl.slsa.attestation")
+            data = selected.model_dump_json().encode("utf-8")
+            with attestation.open("xb") as sidecar:
+                sidecar.write(data)
+            approved[attestation.name] = hashlib.sha256(data).hexdigest()
+        with new_staging_output(output, approved=approved) as draft:
+            _copy_attested_files(staged, draft, approved)
+            if draft_entries(draft) != approved.keys():
+                msg = "draft inventory differs from the verified bundle"
                 raise ValueError(msg)
-            matching: list[Attestation] = []
-            for line in candidates[0].read_text(encoding="utf-8").splitlines():
-                # CLI JSONL contains bare bundles, not GitHub API wrappers.
-                bundle = Bundle.from_json(line)
-                value = Attestation.from_bundle(bundle)
-                statement = statement_of(value.model_dump(mode="json"))
-                if statement.get("subject") != [
-                    {"name": wheel.name, "digest": {"sha256": sha256(wheel)}}
-                ]:
-                    continue
-                bundle_path = root / "selected-bundle.json"
-                bundle_path.write_text(line, encoding="utf-8")
-                # A same-subject invalid signature is fatal, not a reason to fall back.
-                verify_build(wheel, bundle_path, commit)
-                value.verify(
-                    GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW),
-                    Distribution.from_file(wheel),
-                )
-                matching.append(value)
-            if not matching:
-                msg = "Missing original single-wheel build attestation"
+            if {name: sha256(draft / name) for name in approved} != approved:
+                msg = "staged wheel or attestation differs from the verified bundle"
                 raise ValueError(msg)
-            # Rerunning the original build may add equivalent valid signatures.
-            # Verify all matching candidates, then choose deterministically.
-            selected = min(matching, key=lambda value: value.model_dump_json())
-            wheel.with_suffix(".whl.slsa.attestation").write_text(
-                selected.model_dump_json(), encoding="utf-8"
-            )
-        with new_staging_output(output):
-            shutil.copytree(staged, output, dirs_exist_ok=True)
+            if draft_entries(draft) != approved.keys():
+                msg = "draft inventory differs from the verified bundle"
+                raise ValueError(msg)
 
 
 def fetch_json(url: str) -> dict[str, object]:
     # Callers construct URLs from fixed HTTPS index hosts and validated filenames.
     with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 -- fixed HTTPS hosts
         return object_mapping(json.load(response))
+
+
+def _staged_wheel_digests(directory: Path) -> dict[str, str]:
+    wheels = sorted(directory.glob("*.whl"))
+    if len(wheels) != len(RELEASE_PLATFORMS):
+        msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
+        raise ValueError(msg)
+    return {wheel.name: sha256(wheel) for wheel in wheels}
 
 
 def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
@@ -215,21 +294,19 @@ def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
         msg = "Expected stable release tag"
         raise ValueError(msg)
     base = INDEXES[index]
+    if expected_digests is None:
+        expected_digests = {}
+    if not allow_missing and not expected_digests:
+        # A metadata 404 must leave the first attempt's digests available for retries.
+        expected_digests.update(_staged_wheel_digests(directory))
     try:
         data = fetch_json(f"{base}/pypi/hoimin/{tag[1:]}/json")
     except urllib.error.HTTPError as error:
         if allow_missing and error.code == http.HTTPStatus.NOT_FOUND:
             return False
         raise
-    if expected_digests is None:
-        expected_digests = {}
     if not expected_digests:
-        wheels = sorted(directory.glob("*.whl"))
-        if len(wheels) != len(RELEASE_PLATFORMS):
-            msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
-            raise ValueError(msg)
-        # Bind every index read, including a retry, to the same staged wheels.
-        expected_digests.update({wheel.name: sha256(wheel) for wheel in wheels})
+        expected_digests.update(_staged_wheel_digests(directory))
     check_inventory(data, expected_digests)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-verify-") as temporary:
         root = Path(temporary)
@@ -273,7 +350,7 @@ def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest a
     downloaded = root / name
     with (
         urllib.request.urlopen(url, timeout=120) as response,  # noqa: S310 -- validated HTTPS index host
-        downloaded.open("wb") as target,
+        downloaded.open("xb") as target,
     ):
         shutil.copyfileobj(response, target)
     if sha256(downloaded) != digest:
@@ -302,10 +379,11 @@ def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest a
     statement_types(statements, name, digest)
     for value in statements:
         attestation = Attestation.model_validate(value)
-        predicate, _ = attestation.verify(publisher, Distribution.from_file(downloaded))
+        predicate, _ = attestation.verify(publisher, _release_distribution(downloaded))
         if predicate == SLSA:
-            bundle = root / "index-build.json"
-            bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+            bundle = downloaded.with_suffix(".whl.build.json")
+            with bundle.open("x", encoding="utf-8") as destination:
+                destination.write(attestation.to_bundle().to_json())
             verify_build(downloaded, bundle, commit)
 
 
@@ -375,18 +453,20 @@ def _verify_staged_build(
     wheel: Path, bundle: Path, commit: str, publisher: GitHubPublisher
 ) -> None:
     sidecar = wheel.with_suffix(".whl.slsa.attestation")
-    attestation = Attestation.model_validate_json(sidecar.read_bytes())
+    with open_release_file(sidecar) as source:
+        attestation = Attestation.model_validate_json(source.read())
     statement = statement_of(attestation.model_dump(mode="json"))
     if statement.get("predicateType") != SLSA:
         msg = "Expected an original SLSA build attestation"
         raise ValueError(msg)
-    distribution = Distribution.from_file(wheel)
+    distribution = _release_distribution(wheel)
     if statement.get("subject") != [
         {"name": wheel.name, "digest": {"sha256": distribution.digest}}
     ]:
         msg = "Expected exactly one matching wheel subject"
         raise ValueError(msg)
-    bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+    with bundle.open("x", encoding="utf-8") as destination:
+        destination.write(attestation.to_bundle().to_json())
     verify_build(wheel, bundle, commit)
     attestation.verify(publisher, distribution)
 
@@ -395,11 +475,12 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
     wheels = check_upload_layout(tag, directory)
     publisher = GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-upload-check-") as temporary:
-        bundle = Path(temporary) / "original-build.json"
         for wheel in wheels:
+            bundle = Path(temporary) / f"{wheel.name}.json"
             try:
                 _verify_staged_build(wheel, bundle, commit, publisher)
             except (
+                FileExistsError,
                 KeyError,
                 TypeError,
                 ValueError,
@@ -409,16 +490,53 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
                 raise ValueError(msg) from error
 
 
+def stage_release(
+    tag: str, commit: str, output: Path, *, expected_manifest_sha256: str | None = None
+) -> None:
+    with tempfile.TemporaryDirectory(prefix="hoimin-pypi-download-") as temporary:
+        assets, metadata = download_release_source(
+            REPOSITORY, tag, commit, Path(temporary)
+        )
+        stage(
+            tag,
+            commit,
+            assets,
+            metadata,
+            output,
+            expected_manifest_sha256=expected_manifest_sha256,
+        )
+
+
+def parse_manifest_sha256(value: str) -> str | None:
+    if value and re.fullmatch(r"[a-f0-9]{64}", value) is None:
+        msg = "expected a full lowercase SHA-256"
+        raise argparse.ArgumentTypeError(msg)
+    return value or None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["stage", "inspect", "verify"])
+    parser.add_argument("mode", choices=["stage", "stage-release", "inspect", "verify"])
     parser.add_argument("--tag", required=True)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--directory", type=Path)
     parser.add_argument("--release-json", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--index", choices=INDEXES)
+    parser.add_argument("--manifest-sha256", type=parse_manifest_sha256)
     args = parser.parse_args()
+    manifest_sha256 = args.manifest_sha256
+    if manifest_sha256 is not None and args.mode != "stage-release":
+        parser.error("--manifest-sha256 requires stage-release")
+    if args.mode == "stage-release":
+        if args.output is None:
+            parser.error("stage-release requires --output")
+        stage_release(
+            args.tag, args.commit, args.output, expected_manifest_sha256=manifest_sha256
+        )
+        return
+    if args.directory is None:
+        parser.error(f"{args.mode} requires --directory")
     if args.mode == "stage":
         if args.output is None or args.release_json is None:
             parser.error("stage requires --output and --release-json")

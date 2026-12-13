@@ -1,0 +1,326 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "DirectoryLink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "DirectoryLink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "DirectoryLink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "DirectoryLink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "accepted": false,
+        "contender": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "DirectoryLink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "payloadMatches": true,
+        "peerWritten": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourceChecked": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

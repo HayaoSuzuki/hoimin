@@ -20,7 +20,7 @@ inductive Status
   | processLimit
   | error
   | notRun
-  deriving Repr, DecidableEq, BEq
+  deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq
 
 inductive Termination
   | exitZero
@@ -104,6 +104,39 @@ def classify : Termination → Status
   | .processLimit => .processLimit
   | .cancelled => .notRun
 
+def statusOfOutcome : Outcome → Status
+  | .executed _ .closeTimedOut => .error
+  | .executed termination .complete => classify termination
+  | .reused .killed => .killed
+  | .reused .survived => .survived
+  | .notRun => .notRun
+
+def reportedStatusMatches (outcome : Outcome) (reported : Option Status) : Bool :=
+  decide (reported = some (statusOfOutcome outcome))
+
+theorem accepted_status_is_the_derived_status (outcome : Outcome) (reported : Option Status) :
+    reportedStatusMatches outcome reported = true ↔ reported = some (statusOfOutcome outcome) := by
+  simp [reportedStatusMatches]
+
+theorem close_timeout_cannot_claim_a_conclusive_status (termination : Termination) :
+    reportedStatusMatches (.executed termination .closeTimedOut) (some .killed) = false ∧
+      reportedStatusMatches (.executed termination .closeTimedOut) (some .survived) = false := by
+  exact ⟨rfl, rfl⟩
+
+def Status.conclusive : Status → Bool
+  | .killed | .survived => true
+  | _ => false
+
+def inconclusiveCount (statuses : List Status) : Nat :=
+  (statuses.filter fun status => !status.conclusive).length
+
+theorem conclusive_and_inconclusive_partition (statuses : List Status) :
+    statuses.count .killed + statuses.count .survived + inconclusiveCount statuses = statuses.length := by
+  induction statuses with
+  | nil => rfl
+  | cons status rest ih =>
+    cases status <;> simp [inconclusiveCount, Status.conclusive] at * <;> omega
+
 def seenSequence? : List (MutantId × Nat) → MutantId → Option Nat
   | [], _ => none
   | (seenId, sequence) :: rest, id =>
@@ -182,5 +215,48 @@ def step (state : State) (event : Event) : Verdict :=
 def run : State → List Event → State
   | state, [] => state
   | state, event :: rest => run (step state event).state rest
+
+-- The archive reader treats baseline as an ordinary lifecycle event and
+-- additionally requires it once, before any mutant starts.
+inductive ArchiveEvent where
+  | report (event : Event)
+  | baseline (runId : RunId) (sequence : Nat)
+
+def ArchiveEvent.event : ArchiveEvent → Event
+  | .report event => event
+  | .baseline runId sequence => ⟨runId, sequence, .diagnostic⟩
+
+def ArchiveEvent.isBaseline : ArchiveEvent → Bool
+  | .report _ => false
+  | .baseline .. => true
+
+structure ArchiveState where
+  sequence : State := initial
+  baselineSeen : Bool := false
+
+def baselineOrderAllows (state : ArchiveState) : ArchiveEvent → Bool
+  | .baseline .. => !state.baselineSeen
+  | .report ⟨_, _, .mutantStarted ..⟩ => state.baselineSeen
+  | .report _ => true
+
+def archiveStep (state : ArchiveState) (event : ArchiveEvent) : Option ArchiveState :=
+  let verdict := step state.sequence event.event
+  if baselineOrderAllows state event && verdict.rejection.isNone then
+    some { sequence := verdict.state, baselineSeen := state.baselineSeen || event.isBaseline }
+  else none
+
+def archiveSequenceAccepted (events : List ArchiveEvent) : Bool :=
+  (events.foldlM archiveStep ({} : ArchiveState)).any (·.sequence.finished)
+
+theorem accepted_archive_mutant_start_requires_baseline (state : ArchiveState)
+    (runId : RunId) (sequence candidateSequence : Nat) (id : MutantId) (next : ArchiveState)
+    (accepted : archiveStep state (.report ⟨runId, sequence, .mutantStarted id candidateSequence⟩) =
+      some next) : state.baselineSeen = true := by
+  cases baseline : state.baselineSeen <;> simp [archiveStep, baselineOrderAllows, baseline] at *
+
+theorem duplicate_baseline_cannot_advance_archive (state : ArchiveState) (runId : RunId) (sequence : Nat)
+    (seen : state.baselineSeen = true) :
+    archiveStep state (.baseline runId sequence) = none := by
+  simp [archiveStep, baselineOrderAllows, seen]
 
 end HoiminOracle.ReportSequence

@@ -26,6 +26,17 @@ module ReportArchiveModel {
   pure val reviewLimit = reviewBytes
   pure val progressLimit = progressBytes
 
+  // Exponents above the supported window log need only a value past the cap.
+  // This keeps those descriptors within TLC's integer range.
+  pure def descriptorWindowForAdmission(descriptor: int): int = {
+    val exponent = 10 + descriptor / 8
+    if (exponent > 23) windowLimit + 1
+    else {
+      val base = 1.to(exponent).fold(1, (power, _) => power * 2)
+      base + (base / 8) * (descriptor % 8)
+    }
+  }
+
   pure def byteLimit(reader: Reader): int = if (reader == Review) reviewLimit else progressLimit
 
   pure def withinStoredLimit(archive: Archive, reader: Reader): bool =
@@ -68,6 +79,10 @@ module ReportArchiveModel {
     frames: List(smallFrame, { ...smallFrame, window: 2 * windowLimit }) }
   pure val twoFrames = { ...laterLargeWindow, frames: List(smallFrame, smallFrame),
     encodingVariant: 1 }
+  pure val descriptorAtLimit = { ...twoFrames, encodingVariant: 4,
+    frames: List(smallFrame, { ...smallFrame, window: descriptorWindowForAdmission(104) }) }
+  pure val descriptorPastLimit = { ...twoFrames, encodingVariant: 5,
+    frames: List(smallFrame, { ...smallFrame, window: descriptorWindowForAdmission(105) }) }
 
   pure def storedIdentity(archive: Archive): (Encoding, int, int) =
     (archive.encoding, archive.jsonl, archive.encodingVariant)
@@ -157,7 +172,8 @@ module ReportArchiveModel {
     { ...compressed, end: TruncatedFrame }, { ...compressed, end: CorruptFrame },
     { ...compressed, end: TrailingGarbage }, { ...compressed, end: ChangedFile },
     invalid, unusable, projectedReport, progressBoundary, progressStoredBoundary,
-    progressStoredOver, twoFrames, twoFrameExpansion, largeWindow, laterLargeWindow)
+    progressStoredOver, twoFrames, twoFrameExpansion, largeWindow, laterLargeWindow,
+    descriptorAtLimit, descriptorPastLimit)
 
   action step = {
     nondet input = inputCases.oneOf()
@@ -186,6 +202,8 @@ module ReportArchiveModel {
   action corruptTailStep = readScenario({ ...compressed, end: CorruptFrame }, Progress)
   action progressExpansionStep = readScenario(twoFrameExpansion, Progress)
   action laterLargeWindowStep = readScenario(laterLargeWindow, Progress)
+  action descriptorAtLimitStep = readScenario(descriptorAtLimit, Progress)
+  action descriptorPastLimitStep = readScenario(descriptorPastLimit, Progress)
   action allowLargeWindowStep = any {
     openExisting(laterLargeWindow), beginRead(Progress), admitFrame(true), decodeFrame, finishRead,
   }

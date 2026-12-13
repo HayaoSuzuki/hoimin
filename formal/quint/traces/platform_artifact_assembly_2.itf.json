@@ -1,0 +1,1511 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "checksumsValid": false,
+        "outcome": {
+          "tag": "Collecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "checksumsValid": true,
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": {
+          "#map": [
+            [
+              {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Overlap",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
