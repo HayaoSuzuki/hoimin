@@ -10,6 +10,7 @@ import re
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
+from ctypes import wintypes
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
@@ -21,6 +22,7 @@ else:
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from io import BufferedWriter
     from pathlib import Path
 
 
@@ -212,6 +214,82 @@ def validate_draft_receipt(marker: Path, *, purpose: str) -> None:
     if receipt and os.path.lexists(draft):
         identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
         require_draft_receipt(draft, receipt, identity, purpose=purpose)
+
+
+@contextmanager
+def hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
+    if not (
+        hasattr(ctypes, "WinDLL")
+        and hasattr(ctypes, "WinError")
+        and hasattr(ctypes, "get_last_error")
+    ):
+        msg = "Windows file handle APIs are unavailable"
+        raise OSError(errno.ENOTSUP, msg, str(path))
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = (
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    )
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    close.restype = wintypes.BOOL
+    generic_read = 0x80000000
+    list_directory = 0x1
+    share_read = 0x1
+    share_write = 0x2
+    open_existing = 3
+    backup_semantics = 0x02000000
+    open_reparse_point = 0x00200000
+    # A directory stays put during copying. A verified file also denies writes.
+    access = list_directory if directory else generic_read
+    share = share_read | share_write if directory else share_read
+    flags = open_reparse_point | (backup_semantics if directory else 0)
+    handle = create(str(path), access, share, None, open_existing, flags, None)
+    if handle is None or handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        yield
+    finally:
+        if not close(handle):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+@contextmanager
+def open_draft_child(
+    path: Path, receipt: bytes, *, purpose: str
+) -> Generator[BufferedWriter]:
+    """Create a child exclusively inside the directory named by the receipt."""
+    draft = path.parent
+    if sys.platform == "win32":
+        with (
+            hold_windows_entry(draft.parent, directory=True),
+            hold_windows_entry(draft, directory=True),
+        ):
+            identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
+            require_draft_receipt(draft, receipt, identity, purpose=purpose)
+            with path.open("xb") as target:
+                yield target
+        return
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    directory = os.open(draft, flags)
+    try:
+        require_draft_receipt(draft, receipt, os.fstat(directory), purpose=purpose)
+
+        def create_relative(_path: str, flags: int) -> int:
+            return os.open(path.name, flags, 0o666, dir_fd=directory)
+
+        with open(path, "xb", opener=create_relative) as target:
+            yield target
+    finally:
+        os.close(directory)
 
 
 def install_new_directory(

@@ -380,6 +380,13 @@ theorem recovery_with_a_receipt_owns_the_observed_directory (recorded observed :
     recorded = observed := by
   simpa [allowsRecovery] using authorized
 
+def copyTarget (created opened atCreate : Nat) (useHandle := true) : Option Nat :=
+  if opened != created then none else some (if useHandle then opened else atCreate)
+
+theorem copied_file_is_created_in_the_owned_directory (created opened atCreate target : Nat)
+    (copied : copyTarget created opened atCreate = some target) : target = created := by
+  by_cases same : opened = created <;> simp_all [copyTarget]
+
 end AssemblyOwnership
 
 namespace AssemblyRecovery

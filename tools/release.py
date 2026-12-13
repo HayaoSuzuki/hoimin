@@ -43,7 +43,9 @@ if TYPE_CHECKING or bool(__package__):
         create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
+        draft_receipt,
         install_new_directory,
+        open_draft_child,
         owned_stage,
         require_directory_identity,
         require_unused_output,
@@ -72,7 +74,9 @@ else:
         create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
+        draft_receipt,
         install_new_directory,
+        open_draft_child,
         owned_stage,
         require_directory_identity,
         require_unused_output,
@@ -418,7 +422,7 @@ def discard_assembly_stage(stage: Path) -> None:
 
 
 @contextmanager
-def release_assembly_draft(output: Path) -> Generator[Path]:
+def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
     stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
     with artifact_directory_lock(output.parent, purpose="release assembly"):
         discard_assembly_stage(stage)
@@ -428,7 +432,7 @@ def release_assembly_draft(output: Path) -> Generator[Path]:
             draft, identity = create_marked_draft(
                 stage, ASSEMBLY_STAGE_MARKER, purpose="release assembly"
             )
-            yield draft
+            yield draft, draft_receipt(identity)
             install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(
                 output, identity, purpose="published release assembly"
@@ -442,7 +446,7 @@ def assemble_platform_artifacts(
 ) -> bytes:
     validate_version(version)
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
-    with release_assembly_draft(output) as draft:
+    with release_assembly_draft(output) as (draft, receipt):
         for target in RELEASE_PLATFORMS:
             platform_dir = source / target.name
             entries = list(platform_dir.iterdir())
@@ -464,7 +468,9 @@ def assemble_platform_artifacts(
                     raise ValueError(msg)
                 with (
                     open_release_file(entry, inspected=inspected) as asset,
-                    (draft / entry.name).open("xb") as out,
+                    open_draft_child(
+                        draft / entry.name, receipt, purpose="release assembly"
+                    ) as out,
                 ):
                     shutil.copyfileobj(asset, out)
         # Installation must succeed before the caller receives these exact bytes.

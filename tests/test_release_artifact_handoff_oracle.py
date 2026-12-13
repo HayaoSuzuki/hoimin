@@ -11,7 +11,7 @@ import sys
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, BinaryIO, TypedDict
+from typing import IO, Any, BinaryIO, TypedDict
 
 import pytest
 import yaml
@@ -841,6 +841,72 @@ def test_assembly_preserves_directory_ownership(
                 )
             assert (stage / DRAFT / filename).read_bytes() == b"independent output"
         checksums(tmp_path / "validated", "1.2.3", "a" * 40, verify=True)
+
+
+class AssemblyCopyCase(TypedDict):
+    id: str
+    wrote_owned: bool
+    wrote_replacement: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory descriptor cut")
+@pytest.mark.parametrize("case", cases("platform-assembly-copy"))
+def test_assembly_copy_stays_in_its_owned_directory(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyCopyCase,
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    draft = stage / DRAFT
+    moved = tmp_path / "original-draft"
+    open_path = Path.open
+    open_fd = os.open
+
+    def move_draft() -> None:
+        if not moved.exists():
+            draft.rename(moved)
+            draft.mkdir()
+
+    def open_by_name(  # noqa: PLR0913, PLR0917 -- Preserve Path.open's signature.
+        path: Path,
+        mode: str = "r",
+        buffering: int = -1,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> IO[str] | IO[bytes]:
+        if mode == "xb" and path.parent == draft:
+            move_draft()
+        return open_path(path, mode, buffering, encoding, errors, newline)
+
+    def open_relative(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        before_open = case["id"] == "before-open" and path == draft
+        after_open = case["id"] == "after-open" and dir_fd is not None
+        if before_open or after_open:
+            move_draft()
+        return open_fd(path, flags, mode, dir_fd=dir_fd)
+
+    monkeypatch.setattr(Path, "open", open_by_name)
+    monkeypatch.setattr(os, "open", open_relative)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not output.exists()
+    copied = list(moved.iterdir())
+    assert bool(copied) == case["wrote_owned"]
+    if case["wrote_owned"]:
+        (result,) = copied
+        (original,) = isolated_builds.glob(f"*/{result.name}")
+        assert result.read_bytes() == original.read_bytes()
+    assert bool(list(draft.iterdir())) == case["wrote_replacement"]
 
 
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(

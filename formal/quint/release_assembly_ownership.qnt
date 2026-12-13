@@ -1,18 +1,30 @@
 module ReleaseAssemblyOwnership {
   type Directory = Missing | Owned | Foreign
-  type Phase = Prepared | Renaming | Confirming | Recovering | Finished
+  type Phase = OpeningCopy | WritingCopy | Prepared | Renaming | Confirming | Recovering | Finished
   type State = { phase: Phase, draft: Directory, output: Directory,
-    reported: bool, removedForeign: bool }
+    openedDraft: Directory, copiedTo: Directory, reported: bool, removedForeign: bool }
 
   var s: State
 
   action init = s' = {
-    phase: Prepared, draft: Owned, output: Missing, reported: false, removedForeign: false,
+    phase: OpeningCopy, draft: Owned, output: Missing, openedDraft: Missing, copiedTo: Missing,
+    reported: false, removedForeign: false,
   }
 
   action replaceDraft = all {
-    s.phase.in(Set(Prepared, Renaming, Recovering)) and s.draft == Owned,
+    s.phase.in(Set(OpeningCopy, WritingCopy, Prepared, Renaming, Recovering)) and s.draft == Owned,
     s' = { ...s, draft: Foreign },
+  }
+
+  action openCopyDirectory = all {
+    s.phase == OpeningCopy,
+    s' = if (s.draft == Owned) { ...s, phase: WritingCopy, openedDraft: s.draft }
+      else { ...s, phase: Recovering },
+  }
+
+  action copyChild(useHandle: bool): bool = all {
+    s.phase == WritingCopy,
+    s' = { ...s, phase: Prepared, copiedTo: if (useHandle) s.openedDraft else s.draft },
   }
 
   action checkDraft = all {
@@ -36,7 +48,7 @@ module ReleaseAssemblyOwnership {
   }
 
   action interrupt = all {
-    s.phase.in(Set(Prepared, Renaming, Confirming)),
+    s.phase.in(Set(OpeningCopy, WritingCopy, Prepared, Renaming, Confirming)),
     s' = { ...s, phase: Recovering },
   }
 
@@ -50,11 +62,14 @@ module ReleaseAssemblyOwnership {
   action stopped = all { s.phase == Finished, s' = s }
 
   action step = any {
-    replaceDraft, checkDraft, renameDraft, replaceOutput, confirmOutput(true),
+    replaceDraft, openCopyDirectory, copyChild(true), checkDraft, renameDraft,
+    replaceOutput, confirmOutput(true),
     interrupt, recoverDraft(true), stopped,
   }
 
   action replacementWith(bindIdentity: bool): bool = match s.phase {
+    | OpeningCopy => openCopyDirectory
+    | WritingCopy => copyChild(true)
     | Prepared => checkDraft
     | Renaming => renameDraft
     | Confirming => if (s.output == Owned) replaceOutput else confirmOutput(bindIdentity)
@@ -65,7 +80,17 @@ module ReleaseAssemblyOwnership {
   action detectsReplacedOutputStep = replacementWith(true)
   action trustsRenameAloneStep = replacementWith(false)
 
+  action copyAfterDraftMovesStep = match s.phase {
+    | OpeningCopy => openCopyDirectory
+    | WritingCopy => if (s.draft == Owned) replaceDraft else copyChild(true)
+    | Prepared => checkDraft
+    | Recovering => recoverDraft(true)
+    | Finished => stopped
+    | _ => interrupt
+  }
+
   val Safety = all {
+    s.copiedTo != Foreign,
     s.reported implies s.output == Owned,
     not(s.removedForeign),
   }

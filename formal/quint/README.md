@@ -335,6 +335,13 @@ exercise the actual assembler with replacements immediately before and after
 installation. Empty markers from previous releases still permit recovery of a
 recognized draft.
 
+Assembly copies each asset into a file created through the opened draft
+directory on POSIX. On Windows, handles hold the staging directories in
+place while the file is created. The ownership model separates observing
+the draft and creating the child. Its negative control reopens the path and
+writes into a replacement. The generated POSIX replays move the real draft
+before and after the directory open and check where any bytes were copied.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

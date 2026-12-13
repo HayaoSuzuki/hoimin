@@ -42,3 +42,5 @@
 {"accepted":true,"id":"unchanged","mode":"platform-assembly-ownership","reclaimable":true,"schema":1}
 {"accepted":false,"id":"before-rename","mode":"platform-assembly-ownership","reclaimable":false,"schema":1}
 {"accepted":false,"id":"after-rename","mode":"platform-assembly-ownership","reclaimable":true,"schema":1}
+{"id":"before-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":false,"wrote_replacement":false}
+{"id":"after-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":true,"wrote_replacement":false}

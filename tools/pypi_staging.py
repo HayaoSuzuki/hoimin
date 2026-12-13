@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import ctypes
-import errno
 import hashlib
 import os
 import shutil
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
-from ctypes import wintypes
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -48,84 +45,12 @@ def discard_stage(stage: Path) -> None:
 
 
 @contextmanager
-def _hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
-    if not (
-        hasattr(ctypes, "WinDLL")
-        and hasattr(ctypes, "WinError")
-        and hasattr(ctypes, "get_last_error")
-    ):
-        msg = "Windows file handle APIs are unavailable"
-        raise OSError(errno.ENOTSUP, msg, str(path))
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    create = kernel.CreateFileW
-    create.argtypes = (
-        wintypes.LPCWSTR,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        wintypes.LPVOID,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        wintypes.HANDLE,
-    )
-    create.restype = wintypes.HANDLE
-    close = kernel.CloseHandle
-    close.argtypes = (wintypes.HANDLE,)
-    close.restype = wintypes.BOOL
-    generic_read = 0x80000000
-    list_directory = 0x1
-    share_read = 0x1
-    share_write = 0x2
-    open_existing = 3
-    backup_semantics = 0x02000000
-    open_reparse_point = 0x00200000
-    # A directory stays put during copying. A verified file also denies writes.
-    access = list_directory if directory else generic_read
-    share = share_read | share_write if directory else share_read
-    flags = open_reparse_point | (backup_semantics if directory else 0)
-    handle = create(str(path), access, share, None, open_existing, flags, None)
-    if handle is None or handle == ctypes.c_void_p(-1).value:
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        yield
-    finally:
-        if not close(handle):
-            raise ctypes.WinError(ctypes.get_last_error())
-
-
-@contextmanager
 def open_draft_file(path: Path) -> Generator[BufferedWriter]:
-    """Create a child exclusively inside the directory named by the receipt."""
-    draft = path.parent
-    receipt = release_staging.read_draft_receipt(draft.parent / MARKER, purpose="PyPI")
-    if sys.platform == "win32":
-        with (
-            _hold_windows_entry(draft.parent, directory=True),
-            _hold_windows_entry(draft, directory=True),
-        ):
-            identity = release_staging.regular_directory_identity(
-                draft, purpose="PyPI draft"
-            )
-            release_staging.require_draft_receipt(
-                draft, receipt, identity, purpose="PyPI"
-            )
-            with path.open("xb") as target:
-                yield target
-        return
-
-    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    directory = os.open(draft, flags)
-    try:
-        release_staging.require_draft_receipt(
-            draft, receipt, os.fstat(directory), purpose="PyPI"
-        )
-
-        def create_relative(_path: str, flags: int) -> int:
-            return os.open(path.name, flags, 0o666, dir_fd=directory)
-
-        with open(path, "xb", opener=create_relative) as target:
-            yield target
-    finally:
-        os.close(directory)
+    receipt = release_staging.read_draft_receipt(
+        path.parent.parent / MARKER, purpose="PyPI"
+    )
+    with release_staging.open_draft_child(path, receipt, purpose="PyPI") as target:
+        yield target
 
 
 def copy_draft_file(source: Path, destination: Path) -> None:
@@ -190,7 +115,9 @@ def verify_published_files(output: Path, approved: dict[str, str]) -> None:
         for name, digest in approved.items():
             path = output / name
             if sys.platform == "win32":
-                files.enter_context(_hold_windows_entry(path, directory=False))
+                files.enter_context(
+                    release_staging.hold_windows_entry(path, directory=False)
+                )
             source = files.enter_context(open_release_file(path))
             fd = source.fileno()
             _require_file_version(path, os.fstat(fd), versions[name])

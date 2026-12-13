@@ -247,9 +247,21 @@ private def assemblyOwnershipCorpus : String := String.join <| assemblyOwnership
     ("reclaimable", toJson (AssemblyOwnership.allowsRecovery (some 0) beforeRename))
   ]).compress ++ "\n"
 
+private def assemblyCopyCases : List (String × Nat × Nat) := [
+  ("before-open", 1, 1), ("after-open", 0, 1)
+]
+
+private def assemblyCopyCorpus : String := String.join <| assemblyCopyCases.map fun
+    (id, opened, atCreate) =>
+  let target := AssemblyOwnership.copyTarget 0 opened atCreate
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-copy"), ("id", .str id),
+    ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
-    assemblyInputCorpus ++ assemblyOwnershipCorpus
+    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -321,6 +333,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release assembly variant: reclaims_substituted_draft"
       return 2
     IO.println "reclaims_substituted_draft: before-rename"
+    let some (copyCut, _, _) := assemblyCopyCases.find? (fun (_, opened, atCreate) =>
+        AssemblyOwnership.copyTarget 0 opened atCreate == some 0 &&
+        AssemblyOwnership.copyTarget 0 opened atCreate false == some 1) | do
+      IO.eprintln "missed release assembly variant: creates_child_by_reopened_path"
+      return 2
+    IO.println s!"creates_child_by_reopened_path: {copyCut}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"
