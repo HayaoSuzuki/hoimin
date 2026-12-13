@@ -76,8 +76,15 @@ MANUAL_NON_LINUX_JOB_NAMES = {
     "wheel-smoke": "Manual wheel smoke (${{ matrix.os }})",
 }
 CHECKOUT_ACTION = "actions/checkout"
-SETUP_PYTHON_ACTION = "actions/setup-python"
 SETUP_UV_ACTION = "astral-sh/setup-uv"
+CACHED_UV_SETUP = {
+    "uses": SETUP_UV_ACTION,
+    "with": {
+        "python-version": "3.14",
+        "activate-environment": True,
+        "enable-cache": True,
+    },
+}
 LEAN_CACHE_ACTION = "actions/cache"
 CACHE_RESTORE_ACTION = "actions/cache/restore"
 CACHE_SAVE_ACTION = "actions/cache/save"
@@ -523,10 +530,13 @@ def assert_wheel_build(job: dict[str, object], target: str, platform: str) -> st
             rf"ghcr\.io/pyo3/maturin:v{re.escape(version)}@sha256:[0-9a-f]{{64}}", image
         )
         expected = (
+            "python_root=$(python -c 'import sys; print(sys.base_prefix)')\n"
             'docker run --rm --volume "$PWD:/io" --workdir /io '
+            '--volume "$python_root:/opt/hoimin-python:ro" '
             "--env CARGO_TARGET_DIR=/tmp/hoimin-wheel-target "
             '--entrypoint /bin/bash "$MATURIN_IMAGE" -euc '
-            "'maturin build --release --locked --compatibility manylinux2014 "
+            '\'export PATH="/opt/hoimin-python/bin:$PATH"\n'
+            "maturin build --release --locked --compatibility manylinux2014 "
             f"--no-default-features --target {target} --out target/wheels\n"
             "cargo install cargo-cyclonedx --version 0.5.7 --locked "
             "--root /tmp/sbom-tools\n"
@@ -560,7 +570,7 @@ def assert_wheel_build(job: dict[str, object], target: str, platform: str) -> st
 
 def assert_github_release(workflow: str) -> None:
     decoded = workflow_contract(workflow)
-    assert set(decoded) == {"name", True, "permissions", "concurrency", "jobs"}
+    assert set(decoded) == {"name", True, "permissions", "concurrency", "env", "jobs"}
     assert decoded["permissions"] == {"contents": "read"}
     assert decoded[True] == {
         "pull_request": {"branches": ["main"]},
@@ -667,7 +677,6 @@ def assert_github_release(workflow: str) -> None:
         assert_standalone_build(job, target, platform)
         assert [step["uses"] for step in steps if "uses" in step] == [
             CHECKOUT_ACTION,
-            SETUP_PYTHON_ACTION,
             SETUP_UV_ACTION,
             UPLOAD_ARTIFACT_ACTION,
             UPLOAD_ARTIFACT_ACTION,
@@ -742,7 +751,6 @@ def assert_github_release(workflow: str) -> None:
             if "uses" in step:
                 assert step["uses"] in {
                     CHECKOUT_ACTION,
-                    SETUP_PYTHON_ACTION,
                     "actions/download-artifact",
                     SETUP_UV_ACTION,
                 }
@@ -919,6 +927,8 @@ def test_release_smoke_snapshots_require_the_validation_manifest() -> None:
     command = string(abi["run"])
     assert '--env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256"' in command
     assert "--env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt" in command
+    assert '--volume "$python_root:/opt/hoimin-python:ro"' in command
+    assert "--env PATH=/opt/hoimin-python/bin:" in command
     assert "python tests/wheel_smoke.py" in command
 
 
@@ -1292,7 +1302,6 @@ def workflow_paths() -> list[Path]:
 def test_every_workflow_uses_known_actions_with_full_commit_pins(path: Path) -> None:
     allowed = {
         CHECKOUT_ACTION,
-        SETUP_PYTHON_ACTION,
         SETUP_UV_ACTION,
         LEAN_CACHE_ACTION,
         CACHE_RESTORE_ACTION,
@@ -1307,6 +1316,17 @@ def test_every_workflow_uses_known_actions_with_full_commit_pins(path: Path) -> 
         "pypa/gh-action-pypi-publish",
     }
     decoded = workflow_contract(path.read_text(encoding="utf-8"))
+    assert decoded["env"] == {"UV_MANAGED_PYTHON": "1"}
+    for job in workflow_jobs(decoded).values():
+        for step in job_steps(job):
+            if step.get("uses") == SETUP_UV_ACTION:
+                settings = mapping(step["with"])
+                assert settings["activate-environment"] is True
+                assert settings["python-version"] in {
+                    "3.14",
+                    "3.15",
+                    "${{ matrix.python }}",
+                }
     actions = [
         step["uses"]
         for job in workflow_jobs(decoded).values()
@@ -1564,12 +1584,10 @@ def test_quality_checks_use_frozen_dev_tools_without_editing_sources(
 ) -> None:
     jobs = workflow_jobs(workflow_contract(path.read_text(encoding="utf-8")))
     steps = job_steps(jobs["quality"])
-    python_setup = next(
-        step for step in steps if step.get("uses") == SETUP_PYTHON_ACTION
-    )
+    python_setup = next(step for step in steps if step.get("uses") == SETUP_UV_ACTION)
 
     assert mapping(python_setup["with"])["python-version"] == "3.14"
-    assert any(step.get("uses") == SETUP_UV_ACTION for step in steps)
+    assert mapping(python_setup["with"])["activate-environment"] is True
     commands = [string(step["run"]) for step in steps if "run" in step]
     sync = "uv sync --frozen --group fuzz --no-install-project"
     checks = [
@@ -1833,8 +1851,8 @@ def test_job_uses_pinned_tools_repository_toolchain_and_cache() -> None:
         "with": {"persist-credentials": False},
     }
     assert job_steps(job)[1] == {
-        "uses": SETUP_PYTHON_ACTION,
-        "with": {"python-version": "3.14"},
+        "uses": SETUP_UV_ACTION,
+        "with": {"python-version": "3.14", "activate-environment": True},
     }
     cache = job_steps(job)[2]
 
@@ -2372,7 +2390,7 @@ def test_non_linux_ci_has_only_a_manual_trigger() -> None:
     workflow = NON_LINUX_CI_WORKFLOW.read_text(encoding="utf-8")
     decoded = workflow_document(workflow)
 
-    assert set(decoded) == {"name", True, "permissions", "concurrency", "jobs"}
+    assert set(decoded) == {"name", True, "permissions", "concurrency", "env", "jobs"}
     assert trigger_events(workflow) == {"workflow_dispatch"}
     assert decoded[True] == {"workflow_dispatch": None}
     assert decoded["permissions"] == {"contents": "read"}
@@ -2622,8 +2640,7 @@ def test_windows_resource_scope_runs_native_acceptance_independently() -> None:
         "timeout-minutes": 20,
         "steps": [
             {"uses": CHECKOUT_ACTION, "with": {"persist-credentials": False}},
-            {"uses": SETUP_PYTHON_ACTION, "with": {"python-version": "3.14"}},
-            {"uses": SETUP_UV_ACTION, "with": {"enable-cache": True}},
+            CACHED_UV_SETUP,
             {
                 "name": "Install repository Rust toolchain",
                 "run": "rustup toolchain install",
@@ -2678,8 +2695,7 @@ def test_windows_metrics_destinations_runs_native_acceptance_independently() -> 
         "env": {"HOIMIN_REQUIRE_WINDOWS_SYMLINKS": "1"},
         "steps": [
             {"uses": CHECKOUT_ACTION, "with": {"persist-credentials": False}},
-            {"uses": SETUP_PYTHON_ACTION, "with": {"python-version": "3.14"}},
-            {"uses": SETUP_UV_ACTION, "with": {"enable-cache": True}},
+            CACHED_UV_SETUP,
             {
                 "name": "Install repository Rust toolchain",
                 "run": "rustup toolchain install",
@@ -2713,7 +2729,7 @@ def test_latest_stable_canary_is_isolated_and_environment_complete() -> None:
     workflow = STABLE_CANARY_WORKFLOW.read_text(encoding="utf-8")
     decoded = workflow_contract(workflow)
 
-    assert set(decoded) == {"name", True, "permissions", "concurrency", "jobs"}
+    assert set(decoded) == {"name", True, "permissions", "concurrency", "env", "jobs"}
     assert decoded["name"] == "Latest stable Rust canary"
     assert trigger_events(workflow) == {"schedule", "workflow_dispatch"}
     assert decoded["permissions"] == {"contents": "read"}
@@ -2733,8 +2749,7 @@ def test_latest_stable_canary_is_isolated_and_environment_complete() -> None:
     }
     assert job_steps(job) == [
         {"uses": CHECKOUT_ACTION, "with": {"persist-credentials": False}},
-        {"uses": SETUP_PYTHON_ACTION, "with": {"python-version": "3.14"}},
-        {"uses": SETUP_UV_ACTION, "with": {"enable-cache": True}},
+        CACHED_UV_SETUP,
         {
             "name": "Install latest stable Rust tooling",
             "run": (

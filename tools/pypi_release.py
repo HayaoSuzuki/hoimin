@@ -21,8 +21,15 @@ from tools.pypi_staging import copy_draft_file
 from tools.release_file import digest_release_file as sha256
 from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_staging import (
+    StageIdentity,
+    claim_directory_stage,
+    create_marked_draft,
+    draft_receipt,
+    hold_leased_parent,
+    require_directory_identity,
+)
 from tools.release_staging import install_new_directory as _install_new_directory
-from tools.release_staging import regular_directory_identity, require_directory_identity
 from tools.release_staging import require_unused_output as _require_unused_output
 from tools.wheel_metadata import read_metadata
 
@@ -126,26 +133,53 @@ def validate_wheel(wheel: Path, version: str) -> None:
 
 
 @contextmanager
-def new_staging_output(output: Path, *, approved: dict[str, str]) -> Generator[Path]:
+def new_staging_output(
+    output: Path, *, approved: dict[str, str]
+) -> Generator[tuple[Path, bytes]]:
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = pypi_staging.stage_path(output)
-    with directory_lock(output.parent):
-        pypi_staging.discard_stage(stage)
-        _require_unused_output(output)
-        stage.mkdir(mode=0o700)
+    with (
+        directory_lock(output.parent) as lease,
+        hold_leased_parent(output.parent, lease),
+    ):
+        parent_fd = lease.descriptor
+        pypi_staging.discard_stage(stage, parent_fd=parent_fd)
+        lease.require_current(output.parent)
+        _require_unused_output(output, parent_fd=parent_fd)
+        claim = claim_directory_stage(
+            stage, purpose="PyPI staging", parent_fd=parent_fd
+        )
         try:
-            draft = stage / pypi_staging.DRAFT
-            with (stage / pypi_staging.MARKER).open("xb") as marker:
-                draft.mkdir()
-                identity = regular_directory_identity(draft, purpose="PyPI draft")
-                marker.write(pypi_staging.draft_receipt(identity))
-            yield draft
-            _install_new_directory(draft, output, expected_source=identity)
-            require_directory_identity(output, identity, purpose="published PyPI")
-            pypi_staging.verify_published_files(output, approved)
-            require_directory_identity(output, identity, purpose="published PyPI")
+            lease.require_current(output.parent)
+            draft, identity = create_marked_draft(
+                stage,
+                pypi_staging.MARKER,
+                claim.directory,
+                purpose="PyPI",
+                parent_fd=parent_fd,
+            )
+            claim = StageIdentity(claim.directory, identity)
+            yield draft, draft_receipt(identity)
+            lease.require_current(output.parent)
+            _install_new_directory(
+                draft,
+                output,
+                expected_source=identity,
+                expected_stage=claim.directory,
+                parent_fd=parent_fd,
+            )
+            require_directory_identity(
+                output, identity, purpose="published PyPI", directory_fd=parent_fd
+            )
+            pypi_staging.verify_published_files(
+                output, approved, identity=identity, parent_fd=parent_fd
+            )
+            require_directory_identity(
+                output, identity, purpose="published PyPI", directory_fd=parent_fd
+            )
+            lease.require_current(output.parent)
         finally:
-            pypi_staging.discard_stage(stage)
+            pypi_staging.discard_stage(stage, claim=claim, parent_fd=parent_fd)
 
 
 def _manifest_lines(chunks: Iterable[str]) -> Iterator[str]:
@@ -263,9 +297,9 @@ def prepare_wheels(
             raise ValueError(msg)
         validate_wheel(wheel, version)
     # Stage nothing until every wheel passes; reject a reused output directory.
-    with new_staging_output(output, approved=approved) as draft:
+    with new_staging_output(output, approved=approved) as (draft, receipt):
         for wheel in wheels:
-            copy_draft_file(wheel, draft / wheel.name)
+            copy_draft_file(wheel, draft / wheel.name, receipt=receipt)
         _verify_copied_wheels(draft, approved, version)
     return approved
 

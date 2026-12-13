@@ -1,0 +1,497 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": true,
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": false,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": true,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": false,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": false,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Marker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": false,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Removal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": false,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": true,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": true,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": true,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "authorizedRemoval": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "collision": false,
+        "draftBusy": false,
+        "hasDraft": false,
+        "opened": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parentMoved": true,
+        "path": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedFromReplacementParent": false,
+        "unlinkedMarker": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

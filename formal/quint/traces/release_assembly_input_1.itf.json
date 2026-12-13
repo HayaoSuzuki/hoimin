@@ -1,0 +1,936 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "copied": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "copied": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "inspected": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "opened": {
+          "tag": "Regular",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "path": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

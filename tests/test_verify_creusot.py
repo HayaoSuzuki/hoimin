@@ -289,7 +289,7 @@ class InterruptingWaitLock:
 def test_runner_source_parses_for_pinned_container_python() -> None:
     source = (ROOT / "tools/verify_creusot.py").read_text(encoding="utf-8")
 
-    ast.parse(source, filename="tools/verify_creusot.py", feature_version=(3, 12))
+    ast.parse(source, filename="tools/verify_creusot.py", feature_version=(3, 14))
 
 
 @pytest.fixture

@@ -7,9 +7,9 @@ catalog_revision: 00893465e0328204453e5008dc3884035b85c7bd
 sources:
 - id: guide
   resource: ../ci/index.md
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
   working_tree: modified
-  sha256: 0ab7a8337951a7b461c44162b7b104daaa6ab0d3375d69ee27b51ae5cf07926e
+  sha256: 95be41486d830b920f018712380704111892b56ec29c10f9bdac566cacee6e26
 - id: planner
   resource: ../../../tools/ci_selection.py
   revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
@@ -17,19 +17,24 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
   working_tree: modified
-  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
+  sha256: 0e41646f9f9eb8ffb26304fecf0429da7afeeb45440411e522a7ddc3932f28cd
 - id: release
   resource: ../../../.github/workflows/release.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
   working_tree: modified
-  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
+  sha256: 664db66a98175b1a92caa589e2157389033bc9901a12e9b5c1d479d8071d8981
 - id: non-linux-ci
   resource: ../../../.github/workflows/non-linux-ci.yml
-  revision: c9f17e694863aa512312bb570a61b9297073dc52
-  working_tree: clean
-  sha256: afe7874e2eb184a81898860bf3d29994daf8adc7f10fea0b612945c9aca40d95
+  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
+  working_tree: modified
+  sha256: 3ecd3aa9ed6aea4e4ed55295eeb0264d195e4d079c8c63787c0cb69192cfce3f
+- id: creusot-image
+  resource: ../../../formal/creusot/Dockerfile
+  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
+  working_tree: modified
+  sha256: 0bbba658f3427ebe21df8238e03ee0644097215913be0e4e05efa339498a6eea
 ---
 
 # Selection and aggregation contracts
@@ -100,7 +105,12 @@ See the [proof contract and evidence](creusot-budget-proofs.md).[^ci]
 
 # Python runtime coverage
 
-Linux Rust validation and manual Windows/macOS Rust validation run with Python 3.14 and 3.15. Each Rust matrix job sets `UV_PYTHON` to its selected version so the syntax compiler oracle uses the intended interpreter.[^non-linux-python]
+Project scripts use uv-managed Python 3.14 or 3.15. Workflows activate the
+selected environment before running Python. The Linux wheel build and ABI
+check mount the runner's Python installation read-only. The Creusot image
+installs Python 3.14 with uv during its build.[^ci][^release][^creusot-image]
+
+Linux Rust validation and manual Windows/macOS Rust validation run with Python 3.14 and 3.15. Each Rust matrix job sets `UV_PYTHON` to its selected version so the syntax compiler oracle uses the intended interpreter.[^non-linux-ci]
 Performance artifact names include the Python version so matrix jobs cannot overwrite one another.
 Change selection, aggregation and quality tooling retain Python 3.14 as their common baseline.[^guide][^ci]
 
@@ -108,4 +118,6 @@ Development and release wheel jobs exercise the same wheel on both versions.
 Both release smoke steps must succeed before the platform artifacts can reach validation and publication.
 These workflow conditions describe required checks; successful local Windows execution does not establish successful hosted Linux/macOS execution.[^guide][^release]
 
-[^non-linux-python]: [Manual non-Linux Rust matrix](../../../.github/workflows/non-linux-ci.yml).
+[^non-linux-ci]: [Manual non-Linux Rust matrix](../../../.github/workflows/non-linux-ci.yml).
+
+[^creusot-image]: [Creusot build image](../../../formal/creusot/Dockerfile).

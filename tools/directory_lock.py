@@ -7,6 +7,7 @@ import os
 import stat
 import sys
 from contextlib import ExitStack, contextmanager, suppress
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -31,12 +32,26 @@ class DirectoryReplacedError(OSError):
     """The acquired lease covers an object that is no longer at the path."""
 
 
-def _check_identity(
-    path: Path, locked: os.stat_result, current: os.stat_result
-) -> None:
-    if not os.path.samestat(locked, current):
-        msg = "directory changed while acquiring its lock"
-        raise DirectoryReplacedError(errno.ESTALE, msg, str(path))
+@dataclass(frozen=True, slots=True)
+class DirectoryLease:
+    identity: os.stat_result
+    descriptor: int | None
+
+    def require_current(
+        self,
+        path: Path,
+        *,
+        follow_symlinks: bool = True,
+        parent_fd: int | None = None,
+    ) -> None:
+        current = os.stat(
+            path if parent_fd is None else path.name,
+            dir_fd=parent_fd,
+            follow_symlinks=follow_symlinks,
+        )
+        if not os.path.samestat(self.identity, current):
+            msg = "directory changed while using its lock"
+            raise DirectoryReplacedError(errno.ESTALE, msg, str(path))
 
 
 if sys.platform == "win32":
@@ -44,7 +59,7 @@ if sys.platform == "win32":
     @contextmanager
     def _windows_lock(
         directory: Path, *, blocking: bool, slot: str = ""
-    ) -> Generator[None]:
+    ) -> Generator[DirectoryLease]:
         if not (
             hasattr(ctypes, "WinDLL")
             and hasattr(ctypes, "WinError")
@@ -84,8 +99,9 @@ if sys.platform == "win32":
             if result not in (WAIT_OBJECT, WAIT_ABANDONED):
                 raise ctypes.WinError(ctypes.get_last_error())
             try:
-                _check_identity(directory, identity, directory.stat())
-                yield
+                lease = DirectoryLease(identity, None)
+                lease.require_current(directory)
+                yield lease
             finally:
                 if not release(handle):
                     raise ctypes.WinError(ctypes.get_last_error())
@@ -97,8 +113,12 @@ else:
 
     @contextmanager
     def _posix_lock(
-        directory: Path, *, blocking: bool, follow_symlinks: bool = True
-    ) -> Generator[None]:
+        directory: Path,
+        *,
+        blocking: bool,
+        follow_symlinks: bool = True,
+        parent_fd: int | None = None,
+    ) -> Generator[DirectoryLease]:
         if not (
             hasattr(fcntl, "flock")
             and hasattr(fcntl, "LOCK_EX")
@@ -109,29 +129,35 @@ else:
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
         if not follow_symlinks:
             flags |= getattr(os, "O_NOFOLLOW", 0)
-        descriptor = os.open(directory, flags)
+        descriptor = os.open(
+            directory if parent_fd is None else directory.name, flags, dir_fd=parent_fd
+        )
         try:
             operation = fcntl.LOCK_EX
             if not blocking:
                 operation |= fcntl.LOCK_NB
             fcntl.flock(descriptor, operation)
-            _check_identity(
-                directory,
-                os.fstat(descriptor),
-                directory.stat() if follow_symlinks else directory.lstat(),
+            lease = DirectoryLease(os.fstat(descriptor), descriptor)
+            lease.require_current(
+                directory, follow_symlinks=follow_symlinks, parent_fd=parent_fd
             )
-            yield
+            yield lease
         finally:
             os.close(descriptor)
 
 
 def directory_lock(
-    directory: Path, *, blocking: bool = True
-) -> AbstractContextManager[None]:
-    """Lock the physical directory without adding a file to its inventory."""
+    directory: Path, *, blocking: bool = True, parent_fd: int | None = None
+) -> AbstractContextManager[DirectoryLease]:
+    """Lock a physical directory and expose its identity while the lock is held."""
     if sys.platform == "win32":
         return _windows_lock(directory, blocking=blocking)
-    return _posix_lock(directory, blocking=blocking)
+    return _posix_lock(
+        directory,
+        blocking=blocking,
+        follow_symlinks=parent_fd is None,
+        parent_fd=parent_fd,
+    )
 
 
 @contextmanager
@@ -154,7 +180,7 @@ def stage_lock(stage: Path, *, blocking: bool = True) -> Generator[None]:
                 lease.enter_context(
                     _posix_lock(stage, blocking=blocking, follow_symlinks=False)
                 )
-            except (FileNotFoundError, DirectoryReplacedError):
+            except FileNotFoundError, DirectoryReplacedError:
                 # A previous owner removed the stage while we were acquiring it.
                 continue
             break

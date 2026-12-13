@@ -206,8 +206,9 @@ def verify_then_replace(path, approved, version):
 def observe(result):
     retained = stage.exists()
     if retained:
-        assert (stage / pypi_staging.MARKER).read_bytes() == pypi_staging.draft_receipt(
-            (stage / pypi_staging.DRAFT).stat()
+        identity = (stage / pypi_staging.DRAFT).stat()
+        assert (stage / pypi_staging.MARKER).read_bytes() == (
+            f"{identity.st_dev}:{identity.st_ino}\\n".encode("ascii")
         )
         if event == "occupied_draft":
             assert foreign.samefile(peer)
@@ -355,15 +356,15 @@ class PreparationReplay:
             validate(wheel, version)
             self.validated.append(wheel.name)
 
-        def claim_directory(path: Path) -> None:
+        def claim_directory(path: Path, *, parent_fd: int | None = None) -> None:
             assert path == self.output
             self.claim_attempted = True
             assert tuple(self.validated) == WHEELS
             if not claim_ok:
                 raise OutputClaimError
-            require_unused_output(path)
+            require_unused_output(path, parent_fd=parent_fd)
 
-        def copy_wheel(source: Path, target: Path) -> None:
+        def copy_wheel(source: Path, target: Path, *, receipt: bytes) -> None:
             assert self.claim_attempted
             assert source.parent == self.assets
             assert target.name == source.name
@@ -375,7 +376,7 @@ class PreparationReplay:
                 name, payload = self.replacement
                 if source.name == name:
                     source.write_bytes(payload)
-            copyfile(source, target)
+            copyfile(source, target, receipt=receipt)
 
         mocks.enter_context(
             patch.object(

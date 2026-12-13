@@ -346,6 +346,10 @@ and [Alex Nicolas's examples](https://dev.to/alexnicolascode/mastering-unit-test
 
 ## Local quality gate
 
+Use uv-managed Python 3.14 or 3.15 for project tooling. To match the CI
+baseline, run `uv python install 3.14 3.15` and `uv sync --managed-python --python 3.14 --frozen --no-install-project`.
+Use `uv run` or activate the project environment before running Python scripts.
+
 Install [prek](https://github.com/j178/prek) and enable the Git pre-commit hook
 once per checkout:
 

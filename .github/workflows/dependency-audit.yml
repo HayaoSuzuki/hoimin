@@ -17,6 +17,9 @@ concurrency:
   group: dependency-audit-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   rust-policy:
     name: Rust dependency policy (${{ matrix.manifest }})
@@ -65,11 +68,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           version: '0.13.12'
           enable-cache: false
       - name: Audit all Python extras and dependency groups

@@ -9,9 +9,12 @@ import shutil
 import subprocess
 import sys
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import ExitStack, contextmanager
+from ctypes import CDLL
+from errno import EEXIST
 from pathlib import Path
-from typing import Any, BinaryIO, TypedDict
+from typing import IO, Any, BinaryIO, TypedDict
 
 import pytest
 import yaml
@@ -19,9 +22,15 @@ from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
-from tools import release
+from tools import pypi_release, pypi_staging, release, release_staging
+from tools.directory_lock import DirectoryLease, directory_lock
 from tools.release import checksums
-from tools.release_staging import DRAFT, artifact_directory_lock, directory_stage_path
+from tools.release_staging import (
+    DRAFT,
+    artifact_directory_lock,
+    create_marked_draft,
+    directory_stage_path,
+)
 from tools.sbom import filename as sbom_filename
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -736,6 +745,275 @@ def isolated_builds(tmp_path: Path, platform_files: dict[str, Path]) -> Path:
     return source
 
 
+class AssemblyInputCase(TypedDict):
+    id: str
+    accepted: bool
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-input"))
+def test_assembly_opens_the_inspected_input(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyInputCase,
+) -> None:
+    source = min(isolated_builds.rglob("*.whl"))
+    output = tmp_path / "dist"
+    lstat = Path.lstat
+    inspected = False
+
+    def inspect(path: Path) -> os.stat_result:
+        nonlocal inspected
+        info = lstat(path)
+        if path == source and not inspected:
+            inspected = True
+            if case["id"] != "unchanged":
+                previous = source.rename(tmp_path / "original.whl")
+                if case["id"] == "replacement":
+                    shutil.copyfile(previous, source)
+                elif case["id"] == "directory":
+                    source.mkdir()
+        return info
+
+    monkeypatch.setattr(Path, "lstat", inspect)
+    if case["accepted"]:
+        result = release.assemble_platform_artifacts(
+            isolated_builds, output, "1.2.3", "a" * 40
+        )
+        assert (output / "SHA256SUMS").read_bytes() == result
+    else:
+        with pytest.raises((OSError, ValueError)):
+            release.assemble_platform_artifacts(
+                isolated_builds, output, "1.2.3", "a" * 40
+            )
+        assert not output.exists()
+    assert inspected
+    assert not list(tmp_path.glob(".release-assembly-*"))
+
+
+class AssemblyOwnershipCase(TypedDict):
+    id: str
+    accepted: bool
+    reclaimable: bool
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-ownership"))
+def test_assembly_preserves_directory_ownership(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyOwnershipCase,
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    unrelated = tmp_path / "unrelated"
+    unrelated.mkdir()
+    filename = "hoimin-v1.2.3-windows-x86_64.zip"
+    (unrelated / filename).write_bytes(b"independent output")
+    install = release.install_new_directory
+
+    def install_at_cut(
+        source: Path,
+        destination: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
+    ) -> None:
+        if case["id"] == "before-rename":
+            source.rename(tmp_path / "validated")
+            unrelated.rename(source)
+        install(
+            source,
+            destination,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
+        if case["id"] == "after-rename":
+            destination.rename(tmp_path / "validated")
+            unrelated.rename(destination)
+
+    monkeypatch.setattr(release, "install_new_directory", install_at_cut)
+    if case["accepted"]:
+        manifest = release.assemble_platform_artifacts(
+            isolated_builds, output, "1.2.3", "a" * 40
+        )
+        assert manifest == (output / "SHA256SUMS").read_bytes()
+        assert not stage.exists()
+    else:
+        with pytest.raises(ValueError, match="directory changed"):
+            release.assemble_platform_artifacts(
+                isolated_builds, output, "1.2.3", "a" * 40
+            )
+        if case["reclaimable"]:
+            assert not stage.exists()
+            assert (output / filename).read_bytes() == b"independent output"
+        else:
+            assert not output.exists()
+            monkeypatch.setattr(release, "install_new_directory", install)
+            with pytest.raises(ValueError, match="directory changed"):
+                release.assemble_platform_artifacts(
+                    isolated_builds, output, "1.2.3", "a" * 40
+                )
+            assert (stage / DRAFT / filename).read_bytes() == b"independent output"
+        checksums(tmp_path / "validated", "1.2.3", "a" * 40, verify=True)
+
+
+class AssemblyCopyCase(TypedDict):
+    id: str
+    wrote_owned: bool
+    wrote_replacement: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX directory descriptor cut")
+@pytest.mark.parametrize("case", cases("platform-assembly-copy"))
+def test_assembly_copy_stays_in_its_owned_directory(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyCopyCase,
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    draft = stage / DRAFT
+    moved = tmp_path / "original-draft"
+    open_path = Path.open
+    open_fd = os.open
+
+    def move_draft() -> None:
+        if not moved.exists():
+            draft.rename(moved)
+            draft.mkdir()
+
+    def open_by_name(  # noqa: PLR0913, PLR0917 -- Preserve Path.open's signature.
+        path: Path,
+        mode: str = "r",
+        buffering: int = -1,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> IO[Any]:
+        if mode == "xb" and path.parent == draft:
+            move_draft()
+        return open_path(path, mode, buffering, encoding, errors, newline)
+
+    def open_relative(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        before_open = case["id"] == "before-open" and path == draft
+        after_open = (
+            case["id"] == "after-open"
+            and dir_fd is not None
+            and bool(flags & os.O_EXCL)
+            and path != release.ASSEMBLY_STAGE_MARKER
+        )
+        if before_open or after_open:
+            move_draft()
+        return open_fd(path, flags, mode, dir_fd=dir_fd)
+
+    monkeypatch.setattr(Path, "open", open_by_name)
+    monkeypatch.setattr(os, "open", open_relative)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not output.exists()
+    copied = list(moved.iterdir())
+    assert bool(copied) == case["wrote_owned"]
+    if case["wrote_owned"]:
+        (result,) = copied
+        (original,) = isolated_builds.glob(f"*/{result.name}")
+        assert result.read_bytes() == original.read_bytes()
+    assert bool(list(draft.iterdir())) == case["wrote_replacement"]
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-manifest-output"))
+def test_assembly_writes_manifest_only_to_owned_directory(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyCopyCase,
+) -> None:
+    output = tmp_path / "dist"
+    draft = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX) / DRAFT
+    moved = tmp_path / "validated"
+    last = max(path.name for path in isolated_builds.glob("*/*"))
+    hash_asset = release.hash_release_asset
+
+    def hash_at_cut(path: Path, *, directory_fd: int | None = None) -> str:
+        digest = hash_asset(path, directory_fd=directory_fd)
+        if path == draft / last:
+            draft.rename(moved)
+            shutil.copytree(moved, draft)
+        return digest
+
+    monkeypatch.setattr(release, "hash_release_asset", hash_at_cut)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not output.exists()
+    assert moved.is_dir()
+    assert (moved / "SHA256SUMS").is_file() == case["wrote_owned"]
+    assert (draft / "SHA256SUMS").is_file() == case["wrote_replacement"]
+
+
+class AssemblyChecksumCase(TypedDict):
+    id: str
+    uses_owned_assets: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-checksum-read"))
+def test_assembly_checksums_follow_the_opened_draft(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyChecksumCase,
+) -> None:
+    output = tmp_path / "dist"
+    draft = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX) / DRAFT
+    original = tmp_path / "original"
+    alternate = tmp_path / "alternate"
+    platform = PLATFORMS["windows-wheel"]
+    asset_name = next((isolated_builds / platform).glob("*.zip")).name
+    checksum_contents = release.checksum_contents
+
+    def checksums_at_cut(
+        directory: Path, version: str, commit: str, **options: int | None
+    ) -> bytes:
+        if directory != draft:
+            return checksum_contents(directory, version, commit, **options)
+        shutil.copytree(draft, alternate)
+        asset = alternate / asset_name
+        asset.write_bytes(b"other release bytes")
+        report = alternate / sbom_filename(version, platform, "standalone")
+        description = json.loads(report.read_text(encoding="utf-8"))
+        for prop in description["metadata"]["properties"]:
+            if prop["name"] == "hoimin:artifact:sha256":
+                prop["value"] = hashlib.sha256(asset.read_bytes()).hexdigest()
+        report.write_text(json.dumps(description), encoding="utf-8")
+        draft.rename(original)
+        alternate.rename(draft)
+        try:
+            return checksum_contents(directory, version, commit, **options)
+        finally:
+            draft.rename(alternate)
+            original.rename(draft)
+
+    monkeypatch.setattr(release, "checksum_contents", checksums_at_cut)
+    content = release.assemble_platform_artifacts(
+        isolated_builds, output, "1.2.3", "a" * 40
+    )
+    approved_digest = hashlib.sha256((output / asset_name).read_bytes()).hexdigest()
+    uses_owned_assets = f"{approved_digest}  {asset_name}\n".encode() in content
+    assert uses_owned_assets == case["uses_owned_assets"]
+    assert checksums(output, "1.2.3", "a" * 40, verify=True) == content
+
+
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     isolated_builds: Path,
     tmp_path: Path,
@@ -746,9 +1024,22 @@ def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     approved = []
     install = release.install_new_directory
 
-    def install_then_change_manifest(source: Path, destination: Path) -> None:
+    def install_then_change_manifest(
+        source: Path,
+        destination: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
+    ) -> None:
         approved.append((source / "SHA256SUMS").read_bytes())
-        install(source, destination)
+        install(
+            source,
+            destination,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         (destination / "SHA256SUMS").write_bytes(b"replacement after installation\n")
 
     monkeypatch.setattr(release, "install_new_directory", install_then_change_manifest)
@@ -795,22 +1086,28 @@ def test_release_assembly_process_exit_matches_lean(
         """\
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import release
+from tools import release, release_staging
+from tools.release_staging import DRAFT
 
 cut = sys.argv[3]
 copy = release.shutil.copyfileobj
-touch = Path.touch
-replace = Path.replace
+open_child_file = release_staging._open_exclusive_child
 install = release.install_new_directory
 cleanup = release.clear_staged_files
+open_child = release.open_draft_child
 
-def mark_or_exit(path, *args, **kwargs):
-    if cut == "before-marker" and path.name == release.ASSEMBLY_STAGE_MARKER:
+def mark_or_exit(path, mode, directory_fd):
+    if (
+        cut == "before-marker"
+        and mode == "xb"
+        and path.name == release.ASSEMBLY_STAGE_MARKER
+    ):
         os._exit(74)
-    return touch(path, *args, **kwargs)
+    return open_child_file(path, mode, directory_fd)
 
 def interrupted_copy(source, destination):
     if cut == "during-copy":
@@ -819,30 +1116,34 @@ def interrupted_copy(source, destination):
         os._exit(74)
     return copy(source, destination)
 
-def checksum_or_exit(path, output):
-    if cut == "during-checksum" and path.parent.name == release.CHECKSUM_STAGE:
-        os._exit(74)
-    return replace(path, output)
+@contextmanager
+def checksum_or_exit(path, receipt, **kwargs):
+    with open_child(path, receipt, **kwargs) as child:
+        if cut == "during-checksum" and path.name == release.CHECKSUM_NAME:
+            child.write(b"partial")
+            child.flush()
+            os._exit(74)
+        yield child
 
-def install_or_exit(source, output):
+def install_or_exit(source, output, **options):
     if cut == "during-cleanup":
         raise OSError("controlled installation failure")
     if cut == "before-install":
         os._exit(74)
-    install(source, output)
+    install(source, output, **options)
     if cut == "after-install":
         os._exit(74)
 
-def cleanup_or_exit(directory, filenames):
-    if cut == "during-cleanup" and directory.name == release.DRAFT:
+def cleanup_or_exit(directory, filenames, **kwargs):
+    if cut == "during-cleanup" and directory.name == DRAFT:
         (directory / filenames[0]).unlink()
         os._exit(74)
-    return cleanup(directory, filenames)
+    return cleanup(directory, filenames, **kwargs)
 
 with (
-    patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
+    patch.object(release_staging, "_open_exclusive_child", side_effect=mark_or_exit),
     patch.object(release.shutil, "copyfileobj", side_effect=interrupted_copy),
-    patch.object(Path, "replace", autospec=True, side_effect=checksum_or_exit),
+    patch.object(release, "open_draft_child", side_effect=checksum_or_exit),
     patch.object(release, "install_new_directory", side_effect=install_or_exit),
     patch.object(release, "clear_staged_files", side_effect=cleanup_or_exit),
 ):
@@ -871,10 +1172,9 @@ with (
         assert entries == {release.ASSEMBLY_STAGE_MARKER}
     else:
         assert entries == {release.ASSEMBLY_STAGE_MARKER, DRAFT}
-        assert (draft / release.CHECKSUM_STAGE).exists() == (
-            expected_stage == "checksum_draft"
-        )
-        if expected_stage == "ready":
+        if expected_stage == "checksum_draft":
+            assert (draft / release.CHECKSUM_NAME).read_bytes() == b"partial"
+        elif expected_stage == "ready":
             checksums(draft, "1.2.3", "a" * 40, verify=True)
 
     assert output.exists() == case["published_after_exit"]
@@ -892,6 +1192,727 @@ with (
     assert output.exists() == case["published_after_retry"]
     assert (not abandoned.exists()) == case["stage_reclaimed"]
     checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+def test_assembly_recovers_legacy_checksum_stage(
+    isolated_builds: Path, tmp_path: Path
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    old_checksum_stage = stage / DRAFT / release.CHECKSUM_STAGE
+    old_checksum_stage.mkdir(parents=True)
+    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
+    (old_checksum_stage / release.CHECKSUM_STAGE_MARKER).touch()
+    (old_checksum_stage / release.CHECKSUM_NAME).write_bytes(b"partial")
+
+    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert not stage.exists()
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+class AssemblyCleanupCase(TypedDict):
+    id: str
+    owned_retained: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-cleanup"))
+def test_assembly_cleanup_stays_in_the_opened_draft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: AssemblyCleanupCase
+) -> None:
+    stage = directory_stage_path(tmp_path / "dist", release.ASSEMBLY_STAGE_PREFIX)
+    stage.mkdir()
+    draft, _ = create_marked_draft(
+        stage, release.ASSEMBLY_STAGE_MARKER, stage.stat(), purpose="release assembly"
+    )
+    name = "hoimin-v1.2.3-windows-x86_64.zip"
+    (draft / name).write_bytes(b"owned")
+    original = tmp_path / "original"
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / name).write_bytes(b"independent")
+    clear_files = release.clear_staged_files
+
+    def clear_at_cut(
+        directory: Path, filenames: tuple[str, ...], **options: int | None
+    ) -> None:
+        draft.rename(original)
+        replacement.rename(draft)
+        clear_files(directory, filenames, **options)
+
+    monkeypatch.setattr(release, "clear_staged_files", clear_at_cut)
+    with pytest.raises(ValueError, match="directory changed"):
+        release.discard_assembly_stage(stage)
+
+    assert (original / name).exists() == case["owned_retained"]
+    assert (draft / name).exists() == case["replacement_retained"]
+    assert (draft / name).read_bytes() == b"independent"
+    assert (stage / release.ASSEMBLY_STAGE_MARKER).is_file()
+
+
+class StageCleanupCase(TypedDict):
+    id: str
+    success: bool
+    original_marker_retained: bool
+    original_draft_retained: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-stage-cleanup"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_stage_marker_cleanup_stays_in_the_opened_stage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: StageCleanupCase,
+    consumer: str,
+) -> None:
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+        discard_draft = release.discard_assembly_draft
+        module, callback = release, "discard_assembly_draft"
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+        discard_draft = pypi_staging.discard_draft
+        module, callback = pypi_staging, "discard_draft"
+
+    stage.mkdir()
+    draft, _ = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    (draft / "hoimin-v1.2.3-windows-x86_64.whl").write_bytes(b"owned")
+    original = tmp_path / "original"
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / marker).touch()
+    other_child = replacement / DRAFT / "hoimin-v1.2.3-windows-x86_64.whl"
+    if case["id"] == "replaced_before_child_open":
+        other_child.parent.mkdir()
+        other_child.write_bytes(b"independent")
+
+    def move_stage() -> None:
+        stage.rename(original)
+        replacement.rename(stage)
+
+    def discard_at_cut(
+        draft: Path, identity: os.stat_result, parent_fd: int | None
+    ) -> None:
+        if case["id"] == "replaced_before_child_open":
+            move_stage()
+        discard_draft(draft, identity, parent_fd)
+        if case["id"] == "replaced_after_child_removed":
+            move_stage()
+
+    monkeypatch.setattr(module, callback, discard_at_cut)
+    if case["success"]:
+        discard_stage(stage)
+        assert not stage.exists()
+    else:
+        with pytest.raises(ValueError, match="directory changed"):
+            discard_stage(stage)
+        assert stage.exists() == case["replacement_retained"]
+        assert (stage / marker).read_bytes() == b""
+        if case["id"] == "replaced_before_child_open":
+            assert (stage / DRAFT / other_child.name).read_bytes() == b"independent"
+    assert (original / marker).is_file() == case["original_marker_retained"]
+    assert (original / DRAFT).is_dir() == case["original_draft_retained"]
+
+
+class DirectoryRemovalCase(TypedDict):
+    owned_removed: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("stage-directory-removal"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("entry", ["stage", "draft"])
+def test_final_cleanup_removes_the_entry_in_the_checked_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    entry: str,
+    case: DirectoryRemovalCase,
+) -> None:
+    parent = tmp_path / "installed"
+    parent.mkdir()
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+        discard_draft = release.discard_assembly_draft
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+        discard_draft = pypi_staging.discard_draft
+    stage.mkdir()
+    draft, draft_identity = create_marked_draft(
+        stage, marker, stage.stat(), purpose=consumer
+    )
+    target = stage if entry == "stage" else draft
+    moved_parent = tmp_path / "moved"
+    replacement_parent = tmp_path / "replacement"
+    replacement = replacement_parent / target.name
+    replacement.mkdir(parents=True)
+    replacement_identity = replacement.lstat()
+    rmdir = os.rmdir
+    moved = False
+
+    def remove_after_parent_swap(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        nonlocal moved
+        if os.fsdecode(path) in (str(target), target.name):
+            target.parent.rename(moved_parent)
+            replacement_parent.rename(target.parent)
+            moved = True
+        rmdir(path, dir_fd=dir_fd)
+
+    monkeypatch.setattr(os, "rmdir", remove_after_parent_swap)
+    if entry == "stage":
+        discard_stage(stage)
+    else:
+        discard_draft(draft, draft_identity)
+
+    assert moved
+    assert target.is_dir() is case["replacement_retained"]
+    if target.exists():
+        assert os.path.samestat(target.lstat(), replacement_identity)
+    assert (not (moved_parent / target.name).exists()) is case["owned_removed"]
+
+
+class StageParentLeaseCase(TypedDict):
+    id: str
+    locked_target_selected: bool
+    replacement_preserved: bool
+
+
+class PublicationParentsCase(TypedDict):
+    id: str
+    replacement_retained: bool
+    approved_in_leased_parent: bool
+    accepted: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open parent")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("stage-publication-parents"))
+def test_publication_uses_the_checked_rename_parents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationParentsCase,
+) -> None:
+    parent = tmp_path / "current"
+    parent.mkdir()
+    output = parent / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"checked bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+
+    saved = tmp_path / "moved"
+    incoming = tmp_path / "incoming"
+    move_parent = case["id"] == "output_parent"
+    directory_to_move = parent if move_parent else stage
+    incoming_draft = (incoming / stage.name if move_parent else incoming) / DRAFT
+    incoming_draft.mkdir(parents=True)
+    (incoming_draft / name).write_bytes(b"independent bytes")
+    load_library = release_staging.ctypes.CDLL
+
+    def move_before_rename(name: None, *, use_errno: bool) -> CDLL:
+        if not saved.exists():
+            directory_to_move.rename(saved)
+            incoming.rename(directory_to_move)
+        return load_library(name, use_errno=use_errno)
+
+    failure: OSError | ValueError | None = None
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", move_before_rename)
+    try:
+        with staging as (draft, _):
+            (draft / name).write_bytes(approved)
+    except (OSError, ValueError) as error:
+        failure = error
+
+    replacement = stage / DRAFT / name
+    assert replacement.is_file() is case["replacement_retained"]
+    if replacement.is_file():
+        assert replacement.read_bytes() == b"independent bytes"
+    published = saved / output.name if move_parent else output
+    assert ((published / name).read_bytes() == approved) is case[
+        "approved_in_leased_parent"
+    ]
+    assert (failure is None) is case["accepted"]
+    if failure is not None:
+        assert "directory changed" in str(failure)
+    if move_parent:
+        assert not output.exists()
+
+
+class PublicationCollisionCase(TypedDict):
+    reports_collision: bool
+    reclaims_opened_stage: bool
+    preserves_replacement: bool
+
+
+class PrivateDraftRollbackCase(TypedDict):
+    rollback_occupied: bool
+    retained_at_draft: bool
+    retained_in_private_slot: bool
+    published: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open draft")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("private-draft-rollback"))
+def test_replaced_draft_stays_private_during_publication(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PrivateDraftRollbackCase,
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"approved bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+    draft = stage / DRAFT
+    saved = tmp_path / "original"
+    load_library = release_staging.ctypes.CDLL
+    calls = 0
+    rollback_occupied = case["rollback_occupied"]
+
+    def replace_at_rename(path: None, *, use_errno: bool) -> CDLL:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            draft.rename(saved)
+            draft.mkdir()
+            (draft / name).write_bytes(b"substituted bytes")
+        elif calls == 2 and rollback_occupied:
+            draft.mkdir()
+            (draft / name).write_bytes(b"new contender")
+        return load_library(path, use_errno=use_errno)
+
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", replace_at_rename)
+    expected_error = "unexpected contents" if rollback_occupied else "directory changed"
+    with pytest.raises(ValueError, match=expected_error), staging as (target, _):
+        (target / name).write_bytes(approved)
+
+    assert output.exists() is case["published"]
+    assert (saved / name).read_bytes() == approved
+    assert ((draft / name).read_bytes() == b"substituted bytes") is case[
+        "retained_at_draft"
+    ]
+    candidates = [
+        entry for entry in stage.iterdir() if entry.is_dir() and entry != draft
+    ]
+    assert bool(candidates) is case["retained_in_private_slot"]
+    if candidates:
+        (candidate,) = candidates
+        assert (draft / name).read_bytes() == b"new contender"
+        assert (candidate / name).read_bytes() == b"substituted bytes"
+
+
+class PrivateDraftRecoveryCase(TypedDict):
+    id: str
+    reclaimed: bool
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("private-draft-recovery"))
+def test_recovery_after_move_to_private_name(
+    tmp_path: Path, consumer: str, case: PrivateDraftRecoveryCase
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+
+    stage.mkdir()
+    draft, _ = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    candidate = stage / (".publish-" + "a" * 32)
+    receipt = case["id"]
+    if receipt == "foreign":
+        draft.rename(tmp_path / "retained")
+        candidate.mkdir()
+    else:
+        draft.rename(candidate)
+    if receipt == "empty":
+        (stage / marker).write_bytes(b"")
+    (candidate / name).write_bytes(b"unfinished")
+
+    if case["reclaimed"]:
+        discard_stage(stage)
+        assert not stage.exists()
+    else:
+        expected_error = (
+            "missing .* draft receipt" if receipt == "empty" else "directory changed"
+        )
+        with pytest.raises(ValueError, match=expected_error):
+            discard_stage(stage)
+        assert (candidate / name).read_bytes() == b"unfinished"
+        assert (stage / marker).is_file()
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_publish_retry_reclaims_an_interrupted_private_draft(
+    tmp_path: Path, consumer: str
+) -> None:
+    output = tmp_path / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(b"retry").hexdigest()}
+        )
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import pypi_release, release, release_staging
+
+output, name, consumer = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+move = release_staging._rename_new_directory
+
+def move_and_exit(source, target, source_fd, target_fd):
+    move(source, target, source_fd, target_fd)
+    if target.name.startswith(release_staging.PUBLISH_PREFIX):
+        os._exit(74)
+
+staging = (
+    release.release_assembly_draft(output) if consumer == "assembly"
+    else pypi_release.new_staging_output(output, approved={})
+)
+with (
+    patch.object(release_staging, "_rename_new_directory", move_and_exit),
+    staging as (draft, _),
+):
+    (draft / name).write_bytes(b"interrupted")
+""",
+        str(output),
+        name,
+        consumer,
+        cwd=ROOT,
+    )
+    assert crashed.returncode == 74, crashed.stderr
+    (captured,) = [entry for entry in stage.iterdir() if entry.is_dir()]
+    assert captured.name.startswith(release_staging.PUBLISH_PREFIX)
+    assert (captured / name).read_bytes() == b"interrupted"
+    assert not output.exists()
+
+    with staging as (draft, _):
+        (draft / name).write_bytes(b"retry")
+    assert (output / name).read_bytes() == b"retry"
+    assert not stage.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open parent")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("publication-collision-recovery"))
+def test_publish_collision_reclaims_draft_in_moved_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationCollisionCase,
+) -> None:
+    parent = tmp_path / "current"
+    parent.mkdir()
+    output = parent / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"checked bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+    saved = tmp_path / "moved"
+    replacement_file = stage / DRAFT / name
+    load_library = release_staging.ctypes.CDLL
+
+    def occupy_then_move(name: None, *, use_errno: bool) -> CDLL:
+        if not saved.exists():
+            output.mkdir()
+            (output / "contender").write_bytes(b"preexisting output")
+            parent.rename(saved)
+            replacement_file.parent.mkdir(parents=True)
+            replacement_file.write_bytes(b"another attempt")
+        return load_library(name, use_errno=use_errno)
+
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", occupy_then_move)
+    with pytest.raises(FileExistsError) as failure, staging as (draft, _):
+        (draft / name).write_bytes(approved)
+
+    assert (failure.value.errno == EEXIST) is case["reports_collision"]
+    assert (saved / output.name / "contender").read_bytes() == b"preexisting output"
+    assert (not (saved / stage.name).exists()) is case["reclaims_opened_stage"]
+    assert not output.exists()
+    assert replacement_file.is_file() is case["preserves_replacement"]
+    if replacement_file.is_file():
+        assert replacement_file.read_bytes() == b"another attempt"
+
+
+def attempt_stage_recovery(consumer: str, output: Path) -> None:
+    if consumer == "pypi_reclaim":
+        pypi_staging.reclaim_staging_output(output)
+        return
+    staging = (
+        release.release_assembly_draft(output)
+        if consumer == "assembly"
+        else pypi_release.new_staging_output(output, approved={})
+    )
+    with staging:
+        pytest.fail("the operation admitted a draft in the replacement parent")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires a movable locked directory")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi_prepare", "pypi_reclaim"])
+@pytest.mark.parametrize("case", cases("stage-parent-recovery"))
+def test_a_stale_parent_lock_cannot_reclaim_the_new_owners_stage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: StageParentLeaseCase,
+) -> None:
+    parent = tmp_path / "original"
+    parent.mkdir()
+    moved = tmp_path / "moved"
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        module = release_staging
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        module = pypi_release if consumer == "pypi_prepare" else pypi_staging
+    stage.mkdir()
+    (stage / marker).touch()
+    asset = "hoimin-v1.2.3-windows-x86_64.whl"
+    identify = release_staging.regular_directory_identity
+
+    with ExitStack() as contender:
+
+        def move_parent() -> None:
+            parent.rename(moved)
+            parent.mkdir()
+            contender.enter_context(directory_lock(parent, blocking=False))
+            stage.mkdir()
+            draft, _ = create_marked_draft(
+                stage, marker, stage.stat(), purpose=consumer
+            )
+            (draft / asset).write_bytes(b"active")
+
+        @contextmanager
+        def lock_then_move(
+            path: Path, *, blocking: bool = True, parent_fd: int | None = None
+        ) -> Generator[DirectoryLease]:
+            with directory_lock(
+                path, blocking=blocking, parent_fd=parent_fd
+            ) as original_lock:
+                if path == parent and case["id"] == "parent_replaced_after_lock":
+                    move_parent()
+                yield original_lock
+
+        def inspect_stage(
+            path: Path, *, purpose: str, directory_fd: int | None = None
+        ) -> os.stat_result:
+            if (
+                path == stage
+                and case["id"] == "parent_replaced_before_stage_inspection"
+                and not moved.exists()
+            ):
+                move_parent()
+            return identify(path, purpose=purpose, directory_fd=directory_fd)
+
+        monkeypatch.setattr(module, "directory_lock", lock_then_move)
+        monkeypatch.setattr(
+            release_staging, "regular_directory_identity", inspect_stage
+        )
+        with pytest.raises(OSError, match="directory changed"):
+            attempt_stage_recovery(consumer, output)
+
+    assert moved.is_dir()
+    assert (not (moved / stage.name).exists()) is case["locked_target_selected"]
+    active = stage / DRAFT / asset
+    assert active.is_file() is case["replacement_preserved"]
+    if active.exists():
+        assert active.read_bytes() == b"active"
+        assert (stage / marker).is_file()
+    assert not output.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires a movable locked directory")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("stage-parent-creation"))
+def test_stage_creation_uses_the_locked_parent_after_its_path_is_replaced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: StageParentLeaseCase,
+) -> None:
+    parent = tmp_path / "original"
+    parent.mkdir()
+    moved = tmp_path / "moved"
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(output, approved={})
+    mkdir = os.mkdir
+    created_in_lease = None
+
+    def mkdir_after_move(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        nonlocal created_in_lease
+        claim = os.fsdecode(path) in (str(stage), stage.name)
+        if claim:
+            parent.rename(moved)
+            parent.mkdir()
+        mkdir(path, mode, dir_fd=dir_fd)
+        if claim:
+            created_in_lease = (moved / stage.name).is_dir()
+            assert (not stage.exists()) is case["replacement_preserved"]
+
+    monkeypatch.setattr(os, "mkdir", mkdir_after_move)
+    with pytest.raises(OSError, match="directory changed"), staging:
+        pytest.fail("the operation admitted a stage in the replacement parent")
+
+    assert created_in_lease is case["locked_target_selected"]
+    assert not (moved / stage.name).exists()
+    assert not output.exists()
+
+
+class StageCreationCase(TypedDict):
+    id: str
+    original_marked: bool
+    replacement_marked: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-stage-creation"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_stage_creation_stays_in_the_claimed_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: StageCreationCase,
+    consumer: str,
+) -> None:
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        staging = pypi_release.new_staging_output(output, approved={})
+
+    original = tmp_path / "original"
+    open_path = Path.open
+    open_fd = os.open
+    mkdir = os.mkdir
+
+    def replace_stage() -> None:
+        if not original.exists():
+            stage.rename(original)
+            stage.mkdir()
+
+    def marker_by_name(path: Path, mode: str = "r") -> IO[Any]:
+        if path == stage / marker and mode == "xb":
+            replace_stage()
+        return open_path(path, mode)
+
+    def stage_or_marker_open(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        flags: int,
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> int:
+        before_parent = case["id"] == "replaced_before_open" and (
+            path == stage or (path == stage.name and dir_fd is not None)
+        )
+        before_marker = (
+            case["id"] == "replaced_before_marker"
+            and dir_fd is not None
+            and path == marker
+            and bool(flags & os.O_CREAT)
+        )
+        if before_parent or before_marker:
+            replace_stage()
+        return open_fd(path, flags, mode, dir_fd=dir_fd)
+
+    def draft_mkdir(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        if (
+            case["id"] == "replaced_before_draft"
+            and path == DRAFT
+            and dir_fd is not None
+        ):
+            replace_stage()
+        mkdir(path, mode, dir_fd=dir_fd)
+
+    monkeypatch.setattr(Path, "open", marker_by_name)
+    monkeypatch.setattr(os, "open", stage_or_marker_open)
+    monkeypatch.setattr(os, "mkdir", draft_mkdir)
+    with pytest.raises(ValueError, match="directory changed"), staging:
+        pytest.fail("the replacement stage was admitted")
+
+    assert not output.exists()
+    assert stage.is_dir()
+    assert (stage / marker).is_file() == case["replacement_marked"]
+    assert (original / marker).is_file() == case["original_marked"]
+    assert (original / DRAFT).is_dir() == case["original_marked"]
 
 
 @pytest.mark.parametrize(

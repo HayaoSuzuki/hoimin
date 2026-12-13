@@ -1,0 +1,299 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "AfterLock",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Recovering",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Recovering",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "ReadyToCreate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "admitted": false,
+        "createdIn": {
+          "tag": "NoneSelected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveredIn": {
+          "tag": "Leased",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

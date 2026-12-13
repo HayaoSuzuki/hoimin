@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import os
 import re
 import shutil
 import stat
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tomllib
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -37,13 +39,22 @@ if TYPE_CHECKING or bool(__package__):
         ReleasePlatform,
     )
     from .release_staging import (
-        DRAFT,
+        StageIdentity,
         artifact_directory_lock,
+        claim_directory_stage,
         clear_staged_files,
+        create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
+        draft_receipt,
+        hold_leased_parent,
         install_new_directory,
+        open_draft_child,
+        open_draft_directory,
         owned_stage,
+        remove_empty_directory,
+        require_directory_identity,
+        require_draft_receipt,
         require_unused_output,
         staging_entries,
     )
@@ -64,13 +75,22 @@ else:
         ReleasePlatform,
     )
     from release_staging import (
-        DRAFT,
+        StageIdentity,
         artifact_directory_lock,
+        claim_directory_stage,
         clear_staged_files,
+        create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
+        draft_receipt,
+        hold_leased_parent,
         install_new_directory,
+        open_draft_child,
+        open_draft_directory,
         owned_stage,
+        remove_empty_directory,
+        require_directory_identity,
+        require_draft_receipt,
         require_unused_output,
         staging_entries,
     )
@@ -364,69 +384,143 @@ def attestation_inputs(manifest: bytes, version: str) -> str:
     return "".join(outputs)
 
 
-def discard_assembly_draft(draft: Path) -> None:
-    if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
-        msg = f"expected a regular release assembly draft directory at {draft}"
-        raise ValueError(msg)
-    with artifact_directory_lock(draft, purpose="release assembly draft"):
-        names: list[str] = []
-        checksum_stage = draft / CHECKSUM_STAGE
-        for entry in draft.iterdir():
-            if entry == checksum_stage:
-                staging_entries(
-                    entry, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+def discard_assembly_draft(
+    draft: Path, identity: os.stat_result, parent_fd: int | None = None
+) -> None:
+    receipt = draft_receipt(identity)
+    with artifact_directory_lock(
+        draft, purpose="release assembly draft", parent_fd=parent_fd
+    ) as lease:
+        require_draft_receipt(
+            draft, receipt, lease.identity, purpose="release assembly"
+        )
+        with open_draft_directory(
+            draft, receipt, purpose="release assembly", parent_fd=parent_fd
+        ) as fd:
+            names: list[str] = []
+            checksum_stage: os.stat_result | None = None
+            with os.scandir(draft if fd is None else fd) as entries:
+                for entry in entries:
+                    path = draft / entry.name
+                    info = (
+                        path.lstat()
+                        if fd is None
+                        else entry.stat(follow_symlinks=False)
+                    )
+                    if entry.name == CHECKSUM_STAGE and stat.S_ISDIR(info.st_mode):
+                        checksum_stage = info
+                        continue
+                    is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
+                        (".whl", ".zip", ".tar.gz", ".cdx.json")
+                    )
+                    if not (
+                        (is_asset or entry.name == CHECKSUM_NAME)
+                        and stat.S_ISREG(info.st_mode)
+                        and info.st_nlink == 1
+                    ):
+                        msg = f"unexpected release assembly staging entry at {path}"
+                        raise ValueError(msg)
+                    names.append(entry.name)
+            if checksum_stage is not None:
+                discard_legacy_checksum_stage(
+                    draft / CHECKSUM_STAGE, checksum_stage, fd
                 )
-                continue
-            info = entry.lstat()
-            is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
-                (".whl", ".zip", ".tar.gz", ".cdx.json")
-            )
-            if not (
-                (is_asset or entry.name == CHECKSUM_NAME)
-                and stat.S_ISREG(info.st_mode)
-                and info.st_nlink == 1
-            ):
-                msg = f"unexpected release assembly staging entry at {entry}"
-                raise ValueError(msg)
-            names.append(entry.name)
+            clear_staged_files(draft, tuple(names), directory_fd=fd)
+        remove_empty_directory(
+            draft, identity, purpose="release assembly draft", parent_fd=parent_fd
+        )
 
-        if checksum_stage.is_dir():
-            with owned_stage(
-                checksum_stage,
-                CHECKSUM_STAGE_MARKER,
-                (CHECKSUM_NAME,),
-                purpose="checksum",
-            ):
-                pass
-        clear_staged_files(draft, tuple(names))
-        draft.rmdir()
+
+def discard_legacy_checksum_stage(
+    stage: Path, inspected: os.stat_result, directory_fd: int | None
+) -> None:
+    if directory_fd is None:
+        require_directory_identity(stage, inspected, purpose="checksum stage")
+        with owned_stage(
+            stage, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+        ):
+            pass
+        return
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(stage.name, flags, dir_fd=directory_fd)
+    try:
+        if not os.path.samestat(os.fstat(descriptor), inspected):
+            msg = f"checksum stage directory changed at {stage}"
+            raise ValueError(msg)
+        staging_entries(
+            stage,
+            CHECKSUM_STAGE_MARKER,
+            (CHECKSUM_NAME,),
+            purpose="checksum",
+            directory_fd=descriptor,
+        )
+        clear_staged_files(
+            stage, (CHECKSUM_NAME, CHECKSUM_STAGE_MARKER), directory_fd=descriptor
+        )
+        current = os.stat(stage.name, dir_fd=directory_fd, follow_symlinks=False)
+        if not os.path.samestat(current, inspected):
+            msg = f"checksum stage directory changed at {stage}"
+            raise ValueError(msg)
+        os.rmdir(stage.name, dir_fd=directory_fd)
+    finally:
+        os.close(descriptor)
+
+
+def discard_assembly_stage(
+    stage: Path, *, claim: StageIdentity | None = None, parent_fd: int | None = None
+) -> None:
+    discard_directory_stage(
+        stage / ASSEMBLY_STAGE_MARKER,
+        purpose="release assembly",
+        discard_draft=discard_assembly_draft,
+        claim=claim,
+        parent_fd=parent_fd,
+    )
 
 
 @contextmanager
-def release_assembly_draft(output: Path) -> Generator[Path]:
+def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
     stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
-    with artifact_directory_lock(output.parent, purpose="release assembly"):
-        discard_directory_stage(
-            stage,
-            marker_name=ASSEMBLY_STAGE_MARKER,
-            purpose="release assembly",
-            discard_draft=discard_assembly_draft,
+    with (
+        artifact_directory_lock(output.parent, purpose="release assembly") as lease,
+        hold_leased_parent(output.parent, lease),
+    ):
+        parent_fd = lease.descriptor
+        discard_assembly_stage(stage, parent_fd=parent_fd)
+        lease.require_current(output.parent)
+        require_unused_output(output, parent_fd=parent_fd)
+        claim = claim_directory_stage(
+            stage, purpose="release assembly staging", parent_fd=parent_fd
         )
-        require_unused_output(output)
-        stage.mkdir(mode=0o700)
         try:
-            (stage / ASSEMBLY_STAGE_MARKER).touch(exist_ok=False)
-            draft = stage / DRAFT
-            draft.mkdir()
-            yield draft
-            install_new_directory(draft, output)
-        finally:
-            discard_directory_stage(
+            lease.require_current(output.parent)
+            draft, identity = create_marked_draft(
                 stage,
-                marker_name=ASSEMBLY_STAGE_MARKER,
+                ASSEMBLY_STAGE_MARKER,
+                claim.directory,
                 purpose="release assembly",
-                discard_draft=discard_assembly_draft,
+                parent_fd=parent_fd,
             )
+            claim = StageIdentity(claim.directory, identity)
+            yield draft, draft_receipt(identity)
+            lease.require_current(output.parent)
+            install_new_directory(
+                draft,
+                output,
+                expected_source=identity,
+                expected_stage=claim.directory,
+                parent_fd=parent_fd,
+            )
+            require_directory_identity(
+                output,
+                identity,
+                purpose="published release assembly",
+                directory_fd=parent_fd,
+            )
+            lease.require_current(output.parent)
+        finally:
+            discard_assembly_stage(stage, claim=claim, parent_fd=parent_fd)
 
 
 def assemble_platform_artifacts(
@@ -434,7 +528,7 @@ def assemble_platform_artifacts(
 ) -> bytes:
     validate_version(version)
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
-    with release_assembly_draft(output) as draft:
+    with release_assembly_draft(output) as (draft, receipt):
         for target in RELEASE_PLATFORMS:
             platform_dir = source / target.name
             entries = list(platform_dir.iterdir())
@@ -450,23 +544,72 @@ def assemble_platform_artifacts(
                 )
                 raise ValueError(msg)
             for entry in entries:
-                if not stat.S_ISREG(entry.lstat().st_mode):
+                inspected = entry.lstat()
+                if not stat.S_ISREG(inspected.st_mode):
                     msg = f"expected a regular release asset: {entry}"
                     raise ValueError(msg)
                 with (
-                    entry.open("rb") as asset,
-                    (draft / entry.name).open("xb") as out,
+                    open_release_file(entry, inspected=inspected) as asset,
+                    open_draft_child(
+                        draft / entry.name, receipt, purpose="release assembly"
+                    ) as out,
                 ):
                     shutil.copyfileobj(asset, out)
         # Installation must succeed before the caller receives these exact bytes.
-        return checksums(draft, version, commit)
+        return write_assembly_manifest(draft, receipt, version, commit)
+
+
+def write_assembly_manifest(
+    draft: Path, receipt: bytes, version: str, commit: str
+) -> bytes:
+    with artifact_directory_lock(draft, purpose="checksum"):
+        with open_draft_directory(draft, receipt, purpose="release assembly") as fd:
+            content = checksum_contents(draft, version, commit, directory_fd=fd)
+        # The entire assembly directory is already private until installation.
+        with open_draft_child(
+            draft / CHECKSUM_NAME, receipt, purpose="release assembly", mode="x+b"
+        ) as manifest:
+            if manifest.write(content) != len(content):
+                msg = "short write while staging SHA256SUMS"
+                raise OSError(msg)
+            manifest.seek(0)
+            if manifest.read(len(content) + 1) != content:
+                msg = "staged SHA256SUMS differs from the validated manifest"
+                raise OSError(msg)
+        return content
 
 
 def checksums_under_lock(
     directory: Path, version: str, commit: str, *, verify: bool
 ) -> bytes:
+    content = checksum_contents(directory, version, commit)
+    path = directory / CHECKSUM_NAME
+    if verify:
+        verify_checksum_file(path, content)
+    else:
+        write_checksum_file(path, content)
+    return content
+
+
+def checksum_contents(
+    directory: Path, version: str, commit: str, *, directory_fd: int | None = None
+) -> bytes:
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
-    names = {path.name for path in directory.iterdir()}
+    validate_sbom = (
+        sbom.validate
+        if directory_fd is None
+        else partial(sbom.validate, directory_fd=directory_fd)
+    )
+    hash_asset = (
+        hash_release_asset
+        if directory_fd is None
+        else partial(hash_release_asset, directory_fd=directory_fd)
+    )
+    if directory_fd is None:
+        names = {path.name for path in directory.iterdir()}
+    else:
+        with os.scandir(directory_fd) as entries:
+            names = {entry.name for entry in entries}
     packages = {
         target.name: release_package_names(version, target, names)
         for target in RELEASE_PLATFORMS
@@ -477,7 +620,11 @@ def checksums_under_lock(
         for platform in PLATFORMS
         for kind in sbom.KINDS
     )
-    actual = checksum_asset_names(directory)
+    actual = (
+        checksum_asset_names(directory)
+        if directory_fd is None
+        else names - {CHECKSUM_NAME}
+    )
     if actual != expected:
         msg = (
             f"unexpected release assets: missing={expected - actual}, "
@@ -490,35 +637,33 @@ def checksums_under_lock(
         for kind in sbom.KINDS:
             path = directory / sbom.filename(version, platform, kind)
             asset = directory / packages[platform][kind]
-            validated = sbom.validate(path, asset, platform, kind, version, commit)
+            validated = validate_sbom(path, asset, platform, kind, version, commit)
             lock_digests.add(validated.lock_digest)
             approved[path.name] = validated.report_digest
             approved[asset.name] = validated.asset_digest
     if len(lock_digests) != 1:
         msg = "SBOMs describe different Cargo.lock files"
         raise ValueError(msg)
-    observed = {name: hash_release_asset(directory / name) for name in sorted(approved)}
+    observed = {name: hash_asset(directory / name) for name in sorted(approved)}
     for name, digest in observed.items():
         if digest != approved[name]:
             msg = f"release asset changed after validation: {name}"
             raise ValueError(msg)
-    content = "".join(
-        f"{digest}  {name}\n" for name, digest in observed.items()
-    ).encode("utf-8")
-    path = directory / CHECKSUM_NAME
-    if verify:
-        verify_checksum_file(path, content)
-    else:
-        write_checksum_file(path, content)
-    return content
+    return "".join(f"{digest}  {name}\n" for name, digest in observed.items()).encode(
+        "utf-8"
+    )
 
 
-def hash_release_asset(path: Path) -> str:
+def hash_release_asset(path: Path, *, directory_fd: int | None = None) -> str:
     msg = f"empty or non-file release asset: {path.name}"
-    if not path.is_file() or not path.stat().st_size:
+    if directory_fd is None and (not path.is_file() or not path.stat().st_size):
         raise ValueError(msg)
     try:
-        actual_digest = digest_release_file(path)
+        actual_digest = (
+            digest_release_file(path)
+            if directory_fd is None
+            else digest_release_file(path, directory_fd=directory_fd)
+        )
     except NonRegularReleaseFileError as error:
         raise ValueError(msg) from error
     if actual_digest == EMPTY_SHA256:

@@ -28,9 +28,9 @@ The reader removes fully qualified variable namespaces, rejects name collisions,
 and interprets ITF integer/set encoding. It does not calculate expected policies.
 
 `tools/verify_quint.py` owns the model registry, tool invocation and freshness
-checks. CI partitions the registry into three jobs. To rerun a CI partition
-locally, pass `--shard INDEX 3` with the job's one-based index. Quint Connect
-and the Rust replays run once in the first job. Each model generates four random
+checks. CI partitions the registry into four jobs. To rerun a CI partition
+locally, pass `--shard INDEX 4` with the job's one-based index. Quint Connect
+and the Rust replays run once in a separate job. Each model generates four random
 histories (seed 1172, 24 transitions, 20 samples). Named scenario actions
 normally generate 12-transition histories (24 for active worker schedules):
 `Report.interleavedStep` starts two mutants, rejects premature finish, and finishes them in reverse order;
@@ -306,6 +306,16 @@ archives because their combined filenames still match the release. Eight
 Lean-generated cases replay the real workflow and compare its result with
 the previous shared destination.
 
+Assembly checks that each opened input is a regular file with the identity
+seen at inspection, then copies from that open handle. The
+[input opening model](release_assembly_input.qnt) allows the path to change
+before inspection, before open, and after open. It detects both copying a
+replacement and waiting on a named pipe. Lean proves that acceptance requires
+matching regular-file identities. Generated cases exercise the assembler with
+an unchanged input, a same-content replacement, a missing file, and a
+directory at the input path. Ordinary SBOM and checksum checks still apply to
+the staged bytes.
+
 The [assembly recovery model](release_assembly_recovery.qnt) covers a
 reserved staging directory, the parent and draft leases, and exclusive
 installation. The next attempt can reclaim an abandoned partial copy or
@@ -313,6 +323,87 @@ checksum draft. A live lease prevents reclamation. The installer preserves
 a destination created while assembly was in progress. Six Lean-generated
 cases interrupt the real assembler before, during, and after installation
 and check the next attempt's result and directory contents.
+
+Assembly records its draft directory's device and inode in the staging
+marker. It checks that identity before renaming the draft, on the published
+path before reporting success, and before reclaiming a recorded draft.
+The [ownership model](release_assembly_ownership.qnt) separates the precheck,
+the rename, and confirmation. A directory change between those operations
+can leave an output visible, but a mismatching confirmation fails the
+operation. Recovery preserves a draft with a mismatching receipt. Lean cases
+exercise the actual assembler with replacements immediately before and after
+installation. Empty markers from previous releases still permit recovery of a
+recognized draft.
+
+Assembly copies each asset into a file created through the opened draft
+directory on POSIX. On Windows, handles hold the staging directories in
+place while the file is created. The ownership model separates observing
+the draft and creating the child. Its negative control reopens the path and
+writes into a replacement. The generated POSIX replays move the real draft
+before and after the directory open and check where any bytes were copied.
+The assembled `SHA256SUMS` uses the same directory handle and is read back
+through the file opened for writing. An interrupted manifest write remains
+inside the unpublished assembly directory and is reclaimed on retry. The
+manifest replay changes the directory after checksum validation and checks
+that the replacement directory receives no manifest.
+
+The checksum pass enumerates, validates SBOMs, and hashes assets through the
+draft directory opened for that pass. The model also covers restoring the
+original draft after temporarily presenting a different directory at its
+path. The replay supplies a replacement with consistent SBOMs and verifies
+that the installed manifest describes the original assets.
+
+Recovery enumerates and removes files through the opened draft directory.
+Before removing the directory entry it rechecks the identity at its path.
+The recovery replay moves the draft at the first file removal and verifies
+that the replacement files remain untouched.
+
+The shared [stage cleanup model](release_stage_cleanup.qnt) separates deletion
+of the draft, unlinking the marker, and authorizing removal of the stage name.
+Both assembly and PyPI recovery bind draft access, the receipt, and marker
+unlink to the opened stage. POSIX replays move the stage before opening its
+draft and after deleting it. They check that the opened draft is reclaimed
+and the replacement is preserved. A separate replay moves the output parent
+after a contender occupies the destination. Cleanup removes the unpublished
+draft and the caller receives the original collision. Authorization uses the
+identity observed before the filesystem removes the stage name. On POSIX the
+final identity check and removal resolve that name in the same open parent
+directory. On Windows a parent handle denies moving the parent during both
+operations. The POSIX replays move the parent immediately before removal and
+verify that the replacement retains its directory. The model includes a separate witness
+where replacing the name within the checked parent after authorization
+changes which empty directory the filesystem removes.
+
+The [stage creation model](release_stage_creation.qnt) begins with the
+recorded stage identity. Creation binds the marker and draft to that parent
+and confirms the stage name before admitting it. Cleanup in the same attempt
+also uses the recorded identity. POSIX replays for assembly and PyPI move the
+stage before its directory open, marker creation, and draft creation.
+
+The [stage parent lease model](release_stage_parent_lease.qnt) checks that
+recovery and stage creation operate in the directory whose lock was
+acquired. On POSIX both use the open descriptor from the lease. The
+replays move the locked parent immediately after acquiring its lease,
+before stage inspection, and inside the stage creation call. The
+recovery replays hold a separate lease on the replacement and verify
+that its active draft survives.
+
+The [stage publication model](release_stage_publication_parents.qnt) starts
+after the source name has been checked and tracks the native rename separately
+from the result reported by the workflow. On POSIX the rename uses the open
+stage and output parent. Moving either parent at the syscall boundary leaves
+the replacement draft untouched, and a late destination inside the leased
+directory still blocks the move. The model records the case where the
+private source name changes inside the open stage after its final check.
+
+The [private draft handoff model](release_private_draft_handoff.qnt) starts
+with the original draft name. The first rename moves it to a fresh private
+name inside the marked stage. A mismatch never proceeds to publication. The
+attempt restores the captured draft only if the old name is free. An
+interrupted retry reclaims a private draft only when its receipt matches and
+it is the only draft in the stage. The model also includes a replay that
+replaces the fresh private name after validation and checks that publication
+reports failure even though the final rename took effect.
 
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
@@ -1645,7 +1736,11 @@ both boundaries and verify refusal, preservation and retry after removal.
 The same model checks child creation through an open draft directory and
 requires matching published bytes before success. The POSIX replay moves the
 draft just before creating a wheel and checks that the bytes go to the open
-directory. The publication replays change a wheel or an attestation after
+directory. Wheel preparation and attestation staging use the draft identity
+captured at reservation for child creation and cleanup in that attempt.
+Replays substitute a marked stage and separately substitute a draft while
+rewriting its receipt. The replacement stays intact and receives no files.
+The publication replays change a wheel or an attestation after
 the draft checks and exercise the second SHA-256 check on the public files.
 These checks finish while the parent lease is still held. A mismatching entry
 at the public path remains in place when the command reports failure.
@@ -1655,6 +1750,10 @@ through the initial inventory, hashing, and the final comparison of file
 identities and change indicators. A matching hash is required for each file.
 The verifier keeps each hashed file open through the final comparison. On
 Windows it opens the verified files with read sharing for that interval.
+Readback checks the installed directory's identity before taking the inventory.
+On POSIX, the inventory, file opens, and final comparison use that directory
+descriptor. Two replays temporarily present matching bytes in a replacement
+directory, before the directory open and before the inventory read.
 Three Lean-generated replays cover an edit during a hash, an edit to a
 previously hashed file, and a replacement with the same bytes. Quint's
 negative control accepts a stale checksum after an earlier file changes.

@@ -174,16 +174,23 @@ def validate_vendor(component: dict[str, Any], commit: str) -> None:
 
 
 def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
-    path: Path, asset: Path, platform: str, kind: str, version: str, commit: str
+    path: Path,
+    asset: Path,
+    platform: str,
+    kind: str,
+    version: str,
+    commit: str,
+    *,
+    directory_fd: int | None = None,
 ) -> ValidatedPair:
     try:
-        with open_release_file(path) as report:
+        with open_release_file(path, directory_fd=directory_fd) as report:
             content = report.read()
         data = json.loads(content.decode("utf-8"))
         schema_validator().validate(data)
         require(data["specVersion"] == "1.5", "wrong CycloneDX version")
         props = properties(data["metadata"]["properties"])
-        asset_digest = digest(asset)
+        asset_digest = digest(asset, directory_fd=directory_fd)
         expected = {
             "hoimin:commit": commit,
             "hoimin:platform": platform,

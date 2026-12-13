@@ -224,7 +224,172 @@ private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name
     ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
   ]).compress ++ "\n"
 
-private def corpus : String := selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus
+private def assemblyInputCases : List (String × AssemblyInputOpen.Entry) := [
+  ("unchanged", .regular 0), ("replacement", .regular 1), ("missing", .missing),
+  ("directory", .nonRegular)
+]
+
+private def assemblyInputCorpus : String := String.join <| assemblyInputCases.map fun (id, opened) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-input"), ("id", .str id),
+    ("accepted", toJson (AssemblyInputOpen.accepts (.regular 0) opened))
+  ]).compress ++ "\n"
+
+private def assemblyOwnershipCases : List (String × Nat × Nat) := [
+  ("unchanged", 0, 0), ("before-rename", 1, 1), ("after-rename", 0, 1)
+]
+
+private def assemblyOwnershipCorpus : String := String.join <| assemblyOwnershipCases.map fun
+    (id, beforeRename, afterRename) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-ownership"), ("id", .str id),
+    ("accepted", toJson (AssemblyOwnership.acceptsPublication 0 beforeRename afterRename)),
+    ("reclaimable", toJson (AssemblyOwnership.allowsRecovery (some 0) beforeRename))
+  ]).compress ++ "\n"
+
+private def assemblyCopyCases : List (String × Nat × Nat) := [
+  ("before-open", 1, 1), ("after-open", 0, 1)
+]
+
+private def assemblyCopyCorpus : String := String.join <| assemblyCopyCases.map fun
+    (id, opened, atCreate) =>
+  let target := AssemblyOwnership.copyTarget 0 opened atCreate
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-copy"), ("id", .str id),
+    ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
+  ]).compress ++ "\n"
+
+private def assemblyManifestOutputCorpus : String :=
+  let target := AssemblyOwnership.copyTarget 0 1 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-manifest-output"),
+    ("id", .str "after-validation"),
+    ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
+  ]).compress ++ "\n"
+
+private def assemblyChecksumReadCorpus : String :=
+  let target := AssemblyOwnership.copyTarget 0 0 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-checksum-read"),
+    ("id", .str "replacement_during_validation"),
+    ("uses_owned_assets", toJson (target == some 0))
+  ]).compress ++ "\n"
+
+private def assemblyCleanupCorpus : String :=
+  let target := AssemblyOwnership.copyTarget 0 0 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-cleanup"),
+    ("id", .str "replacement_after_recovery_check"),
+    ("owned_retained", toJson (target != some 0)),
+    ("replacement_retained", toJson (target != some 1))
+  ]).compress ++ "\n"
+
+private def stageCleanupCases : List (String × Nat × Nat) :=
+  [("unchanged", 0, 0), ("replaced_after_child_removed", 0, 1),
+   ("replaced_before_child_open", 1, 1)]
+
+private def stageCleanupCorpus : String := String.join <| stageCleanupCases.map fun
+    (id, atChild, observed) =>
+  let draft := AssemblyOwnership.draftCleanupTarget 0 atChild true
+  let (marker, directory) := if draft.isSome then
+    AssemblyOwnership.stageCleanup 0 0 observed observed else (none, none)
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-stage-cleanup"),
+    ("id", .str id), ("success", toJson (directory == some 0)),
+    ("original_draft_retained", toJson (draft != some 0)),
+    ("original_marker_retained", toJson (marker != some 0)),
+    ("replacement_retained", toJson (marker != some 1 && directory != some 1))
+  ]).compress ++ "\n"
+
+private def stageCreationCases : List (String × Nat) :=
+  [("replaced_before_open", 1), ("replaced_before_marker", 0), ("replaced_before_draft", 0)]
+
+private def stageCreationCorpus : String := String.join <| stageCreationCases.map fun (id, opened) =>
+  let target := AssemblyOwnership.copyTarget 0 opened 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-stage-creation"),
+    ("id", .str id), ("original_marked", toJson (target == some 0)),
+    ("replacement_marked", toJson (target == some 1))
+  ]).compress ++ "\n"
+
+private def directoryRemovalCorpus : String :=
+  let target := AssemblyOwnership.removalTarget 0 0 (some 0) (some 1)
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "stage-directory-removal"),
+    ("id", .str "parent_replaced_after_name_check"),
+    ("owned_removed", toJson (target == some 0)),
+    ("replacement_retained", toJson (target != some 1))
+  ]).compress ++ "\n"
+
+private def stageParentLeaseCases : List (String × String × Nat) :=
+  [("stage-parent-recovery", "parent_replaced_after_lock", 1),
+   ("stage-parent-recovery", "parent_replaced_before_stage_inspection", 0),
+   ("stage-parent-creation", "parent_replaced_before_stage_mkdir", 0)]
+
+private def stageParentLeaseCorpus : String :=
+  String.join <| stageParentLeaseCases.map fun (mode, id, observed) =>
+    let target := StageParentLease.target 0 observed 1
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str mode), ("id", .str id),
+      ("locked_target_selected", toJson (target == some 0)),
+      ("replacement_preserved", toJson (target != some 1))
+    ]).compress ++ "\n"
+
+private def publicationParentCases : List (String × StagePublicationParents.Inputs) :=
+  [("stage", { stageAtPathOwned := false }),
+   ("output_parent", { stageAtPathOwned := false, outputAtPathOwned := false })]
+
+private def publicationParentCorpus : String :=
+  String.join <| publicationParentCases.map fun (id, input) =>
+    let effect := StagePublicationParents.rename input
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "stage-publication-parents"),
+      ("id", .str id),
+      ("replacement_retained", toJson (effect.all (·.fromOpenedStage))),
+      ("approved_in_leased_parent", toJson
+        (effect.any fun move => move.carriesApprovedDraft && move.intoLeasedParent)),
+      ("accepted", toJson (StagePublicationParents.accepted input effect))
+    ]).compress ++ "\n"
+
+private def publicationCollisionCorpus : String :=
+  let draft := AssemblyOwnership.draftCleanupTarget 0 1 true
+  let result := AssemblyOwnership.afterPublicationCollision draft
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "publication-collision-recovery"),
+    ("id", .str "collision_after_parent_move"),
+    ("reports_collision", toJson (result == .collision)),
+    ("reclaims_opened_stage", toJson (draft == some 0)),
+    ("preserves_replacement", toJson (draft != some 1))
+  ]).compress ++ "\n"
+
+private def privateDraftRollbackCorpus : String := String.join <|
+  [("restore_to_draft", false), ("preserve_occupied_draft", true)].map fun (id, occupied) =>
+    let stage : PrivateDraftHandoff.Stage :=
+      ⟨if occupied then .contender else .absent, .substitute⟩
+    let restored := PrivateDraftHandoff.restore stage
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "private-draft-rollback"),
+      ("id", .str id), ("rollback_occupied", toJson occupied),
+      ("retained_at_draft", toJson (restored.draft == .substitute)),
+      ("retained_in_private_slot", toJson (restored.privateDraft == .substitute)),
+      ("published", toJson ((PrivateDraftHandoff.publishChecked .substitute .substitute false).isSome))
+    ]).compress ++ "\n"
+
+private def privateDraftRecoveryCorpus : String := String.join <|
+  [("approved", true, PrivateDraftHandoff.Draft.approved), ("foreign", true, .substitute),
+   ("empty", false, .approved)].map fun (id, receipt, draft) =>
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "private-draft-recovery"),
+      ("id", .str id), ("reclaimed", toJson (PrivateDraftHandoff.reclaimAllowed ⟨.absent, draft⟩ receipt))
+    ]).compress ++ "\n"
+
+private def corpus : String :=
+  selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
+    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
+    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
+    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
+    publicationParentCorpus ++ publicationCollisionCorpus ++
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -276,6 +441,78 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: replaces_late_destination"
       return 2
     IO.println "replaces_late_destination: empty_contender_before_install"
+    let some (id, _) := assemblyInputCases.find? (fun (_, opened) =>
+        AssemblyInputOpen.accepts (.regular 0) opened false &&
+          !AssemblyInputOpen.accepts (.regular 0) opened) | do
+      IO.eprintln "missed release artifact handoff variant: copies_unchecked_input"
+      return 2
+    IO.println s!"copies_unchecked_input: {id}"
+    for cut in ["before-rename", "after-rename"] do
+      let some (_, beforeRename, afterRename) := assemblyOwnershipCases.find? (fun (id, _, _) => id == cut) | do
+        IO.eprintln s!"missing release assembly ownership case: {cut}"
+        return 2
+      unless AssemblyOwnership.acceptsPublication 0 beforeRename afterRename false &&
+          !AssemblyOwnership.acceptsPublication 0 beforeRename afterRename do
+        IO.eprintln s!"missed release assembly publication substitute: {cut}"
+        return 2
+      IO.println s!"publishes_substituted_draft: {cut}"
+    if AssemblyOwnership.allowsRecovery (some 0) 1 ||
+        !AssemblyOwnership.allowsRecovery (some 0) 1 false then
+      IO.eprintln "missed release assembly variant: reclaims_substituted_draft"
+      return 2
+    IO.println "reclaims_substituted_draft: before-rename"
+    let some (copyCut, _, _) := assemblyCopyCases.find? (fun (_, opened, atCreate) =>
+        AssemblyOwnership.copyTarget 0 opened atCreate == some 0 &&
+        AssemblyOwnership.copyTarget 0 opened atCreate false == some 1) | do
+      IO.eprintln "missed release assembly variant: creates_child_by_reopened_path"
+      return 2
+    IO.println s!"creates_child_by_reopened_path: {copyCut}"
+    let some (stageCut, _, _) := stageCleanupCases.find? (fun (_, atChild, observed) =>
+        atChild == 0 && AssemblyOwnership.stageCleanup 0 0 observed observed == (some 0, none) &&
+        AssemblyOwnership.stageCleanup 0 0 observed observed false == (some 1, some 1)) | do
+      IO.eprintln "missed release assembly variant: removes_replaced_stage_marker"
+      return 2
+    IO.println s!"removes_replaced_stage_marker: {stageCut}"
+    let some (creationCut, _) := stageCreationCases.find? (fun (_, opened) =>
+        AssemblyOwnership.copyTarget 0 opened 1 == some 0 &&
+        AssemblyOwnership.copyTarget 0 opened 1 false == some 1) | do
+      IO.eprintln "missed release assembly variant: creates_marker_in_replacement_stage"
+      return 2
+    IO.println s!"creates_marker_in_replacement_stage: {creationCut}"
+    if AssemblyOwnership.removalTarget 0 0 (some 0) (some 1) != some 0 ||
+        AssemblyOwnership.removalTarget 0 0 (some 0) (some 1) false != some 1 then
+      IO.eprintln "missed stage cleanup variant: reopens_parent_for_removal"
+      return 2
+    IO.println "reopens_parent_for_removal: parent_replaced_after_name_check"
+    let some (_, parentCut, _) := stageParentLeaseCases.find? (fun (_, _, observed) =>
+        StageParentLease.target 0 observed 1 == some 0 &&
+        StageParentLease.target 0 observed 1 false == some 1) | do
+      IO.eprintln "missed stage variant: uses_replacement_parent_with_stale_lease"
+      return 2
+    IO.println s!"uses_replacement_parent_with_stale_lease: {parentCut}"
+    let some (moveCut, _) := publicationParentCases.find? (fun (_, input) =>
+        StagePublicationParents.rename input == some ⟨true, true, true⟩ &&
+        StagePublicationParents.rename input false false == some ⟨false, false, false⟩) | do
+      IO.eprintln "missed publication variant: renames_by_reopened_parent_paths"
+      return 2
+    IO.println s!"renames_by_reopened_parent_paths: {moveCut}"
+    if AssemblyOwnership.afterPublicationCollision (AssemblyOwnership.draftCleanupTarget 0 1 true) !=
+        .collision ||
+        AssemblyOwnership.afterPublicationCollision (AssemblyOwnership.draftCleanupTarget 0 1 true false) !=
+          .cleanupFailed then
+      IO.eprintln "missed recovery variant: masks_collision_with_reopened_draft"
+      return 2
+    IO.println "masks_collision_with_reopened_draft: collision_after_parent_move"
+    if (PrivateDraftHandoff.publishChecked .substitute .substitute false).isSome ||
+        PrivateDraftHandoff.publishChecked .approved .substitute false != some .substitute then
+      IO.eprintln "missed handoff variant: installs_a_draft_without_checking_its_private_name"
+      return 2
+    if PrivateDraftHandoff.reclaimAllowed ⟨.absent, .approved⟩ false ||
+        !PrivateDraftHandoff.reclaimAllowed ⟨.absent, .approved⟩ true then
+      IO.eprintln "missed handoff variant: reclaims_private_name_without_receipt"
+      return 2
+    IO.println "installs_a_draft_without_checking_its_private_name: restore_to_draft"
+    IO.println "reclaims_private_name_without_receipt: empty"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

@@ -1,4 +1,4 @@
-"""Capture Cargo SBOM in the build environment (stdlib only, Python 3.9+)."""
+"""Capture Cargo SBOM in the build environment (stdlib only)."""
 
 from __future__ import annotations
 

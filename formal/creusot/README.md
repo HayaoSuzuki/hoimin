@@ -1,5 +1,6 @@
 # Production budget proofs and pinned environment
 
+The image installs Python 3.14 with uv before building the proof tools.
 The production proof is `python3 tools/verify_creusot.py --output /proof-report`
 inside the pinned image, from the repository root. The runner enforces source
 and contract inventories, fresh generation, named nonempty goals, preflight
@@ -261,7 +262,7 @@ On this Rancher Desktop host, a bind mount from `/tmp` into the Docker VM
 failed because the VM did not see that source path. Streaming the script on
 standard input worked. Task 3 can place task-owned source in a container via
 standard input or `docker cp`; do not assume host `/tmp` is mountable. The
-observed image interpreter is Python 3.12.3.
+interpreter observed in that earlier image was Python 3.12.3.
 
 ## Production arithmetic contracts
 

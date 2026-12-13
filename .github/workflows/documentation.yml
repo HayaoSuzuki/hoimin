@@ -16,6 +16,9 @@ concurrency:
   group: documentation-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   build:
     name: Build documentation
@@ -25,10 +28,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+          activate-environment: true
       - run: uv sync --frozen --only-group docs --no-install-project
       - run: uv run --frozen --no-sync pytest tests/test_docs_site.py
       - run: uv run --frozen --no-sync python -m tools.docs_site --output site

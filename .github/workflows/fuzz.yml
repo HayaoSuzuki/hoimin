@@ -18,6 +18,9 @@ concurrency:
   group: fuzz-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   fuzz:
     name: Scheduled fuzz
@@ -32,11 +35,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          python-version: '3.14'
+          activate-environment: true
           enable-cache: true
       - name: Install pinned fuzz toolchain
         run: rustup toolchain install nightly-2026-10-08 --profile minimal

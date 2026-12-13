@@ -339,6 +339,225 @@ theorem flat_copy_can_hide_swapped_producers :
 
 end PlatformAssembly
 
+namespace AssemblyInputOpen
+
+inductive Entry | missing | nonRegular | regular (identity : Nat)
+  deriving DecidableEq, Repr
+
+def accepts (inspected opened : Entry) (bindIdentity : Bool := true) : Bool :=
+  match inspected, opened with
+  | .regular expected, .regular actual => !bindIdentity || expected == actual
+  | _, _ => false
+
+theorem accepted_input_is_the_inspected_regular_file (inspected opened : Entry)
+    (accepted : accepts inspected opened = true) :
+    ∃ identity, inspected = .regular identity ∧ opened = .regular identity := by
+  cases inspected <;> cases opened <;> simp_all [accepts]
+
+theorem dropping_identity_accepts_a_replacement :
+    accepts (.regular 0) (.regular 1) false = true ∧
+      accepts (.regular 0) (.regular 1) = false := by decide
+
+end AssemblyInputOpen
+
+namespace AssemblyOwnership
+
+def acceptsPublication (created beforeRename afterRename : Nat) (bindIdentity := true) : Bool :=
+  !bindIdentity || (beforeRename == created && afterRename == created)
+
+def allowsRecovery (recorded : Option Nat) (observed : Nat) (bindIdentity := true) : Bool :=
+  !bindIdentity || match recorded with
+    | none => true
+    | some identity => identity == observed
+
+theorem accepted_publication_has_the_created_identity (created beforeRename afterRename : Nat)
+    (accepted : acceptsPublication created beforeRename afterRename = true) :
+    beforeRename = created ∧ afterRename = created := by
+  simpa [acceptsPublication] using accepted
+
+theorem recovery_with_a_receipt_owns_the_observed_directory (recorded observed : Nat)
+    (authorized : allowsRecovery (some recorded) observed = true) :
+    recorded = observed := by
+  simpa [allowsRecovery] using authorized
+
+def copyTarget (created opened atCreate : Nat) (useHandle := true) : Option Nat :=
+  if opened != created then none else some (if useHandle then opened else atCreate)
+
+theorem copied_file_is_created_in_the_owned_directory (created opened atCreate target : Nat)
+    (copied : copyTarget created opened atCreate = some target) : target = created := by
+  by_cases same : opened = created <;> simp_all [copyTarget]
+
+def stageCleanup (inspected opened atUnlink atRemovalCheck : Nat) (useHandle := true) :
+    Option Nat × Option Nat :=
+  if opened != inspected then (none, none)
+  else if useHandle then
+    (some opened, if atRemovalCheck == inspected then some inspected else none)
+  else (some atUnlink, some atRemovalCheck)
+
+theorem stage_cleanup_authorizes_only_the_inspected_directory
+    (inspected opened atUnlink atRemovalCheck : Nat) :
+    let (marker, directory) := stageCleanup inspected opened atUnlink atRemovalCheck
+    (marker = none ∨ marker = some inspected) ∧
+      (directory = none ∨ directory = some inspected) := by
+  by_cases openedMatches : opened = inspected
+  · by_cases removalMatches : atRemovalCheck = inspected <;>
+      simp [stageCleanup, openedMatches, removalMatches]
+  · simp [stageCleanup, openedMatches]
+
+def draftCleanupTarget (opened atPath : Nat) (available : Bool)
+    (useOpened := true) : Option Nat :=
+  if available && (useOpened || opened == atPath) then some opened else none
+
+theorem available_draft_is_reclaimed_in_the_opened_stage (opened atPath : Nat) :
+    draftCleanupTarget opened atPath true = some opened := by
+  simp [draftCleanupTarget]
+
+inductive FailedPublication | collision | cleanupFailed
+  deriving DecidableEq, Repr
+
+def afterPublicationCollision (reclaimed : Option Nat) : FailedPublication :=
+  if reclaimed.isSome then .collision else .cleanupFailed
+
+theorem bound_recovery_preserves_the_collision_error (opened atPath : Nat) :
+    afterPublicationCollision (draftCleanupTarget opened atPath true) = .collision := by
+  simp [available_draft_is_reclaimed_in_the_opened_stage, afterPublicationCollision]
+
+theorem reopened_stage_can_mask_the_collision_error :
+    afterPublicationCollision (draftCleanupTarget 0 1 true false) = .cleanupFailed ∧
+      afterPublicationCollision (draftCleanupTarget 0 1 true) = .collision := by decide
+
+theorem busy_draft_prevents_cleanup (opened atPath : Nat) :
+    draftCleanupTarget opened atPath false = none := by
+  simp [draftCleanupTarget]
+
+def removalTarget (expected atCheck : Nat) (entryInParent entryAtPath : Option Nat)
+    (bindParent := true) : Option Nat :=
+  if expected != atCheck then none
+  else if bindParent then entryInParent else entryAtPath
+
+theorem final_removal_uses_the_entry_in_the_checked_parent
+    (expected atCheck : Nat) (entryInParent entryAtPath : Option Nat) :
+    removalTarget expected atCheck entryInParent entryAtPath =
+      if expected = atCheck then entryInParent else none := by
+  by_cases same : expected = atCheck <;> simp [removalTarget, same]
+
+theorem reopening_parent_can_remove_a_different_directory :
+    removalTarget 0 0 (some 0) (some 1) false = some 1 ∧
+      removalTarget 0 0 (some 0) (some 1) = some 0 := by decide
+
+theorem parent_binding_does_not_make_the_child_check_atomic :
+    removalTarget 0 0 (some 1) (some 1) = some 1 := by decide
+
+end AssemblyOwnership
+
+namespace StageParentLease
+
+def target (leased atCheck atUse : Nat) (useLease := true) : Option Nat :=
+  if leased != atCheck then none
+  else some (if useLease then leased else atUse)
+
+theorem stage_operation_uses_the_leased_parent (leased atCheck atUse selected : Nat)
+    (accepted : target leased atCheck atUse = some selected) : selected = leased := by
+  by_cases current : leased = atCheck <;> simp_all [target]
+
+theorem stale_parent_check_refuses_the_stage_operation (leased atCheck atUse : Nat)
+    (stale : leased ≠ atCheck) : target leased atCheck atUse = none := by
+  simp [target, stale]
+
+theorem checking_the_path_then_reopening_it_can_target_a_different_owner :
+    target 0 0 1 false = some 1 ∧ target 0 0 1 = some 0 := by decide
+
+end StageParentLease
+
+namespace StagePublicationParents
+
+structure Inputs where
+  stageAtPathOwned : Bool := true
+  outputAtPathOwned : Bool := true
+  approvedDraftAtName : Bool := true
+  leasedOutputOccupied : Bool := false
+  deriving DecidableEq, Repr
+
+structure Move where
+  fromOpenedStage : Bool
+  intoLeasedParent : Bool
+  carriesApprovedDraft : Bool
+  deriving DecidableEq, Repr
+
+def rename (input : Inputs) (bindSource := true) (bindOutput := true) : Option Move :=
+  let fromOpenedStage := bindSource || input.stageAtPathOwned
+  let intoLeasedParent := bindOutput || input.outputAtPathOwned
+  if intoLeasedParent && input.leasedOutputOccupied then none
+  else some ⟨fromOpenedStage, intoLeasedParent, fromOpenedStage && input.approvedDraftAtName⟩
+
+def accepted (input : Inputs) (move : Option Move) : Bool :=
+  match move with
+  | none => false
+  | some effect =>
+    effect.carriesApprovedDraft && effect.intoLeasedParent &&
+      input.stageAtPathOwned && input.outputAtPathOwned
+
+theorem bound_rename_moves_only_between_opened_parents
+    (input : Inputs) (effect : Move) (committed : rename input = some effect) :
+    effect.fromOpenedStage = true ∧ effect.intoLeasedParent = true := by
+  cases occupied : input.leasedOutputOccupied <;> simp_all [rename]
+  subst effect
+  exact ⟨rfl, rfl⟩
+
+theorem late_output_inside_the_lease_prevents_the_move (input : Inputs)
+    (occupied : input.leasedOutputOccupied = true) : rename input = none := by
+  simp [rename, occupied]
+
+theorem reopening_the_paths_can_move_a_foreign_draft_before_rejecting :
+    let input : Inputs := { stageAtPathOwned := false, outputAtPathOwned := false }
+    rename input false false = some ⟨false, false, false⟩ ∧
+      accepted input (rename input false false) = false ∧
+      rename input = some ⟨true, true, true⟩ := by decide
+
+theorem relative_rename_still_uses_the_child_name_at_commit :
+    let input : Inputs := { approvedDraftAtName := false }
+    rename input = some ⟨true, true, false⟩ ∧ accepted input (rename input) = false := by decide
+
+end StagePublicationParents
+
+namespace PrivateDraftHandoff
+
+inductive Draft | absent | approved | substitute | contender
+  deriving DecidableEq, Repr
+
+structure Stage where
+  draft : Draft
+  privateDraft : Draft
+  deriving DecidableEq, Repr
+
+def restore (stage : Stage) : Stage :=
+  if stage.draft = .absent then ⟨stage.privateDraft, .absent⟩ else stage
+
+def publishChecked (checked atRename : Draft) (occupied : Bool) : Option Draft :=
+  if checked == .approved && !occupied then some atRename else none
+
+def reclaimAllowed (stage : Stage) (hasReceipt : Bool) : Bool :=
+  hasReceipt && stage.draft == .absent && stage.privateDraft == .approved
+
+theorem unapproved_capture_cannot_authorize_publication (checked atRename : Draft)
+    (occupied : Bool) (different : checked ≠ .approved) :
+    publishChecked checked atRename occupied = none := by
+  simp [publishChecked, different]
+
+theorem occupied_restore_preserves_both_private_entries (stage : Stage)
+    (occupied : stage.draft ≠ .absent) : restore stage = stage := by
+  simp [restore, occupied]
+
+theorem private_recovery_requires_a_receipt_for_the_only_draft (stage : Stage)
+    (hasReceipt : Bool) (reclaims : reclaimAllowed stage hasReceipt = true) :
+    hasReceipt = true ∧ stage.draft = .absent ∧ stage.privateDraft = .approved := by
+  simpa [reclaimAllowed, Bool.and_eq_true, and_assoc] using reclaims
+
+theorem changing_the_private_name_after_its_check_can_still_affect_the_move :
+    publishChecked .approved .substitute false = some .substitute := by decide
+
+end PrivateDraftHandoff
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

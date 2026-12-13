@@ -16,6 +16,7 @@ import zipfile
 from collections.abc import Callable, Generator
 from contextlib import contextmanager, nullcontext
 from email.message import Message
+from functools import partial
 from operator import setitem
 from pathlib import Path
 from typing import Literal
@@ -38,11 +39,12 @@ from test_pypi_release import (
     PLATFORMS,
     BoundaryCase,
     directory_boundary_cases,
+    replace_copy_draft,
     write_checksums,
     write_wheel,
 )
 
-from tools import pypi_provenance, pypi_release, pypi_staging
+from tools import pypi_provenance, pypi_release, pypi_staging, release_staging
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -983,13 +985,13 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     output = tmp_path / "dist"
     copyfile = pypi_release.copy_draft_file
 
-    def copy_updated_wheel(source: Path, destination: Path) -> None:
+    def copy_updated_wheel(source: Path, destination: Path, *, receipt: bytes) -> None:
         if source == updated and mutation != "none":
             with zipfile.ZipFile(source, "a") as archive:
                 archive.comment = b"Local copy from a different build"
             if mutation == "wheel_and_manifest":
                 write_checksums(assets)
-        copyfile(source, destination)
+        copyfile(source, destination, receipt=receipt)
 
     changed_source = mutation != "none"
     with (
@@ -1105,7 +1107,7 @@ def replace_with_fifo(path):
     path.unlink()
     os.mkfifo(path)
 
-def copy_draft(source, destination, approved):
+def copy_draft(source, destination, approved, *, receipt):
     global copy_source, foreign
     assert destination == draft
     copy_source = sorted(source.glob("*.whl"))[0]
@@ -1113,7 +1115,7 @@ def copy_draft(source, destination, approved):
         foreign = destination / copy_source.name
         os.link(peer, foreign)
     try:
-        return copy_files(source, destination, approved)
+        return copy_files(source, destination, approved, receipt=receipt)
     finally:
         copy_source = None
 
@@ -1358,9 +1360,20 @@ def test_stage_rechecks_published_attestation_bytes(
     changed: list[tuple[Path, bytes]] = []
 
     def install_then_change(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         if target == output:
             bundle = min(target.glob("*.attestation"))
             data = bundle.read_bytes()
@@ -1399,9 +1412,11 @@ def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
 
     with (
         patch.object(shutil, "copyfileobj", side_effect=copy_then_replace),
-        pypi_release.new_staging_output(output, approved=approved) as draft,
+        pypi_release.new_staging_output(output, approved=approved) as (draft, receipt),
     ):
-        pypi_provenance._copy_attested_file(source, draft / "target.whl")  # noqa: SLF001 -- Inject immediately before file metadata.
+        pypi_provenance._copy_attested_file(  # noqa: SLF001 -- Inject immediately before file metadata.
+            source, draft / "target.whl", receipt=receipt
+        )
 
     target = output / "target.whl"
     assert source.read_bytes() == b"another wheel"
@@ -1440,20 +1455,22 @@ def install_staging_copy_faults(
     copy_file = pypi_provenance._copy_attested_file  # noqa: SLF001 -- Retain the real file transfer.
     require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
 
-    def claim(path: Path) -> None:
+    def claim(path: Path, *, parent_fd: int | None = None) -> None:
         if path == output and case["verified"]:
             if case["claim"] == "denied":
                 msg = "fixture destination denied"
                 raise PermissionError(msg)
             if case["claim"] == "occupied" and not path.exists():
                 mark_staging_destination(path)
-        require_unused_output(path)
+        require_unused_output(path, parent_fd=parent_fd)
 
-    def copy_out(src: Path, dst: Path, approved: dict[str, str]) -> None:
-        def copy_entry(src: Path, dst: Path) -> None:
+    def copy_out(
+        src: Path, dst: Path, approved: dict[str, str], *, receipt: bytes
+    ) -> None:
+        def copy_entry(src: Path, dst: Path, *, receipt: bytes) -> None:
             fault = transfers[len(source)]
             source[src.name] = src.read_bytes()
-            copy_staging_entry(src, dst, fault, copy_file)
+            copy_staging_entry(src, dst, fault, partial(copy_file, receipt=receipt))
 
         assert dst.parent.parent == output.parent
         assert not output.exists()
@@ -1461,7 +1478,7 @@ def install_staging_copy_faults(
         with patch.object(
             pypi_provenance, "_copy_attested_file", side_effect=copy_entry
         ):
-            copy_files(src, dst, approved)
+            copy_files(src, dst, approved, receipt=receipt)
         if not case["draft_verified"]:
             entry = next(dst.glob("*.attestation"))
             entry.write_bytes(b"changed after copying")
@@ -1478,16 +1495,20 @@ def install_staging_copy_faults(
 
 
 def install_staging_discard_fault(output: Path, mocker: MockerFixture) -> None:
-    def route_discard(path: str | Path, **_options: object) -> object:
+    def route_discard(
+        draft: Path, _names: tuple[str, ...], **_options: object
+    ) -> object:
         # The download workspace and its inner wheel preparation still clean up.
-        draft = Path(path)
         if draft.parent.parent == output.parent and draft.name == "draft":
             msg = "fixture output cleanup denied"
             raise PermissionError(msg)
         return DEFAULT
 
     mocker.patch.object(
-        shutil, "rmtree", wraps=shutil.rmtree, side_effect=route_discard
+        release_staging,
+        "clear_staged_files",
+        wraps=release_staging.clear_staged_files,
+        side_effect=route_discard,
     )
 
 
@@ -1575,9 +1596,13 @@ def test_stage_can_retry_the_same_path_after_interrupted_copy(
     assets, release_json, _ = stage_environment
     output = tmp_path / "dist"
 
-    def fail_after_first_file(src: Path, dst: Path, _approved: dict[str, str]) -> None:
+    def fail_after_first_file(
+        src: Path, dst: Path, _approved: dict[str, str], *, receipt: bytes
+    ) -> None:
         wheel = next(src.glob("*.whl"))
-        pypi_provenance._copy_attested_file(wheel, dst / wheel.name)  # noqa: SLF001 -- Copy one complete wheel.
+        pypi_provenance._copy_attested_file(  # noqa: SLF001 -- Copy one complete wheel.
+            wheel, dst / wheel.name, receipt=receipt
+        )
         msg = "fixture transfer stopped"
         raise OSError(msg)
 
@@ -1610,8 +1635,10 @@ def test_stage_rejects_changed_copied_attestation(
     output = tmp_path / "dist"
     copy_files = pypi_provenance._copy_attested_files  # noqa: SLF001 -- Replay before final verification.
 
-    def mutate_after_copy(src: Path, dst: Path, approved: dict[str, str]) -> None:
-        copy_files(src, dst, approved)
+    def mutate_after_copy(
+        src: Path, dst: Path, approved: dict[str, str], *, receipt: bytes
+    ) -> None:
+        copy_files(src, dst, approved, receipt=receipt)
         bundle = next(dst.glob("*.attestation"))
         content = bundle.read_bytes()
         bundle.write_bytes(b"(" + content[1:])
@@ -1626,6 +1653,42 @@ def test_stage_rejects_changed_copied_attestation(
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
     assert not output.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+@pytest.mark.parametrize("case", directory_boundary_cases("copy_receipt"))
+def test_attestation_copy_does_not_use_replacement_receipt(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+    case: BoundaryCase,
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    draft = pypi_staging.stage_path(output) / pypi_staging.DRAFT
+    original: Path | None = None
+    copy = pypi_provenance._copy_attested_file  # noqa: SLF001 -- Move the draft before the real copy.
+
+    def copy_after_replacement(
+        source: Path, destination: Path, *, receipt: bytes
+    ) -> None:
+        nonlocal original
+        if original is None:
+            original = replace_copy_draft(
+                output, replace_stage=case["id"] == "replace_marked_stage"
+            )
+        copy(source, destination, receipt=receipt)
+
+    monkeypatch.setattr(pypi_provenance, "_copy_attested_file", copy_after_replacement)
+    with pytest.raises(ValueError, match="directory changed"):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    assert original is not None
+    assert original.is_dir()
+    assert not output.exists()
+    assert draft.is_dir() is case["expected"]["replacement_retained"]
+    assert any(draft.iterdir()) is case["expected"]["replacement_written"]
 
 
 @pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)

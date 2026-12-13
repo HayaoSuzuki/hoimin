@@ -44,6 +44,18 @@ module PyPIDraftIdentityTest {
   run reopeningParentByNameViolatesSafetyTest = init.then(createDraft)
     .then(childCreateAfterParentSwap(false)).expect(s.peerWritten and not(Safety))
 
+  run claimRefusesCopyAndCleanupOfDraftWithNewReceiptTest = init.then(createDraft)
+    .then(replaceDraft(OtherDirectory)).then(createUsingReceipt(true)).then(discardUsingReceipt(true))
+    .expect(s.draft == OtherDirectory and not(s.accepted) and Safety)
+
+  run trustingReplacementReceiptForCopyViolatesSafetyTest = init.then(createDraft)
+    .then(replaceDraft(OtherDirectory)).then(createUsingReceipt(false))
+    .expect(s.peerWritten and not(Safety))
+
+  run trustingReplacementReceiptForCleanupViolatesSafetyTest = init.then(createDraft)
+    .then(replaceDraft(OtherDirectory)).then(createUsingReceipt(true)).then(discardUsingReceipt(false))
+    .expect(s.peerDiscarded and not(Safety))
+
   run changedPayloadCanKeepItsDirectoryButCannotSucceedTest = init.then(checked)
     .then(changePayload).then(renameExclusive).then(inspectOutput(true, true))
     .expect(s.output == Approved and not(s.payloadMatches) and not(s.accepted) and Safety)

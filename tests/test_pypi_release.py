@@ -19,6 +19,7 @@ import pytest
 import yaml
 
 from tools import pypi_release, pypi_staging
+from tools.release_staging import create_marked_draft
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = (
@@ -152,19 +153,19 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import pypi_release, pypi_staging
+from tools import pypi_release, pypi_staging, release_staging
 
 assets = Path(sys.argv[1])
 cut = sys.argv[2]
 copy = shutil.copyfileobj
 install = pypi_release._install_new_directory
-open_path = Path.open
-discard = shutil.rmtree
+open_child_file = release_staging._open_exclusive_child
+discard = release_staging.clear_staged_files
 
-def mark_or_exit(path, mode="r", *args, **kwargs):
+def mark_or_exit(path, mode, directory_fd):
     if cut == "before-marker" and path.name == pypi_staging.MARKER and mode == "xb":
         os._exit(74)
-    return open_path(path, mode, *args, **kwargs)
+    return open_child_file(path, mode, directory_fd)
 
 def copy_or_exit(source, destination, length=0):
     if cut == "during-copy":
@@ -181,17 +182,17 @@ def install_or_exit(source, output, **options):
         install(source, output, **options)
     os._exit(74)
 
-def discard_or_exit(path, *args, **kwargs):
-    if cut == "during-discard" and Path(path).name == pypi_staging.DRAFT:
-        next(Path(path).glob("*.whl")).unlink()
+def discard_or_exit(path, names, **kwargs):
+    if cut == "during-discard" and path.name == pypi_staging.DRAFT:
+        discard(path, names[:1], **kwargs)
         os._exit(74)
-    return discard(path, *args, **kwargs)
+    return discard(path, names, **kwargs)
 
 with (
-    patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
+    patch.object(release_staging, "_open_exclusive_child", side_effect=mark_or_exit),
     patch.object(shutil, "copyfileobj", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
-    patch.object(shutil, "rmtree", side_effect=discard_or_exit),
+    patch.object(release_staging, "clear_staged_files", side_effect=discard_or_exit),
 ):
     pypi_release.prepare_wheels(
         "v1.2.3", assets.parent / "release.json", assets, assets.parent / "dist"
@@ -221,8 +222,9 @@ with (
             if case["stage_after_exit"] == "marker"
             else stage / pypi_staging.DRAFT
         )
-        assert (stage / pypi_staging.MARKER).read_bytes() == pypi_staging.draft_receipt(
-            recorded.stat()
+        identity = recorded.stat()
+        assert (stage / pypi_staging.MARKER).read_bytes() == (
+            f"{identity.st_dev}:{identity.st_ino}\n".encode("ascii")
         )
         if case["stage_after_exit"] == "marker":
             assert entries == {pypi_staging.MARKER}
@@ -247,7 +249,7 @@ def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -
     output = tmp_path / "release"
     approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
     with ExitStack() as stack:
-        draft = stack.enter_context(
+        draft, _receipt = stack.enter_context(
             pypi_release.new_staging_output(output, approved=approved)
         )
         (draft / "wheel.whl").write_bytes(b"verified bundle")
@@ -318,11 +320,22 @@ def test_prepare_replaced_directory_matches_lean(
             path.symlink_to(peer, target_is_directory=True)
 
     def install_with_replacement(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         if timing == "before_rename":
             replace(source)
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         if timing == "after_rename":
             replace(target)
 
@@ -397,8 +410,12 @@ def test_prepare_does_not_copy_into_replacement_parent(
         dir_fd: int | None = None,
     ) -> int:
         nonlocal replaced
-        if dir_fd is not None and flags & os.O_EXCL and not replaced:
-            assert os.fsdecode(name).endswith(".whl")
+        if (
+            dir_fd is not None
+            and flags & os.O_EXCL
+            and os.fsdecode(name).endswith(".whl")
+            and not replaced
+        ):
             draft.rename(original)
             draft.symlink_to(peer, target_is_directory=True)
             replaced = True
@@ -420,6 +437,55 @@ def test_prepare_does_not_copy_into_replacement_parent(
     assert bool(list(original.iterdir())) is case["expected"]["original_written"]
 
 
+def replace_copy_draft(output: Path, *, replace_stage: bool) -> Path:
+    stage = pypi_staging.stage_path(output)
+    marker = stage / pypi_staging.MARKER
+    original = output.parent / "original-draft"
+    if replace_stage:
+        stage.rename(original)
+        stage.mkdir()
+    else:
+        (stage / pypi_staging.DRAFT).rename(original)
+        marker.unlink()
+    create_marked_draft(stage, marker.name, stage.stat(), purpose="PyPI")
+    return original
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", directory_boundary_cases("copy_receipt"))
+def test_prepare_refuses_another_draft_with_its_own_receipt(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    root = release_assets.parent
+    output = root / "dist"
+    stage = pypi_staging.stage_path(output)
+    draft = stage / pypi_staging.DRAFT
+    original: Path | None = None
+    copy = pypi_release.copy_draft_file
+
+    def copy_after_replacement(
+        source: Path, destination: Path, *, receipt: bytes
+    ) -> None:
+        nonlocal original
+        if original is None:
+            original = replace_copy_draft(
+                output, replace_stage=case["id"] == "replace_marked_stage"
+            )
+        copy(source, destination, receipt=receipt)
+
+    monkeypatch.setattr(pypi_release, "copy_draft_file", copy_after_replacement)
+    with pytest.raises(ValueError, match="directory changed"):
+        pypi_release.prepare_wheels(
+            "v1.2.3", root / "release.json", release_assets, output
+        )
+
+    assert original is not None
+    assert original.is_dir()
+    assert not output.exists()
+    assert draft.is_dir() is case["expected"]["replacement_retained"]
+    assert any(draft.iterdir()) is case["expected"]["replacement_written"]
+
+
 @pytest.mark.parametrize("case", directory_boundary_cases("publish_wheel"))
 def test_prepare_rechecks_published_wheel_bytes(
     release_assets: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
@@ -430,13 +496,24 @@ def test_prepare_rechecks_published_wheel_bytes(
     changed: list[str] = []
 
     def install_changed(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         wheel = min(source.glob("*.whl"))
         data = wheel.read_bytes()
         wheel.write_bytes(bytes([data[0] ^ 1]) + data[1:])
         changed.append(wheel.name)
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
 
     monkeypatch.setattr(pypi_release, "_install_new_directory", install_changed)
     assert not case["expected"]["accepted"]
@@ -500,13 +577,76 @@ def test_prepare_rejects_changes_during_public_readback(
     assert not pypi_staging.stage_path(output).exists()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", directory_boundary_cases("publication_directory"))
+def test_published_readback_uses_the_installed_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    output = tmp_path / "dist"
+    original = tmp_path / "original"
+    alternate = tmp_path / "alternate"
+    name = "wheel.whl"
+    approved_bytes = b"approved wheel"
+    corrupt_bytes = b"different installed wheel"
+    approved = {name: hashlib.sha256(approved_bytes).hexdigest()}
+    verify = pypi_staging.verify_published_files
+    inventory = pypi_staging._draft_entry_stats  # noqa: SLF001 -- Move the directory immediately before inventory.
+
+    def replace_output() -> None:
+        (output / name).write_bytes(corrupt_bytes)
+        output.rename(original)
+        output.mkdir()
+        (output / name).write_bytes(approved_bytes)
+
+    def inventory_at_cut(
+        path: Path, *, directory_fd: int | None = None
+    ) -> dict[str, os.stat_result]:
+        if (
+            case["id"] == "replaced_before_inventory"
+            and path == output
+            and not original.exists()
+        ):
+            replace_output()
+        return inventory(path, directory_fd=directory_fd)
+
+    def verify_at_cut(
+        path: Path,
+        digests: dict[str, str],
+        *,
+        identity: os.stat_result,
+        parent_fd: int | None = None,
+    ) -> None:
+        if case["id"] == "replaced_before_directory_open":
+            replace_output()
+        try:
+            verify(path, digests, identity=identity, parent_fd=parent_fd)
+        finally:
+            if original.exists():
+                output.rename(alternate)
+                original.rename(output)
+
+    monkeypatch.setattr(pypi_staging, "_draft_entry_stats", inventory_at_cut)
+    monkeypatch.setattr(pypi_staging, "verify_published_files", verify_at_cut)
+    assert not case["expected"]["accepted"]
+    with (
+        pytest.raises(ValueError, match="published PyPI"),
+        pypi_release.new_staging_output(output, approved=approved) as (draft, receipt),
+        pypi_staging.open_draft_file(draft / name, receipt) as target,
+    ):
+        target.write(approved_bytes)
+
+    assert output.is_dir() is case["expected"]["occupied"]
+    assert (output / name).read_bytes() == corrupt_bytes
+    assert (alternate / name).read_bytes() == approved_bytes
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="uses Windows directory sharing")
 def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> None:
     output = tmp_path / "dist"
     approved = {"wheel.whl": hashlib.sha256(b"wheel").hexdigest()}
     with (
-        pypi_release.new_staging_output(output, approved=approved) as draft,
-        pypi_staging.open_draft_file(draft / "wheel.whl") as target,
+        pypi_release.new_staging_output(output, approved=approved) as (draft, receipt),
+        pypi_staging.open_draft_file(draft / "wheel.whl", receipt) as target,
     ):
         with pytest.raises(PermissionError):
             draft.rename(tmp_path / "moved")
@@ -569,7 +709,10 @@ def test_staging_preserves_unrecognized_directory_contents(
 def test_active_stage_holds_the_parent_lock(release_assets: Path) -> None:
     output = release_assets.parent / "dist"
     approved = {"wheel.whl": hashlib.sha256(b"verified bundle").hexdigest()}
-    with pypi_release.new_staging_output(output, approved=approved) as draft:
+    with pypi_release.new_staging_output(output, approved=approved) as (
+        draft,
+        _receipt,
+    ):
         contender = subprocess.run(  # noqa: S603 -- Probe the same local parent directory.
             [
                 sys.executable,

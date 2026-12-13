@@ -39,6 +39,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -71,13 +77,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Initial",
+        "opened": {
+          "tag": "Unopened",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -115,6 +133,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -124,7 +148,7 @@
               {
                 "digestMatches": true,
                 "version": {
-                  "tag": "Original",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -147,13 +171,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Reading",
+        "opened": {
+          "tag": "Unopened",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -191,6 +227,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -198,9 +240,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -223,13 +265,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Reading",
+        "opened": {
+          "tag": "Unopened",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -267,6 +321,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -274,9 +334,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -299,13 +359,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -343,6 +415,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -350,9 +428,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -375,13 +453,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -419,6 +509,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -426,9 +522,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -451,13 +547,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -495,6 +603,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -502,9 +616,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -527,13 +641,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -571,6 +697,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -578,9 +710,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -603,13 +735,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -647,6 +791,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -654,9 +804,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -679,13 +829,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -723,6 +885,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -730,9 +898,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -755,13 +923,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -799,6 +979,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -806,9 +992,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -831,13 +1017,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -875,6 +1073,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -882,9 +1086,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -907,13 +1111,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -951,6 +1167,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -958,9 +1180,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -983,13 +1205,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1027,6 +1261,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1034,9 +1274,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1059,13 +1299,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1103,6 +1355,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1110,9 +1368,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1135,13 +1393,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1179,6 +1449,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1186,9 +1462,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1211,13 +1487,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1255,6 +1543,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1262,9 +1556,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1287,13 +1581,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1331,6 +1637,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1338,9 +1650,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1363,13 +1675,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1407,6 +1731,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1414,9 +1744,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1439,13 +1769,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1483,6 +1825,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1490,9 +1838,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1515,13 +1863,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1559,6 +1919,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1566,9 +1932,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1591,13 +1957,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1635,6 +2013,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1642,9 +2026,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1667,13 +2051,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1711,6 +2107,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1718,9 +2120,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1743,13 +2145,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1787,6 +2201,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1794,9 +2214,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1819,13 +2239,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -1863,6 +2295,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -1870,9 +2308,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Replaced",
+                  "tag": "Edited",
                   "value": {
                     "#tup": []
                   }
@@ -1895,13 +2333,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],

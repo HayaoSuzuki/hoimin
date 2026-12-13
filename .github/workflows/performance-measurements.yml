@@ -12,6 +12,9 @@ concurrency:
   group: performance-measurements-${{ github.run_id }}
   cancel-in-progress: false
 
+env:
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   measure:
     name: Performance measurements
@@ -26,9 +29,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.baseline_ref }}
           path: baseline
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: '3.14'
+          activate-environment: true
       - name: Build candidate release
         run: cargo build --locked --release -p hoimin-cli --bin hoimin --jobs 2
       - name: Build baseline release

@@ -145,6 +145,15 @@ theorem guarded_child_creation_uses_approved_directory (opened visible target : 
     (created : createDraftChild opened visible = some target) : target = .approved := by
   cases opened <;> simp_all [createDraftChild]
 
+def claimedDraftTarget (opened recorded : DirectoryIdentity) (useClaim := true) :
+    Option DirectoryIdentity :=
+  if opened == (if useClaim then .approved else recorded) then some opened else none
+
+theorem using_the_claim_only_targets_the_approved_draft
+    (opened recorded target : DirectoryIdentity)
+    (targeted : claimedDraftTarget opened recorded = some target) : target = .approved := by
+  cases opened <;> simp_all [claimedDraftTarget]
+
 def confirmPublishedBytes (observed : IdentityObservation) (bytesMatch : Bool)
     (verify : Bool := true) : IdentityObservation :=
   { observed with accepted := observed.accepted && (!verify || bytesMatch) }
@@ -192,6 +201,18 @@ theorem successful_readback_checks_all_files (observed : IdentityObservation)
 theorem readback_leaves_output_in_place (observed : IdentityObservation)
     (files : List PublishedReadback) :
     (confirmReadback observed files).output = observed.output := rfl
+
+def confirmDirectoryReadback (opened atInventory : DirectoryIdentity)
+    (approvedBytesMatch replacementBytesMatch : Bool) (bindDirectory := true) : Bool :=
+  let observed := if bindDirectory then opened else atInventory
+  (!bindDirectory || opened == .approved) &&
+    (if observed == .approved then approvedBytesMatch else replacementBytesMatch)
+
+theorem accepted_directory_readback_checks_the_approved_bytes
+    (opened atInventory : DirectoryIdentity) (approvedBytesMatch replacementBytesMatch : Bool)
+    (accepted : confirmDirectoryReadback opened atInventory approvedBytesMatch replacementBytesMatch = true) :
+    opened = .approved ∧ approvedBytesMatch = true := by
+  cases opened <;> simp_all [confirmDirectoryReadback]
 
 inductive WheelRead
   | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
