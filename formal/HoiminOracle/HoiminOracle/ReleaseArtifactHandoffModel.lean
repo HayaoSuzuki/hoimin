@@ -443,6 +443,57 @@ theorem checking_the_path_then_reopening_it_can_target_a_different_owner :
 
 end StageParentLease
 
+namespace StagePublicationParents
+
+structure Inputs where
+  stageAtPathOwned : Bool := true
+  outputAtPathOwned : Bool := true
+  approvedDraftAtName : Bool := true
+  leasedOutputOccupied : Bool := false
+  deriving DecidableEq, Repr
+
+structure Move where
+  fromOpenedStage : Bool
+  intoLeasedParent : Bool
+  carriesApprovedDraft : Bool
+  deriving DecidableEq, Repr
+
+def rename (input : Inputs) (bindSource := true) (bindOutput := true) : Option Move :=
+  let fromOpenedStage := bindSource || input.stageAtPathOwned
+  let intoLeasedParent := bindOutput || input.outputAtPathOwned
+  if intoLeasedParent && input.leasedOutputOccupied then none
+  else some ⟨fromOpenedStage, intoLeasedParent, fromOpenedStage && input.approvedDraftAtName⟩
+
+def accepted (input : Inputs) (move : Option Move) : Bool :=
+  match move with
+  | none => false
+  | some effect =>
+    effect.carriesApprovedDraft && effect.intoLeasedParent &&
+      input.stageAtPathOwned && input.outputAtPathOwned
+
+theorem bound_rename_moves_only_between_opened_parents
+    (input : Inputs) (effect : Move) (committed : rename input = some effect) :
+    effect.fromOpenedStage = true ∧ effect.intoLeasedParent = true := by
+  cases occupied : input.leasedOutputOccupied <;> simp_all [rename]
+  subst effect
+  exact ⟨rfl, rfl⟩
+
+theorem late_output_inside_the_lease_prevents_the_move (input : Inputs)
+    (occupied : input.leasedOutputOccupied = true) : rename input = none := by
+  simp [rename, occupied]
+
+theorem reopening_the_paths_can_move_a_foreign_draft_before_rejecting :
+    let input : Inputs := { stageAtPathOwned := false, outputAtPathOwned := false }
+    rename input false false = some ⟨false, false, false⟩ ∧
+      accepted input (rename input false false) = false ∧
+      rename input = some ⟨true, true, true⟩ := by decide
+
+theorem relative_rename_still_uses_the_child_name_at_commit :
+    let input : Inputs := { approvedDraftAtName := false }
+    rename input = some ⟨true, true, false⟩ ∧ accepted input (rename input) = false := by decide
+
+end StagePublicationParents
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

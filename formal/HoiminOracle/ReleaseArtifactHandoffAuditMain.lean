@@ -333,11 +333,28 @@ private def stageParentLeaseCorpus : String :=
       ("replacement_preserved", toJson (target != some 1))
     ]).compress ++ "\n"
 
+private def publicationParentCases : List (String × StagePublicationParents.Inputs) :=
+  [("stage", { stageAtPathOwned := false }),
+   ("output_parent", { stageAtPathOwned := false, outputAtPathOwned := false })]
+
+private def publicationParentCorpus : String :=
+  String.join <| publicationParentCases.map fun (id, input) =>
+    let effect := StagePublicationParents.rename input
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str "stage-publication-parents"),
+      ("id", .str id),
+      ("replacement_retained", toJson (effect.all (·.fromOpenedStage))),
+      ("approved_in_leased_parent", toJson
+        (effect.any fun move => move.carriesApprovedDraft && move.intoLeasedParent)),
+      ("accepted", toJson (StagePublicationParents.accepted input effect))
+    ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
-    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus
+    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
+    publicationParentCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -438,6 +455,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed stage variant: uses_replacement_parent_with_stale_lease"
       return 2
     IO.println s!"uses_replacement_parent_with_stale_lease: {parentCut}"
+    let some (moveCut, _) := publicationParentCases.find? (fun (_, input) =>
+        StagePublicationParents.rename input == some ⟨true, true, true⟩ &&
+        StagePublicationParents.rename input false false == some ⟨false, false, false⟩) | do
+      IO.eprintln "missed publication variant: renames_by_reopened_parent_paths"
+      return 2
+    IO.println s!"renames_by_reopened_parent_paths: {moveCut}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

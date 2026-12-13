@@ -1360,9 +1360,20 @@ def test_stage_rechecks_published_attestation_bytes(
     changed: list[tuple[Path, bytes]] = []
 
     def install_then_change(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         if target == output:
             bundle = min(target.glob("*.attestation"))
             data = bundle.read_bytes()

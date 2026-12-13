@@ -11,6 +11,7 @@ import sys
 import zipfile
 from collections.abc import Callable, Generator
 from contextlib import ExitStack, contextmanager
+from ctypes import CDLL
 from pathlib import Path
 from typing import IO, Any, BinaryIO, TypedDict
 
@@ -814,12 +815,20 @@ def test_assembly_preserves_directory_ownership(
         source: Path,
         destination: Path,
         *,
-        expected_source: os.stat_result | None = None,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         if case["id"] == "before-rename":
             source.rename(tmp_path / "validated")
             unrelated.rename(source)
-        install(source, destination, expected_source=expected_source)
+        install(
+            source,
+            destination,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         if case["id"] == "after-rename":
             destination.rename(tmp_path / "validated")
             unrelated.rename(destination)
@@ -1015,10 +1024,21 @@ def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     install = release.install_new_directory
 
     def install_then_change_manifest(
-        source: Path, destination: Path, *, expected_source: os.stat_result
+        source: Path,
+        destination: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         approved.append((source / "SHA256SUMS").read_bytes())
-        install(source, destination, expected_source=expected_source)
+        install(
+            source,
+            destination,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         (destination / "SHA256SUMS").write_bytes(b"replacement after installation\n")
 
     monkeypatch.setattr(release, "install_new_directory", install_then_change_manifest)
@@ -1104,12 +1124,12 @@ def checksum_or_exit(path, receipt, **kwargs):
             os._exit(74)
         yield child
 
-def install_or_exit(source, output, *, expected_source):
+def install_or_exit(source, output, **options):
     if cut == "during-cleanup":
         raise OSError("controlled installation failure")
     if cut == "before-install":
         os._exit(74)
-    install(source, output, expected_source=expected_source)
+    install(source, output, **options)
     if cut == "after-install":
         os._exit(74)
 
@@ -1368,6 +1388,73 @@ class StageParentLeaseCase(TypedDict):
     id: str
     locked_target_selected: bool
     replacement_preserved: bool
+
+
+class PublicationParentsCase(TypedDict):
+    id: str
+    replacement_retained: bool
+    approved_in_leased_parent: bool
+    accepted: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open parent")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("stage-publication-parents"))
+def test_publication_uses_the_checked_rename_parents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationParentsCase,
+) -> None:
+    parent = tmp_path / "current"
+    parent.mkdir()
+    output = parent / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"checked bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+
+    saved = tmp_path / "moved"
+    incoming = tmp_path / "incoming"
+    move_parent = case["id"] == "output_parent"
+    directory_to_move = parent if move_parent else stage
+    incoming_draft = (incoming / stage.name if move_parent else incoming) / DRAFT
+    incoming_draft.mkdir(parents=True)
+    (incoming_draft / name).write_bytes(b"independent bytes")
+    load_library = release_staging.ctypes.CDLL
+
+    def move_before_rename(name: None, *, use_errno: bool) -> CDLL:
+        directory_to_move.rename(saved)
+        incoming.rename(directory_to_move)
+        return load_library(name, use_errno=use_errno)
+
+    failure: OSError | ValueError | None = None
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", move_before_rename)
+    try:
+        with staging as (draft, _):
+            (draft / name).write_bytes(approved)
+    except (OSError, ValueError) as error:
+        failure = error
+
+    replacement = stage / DRAFT / name
+    assert replacement.is_file() is case["replacement_retained"]
+    if replacement.is_file():
+        assert replacement.read_bytes() == b"independent bytes"
+    published = saved / output.name if move_parent else output
+    assert ((published / name).read_bytes() == approved) is case[
+        "approved_in_leased_parent"
+    ]
+    assert (failure is None) is case["accepted"]
+    if failure is not None:
+        assert "directory changed" in str(failure)
+    if move_parent:
+        assert not output.exists()
 
 
 def attempt_stage_recovery(consumer: str, output: Path) -> None:

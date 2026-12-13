@@ -161,10 +161,23 @@ def new_staging_output(
             claim = StageIdentity(claim.directory, identity)
             yield draft, draft_receipt(identity)
             lease.require_current(output.parent)
-            _install_new_directory(draft, output, expected_source=identity)
-            require_directory_identity(output, identity, purpose="published PyPI")
-            pypi_staging.verify_published_files(output, approved, identity=identity)
-            require_directory_identity(output, identity, purpose="published PyPI")
+            _install_new_directory(
+                draft,
+                output,
+                expected_source=identity,
+                expected_stage=claim.directory,
+                parent_fd=parent_fd,
+            )
+            require_directory_identity(
+                output, identity, purpose="published PyPI", directory_fd=parent_fd
+            )
+            pypi_staging.verify_published_files(
+                output, approved, identity=identity, parent_fd=parent_fd
+            )
+            require_directory_identity(
+                output, identity, purpose="published PyPI", directory_fd=parent_fd
+            )
+            lease.require_current(output.parent)
         finally:
             pypi_staging.discard_stage(stage, claim=claim, parent_fd=parent_fd)
 

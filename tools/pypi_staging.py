@@ -115,13 +115,20 @@ def _require_file_version(
 
 
 def verify_published_files(
-    output: Path, approved: dict[str, str], *, identity: os.stat_result
+    output: Path,
+    approved: dict[str, str],
+    *,
+    identity: os.stat_result,
+    parent_fd: int | None = None,
 ) -> None:
     # Retain verified handles through the final inventory check so an unlinked
     # file cannot have its identity recycled within this pass.
     with (
         release_staging.open_draft_directory(
-            output, release_staging.draft_receipt(identity), purpose="published PyPI"
+            output,
+            release_staging.draft_receipt(identity),
+            purpose="published PyPI",
+            parent_fd=parent_fd,
         ) as directory_fd,
         ExitStack() as files,
     ):

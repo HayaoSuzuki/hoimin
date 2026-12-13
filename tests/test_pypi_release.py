@@ -320,11 +320,22 @@ def test_prepare_replaced_directory_matches_lean(
             path.symlink_to(peer, target_is_directory=True)
 
     def install_with_replacement(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         if timing == "before_rename":
             replace(source)
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
         if timing == "after_rename":
             replace(target)
 
@@ -485,13 +496,24 @@ def test_prepare_rechecks_published_wheel_bytes(
     changed: list[str] = []
 
     def install_changed(
-        source: Path, target: Path, *, expected_source: os.stat_result
+        source: Path,
+        target: Path,
+        *,
+        expected_source: os.stat_result,
+        expected_stage: os.stat_result,
+        parent_fd: int | None,
     ) -> None:
         wheel = min(source.glob("*.whl"))
         data = wheel.read_bytes()
         wheel.write_bytes(bytes([data[0] ^ 1]) + data[1:])
         changed.append(wheel.name)
-        install(source, target, expected_source=expected_source)
+        install(
+            source,
+            target,
+            expected_source=expected_source,
+            expected_stage=expected_stage,
+            parent_fd=parent_fd,
+        )
 
     monkeypatch.setattr(pypi_release, "_install_new_directory", install_changed)
     assert not case["expected"]["accepted"]
@@ -588,12 +610,16 @@ def test_published_readback_uses_the_installed_directory(
         return inventory(path, directory_fd=directory_fd)
 
     def verify_at_cut(
-        path: Path, digests: dict[str, str], *, identity: os.stat_result
+        path: Path,
+        digests: dict[str, str],
+        *,
+        identity: os.stat_result,
+        parent_fd: int | None = None,
     ) -> None:
         if case["id"] == "replaced_before_directory_open":
             replace_output()
         try:
-            verify(path, digests, identity=identity)
+            verify(path, digests, identity=identity, parent_fd=parent_fd)
         finally:
             if original.exists():
                 output.rename(alternate)

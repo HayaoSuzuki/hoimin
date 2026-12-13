@@ -493,10 +493,20 @@ def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
             claim = StageIdentity(claim.directory, identity)
             yield draft, draft_receipt(identity)
             lease.require_current(output.parent)
-            install_new_directory(draft, output, expected_source=identity)
-            require_directory_identity(
-                output, identity, purpose="published release assembly"
+            install_new_directory(
+                draft,
+                output,
+                expected_source=identity,
+                expected_stage=claim.directory,
+                parent_fd=parent_fd,
             )
+            require_directory_identity(
+                output,
+                identity,
+                purpose="published release assembly",
+                directory_fd=parent_fd,
+            )
+            lease.require_current(output.parent)
         finally:
             discard_assembly_stage(stage, claim=claim, parent_fd=parent_fd)
 

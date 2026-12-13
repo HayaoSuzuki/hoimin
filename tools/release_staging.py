@@ -28,7 +28,6 @@ if TYPE_CHECKING:
 
 
 DRAFT = "draft"
-LINUX_AT_FDCWD = -100
 LINUX_RENAME_NOREPLACE = 1
 MACOS_RENAME_EXCL = 4
 
@@ -445,47 +444,58 @@ def _open_exclusive_child(
 
 
 def install_new_directory(
-    source: Path, output: Path, *, expected_source: os.stat_result | None = None
+    source: Path,
+    output: Path,
+    *,
+    expected_source: os.stat_result,
+    expected_stage: os.stat_result,
+    parent_fd: int | None,
 ) -> None:
     """Publish a complete directory without replacing even an empty destination."""
-    if expected_source is None:
-        regular_directory_identity(source, purpose="staging")
-    else:
-        require_directory_identity(source, expected_source, purpose="staging")
-    if sys.platform == "win32":
-        source.rename(output)
-        return
+    with open_draft_directory(
+        source.parent,
+        draft_receipt(expected_stage),
+        purpose="staging",
+        parent_fd=parent_fd,
+    ) as stage_fd:
+        require_directory_identity(
+            source, expected_source, purpose="staging", directory_fd=stage_fd
+        )
+        if sys.platform == "win32":
+            source.rename(output)
+        elif stage_fd is not None and parent_fd is not None:
+            _rename_new_directory_at(source, output, stage_fd, parent_fd)
+        else:
+            msg = "exclusive directory rename requires open staging and output parents"
+            raise OSError(errno.EBADF, msg, str(output))
 
-    source_path, output_path = os.fsencode(source), os.fsencode(output)
-    if b"\0" in source_path or b"\0" in output_path:
+
+def _rename_new_directory_at(
+    source: Path, output: Path, stage_fd: int, parent_fd: int
+) -> None:
+    source_name, output_name = os.fsencode(source.name), os.fsencode(output.name)
+    if b"\0" in source_name or b"\0" in output_name:
         msg = "embedded null byte in staging pathname"
         raise ValueError(msg)
     libc = ctypes.CDLL(None, use_errno=True)
     if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
         rename = libc.renameat2
-        rename.argtypes = [
-            ctypes.c_int,
-            ctypes.c_char_p,
-            ctypes.c_int,
-            ctypes.c_char_p,
-            ctypes.c_uint,
-        ]
-        rename.restype = ctypes.c_int
-        result = rename(
-            LINUX_AT_FDCWD,
-            source_path,
-            LINUX_AT_FDCWD,
-            output_path,
-            LINUX_RENAME_NOREPLACE,
-        )
+        flags = LINUX_RENAME_NOREPLACE
     elif sys.platform == "darwin":
-        rename = libc.renamex_np
-        rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
-        rename.restype = ctypes.c_int
-        result = rename(source_path, output_path, MACOS_RENAME_EXCL)
+        rename = libc.renameatx_np
+        flags = MACOS_RENAME_EXCL
     else:
         msg = "exclusive directory rename is unavailable on this platform"
         raise OSError(errno.ENOTSUP, msg, str(output))
+    rename.argtypes = [
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_uint,
+    ]
+    rename.restype = ctypes.c_int
+    result = rename(stage_fd, source_name, parent_fd, output_name, flags)
     if result != 0:
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error), str(output))

@@ -3212,6 +3212,18 @@ MODELS = (
             "ReleaseStageParentLeaseTest",
         ),
     ),
+    Model(
+        "release_stage_publication_parents.qnt",
+        "ReleaseStagePublicationParents",
+        "release_stage_publication_parents",
+        scenarios=("preservesPrivateDraftStep",),
+        scenario_steps=8,
+        simulation_mutant_step="reopensRenameParentsStep",
+        test_suite=(
+            "release_stage_publication_parents_test.qnt",
+            "ReleaseStagePublicationParentsTest",
+        ),
+    ),
 )
 
 

@@ -386,6 +386,14 @@ before stage inspection, and inside the stage creation call. The
 recovery replays hold a separate lease on the replacement and verify
 that its active draft survives.
 
+The [stage publication model](release_stage_publication_parents.qnt) starts
+after the source name has been checked and tracks the native rename separately
+from the result reported by the workflow. On POSIX the rename uses the open
+stage and output parent. Moving either parent at the syscall boundary leaves
+the replacement draft untouched, and a late destination inside the leased
+directory still blocks the move. The model records the remaining case where
+the source child name changes inside the open stage after its identity check.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

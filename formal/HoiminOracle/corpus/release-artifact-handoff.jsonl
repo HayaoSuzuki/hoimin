@@ -57,3 +57,5 @@
 {"id":"parent_replaced_after_lock","locked_target_selected":false,"mode":"stage-parent-recovery","replacement_preserved":true,"schema":1}
 {"id":"parent_replaced_before_stage_inspection","locked_target_selected":true,"mode":"stage-parent-recovery","replacement_preserved":true,"schema":1}
 {"id":"parent_replaced_before_stage_mkdir","locked_target_selected":true,"mode":"stage-parent-creation","replacement_preserved":true,"schema":1}
+{"accepted":false,"approved_in_leased_parent":true,"id":"stage","mode":"stage-publication-parents","replacement_retained":true,"schema":1}
+{"accepted":false,"approved_in_leased_parent":true,"id":"output_parent","mode":"stage-publication-parents","replacement_retained":true,"schema":1}
