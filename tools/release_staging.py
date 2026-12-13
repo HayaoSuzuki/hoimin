@@ -11,13 +11,14 @@ import stat
 import sys
 from contextlib import ExitStack, contextmanager, suppress
 from ctypes import wintypes
-from typing import TYPE_CHECKING, NamedTuple
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
-    from .directory_lock import directory_lock
+    from .directory_lock import DirectoryLease, directory_lock
     from .release_file import open_release_file
 else:
-    from directory_lock import directory_lock
+    from directory_lock import DirectoryLease, directory_lock
     from release_file import open_release_file
 
 if TYPE_CHECKING:
@@ -32,19 +33,32 @@ LINUX_RENAME_NOREPLACE = 1
 MACOS_RENAME_EXCL = 4
 
 
-class StageIdentity(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class StageIdentity:
     directory: os.stat_result
     draft: os.stat_result | None = None
 
 
 @contextmanager
-def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]:
-    with ExitStack() as lease:
+def artifact_directory_lock(
+    directory: Path, *, purpose: str
+) -> Generator[DirectoryLease]:
+    with ExitStack() as locks:
         try:
-            lease.enter_context(directory_lock(directory, blocking=False))
+            lease = locks.enter_context(directory_lock(directory, blocking=False))
         except BlockingIOError as error:
             msg = f"{purpose} operation already running in {directory}"
             raise BlockingIOError(msg) from error
+        yield lease
+
+
+@contextmanager
+def hold_leased_parent(parent: Path, lease: DirectoryLease) -> Generator[None]:
+    """Verify the stage parent and keep its Windows path open while using it."""
+    with ExitStack() as handles:
+        if sys.platform == "win32":
+            handles.enter_context(hold_windows_entry(parent, directory=True))
+        lease.require_current(parent)
         yield
 
 
@@ -133,30 +147,44 @@ def directory_stage_path(output: Path, prefix: str) -> Path:
     return output.parent / f"{prefix}{hashlib.sha256(name).hexdigest()}"
 
 
+def claim_directory_stage(
+    stage: Path, *, purpose: str, parent_fd: int | None
+) -> StageIdentity:
+    if parent_fd is None:
+        stage.mkdir(mode=0o700)
+    else:
+        os.mkdir(stage.name, mode=0o700, dir_fd=parent_fd)
+    return StageIdentity(
+        regular_directory_identity(stage, purpose=purpose, directory_fd=parent_fd)
+    )
+
+
 def discard_directory_stage(
-    stage: Path,
+    marker: Path,
     *,
-    marker_name: str,
     purpose: str,
     discard_draft: Callable[[Path, os.stat_result], None],
     claim: StageIdentity | None = None,
+    parent_fd: int | None = None,
 ) -> None:
     """Remove a recognized stage while the caller holds its parent's lease."""
-    if not os.path.lexists(stage):
-        return
+    stage = marker.parent
+    marker_name = marker.name
     staging_purpose = f"{purpose} staging"
-    identity = (
-        regular_directory_identity(stage, purpose=staging_purpose)
-        if claim is None
-        else claim.directory
-    )
+    try:
+        identity = regular_directory_identity(
+            stage, purpose=staging_purpose, directory_fd=parent_fd
+        )
+    except FileNotFoundError:
+        return
+    if claim is not None:
+        identity = claim.directory
     with open_draft_directory(
-        stage, draft_receipt(identity), purpose=staging_purpose
+        stage, draft_receipt(identity), purpose=staging_purpose, parent_fd=parent_fd
     ) as fd:
         with os.scandir(stage if fd is None else fd) as listing:
             names = {entry.name for entry in listing}
         if names:
-            marker = stage / marker_name
             if marker_name not in names or not names <= {marker_name, DRAFT}:
                 msg = f"unexpected contents in {purpose} staging directory {stage}"
                 raise ValueError(msg)
@@ -186,12 +214,17 @@ def discard_directory_stage(
                 discard_draft(draft, draft_identity)
             # Keep the marker until every owned entry has been removed.
             clear_staged_files(stage, (marker_name,), directory_fd=fd)
-    remove_empty_directory(stage, identity, purpose=staging_purpose)
+    remove_empty_directory(
+        stage, identity, purpose=staging_purpose, parent_fd=parent_fd
+    )
 
 
-def require_unused_output(output: Path) -> None:
-    if os.path.lexists(output):
-        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
+def require_unused_output(output: Path, *, parent_fd: int | None = None) -> None:
+    try:
+        _lstat_entry(output, parent_fd if output.name else None)
+    except FileNotFoundError:
+        return
+    raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
 
 
 def _lstat_entry(path: Path, directory_fd: int | None) -> os.stat_result:
@@ -231,7 +264,7 @@ def require_directory_identity(
 
 
 def remove_empty_directory(
-    path: Path, expected: os.stat_result, *, purpose: str
+    path: Path, expected: os.stat_result, *, purpose: str, parent_fd: int | None = None
 ) -> None:
     """Check and remove an empty entry in the same parent directory."""
     if sys.platform == "win32":
@@ -240,12 +273,16 @@ def remove_empty_directory(
             path.rmdir()
         return
 
-    parent = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        require_directory_identity(path, expected, purpose=purpose, directory_fd=parent)
-        os.rmdir(path.name, dir_fd=parent)
-    finally:
-        os.close(parent)
+    with ExitStack() as handles:
+        if parent_fd is None:
+            parent_fd = os.open(
+                path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+            )
+            handles.callback(os.close, parent_fd)
+        require_directory_identity(
+            path, expected, purpose=purpose, directory_fd=parent_fd
+        )
+        os.rmdir(path.name, dir_fd=parent_fd)
 
 
 def draft_receipt(identity: os.stat_result) -> bytes:
@@ -253,13 +290,21 @@ def draft_receipt(identity: os.stat_result) -> bytes:
 
 
 def create_marked_draft(
-    stage: Path, marker_name: str, stage_identity: os.stat_result, *, purpose: str
+    stage: Path,
+    marker_name: str,
+    stage_identity: os.stat_result,
+    *,
+    purpose: str,
+    parent_fd: int | None = None,
 ) -> tuple[Path, os.stat_result]:
     draft = stage / DRAFT
     staging_purpose = f"{purpose} staging"
     with (
         open_draft_directory(
-            stage, draft_receipt(stage_identity), purpose=staging_purpose
+            stage,
+            draft_receipt(stage_identity),
+            purpose=staging_purpose,
+            parent_fd=parent_fd,
         ) as fd,
         _open_exclusive_child(stage / marker_name, "xb", fd) as marker,
     ):
@@ -347,7 +392,7 @@ def hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
 
 @contextmanager
 def open_draft_directory(
-    draft: Path, receipt: bytes, *, purpose: str
+    draft: Path, receipt: bytes, *, purpose: str, parent_fd: int | None = None
 ) -> Generator[int | None]:
     """Bind access to an inspected POSIX directory or hold its Windows path."""
     if sys.platform == "win32":
@@ -361,7 +406,9 @@ def open_draft_directory(
         return
 
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    directory = os.open(draft, flags)
+    directory = os.open(
+        draft if parent_fd is None else draft.name, flags, dir_fd=parent_fd
+    )
     try:
         require_draft_receipt(draft, receipt, os.fstat(directory), purpose=purpose)
         yield directory

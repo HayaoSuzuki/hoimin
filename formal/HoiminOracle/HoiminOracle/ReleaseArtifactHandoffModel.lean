@@ -424,6 +424,25 @@ theorem parent_binding_does_not_make_the_child_check_atomic :
 
 end AssemblyOwnership
 
+namespace StageParentLease
+
+def target (leased atCheck atUse : Nat) (useLease := true) : Option Nat :=
+  if leased != atCheck then none
+  else some (if useLease then leased else atUse)
+
+theorem stage_operation_uses_the_leased_parent (leased atCheck atUse selected : Nat)
+    (accepted : target leased atCheck atUse = some selected) : selected = leased := by
+  by_cases current : leased = atCheck <;> simp_all [target]
+
+theorem stale_parent_check_refuses_the_stage_operation (leased atCheck atUse : Nat)
+    (stale : leased ≠ atCheck) : target leased atCheck atUse = none := by
+  simp [target, stale]
+
+theorem checking_the_path_then_reopening_it_can_target_a_different_owner :
+    target 0 0 1 false = some 1 ∧ target 0 0 1 = some 0 := by decide
+
+end StageParentLease
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

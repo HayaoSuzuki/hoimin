@@ -356,13 +356,13 @@ class PreparationReplay:
             validate(wheel, version)
             self.validated.append(wheel.name)
 
-        def claim_directory(path: Path) -> None:
+        def claim_directory(path: Path, *, parent_fd: int | None = None) -> None:
             assert path == self.output
             self.claim_attempted = True
             assert tuple(self.validated) == WHEELS
             if not claim_ok:
                 raise OutputClaimError
-            require_unused_output(path)
+            require_unused_output(path, parent_fd=parent_fd)
 
         def copy_wheel(source: Path, target: Path, *, receipt: bytes) -> None:
             assert self.claim_attempted

@@ -34,14 +34,17 @@ def stage_path(output: Path) -> Path:
 
 
 def discard_stage(
-    stage: Path, *, claim: release_staging.StageIdentity | None = None
+    stage: Path,
+    *,
+    claim: release_staging.StageIdentity | None = None,
+    parent_fd: int | None = None,
 ) -> None:
     release_staging.discard_directory_stage(
-        stage,
-        marker_name=MARKER,
+        stage / MARKER,
         purpose="PyPI",
         discard_draft=discard_draft,
         claim=claim,
+        parent_fd=parent_fd,
     )
 
 
@@ -163,5 +166,9 @@ def discard_draft(draft: Path, identity: os.stat_result) -> None:
 def reclaim_staging_output(output: Path) -> None:
     stage = stage_path(output)
     if os.path.lexists(stage):
-        with directory_lock(output.parent):
-            discard_stage(stage)
+        with (
+            directory_lock(output.parent) as lease,
+            release_staging.hold_leased_parent(output.parent, lease),
+        ):
+            discard_stage(stage, parent_fd=lease.descriptor)
+            lease.require_current(output.parent)

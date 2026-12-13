@@ -3200,6 +3200,18 @@ MODELS = (
         simulation_mutant_step="marksReplacedStageStep",
         test_suite=("release_stage_creation_test.qnt", "ReleaseStageCreationTest"),
     ),
+    Model(
+        "release_stage_parent_lease.qnt",
+        "ReleaseStageParentLease",
+        "release_stage_parent_lease",
+        scenarios=("usesLockedParentStep",),
+        scenario_steps=8,
+        simulation_mutant_step="reopensParentStep",
+        test_suite=(
+            "release_stage_parent_lease_test.qnt",
+            "ReleaseStageParentLeaseTest",
+        ),
+    ),
 )
 
 

@@ -54,3 +54,6 @@
 {"id":"replaced_before_marker","mode":"platform-assembly-stage-creation","original_marked":true,"replacement_marked":false,"schema":1}
 {"id":"replaced_before_draft","mode":"platform-assembly-stage-creation","original_marked":true,"replacement_marked":false,"schema":1}
 {"id":"parent_replaced_after_name_check","mode":"stage-directory-removal","owned_removed":true,"replacement_retained":true,"schema":1}
+{"id":"parent_replaced_after_lock","locked_target_selected":false,"mode":"stage-parent-recovery","replacement_preserved":true,"schema":1}
+{"id":"parent_replaced_before_stage_inspection","locked_target_selected":true,"mode":"stage-parent-recovery","replacement_preserved":true,"schema":1}
+{"id":"parent_replaced_before_stage_mkdir","locked_target_selected":true,"mode":"stage-parent-creation","replacement_preserved":true,"schema":1}

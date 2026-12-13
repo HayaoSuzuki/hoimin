@@ -319,11 +319,25 @@ private def directoryRemovalCorpus : String :=
     ("replacement_retained", toJson (target != some 1))
   ]).compress ++ "\n"
 
+private def stageParentLeaseCases : List (String × String × Nat) :=
+  [("stage-parent-recovery", "parent_replaced_after_lock", 1),
+   ("stage-parent-recovery", "parent_replaced_before_stage_inspection", 0),
+   ("stage-parent-creation", "parent_replaced_before_stage_mkdir", 0)]
+
+private def stageParentLeaseCorpus : String :=
+  String.join <| stageParentLeaseCases.map fun (mode, id, observed) =>
+    let target := StageParentLease.target 0 observed 1
+    (Json.mkObj [
+      ("schema", toJson (1 : Nat)), ("mode", .str mode), ("id", .str id),
+      ("locked_target_selected", toJson (target == some 0)),
+      ("replacement_preserved", toJson (target != some 1))
+    ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
-    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus
+    stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -418,6 +432,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed stage cleanup variant: reopens_parent_for_removal"
       return 2
     IO.println "reopens_parent_for_removal: parent_replaced_after_name_check"
+    let some (_, parentCut, _) := stageParentLeaseCases.find? (fun (_, _, observed) =>
+        StageParentLease.target 0 observed 1 == some 0 &&
+        StageParentLease.target 0 observed 1 false == some 1) | do
+      IO.eprintln "missed stage variant: uses_replacement_parent_with_stale_lease"
+      return 2
+    IO.println s!"uses_replacement_parent_with_stale_lease: {parentCut}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

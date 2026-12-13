@@ -378,6 +378,14 @@ and confirms the stage name before admitting it. Cleanup in the same attempt
 also uses the recorded identity. POSIX replays for assembly and PyPI move the
 stage before its directory open, marker creation, and draft creation.
 
+The [stage parent lease model](release_stage_parent_lease.qnt) checks that
+recovery and stage creation operate in the directory whose lock was
+acquired. On POSIX both use the open descriptor from the lease. The
+replays move the locked parent immediately after acquiring its lease,
+before stage inspection, and inside the stage creation call. The
+recovery replays hold a separate lease on the replacement and verify
+that its active draft survives.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

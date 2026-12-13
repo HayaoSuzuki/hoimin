@@ -23,9 +23,10 @@ from tools.release_file import open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 from tools.release_staging import (
     StageIdentity,
+    claim_directory_stage,
     create_marked_draft,
     draft_receipt,
-    regular_directory_identity,
+    hold_leased_parent,
     require_directory_identity,
 )
 from tools.release_staging import install_new_directory as _install_new_directory
@@ -137,23 +138,35 @@ def new_staging_output(
 ) -> Generator[tuple[Path, bytes]]:
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = pypi_staging.stage_path(output)
-    with directory_lock(output.parent):
-        pypi_staging.discard_stage(stage)
-        _require_unused_output(output)
-        stage.mkdir(mode=0o700)
-        claim = StageIdentity(regular_directory_identity(stage, purpose="PyPI staging"))
+    with (
+        directory_lock(output.parent) as lease,
+        hold_leased_parent(output.parent, lease),
+    ):
+        parent_fd = lease.descriptor
+        pypi_staging.discard_stage(stage, parent_fd=parent_fd)
+        lease.require_current(output.parent)
+        _require_unused_output(output, parent_fd=parent_fd)
+        claim = claim_directory_stage(
+            stage, purpose="PyPI staging", parent_fd=parent_fd
+        )
         try:
+            lease.require_current(output.parent)
             draft, identity = create_marked_draft(
-                stage, pypi_staging.MARKER, claim.directory, purpose="PyPI"
+                stage,
+                pypi_staging.MARKER,
+                claim.directory,
+                purpose="PyPI",
+                parent_fd=parent_fd,
             )
             claim = StageIdentity(claim.directory, identity)
             yield draft, draft_receipt(identity)
+            lease.require_current(output.parent)
             _install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(output, identity, purpose="published PyPI")
             pypi_staging.verify_published_files(output, approved, identity=identity)
             require_directory_identity(output, identity, purpose="published PyPI")
         finally:
-            pypi_staging.discard_stage(stage, claim=claim)
+            pypi_staging.discard_stage(stage, claim=claim, parent_fd=parent_fd)
 
 
 def _manifest_lines(chunks: Iterable[str]) -> Iterator[str]:

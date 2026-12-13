@@ -9,7 +9,8 @@ import shutil
 import subprocess
 import sys
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import IO, Any, BinaryIO, TypedDict
 
@@ -19,7 +20,8 @@ from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
-from tools import pypi_release, pypi_staging, release
+from tools import pypi_release, pypi_staging, release, release_staging
+from tools.directory_lock import DirectoryLease, directory_lock
 from tools.release import checksums
 from tools.release_staging import (
     DRAFT,
@@ -1362,6 +1364,147 @@ def test_final_cleanup_removes_the_entry_in_the_checked_parent(
     assert (not (moved_parent / target.name).exists()) is case["owned_removed"]
 
 
+class StageParentLeaseCase(TypedDict):
+    id: str
+    locked_target_selected: bool
+    replacement_preserved: bool
+
+
+def attempt_stage_recovery(consumer: str, output: Path) -> None:
+    if consumer == "pypi_reclaim":
+        pypi_staging.reclaim_staging_output(output)
+        return
+    staging = (
+        release.release_assembly_draft(output)
+        if consumer == "assembly"
+        else pypi_release.new_staging_output(output, approved={})
+    )
+    with staging:
+        pytest.fail("the operation admitted a draft in the replacement parent")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires a movable locked directory")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi_prepare", "pypi_reclaim"])
+@pytest.mark.parametrize("case", cases("stage-parent-recovery"))
+def test_a_stale_parent_lock_cannot_reclaim_the_new_owners_stage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: StageParentLeaseCase,
+) -> None:
+    parent = tmp_path / "original"
+    parent.mkdir()
+    moved = tmp_path / "moved"
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        module = release_staging
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        module = pypi_release if consumer == "pypi_prepare" else pypi_staging
+    stage.mkdir()
+    (stage / marker).touch()
+    asset = "hoimin-v1.2.3-windows-x86_64.whl"
+    identify = release_staging.regular_directory_identity
+
+    with ExitStack() as contender:
+
+        def move_parent() -> None:
+            parent.rename(moved)
+            parent.mkdir()
+            contender.enter_context(directory_lock(parent, blocking=False))
+            stage.mkdir()
+            draft, _ = create_marked_draft(
+                stage, marker, stage.stat(), purpose=consumer
+            )
+            (draft / asset).write_bytes(b"active")
+
+        @contextmanager
+        def lock_then_move(
+            path: Path, *, blocking: bool = True
+        ) -> Generator[DirectoryLease]:
+            with directory_lock(path, blocking=blocking) as original_lock:
+                if path == parent and case["id"] == "parent_replaced_after_lock":
+                    move_parent()
+                yield original_lock
+
+        def inspect_stage(
+            path: Path, *, purpose: str, directory_fd: int | None = None
+        ) -> os.stat_result:
+            if (
+                path == stage
+                and case["id"] == "parent_replaced_before_stage_inspection"
+                and not moved.exists()
+            ):
+                move_parent()
+            return identify(path, purpose=purpose, directory_fd=directory_fd)
+
+        monkeypatch.setattr(module, "directory_lock", lock_then_move)
+        monkeypatch.setattr(
+            release_staging, "regular_directory_identity", inspect_stage
+        )
+        with pytest.raises(OSError, match="directory changed"):
+            attempt_stage_recovery(consumer, output)
+
+    assert moved.is_dir()
+    assert (not (moved / stage.name).exists()) is case["locked_target_selected"]
+    active = stage / DRAFT / asset
+    assert active.is_file() is case["replacement_preserved"]
+    if active.exists():
+        assert active.read_bytes() == b"active"
+        assert (stage / marker).is_file()
+    assert not output.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires a movable locked directory")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("stage-parent-creation"))
+def test_stage_creation_uses_the_locked_parent_after_its_path_is_replaced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: StageParentLeaseCase,
+) -> None:
+    parent = tmp_path / "original"
+    parent.mkdir()
+    moved = tmp_path / "moved"
+    output = parent / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(output, approved={})
+    mkdir = os.mkdir
+    created_in_lease = None
+
+    def mkdir_after_move(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+        mode: int = 0o777,
+        *,
+        dir_fd: int | None = None,
+    ) -> None:
+        nonlocal created_in_lease
+        claim = os.fsdecode(path) in (str(stage), stage.name)
+        if claim:
+            parent.rename(moved)
+            parent.mkdir()
+        mkdir(path, mode, dir_fd=dir_fd)
+        if claim:
+            created_in_lease = (moved / stage.name).is_dir()
+            assert (not stage.exists()) is case["replacement_preserved"]
+
+    monkeypatch.setattr(os, "mkdir", mkdir_after_move)
+    with pytest.raises(OSError, match="directory changed"), staging:
+        pytest.fail("the operation admitted a stage in the replacement parent")
+
+    assert created_in_lease is case["locked_target_selected"]
+    assert not (moved / stage.name).exists()
+    assert not output.exists()
+
+
 class StageCreationCase(TypedDict):
     id: str
     original_marked: bool
@@ -1409,7 +1552,9 @@ def test_stage_creation_stays_in_the_claimed_parent(
         *,
         dir_fd: int | None = None,
     ) -> int:
-        before_parent = case["id"] == "replaced_before_open" and path == stage
+        before_parent = case["id"] == "replaced_before_open" and (
+            path == stage or (path == stage.name and dir_fd is not None)
+        )
         before_marker = (
             case["id"] == "replaced_before_marker"
             and dir_fd is not None

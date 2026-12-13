@@ -41,16 +41,17 @@ if TYPE_CHECKING or bool(__package__):
     from .release_staging import (
         StageIdentity,
         artifact_directory_lock,
+        claim_directory_stage,
         clear_staged_files,
         create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
         draft_receipt,
+        hold_leased_parent,
         install_new_directory,
         open_draft_child,
         open_draft_directory,
         owned_stage,
-        regular_directory_identity,
         remove_empty_directory,
         require_directory_identity,
         require_unused_output,
@@ -75,16 +76,17 @@ else:
     from release_staging import (
         StageIdentity,
         artifact_directory_lock,
+        claim_directory_stage,
         clear_staged_files,
         create_marked_draft,
         directory_stage_path,
         discard_directory_stage,
         draft_receipt,
+        hold_leased_parent,
         install_new_directory,
         open_draft_child,
         open_draft_directory,
         owned_stage,
-        regular_directory_identity,
         remove_empty_directory,
         require_directory_identity,
         require_unused_output,
@@ -453,41 +455,50 @@ def discard_legacy_checksum_stage(
         os.close(descriptor)
 
 
-def discard_assembly_stage(stage: Path, *, claim: StageIdentity | None = None) -> None:
+def discard_assembly_stage(
+    stage: Path, *, claim: StageIdentity | None = None, parent_fd: int | None = None
+) -> None:
     discard_directory_stage(
-        stage,
-        marker_name=ASSEMBLY_STAGE_MARKER,
+        stage / ASSEMBLY_STAGE_MARKER,
         purpose="release assembly",
         discard_draft=discard_assembly_draft,
         claim=claim,
+        parent_fd=parent_fd,
     )
 
 
 @contextmanager
 def release_assembly_draft(output: Path) -> Generator[tuple[Path, bytes]]:
     stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
-    with artifact_directory_lock(output.parent, purpose="release assembly"):
-        discard_assembly_stage(stage)
-        require_unused_output(output)
-        stage.mkdir(mode=0o700)
-        claim = StageIdentity(
-            regular_directory_identity(stage, purpose="release assembly staging")
+    with (
+        artifact_directory_lock(output.parent, purpose="release assembly") as lease,
+        hold_leased_parent(output.parent, lease),
+    ):
+        parent_fd = lease.descriptor
+        discard_assembly_stage(stage, parent_fd=parent_fd)
+        lease.require_current(output.parent)
+        require_unused_output(output, parent_fd=parent_fd)
+        claim = claim_directory_stage(
+            stage, purpose="release assembly staging", parent_fd=parent_fd
         )
         try:
+            lease.require_current(output.parent)
             draft, identity = create_marked_draft(
                 stage,
                 ASSEMBLY_STAGE_MARKER,
                 claim.directory,
                 purpose="release assembly",
+                parent_fd=parent_fd,
             )
             claim = StageIdentity(claim.directory, identity)
             yield draft, draft_receipt(identity)
+            lease.require_current(output.parent)
             install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(
                 output, identity, purpose="published release assembly"
             )
         finally:
-            discard_assembly_stage(stage, claim=claim)
+            discard_assembly_stage(stage, claim=claim, parent_fd=parent_fd)
 
 
 def assemble_platform_artifacts(

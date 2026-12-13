@@ -1444,14 +1444,14 @@ def install_staging_copy_faults(
     copy_file = pypi_provenance._copy_attested_file  # noqa: SLF001 -- Retain the real file transfer.
     require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
 
-    def claim(path: Path) -> None:
+    def claim(path: Path, *, parent_fd: int | None = None) -> None:
         if path == output and case["verified"]:
             if case["claim"] == "denied":
                 msg = "fixture destination denied"
                 raise PermissionError(msg)
             if case["claim"] == "occupied" and not path.exists():
                 mark_staging_destination(path)
-        require_unused_output(path)
+        require_unused_output(path, parent_fd=parent_fd)
 
     def copy_out(
         src: Path, dst: Path, approved: dict[str, str], *, receipt: bytes
