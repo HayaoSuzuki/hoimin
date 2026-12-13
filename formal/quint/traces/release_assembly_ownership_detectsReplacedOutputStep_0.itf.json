@@ -40,7 +40,13 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -79,12 +85,108 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 2
+      },
+      "s": {
+        "copiedTo": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedDraft": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "OpeningValidation",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedForeign": false,
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "copiedTo": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "draft": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedDraft": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removedForeign": false,
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
       },
       "s": {
         "copiedTo": {
@@ -118,12 +220,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 3
+        "index": 5
       },
       "s": {
         "copiedTo": {
@@ -157,12 +265,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 4
+        "index": 6
       },
       "s": {
         "copiedTo": {
@@ -196,12 +310,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 5
+        "index": 7
       },
       "s": {
         "copiedTo": {
@@ -235,12 +355,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 6
+        "index": 8
       },
       "s": {
         "copiedTo": {
@@ -274,12 +400,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 7
+        "index": 9
       },
       "s": {
         "copiedTo": {
@@ -313,12 +445,18 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
-        "index": 8
+        "index": 10
       },
       "s": {
         "copiedTo": {
@@ -352,7 +490,13 @@
           }
         },
         "removedForeign": false,
-        "reported": false
+        "reported": false,
+        "validatedFrom": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],

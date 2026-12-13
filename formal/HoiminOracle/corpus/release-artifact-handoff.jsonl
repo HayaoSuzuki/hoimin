@@ -45,3 +45,4 @@
 {"id":"before-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":false,"wrote_replacement":false}
 {"id":"after-open","mode":"platform-assembly-copy","schema":1,"wrote_owned":true,"wrote_replacement":false}
 {"id":"after-validation","mode":"platform-assembly-manifest-output","schema":1,"wrote_owned":false,"wrote_replacement":false}
+{"id":"replacement_during_validation","mode":"platform-assembly-checksum-read","schema":1,"uses_owned_assets":true}

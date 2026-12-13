@@ -347,6 +347,12 @@ inside the unpublished assembly directory and is reclaimed on retry. The
 manifest replay changes the directory after checksum validation and checks
 that the replacement directory receives no manifest.
 
+The checksum pass enumerates, validates SBOMs, and hashes assets through the
+draft directory opened for that pass. The model also covers restoring the
+original draft after temporarily presenting a different directory at its
+path. The replay supplies a replacement with consistent SBOMs and verifies
+that the installed manifest describes the original assets.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

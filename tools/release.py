@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import os
 import re
 import shutil
 import stat
@@ -46,6 +47,7 @@ if TYPE_CHECKING or bool(__package__):
         draft_receipt,
         install_new_directory,
         open_draft_child,
+        open_draft_directory,
         owned_stage,
         require_directory_identity,
         require_unused_output,
@@ -77,6 +79,7 @@ else:
         draft_receipt,
         install_new_directory,
         open_draft_child,
+        open_draft_directory,
         owned_stage,
         require_directory_identity,
         require_unused_output,
@@ -481,7 +484,8 @@ def write_assembly_manifest(
     draft: Path, receipt: bytes, version: str, commit: str
 ) -> bytes:
     with artifact_directory_lock(draft, purpose="checksum"):
-        content = checksum_contents(draft, version, commit)
+        with open_draft_directory(draft, receipt, purpose="release assembly") as fd:
+            content = checksum_contents(draft, version, commit, directory_fd=fd)
         # The entire assembly directory is already private until installation.
         with open_draft_child(
             draft / CHECKSUM_NAME, receipt, purpose="release assembly", mode="x+b"
@@ -508,9 +512,25 @@ def checksums_under_lock(
     return content
 
 
-def checksum_contents(directory: Path, version: str, commit: str) -> bytes:
+def checksum_contents(
+    directory: Path, version: str, commit: str, *, directory_fd: int | None = None
+) -> bytes:
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
-    names = {path.name for path in directory.iterdir()}
+    validate_sbom = (
+        sbom.validate
+        if directory_fd is None
+        else partial(sbom.validate, directory_fd=directory_fd)
+    )
+    hash_asset = (
+        hash_release_asset
+        if directory_fd is None
+        else partial(hash_release_asset, directory_fd=directory_fd)
+    )
+    if directory_fd is None:
+        names = {path.name for path in directory.iterdir()}
+    else:
+        with os.scandir(directory_fd) as entries:
+            names = {entry.name for entry in entries}
     packages = {
         target.name: release_package_names(version, target, names)
         for target in RELEASE_PLATFORMS
@@ -521,7 +541,11 @@ def checksum_contents(directory: Path, version: str, commit: str) -> bytes:
         for platform in PLATFORMS
         for kind in sbom.KINDS
     )
-    actual = checksum_asset_names(directory)
+    actual = (
+        checksum_asset_names(directory)
+        if directory_fd is None
+        else names - {CHECKSUM_NAME}
+    )
     if actual != expected:
         msg = (
             f"unexpected release assets: missing={expected - actual}, "
@@ -534,14 +558,14 @@ def checksum_contents(directory: Path, version: str, commit: str) -> bytes:
         for kind in sbom.KINDS:
             path = directory / sbom.filename(version, platform, kind)
             asset = directory / packages[platform][kind]
-            validated = sbom.validate(path, asset, platform, kind, version, commit)
+            validated = validate_sbom(path, asset, platform, kind, version, commit)
             lock_digests.add(validated.lock_digest)
             approved[path.name] = validated.report_digest
             approved[asset.name] = validated.asset_digest
     if len(lock_digests) != 1:
         msg = "SBOMs describe different Cargo.lock files"
         raise ValueError(msg)
-    observed = {name: hash_release_asset(directory / name) for name in sorted(approved)}
+    observed = {name: hash_asset(directory / name) for name in sorted(approved)}
     for name, digest in observed.items():
         if digest != approved[name]:
             msg = f"release asset changed after validation: {name}"
@@ -551,12 +575,16 @@ def checksum_contents(directory: Path, version: str, commit: str) -> bytes:
     )
 
 
-def hash_release_asset(path: Path) -> str:
+def hash_release_asset(path: Path, *, directory_fd: int | None = None) -> str:
     msg = f"empty or non-file release asset: {path.name}"
-    if not path.is_file() or not path.stat().st_size:
+    if directory_fd is None and (not path.is_file() or not path.stat().st_size):
         raise ValueError(msg)
     try:
-        actual_digest = digest_release_file(path)
+        actual_digest = (
+            digest_release_file(path)
+            if directory_fd is None
+            else digest_release_file(path, directory_fd=directory_fd)
+        )
     except NonRegularReleaseFileError as error:
         raise ValueError(msg) from error
     if actual_digest == EMPTY_SHA256:

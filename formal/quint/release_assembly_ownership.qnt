@@ -1,18 +1,21 @@
 module ReleaseAssemblyOwnership {
   type Directory = Missing | Owned | Foreign
-  type Phase = OpeningCopy | WritingCopy | Prepared | Renaming | Confirming | Recovering | Finished
+  type Phase = OpeningCopy | WritingCopy | OpeningValidation | Validating
+    | Prepared | Renaming | Confirming | Recovering | Finished
   type State = { phase: Phase, draft: Directory, output: Directory,
-    openedDraft: Directory, copiedTo: Directory, reported: bool, removedForeign: bool }
+    openedDraft: Directory, copiedTo: Directory, validatedFrom: Directory,
+    reported: bool, removedForeign: bool }
 
   var s: State
 
   action init = s' = {
     phase: OpeningCopy, draft: Owned, output: Missing, openedDraft: Missing, copiedTo: Missing,
-    reported: false, removedForeign: false,
+    validatedFrom: Missing, reported: false, removedForeign: false,
   }
 
   action replaceDraft = all {
-    s.phase.in(Set(OpeningCopy, WritingCopy, Prepared, Renaming, Recovering)) and s.draft == Owned,
+    s.phase.in(Set(OpeningCopy, WritingCopy, OpeningValidation, Validating,
+      Prepared, Renaming, Recovering)) and s.draft == Owned,
     s' = { ...s, draft: Foreign },
   }
 
@@ -24,7 +27,23 @@ module ReleaseAssemblyOwnership {
 
   action copyChild(useHandle: bool): bool = all {
     s.phase == WritingCopy,
-    s' = { ...s, phase: Prepared, copiedTo: if (useHandle) s.openedDraft else s.draft },
+    s' = { ...s, phase: OpeningValidation, copiedTo: if (useHandle) s.openedDraft else s.draft },
+  }
+
+  action openValidationDirectory = all {
+    s.phase == OpeningValidation,
+    s' = if (s.draft == Owned) { ...s, phase: Validating, openedDraft: s.draft }
+      else { ...s, phase: Recovering },
+  }
+
+  action validateAssets(useHandle: bool): bool = all {
+    s.phase == Validating,
+    s' = { ...s, phase: Prepared, validatedFrom: if (useHandle) s.openedDraft else s.draft },
+  }
+
+  action restoreDraft = all {
+    s.phase.in(Set(Validating, Prepared)) and s.draft == Foreign,
+    s' = { ...s, draft: Owned },
   }
 
   action checkDraft = all {
@@ -48,7 +67,8 @@ module ReleaseAssemblyOwnership {
   }
 
   action interrupt = all {
-    s.phase.in(Set(OpeningCopy, WritingCopy, Prepared, Renaming, Confirming)),
+    s.phase.in(Set(OpeningCopy, WritingCopy, OpeningValidation, Validating, Prepared,
+      Renaming, Confirming)),
     s' = { ...s, phase: Recovering },
   }
 
@@ -62,14 +82,16 @@ module ReleaseAssemblyOwnership {
   action stopped = all { s.phase == Finished, s' = s }
 
   action step = any {
-    replaceDraft, openCopyDirectory, copyChild(true), checkDraft, renameDraft,
-    replaceOutput, confirmOutput(true),
+    replaceDraft, openCopyDirectory, copyChild(true), openValidationDirectory,
+    validateAssets(true), restoreDraft, checkDraft, renameDraft, replaceOutput, confirmOutput(true),
     interrupt, recoverDraft(true), stopped,
   }
 
   action replacementWith(bindIdentity: bool): bool = match s.phase {
     | OpeningCopy => openCopyDirectory
     | WritingCopy => copyChild(true)
+    | OpeningValidation => openValidationDirectory
+    | Validating => validateAssets(true)
     | Prepared => checkDraft
     | Renaming => renameDraft
     | Confirming => if (s.output == Owned) replaceOutput else confirmOutput(bindIdentity)
@@ -83,6 +105,7 @@ module ReleaseAssemblyOwnership {
   action copyAfterDraftMovesStep = match s.phase {
     | OpeningCopy => openCopyDirectory
     | WritingCopy => if (s.draft == Owned) replaceDraft else copyChild(true)
+    | OpeningValidation => openValidationDirectory
     | Prepared => checkDraft
     | Recovering => recoverDraft(true)
     | Finished => stopped
@@ -91,7 +114,8 @@ module ReleaseAssemblyOwnership {
 
   val Safety = all {
     s.copiedTo != Foreign,
-    s.reported implies s.output == Owned,
+    s.validatedFrom != Foreign,
+    s.reported implies (s.output == Owned and s.validatedFrom == Owned),
     not(s.removedForeign),
   }
 }

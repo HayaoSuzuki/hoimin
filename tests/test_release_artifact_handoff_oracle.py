@@ -922,8 +922,8 @@ def test_assembly_writes_manifest_only_to_owned_directory(
     last = max(path.name for path in isolated_builds.glob("*/*"))
     hash_asset = release.hash_release_asset
 
-    def hash_at_cut(path: Path) -> str:
-        digest = hash_asset(path)
+    def hash_at_cut(path: Path, *, directory_fd: int | None = None) -> str:
+        digest = hash_asset(path, directory_fd=directory_fd)
         if path == draft / last:
             draft.rename(moved)
             shutil.copytree(moved, draft)
@@ -937,6 +937,59 @@ def test_assembly_writes_manifest_only_to_owned_directory(
     assert moved.is_dir()
     assert (moved / "SHA256SUMS").is_file() == case["wrote_owned"]
     assert (draft / "SHA256SUMS").is_file() == case["wrote_replacement"]
+
+
+class AssemblyChecksumCase(TypedDict):
+    id: str
+    uses_owned_assets: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-checksum-read"))
+def test_assembly_checksums_follow_the_opened_draft(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyChecksumCase,
+) -> None:
+    output = tmp_path / "dist"
+    draft = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX) / DRAFT
+    original = tmp_path / "original"
+    alternate = tmp_path / "alternate"
+    platform = PLATFORMS["windows-wheel"]
+    asset_name = next((isolated_builds / platform).glob("*.zip")).name
+    checksum_contents = release.checksum_contents
+
+    def checksums_at_cut(
+        directory: Path, version: str, commit: str, **options: int | None
+    ) -> bytes:
+        if directory != draft:
+            return checksum_contents(directory, version, commit, **options)
+        shutil.copytree(draft, alternate)
+        asset = alternate / asset_name
+        asset.write_bytes(b"other release bytes")
+        report = alternate / sbom_filename(version, platform, "standalone")
+        description = json.loads(report.read_text(encoding="utf-8"))
+        for prop in description["metadata"]["properties"]:
+            if prop["name"] == "hoimin:artifact:sha256":
+                prop["value"] = hashlib.sha256(asset.read_bytes()).hexdigest()
+        report.write_text(json.dumps(description), encoding="utf-8")
+        draft.rename(original)
+        alternate.rename(draft)
+        try:
+            return checksum_contents(directory, version, commit, **options)
+        finally:
+            draft.rename(alternate)
+            original.rename(draft)
+
+    monkeypatch.setattr(release, "checksum_contents", checksums_at_cut)
+    content = release.assemble_platform_artifacts(
+        isolated_builds, output, "1.2.3", "a" * 40
+    )
+    approved_digest = hashlib.sha256((output / asset_name).read_bytes()).hexdigest()
+    uses_owned_assets = f"{approved_digest}  {asset_name}\n".encode() in content
+    assert uses_owned_assets == case["uses_owned_assets"]
+    assert checksums(output, "1.2.3", "a" * 40, verify=True) == content
 
 
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(

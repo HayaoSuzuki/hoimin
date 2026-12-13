@@ -262,6 +262,30 @@ def hold_windows_entry(path: Path, *, directory: bool) -> Generator[None]:
 
 
 @contextmanager
+def open_draft_directory(
+    draft: Path, receipt: bytes, *, purpose: str
+) -> Generator[int | None]:
+    """Bind access to an inspected POSIX directory or hold its Windows path."""
+    if sys.platform == "win32":
+        with (
+            hold_windows_entry(draft.parent, directory=True),
+            hold_windows_entry(draft, directory=True),
+        ):
+            identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
+            require_draft_receipt(draft, receipt, identity, purpose=purpose)
+            yield None
+        return
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    directory = os.open(draft, flags)
+    try:
+        require_draft_receipt(draft, receipt, os.fstat(directory), purpose=purpose)
+        yield directory
+    finally:
+        os.close(directory)
+
+
+@contextmanager
 def open_draft_child(
     path: Path,
     receipt: bytes,
@@ -270,30 +294,17 @@ def open_draft_child(
     mode: Literal["xb", "x+b"] = "xb",
 ) -> Generator[BinaryIO]:
     """Create a child exclusively inside the directory named by the receipt."""
-    draft = path.parent
-    if sys.platform == "win32":
-        with (
-            hold_windows_entry(draft.parent, directory=True),
-            hold_windows_entry(draft, directory=True),
-        ):
-            identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
-            require_draft_receipt(draft, receipt, identity, purpose=purpose)
+    with open_draft_directory(path.parent, receipt, purpose=purpose) as directory:
+        if directory is None:
             with path.open(mode) as target:
                 yield target
-        return
-
-    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    directory = os.open(draft, flags)
-    try:
-        require_draft_receipt(draft, receipt, os.fstat(directory), purpose=purpose)
+            return
 
         def create_relative(_path: str, flags: int) -> int:
             return os.open(path.name, flags, 0o666, dir_fd=directory)
 
         with open(path, mode, opener=create_relative) as target:
             yield target
-    finally:
-        os.close(directory)
 
 
 def install_new_directory(

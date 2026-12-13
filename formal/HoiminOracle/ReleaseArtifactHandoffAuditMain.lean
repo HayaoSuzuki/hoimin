@@ -267,9 +267,18 @@ private def assemblyManifestOutputCorpus : String :=
     ("wrote_owned", toJson (target == some 0)), ("wrote_replacement", toJson (target == some 1))
   ]).compress ++ "\n"
 
+private def assemblyChecksumReadCorpus : String :=
+  let target := AssemblyOwnership.copyTarget 0 0 1
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-checksum-read"),
+    ("id", .str "replacement_during_validation"),
+    ("uses_owned_assets", toJson (target == some 0))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
-    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++ assemblyManifestOutputCorpus
+    assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
+    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args

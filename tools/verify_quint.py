@@ -3170,7 +3170,7 @@ MODELS = (
         "ReleaseAssemblyOwnership",
         "release_assembly_ownership",
         scenarios=("detectsReplacedOutputStep", "copyAfterDraftMovesStep"),
-        scenario_steps=8,
+        scenario_steps=10,
         simulation_mutant_step="trustsRenameAloneStep",
         test_suite=(
             "release_assembly_ownership_test.qnt",

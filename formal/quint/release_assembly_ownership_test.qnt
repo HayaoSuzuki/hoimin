@@ -1,7 +1,18 @@
 module ReleaseAssemblyOwnershipTest {
   import ReleaseAssemblyOwnership.* from "./release_assembly_ownership"
 
-  action prepareDraft = openCopyDirectory.then(copyChild(true))
+  action draftAwaitingValidation = openCopyDirectory.then(copyChild(true)).then(openValidationDirectory)
+  action prepareDraft = draftAwaitingValidation.then(validateAssets(true))
+
+  run validationKeepsOriginalDirectoryTest =
+    init.then(draftAwaitingValidation).then(replaceDraft).then(validateAssets(true))
+      .then(restoreDraft).then(checkDraft).then(renameDraft).then(confirmOutput(true))
+      .expect(s.reported and s.validatedFrom == Owned and Safety)
+
+  run pathnameValidationThenRestoreViolatesSafetyTest =
+    init.then(draftAwaitingValidation).then(replaceDraft).then(validateAssets(false))
+      .then(restoreDraft).then(checkDraft).then(renameDraft).then(confirmOutput(true))
+      .expect(s.reported and s.validatedFrom == Foreign and not(Safety))
 
   run moveBeforeOpeningRefusesCopyTest =
     init.then(replaceDraft).then(openCopyDirectory)
