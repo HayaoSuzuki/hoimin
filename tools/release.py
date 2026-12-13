@@ -54,6 +54,7 @@ if TYPE_CHECKING or bool(__package__):
         owned_stage,
         remove_empty_directory,
         require_directory_identity,
+        require_draft_receipt,
         require_unused_output,
         staging_entries,
     )
@@ -89,6 +90,7 @@ else:
         owned_stage,
         remove_empty_directory,
         require_directory_identity,
+        require_draft_receipt,
         require_unused_output,
         staging_entries,
     )
@@ -382,10 +384,18 @@ def attestation_inputs(manifest: bytes, version: str) -> str:
     return "".join(outputs)
 
 
-def discard_assembly_draft(draft: Path, identity: os.stat_result) -> None:
-    with artifact_directory_lock(draft, purpose="release assembly draft"):
+def discard_assembly_draft(
+    draft: Path, identity: os.stat_result, parent_fd: int | None = None
+) -> None:
+    receipt = draft_receipt(identity)
+    with artifact_directory_lock(
+        draft, purpose="release assembly draft", parent_fd=parent_fd
+    ) as lease:
+        require_draft_receipt(
+            draft, receipt, lease.identity, purpose="release assembly"
+        )
         with open_draft_directory(
-            draft, draft_receipt(identity), purpose="release assembly"
+            draft, receipt, purpose="release assembly", parent_fd=parent_fd
         ) as fd:
             names: list[str] = []
             checksum_stage: os.stat_result | None = None
@@ -416,7 +426,9 @@ def discard_assembly_draft(draft: Path, identity: os.stat_result) -> None:
                     draft / CHECKSUM_STAGE, checksum_stage, fd
                 )
             clear_staged_files(draft, tuple(names), directory_fd=fd)
-        remove_empty_directory(draft, identity, purpose="release assembly draft")
+        remove_empty_directory(
+            draft, identity, purpose="release assembly draft", parent_fd=parent_fd
+        )
 
 
 def discard_legacy_checksum_stage(

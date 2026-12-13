@@ -12,6 +12,7 @@ import zipfile
 from collections.abc import Callable, Generator
 from contextlib import ExitStack, contextmanager
 from ctypes import CDLL
+from errno import EEXIST
 from pathlib import Path
 from typing import IO, Any, BinaryIO, TypedDict
 
@@ -1255,6 +1256,7 @@ class StageCleanupCase(TypedDict):
     id: str
     success: bool
     original_marker_retained: bool
+    original_draft_retained: bool
     replacement_retained: bool
 
 
@@ -1282,7 +1284,8 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
         module, callback = pypi_staging, "discard_draft"
 
     stage.mkdir()
-    create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    draft, _ = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    (draft / "hoimin-v1.2.3-windows-x86_64.whl").write_bytes(b"owned")
     original = tmp_path / "original"
     replacement = tmp_path / "replacement"
     replacement.mkdir()
@@ -1296,10 +1299,12 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
         stage.rename(original)
         replacement.rename(stage)
 
-    def discard_at_cut(draft: Path, identity: os.stat_result) -> None:
+    def discard_at_cut(
+        draft: Path, identity: os.stat_result, parent_fd: int | None
+    ) -> None:
         if case["id"] == "replaced_before_child_open":
             move_stage()
-        discard_draft(draft, identity)
+        discard_draft(draft, identity, parent_fd)
         if case["id"] == "replaced_after_child_removed":
             move_stage()
 
@@ -1315,6 +1320,7 @@ def test_stage_marker_cleanup_stays_in_the_opened_stage(
         if case["id"] == "replaced_before_child_open":
             assert (stage / DRAFT / other_child.name).read_bytes() == b"independent"
     assert (original / marker).is_file() == case["original_marker_retained"]
+    assert (original / DRAFT).is_dir() == case["original_draft_retained"]
 
 
 class DirectoryRemovalCase(TypedDict):
@@ -1457,6 +1463,59 @@ def test_publication_uses_the_checked_rename_parents(
         assert not output.exists()
 
 
+class PublicationCollisionCase(TypedDict):
+    reports_collision: bool
+    reclaims_opened_stage: bool
+    preserves_replacement: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open parent")
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases("publication-collision-recovery"))
+def test_publish_collision_reclaims_draft_in_moved_parent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationCollisionCase,
+) -> None:
+    parent = tmp_path / "current"
+    parent.mkdir()
+    output = parent / "dist"
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    approved = b"checked bytes"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        staging = release.release_assembly_draft(output)
+    else:
+        stage = pypi_staging.stage_path(output)
+        staging = pypi_release.new_staging_output(
+            output, approved={name: hashlib.sha256(approved).hexdigest()}
+        )
+    saved = tmp_path / "moved"
+    replacement_file = stage / DRAFT / name
+    load_library = release_staging.ctypes.CDLL
+
+    def occupy_then_move(name: None, *, use_errno: bool) -> CDLL:
+        output.mkdir()
+        (output / "contender").write_bytes(b"preexisting output")
+        parent.rename(saved)
+        replacement_file.parent.mkdir(parents=True)
+        replacement_file.write_bytes(b"another attempt")
+        return load_library(name, use_errno=use_errno)
+
+    monkeypatch.setattr(release_staging.ctypes, "CDLL", occupy_then_move)
+    with pytest.raises(FileExistsError) as failure, staging as (draft, _):
+        (draft / name).write_bytes(approved)
+
+    assert (failure.value.errno == EEXIST) is case["reports_collision"]
+    assert (saved / output.name / "contender").read_bytes() == b"preexisting output"
+    assert (not (saved / stage.name).exists()) is case["reclaims_opened_stage"]
+    assert not output.exists()
+    assert replacement_file.is_file() is case["preserves_replacement"]
+    if replacement_file.is_file():
+        assert replacement_file.read_bytes() == b"another attempt"
+
+
 def attempt_stage_recovery(consumer: str, output: Path) -> None:
     if consumer == "pypi_reclaim":
         pypi_staging.reclaim_staging_output(output)
@@ -1510,9 +1569,11 @@ def test_a_stale_parent_lock_cannot_reclaim_the_new_owners_stage(
 
         @contextmanager
         def lock_then_move(
-            path: Path, *, blocking: bool = True
+            path: Path, *, blocking: bool = True, parent_fd: int | None = None
         ) -> Generator[DirectoryLease]:
-            with directory_lock(path, blocking=blocking) as original_lock:
+            with directory_lock(
+                path, blocking=blocking, parent_fd=parent_fd
+            ) as original_lock:
                 if path == parent and case["id"] == "parent_replaced_after_lock":
                     move_parent()
                 yield original_lock

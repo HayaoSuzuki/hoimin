@@ -37,8 +37,18 @@ class DirectoryLease:
     identity: os.stat_result
     descriptor: int | None
 
-    def require_current(self, path: Path, *, follow_symlinks: bool = True) -> None:
-        current = path.stat(follow_symlinks=follow_symlinks)
+    def require_current(
+        self,
+        path: Path,
+        *,
+        follow_symlinks: bool = True,
+        parent_fd: int | None = None,
+    ) -> None:
+        current = (
+            path.stat(follow_symlinks=follow_symlinks)
+            if parent_fd is None
+            else os.stat(path.name, dir_fd=parent_fd, follow_symlinks=follow_symlinks)
+        )
         if not os.path.samestat(self.identity, current):
             msg = "directory changed while using its lock"
             raise DirectoryReplacedError(errno.ESTALE, msg, str(path))
@@ -103,7 +113,11 @@ else:
 
     @contextmanager
     def _posix_lock(
-        directory: Path, *, blocking: bool, follow_symlinks: bool = True
+        directory: Path,
+        *,
+        blocking: bool,
+        follow_symlinks: bool = True,
+        parent_fd: int | None = None,
     ) -> Generator[DirectoryLease]:
         if not (
             hasattr(fcntl, "flock")
@@ -115,26 +129,35 @@ else:
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
         if not follow_symlinks:
             flags |= getattr(os, "O_NOFOLLOW", 0)
-        descriptor = os.open(directory, flags)
+        descriptor = os.open(
+            directory if parent_fd is None else directory.name, flags, dir_fd=parent_fd
+        )
         try:
             operation = fcntl.LOCK_EX
             if not blocking:
                 operation |= fcntl.LOCK_NB
             fcntl.flock(descriptor, operation)
             lease = DirectoryLease(os.fstat(descriptor), descriptor)
-            lease.require_current(directory, follow_symlinks=follow_symlinks)
+            lease.require_current(
+                directory, follow_symlinks=follow_symlinks, parent_fd=parent_fd
+            )
             yield lease
         finally:
             os.close(descriptor)
 
 
 def directory_lock(
-    directory: Path, *, blocking: bool = True
+    directory: Path, *, blocking: bool = True, parent_fd: int | None = None
 ) -> AbstractContextManager[DirectoryLease]:
     """Lock a physical directory and expose its identity while the lock is held."""
     if sys.platform == "win32":
         return _windows_lock(directory, blocking=blocking)
-    return _posix_lock(directory, blocking=blocking)
+    return _posix_lock(
+        directory,
+        blocking=blocking,
+        follow_symlinks=parent_fd is None,
+        parent_fd=parent_fd,
+    )
 
 
 @contextmanager

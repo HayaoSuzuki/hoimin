@@ -40,11 +40,13 @@ class StageIdentity:
 
 @contextmanager
 def artifact_directory_lock(
-    directory: Path, *, purpose: str
+    directory: Path, *, purpose: str, parent_fd: int | None = None
 ) -> Generator[DirectoryLease]:
     with ExitStack() as locks:
         try:
-            lease = locks.enter_context(directory_lock(directory, blocking=False))
+            lease = locks.enter_context(
+                directory_lock(directory, blocking=False, parent_fd=parent_fd)
+            )
         except BlockingIOError as error:
             msg = f"{purpose} operation already running in {directory}"
             raise BlockingIOError(msg) from error
@@ -162,7 +164,7 @@ def discard_directory_stage(
     marker: Path,
     *,
     purpose: str,
-    discard_draft: Callable[[Path, os.stat_result], None],
+    discard_draft: Callable[[Path, os.stat_result, int | None], None],
     claim: StageIdentity | None = None,
     parent_fd: int | None = None,
 ) -> None:
@@ -210,7 +212,7 @@ def discard_directory_stage(
                         draft_identity,
                         purpose=purpose,
                     )
-                discard_draft(draft, draft_identity)
+                discard_draft(draft, draft_identity, fd)
             # Keep the marker until every owned entry has been removed.
             clear_staged_files(stage, (marker_name,), directory_fd=fd)
     remove_empty_directory(

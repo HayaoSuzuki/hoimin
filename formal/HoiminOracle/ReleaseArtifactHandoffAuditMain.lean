@@ -284,17 +284,19 @@ private def assemblyCleanupCorpus : String :=
     ("replacement_retained", toJson (target != some 1))
   ]).compress ++ "\n"
 
-private def stageCleanupCases : List (String × Nat × Bool) :=
-  [("unchanged", 0, true), ("replaced_after_child_removed", 1, true),
-   ("replaced_before_child_open", 1, false)]
+private def stageCleanupCases : List (String × Nat × Nat) :=
+  [("unchanged", 0, 0), ("replaced_after_child_removed", 0, 1),
+   ("replaced_before_child_open", 1, 1)]
 
 private def stageCleanupCorpus : String := String.join <| stageCleanupCases.map fun
-    (id, observed, ownsChild) =>
-  let (marker, directory) := if ownsChild then
+    (id, atChild, observed) =>
+  let draft := AssemblyOwnership.draftCleanupTarget 0 atChild true
+  let (marker, directory) := if draft.isSome then
     AssemblyOwnership.stageCleanup 0 0 observed observed else (none, none)
   (Json.mkObj [
     ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-stage-cleanup"),
     ("id", .str id), ("success", toJson (directory == some 0)),
+    ("original_draft_retained", toJson (draft != some 0)),
     ("original_marker_retained", toJson (marker != some 0)),
     ("replacement_retained", toJson (marker != some 1 && directory != some 1))
   ]).compress ++ "\n"
@@ -349,12 +351,23 @@ private def publicationParentCorpus : String :=
       ("accepted", toJson (StagePublicationParents.accepted input effect))
     ]).compress ++ "\n"
 
+private def publicationCollisionCorpus : String :=
+  let draft := AssemblyOwnership.draftCleanupTarget 0 1 true
+  let result := AssemblyOwnership.afterPublicationCollision draft
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "publication-collision-recovery"),
+    ("id", .str "collision_after_parent_move"),
+    ("reports_collision", toJson (result == .collision)),
+    ("reclaims_opened_stage", toJson (draft == some 0)),
+    ("preserves_replacement", toJson (draft != some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
-    publicationParentCorpus
+    publicationParentCorpus ++ publicationCollisionCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -432,8 +445,8 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release assembly variant: creates_child_by_reopened_path"
       return 2
     IO.println s!"creates_child_by_reopened_path: {copyCut}"
-    let some (stageCut, _, _) := stageCleanupCases.find? (fun (_, observed, ownsChild) =>
-        ownsChild && AssemblyOwnership.stageCleanup 0 0 observed observed == (some 0, none) &&
+    let some (stageCut, _, _) := stageCleanupCases.find? (fun (_, atChild, observed) =>
+        atChild == 0 && AssemblyOwnership.stageCleanup 0 0 observed observed == (some 0, none) &&
         AssemblyOwnership.stageCleanup 0 0 observed observed false == (some 1, some 1)) | do
       IO.eprintln "missed release assembly variant: removes_replaced_stage_marker"
       return 2
@@ -461,6 +474,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed publication variant: renames_by_reopened_parent_paths"
       return 2
     IO.println s!"renames_by_reopened_parent_paths: {moveCut}"
+    if AssemblyOwnership.afterPublicationCollision (AssemblyOwnership.draftCleanupTarget 0 1 true) !=
+        .collision ||
+        AssemblyOwnership.afterPublicationCollision (AssemblyOwnership.draftCleanupTarget 0 1 true false) !=
+          .cleanupFailed then
+      IO.eprintln "missed recovery variant: masks_collision_with_reopened_draft"
+      return 2
+    IO.println "masks_collision_with_reopened_draft: collision_after_parent_move"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

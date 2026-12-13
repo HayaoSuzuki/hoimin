@@ -15,9 +15,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": true,
         "opened": {
           "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -61,9 +69,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": true,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -107,9 +123,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -153,9 +177,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -199,9 +231,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -245,9 +285,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -291,9 +339,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
           "value": {
             "#tup": []
           }
@@ -337,9 +393,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
           "value": {
             "#tup": []
           }
@@ -383,9 +447,17 @@
             "#tup": []
           }
         },
+        "collision": false,
+        "draftBusy": false,
         "hasDraft": false,
         "opened": {
           "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Reclaimed",
           "value": {
             "#tup": []
           }

@@ -404,6 +404,32 @@ theorem stage_cleanup_authorizes_only_the_inspected_directory
       simp [stageCleanup, openedMatches, removalMatches]
   · simp [stageCleanup, openedMatches]
 
+def draftCleanupTarget (opened atPath : Nat) (available : Bool)
+    (useOpened := true) : Option Nat :=
+  if available && (useOpened || opened == atPath) then some opened else none
+
+theorem available_draft_is_reclaimed_in_the_opened_stage (opened atPath : Nat) :
+    draftCleanupTarget opened atPath true = some opened := by
+  simp [draftCleanupTarget]
+
+inductive FailedPublication | collision | cleanupFailed
+  deriving DecidableEq, Repr
+
+def afterPublicationCollision (reclaimed : Option Nat) : FailedPublication :=
+  if reclaimed.isSome then .collision else .cleanupFailed
+
+theorem bound_recovery_preserves_the_collision_error (opened atPath : Nat) :
+    afterPublicationCollision (draftCleanupTarget opened atPath true) = .collision := by
+  simp [available_draft_is_reclaimed_in_the_opened_stage, afterPublicationCollision]
+
+theorem reopened_stage_can_mask_the_collision_error :
+    afterPublicationCollision (draftCleanupTarget 0 1 true false) = .cleanupFailed ∧
+      afterPublicationCollision (draftCleanupTarget 0 1 true) = .collision := by decide
+
+theorem busy_draft_prevents_cleanup (opened atPath : Nat) :
+    draftCleanupTarget opened atPath false = none := by
+  simp [draftCleanupTarget]
+
 def removalTarget (expected atCheck : Nat) (entryInParent entryAtPath : Option Nat)
     (bindParent := true) : Option Nat :=
   if expected != atCheck then none

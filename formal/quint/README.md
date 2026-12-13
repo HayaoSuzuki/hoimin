@@ -360,15 +360,17 @@ that the replacement files remain untouched.
 
 The shared [stage cleanup model](release_stage_cleanup.qnt) separates deletion
 of the draft, unlinking the marker, and authorizing removal of the stage name.
-Both assembly and PyPI recovery bind the receipt and marker unlink to the
-opened stage. POSIX replays move the stage before opening its draft and after
-deleting the draft. They check that the replacement draft and marker are
-preserved, respectively. Authorization uses the identity observed before the
-filesystem removes the stage name. On POSIX the final identity check and
-removal resolve that name in the same open parent directory. On Windows a
-parent handle denies moving the parent during both operations. The POSIX
-replays move the parent immediately before removal and verify that the
-replacement retains its directory. The model includes a separate witness
+Both assembly and PyPI recovery bind draft access, the receipt, and marker
+unlink to the opened stage. POSIX replays move the stage before opening its
+draft and after deleting it. They check that the opened draft is reclaimed
+and the replacement is preserved. A separate replay moves the output parent
+after a contender occupies the destination. Cleanup removes the unpublished
+draft and the caller receives the original collision. Authorization uses the
+identity observed before the filesystem removes the stage name. On POSIX the
+final identity check and removal resolve that name in the same open parent
+directory. On Windows a parent handle denies moving the parent during both
+operations. The POSIX replays move the parent immediately before removal and
+verify that the replacement retains its directory. The model includes a separate witness
 where replacing the name within the checked parent after authorization
 changes which empty directory the filesystem removes.
 

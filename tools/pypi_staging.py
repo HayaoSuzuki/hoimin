@@ -161,13 +161,20 @@ def verify_published_files(
             _require_file_version(output / name, info, versions[name])
 
 
-def discard_draft(draft: Path, identity: os.stat_result) -> None:
+def discard_draft(
+    draft: Path, identity: os.stat_result, parent_fd: int | None = None
+) -> None:
     with release_staging.open_draft_directory(
-        draft, release_staging.draft_receipt(identity), purpose="PyPI"
+        draft,
+        release_staging.draft_receipt(identity),
+        purpose="PyPI",
+        parent_fd=parent_fd,
     ) as fd:
         entries = _draft_entry_stats(draft, directory_fd=fd)
         release_staging.clear_staged_files(draft, tuple(entries), directory_fd=fd)
-    release_staging.remove_empty_directory(draft, identity, purpose="PyPI draft")
+    release_staging.remove_empty_directory(
+        draft, identity, purpose="PyPI draft", parent_fd=parent_fd
+    )
 
 
 def reclaim_staging_output(output: Path) -> None:
