@@ -19,7 +19,7 @@ from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
-from tools import release
+from tools import pypi_staging, release
 from tools.release import checksums
 from tools.release_staging import (
     DRAFT,
@@ -1222,6 +1222,72 @@ def test_assembly_cleanup_stays_in_the_opened_draft(
     assert (draft / name).exists() == case["replacement_retained"]
     assert (draft / name).read_bytes() == b"independent"
     assert (stage / release.ASSEMBLY_STAGE_MARKER).is_file()
+
+
+class StageCleanupCase(TypedDict):
+    id: str
+    success: bool
+    original_marker_retained: bool
+    replacement_retained: bool
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", cases("platform-assembly-stage-cleanup"))
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+def test_stage_marker_cleanup_stays_in_the_opened_stage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: StageCleanupCase,
+    consumer: str,
+) -> None:
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard_stage = release.discard_assembly_stage
+        discard_draft = release.discard_assembly_draft
+        module, callback = release, "discard_assembly_draft"
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard_stage = pypi_staging.discard_stage
+        discard_draft = pypi_staging.discard_draft
+        module, callback = pypi_staging, "discard_draft"
+
+    stage.mkdir()
+    create_marked_draft(stage, marker, purpose=consumer)
+    original = tmp_path / "original"
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / marker).touch()
+    other_child = replacement / DRAFT / "hoimin-v1.2.3-windows-x86_64.whl"
+    if case["id"] == "replaced_before_child_open":
+        other_child.parent.mkdir()
+        other_child.write_bytes(b"independent")
+
+    def move_stage() -> None:
+        stage.rename(original)
+        replacement.rename(stage)
+
+    def discard_at_cut(draft: Path, identity: os.stat_result) -> None:
+        if case["id"] == "replaced_before_child_open":
+            move_stage()
+        discard_draft(draft, identity)
+        if case["id"] == "replaced_after_child_removed":
+            move_stage()
+
+    monkeypatch.setattr(module, callback, discard_at_cut)
+    if case["success"]:
+        discard_stage(stage)
+        assert not stage.exists()
+    else:
+        with pytest.raises(ValueError, match="directory changed"):
+            discard_stage(stage)
+        assert stage.exists() == case["replacement_retained"]
+        assert (stage / marker).read_bytes() == b""
+        if case["id"] == "replaced_before_child_open":
+            assert (stage / DRAFT / other_child.name).read_bytes() == b"independent"
+    assert (original / marker).is_file() == case["original_marker_retained"]
 
 
 @pytest.mark.parametrize(

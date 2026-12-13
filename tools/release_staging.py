@@ -133,36 +133,43 @@ def discard_directory_stage(
     *,
     marker_name: str,
     purpose: str,
-    discard_draft: Callable[[Path], None],
-    validate_marker: Callable[[Path], None] | None = None,
+    discard_draft: Callable[[Path, os.stat_result], None],
 ) -> None:
     """Remove a recognized stage while the caller holds its parent's lease."""
     if not os.path.lexists(stage):
         return
-    if not stat.S_ISDIR(stage.lstat().st_mode) or stage.is_junction():
-        msg = f"expected a regular {purpose} staging directory at {stage}"
-        raise ValueError(msg)
-    entries = set(stage.iterdir())
-    marker = stage / marker_name
-    draft = stage / DRAFT
-    if entries:
-        if marker not in entries or not entries <= {marker, draft}:
-            msg = f"unexpected contents in {purpose} staging directory {stage}"
-            raise ValueError(msg)
-        marker_info = marker.lstat()
-        if (
-            not stat.S_ISREG(marker_info.st_mode)
-            or marker_info.st_nlink != 1
-            or (validate_marker is None and marker_info.st_size != 0)
-        ):
-            msg = f"invalid {purpose} staging marker at {marker}"
-            raise ValueError(msg)
-        if validate_marker is not None:
-            validate_marker(marker)
-        if draft in entries:
-            discard_draft(draft)
-        # Keep the marker until every owned entry has been removed.
-        marker.unlink()
+    staging_purpose = f"{purpose} staging"
+    identity = regular_directory_identity(stage, purpose=staging_purpose)
+    with open_draft_directory(
+        stage, draft_receipt(identity), purpose=staging_purpose
+    ) as fd:
+        with os.scandir(stage if fd is None else fd) as listing:
+            names = {entry.name for entry in listing}
+        if names:
+            marker = stage / marker_name
+            if marker_name not in names or not names <= {marker_name, DRAFT}:
+                msg = f"unexpected contents in {purpose} staging directory {stage}"
+                raise ValueError(msg)
+            marker_info = _lstat_entry(marker, fd)
+            if not stat.S_ISREG(marker_info.st_mode) or marker_info.st_nlink != 1:
+                msg = f"invalid {purpose} staging marker at {marker}"
+                raise ValueError(msg)
+            receipt = read_draft_receipt(
+                marker, purpose=purpose, directory_fd=fd, inspected=marker_info
+            )
+            if DRAFT in names:
+                draft = stage / DRAFT
+                draft_identity = regular_directory_identity(
+                    draft, purpose=f"{purpose} draft", directory_fd=fd
+                )
+                if receipt:
+                    require_draft_receipt(
+                        draft, receipt, draft_identity, purpose=purpose
+                    )
+                discard_draft(draft, draft_identity)
+            # Keep the marker until every owned entry has been removed.
+            clear_staged_files(stage, (marker_name,), directory_fd=fd)
+    require_directory_identity(stage, identity, purpose=staging_purpose)
     stage.rmdir()
 
 
@@ -171,8 +178,16 @@ def require_unused_output(output: Path) -> None:
         raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
 
 
-def regular_directory_identity(path: Path, *, purpose: str) -> os.stat_result:
-    info = path.lstat()
+def _lstat_entry(path: Path, directory_fd: int | None) -> os.stat_result:
+    if directory_fd is None:
+        return path.lstat()
+    return os.stat(path.name, dir_fd=directory_fd, follow_symlinks=False)
+
+
+def regular_directory_identity(
+    path: Path, *, purpose: str, directory_fd: int | None = None
+) -> os.stat_result:
+    info = _lstat_entry(path, directory_fd)
     junction = (
         hasattr(info, "st_reparse_tag")
         and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
@@ -209,8 +224,16 @@ def create_marked_draft(
     return draft, identity
 
 
-def read_draft_receipt(marker: Path, *, purpose: str) -> bytes:
-    with open_release_file(marker) as source:
+def read_draft_receipt(
+    marker: Path,
+    *,
+    purpose: str,
+    directory_fd: int | None = None,
+    inspected: os.stat_result | None = None,
+) -> bytes:
+    with open_release_file(
+        marker, directory_fd=directory_fd, inspected=inspected
+    ) as source:
         receipt = source.read(128)
     if receipt and re.fullmatch(rb"[0-9]{1,20}:[0-9]{1,20}\n", receipt) is None:
         msg = f"invalid {purpose} staging marker at {marker}"
@@ -224,15 +247,6 @@ def require_draft_receipt(
     if receipt != draft_receipt(identity):
         msg = f"{purpose} draft directory changed at {draft}"
         raise ValueError(msg)
-
-
-def validate_draft_receipt(marker: Path, *, purpose: str) -> None:
-    receipt = read_draft_receipt(marker, purpose=purpose)
-    draft = marker.parent / DRAFT
-    # Empty legacy markers still permit recovery of a recognized draft.
-    if receipt and os.path.lexists(draft):
-        identity = regular_directory_identity(draft, purpose=f"{purpose} draft")
-        require_draft_receipt(draft, receipt, identity, purpose=purpose)
 
 
 @contextmanager

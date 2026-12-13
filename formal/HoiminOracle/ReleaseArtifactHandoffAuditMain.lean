@@ -284,10 +284,25 @@ private def assemblyCleanupCorpus : String :=
     ("replacement_retained", toJson (target != some 1))
   ]).compress ++ "\n"
 
+private def stageCleanupCases : List (String × Nat × Bool) :=
+  [("unchanged", 0, true), ("replaced_after_child_removed", 1, true),
+   ("replaced_before_child_open", 1, false)]
+
+private def stageCleanupCorpus : String := String.join <| stageCleanupCases.map fun
+    (id, observed, ownsChild) =>
+  let (marker, directory) := if ownsChild then
+    AssemblyOwnership.stageCleanup 0 0 observed observed else (none, none)
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-stage-cleanup"),
+    ("id", .str id), ("success", toJson (directory == some 0)),
+    ("original_marker_retained", toJson (marker != some 0)),
+    ("replacement_retained", toJson (marker != some 1 && directory != some 1))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
-    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus
+    assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++ stageCleanupCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -365,6 +380,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release assembly variant: creates_child_by_reopened_path"
       return 2
     IO.println s!"creates_child_by_reopened_path: {copyCut}"
+    let some (stageCut, _, _) := stageCleanupCases.find? (fun (_, observed, ownsChild) =>
+        ownsChild && AssemblyOwnership.stageCleanup 0 0 observed observed == (some 0, none) &&
+        AssemblyOwnership.stageCleanup 0 0 observed observed false == (some 1, some 1)) | do
+      IO.eprintln "missed release assembly variant: removes_replaced_stage_marker"
+      return 2
+    IO.println s!"removes_replaced_stage_marker: {stageCut}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

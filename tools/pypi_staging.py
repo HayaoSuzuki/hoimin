@@ -8,7 +8,6 @@ import shutil
 import stat
 import sys
 from contextlib import ExitStack, contextmanager
-from functools import partial
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
@@ -40,7 +39,6 @@ def discard_stage(stage: Path) -> None:
         marker_name=MARKER,
         purpose="PyPI",
         discard_draft=discard_draft,
-        validate_marker=partial(release_staging.validate_draft_receipt, purpose="PyPI"),
     )
 
 
@@ -58,19 +56,28 @@ def copy_draft_file(source: Path, destination: Path) -> None:
         shutil.copyfileobj(payload, draft)
 
 
-def _draft_entry_stats(draft: Path) -> dict[str, os.stat_result]:
-    release_staging.regular_directory_identity(draft, purpose="PyPI draft")
+def _draft_entry_stats(
+    draft: Path, *, directory_fd: int | None = None
+) -> dict[str, os.stat_result]:
+    if directory_fd is None:
+        release_staging.regular_directory_identity(draft, purpose="PyPI draft")
     entries = {}
-    for entry in draft.iterdir():
-        info = entry.lstat()
-        if (
-            not entry.name.endswith((".whl", ".whl.slsa.attestation"))
-            or not stat.S_ISREG(info.st_mode)
-            or info.st_nlink != 1
-        ):
-            msg = f"unexpected PyPI staging entry at {entry}"
-            raise ValueError(msg)
-        entries[entry.name] = info
+    with os.scandir(draft if directory_fd is None else directory_fd) as listing:
+        for entry in listing:
+            path = draft / entry.name
+            info = (
+                path.lstat()
+                if directory_fd is None
+                else entry.stat(follow_symlinks=False)
+            )
+            if (
+                not entry.name.endswith((".whl", ".whl.slsa.attestation"))
+                or not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1
+            ):
+                msg = f"unexpected PyPI staging entry at {path}"
+                raise ValueError(msg)
+            entries[entry.name] = info
     return entries
 
 
@@ -134,9 +141,14 @@ def verify_published_files(output: Path, approved: dict[str, str]) -> None:
             _require_file_version(output / name, info, versions[name])
 
 
-def discard_draft(draft: Path) -> None:
-    draft_entries(draft)
-    shutil.rmtree(draft)
+def discard_draft(draft: Path, identity: os.stat_result) -> None:
+    with release_staging.open_draft_directory(
+        draft, release_staging.draft_receipt(identity), purpose="PyPI"
+    ) as fd:
+        entries = _draft_entry_stats(draft, directory_fd=fd)
+        release_staging.clear_staged_files(draft, tuple(entries), directory_fd=fd)
+    release_staging.require_directory_identity(draft, identity, purpose="PyPI draft")
+    draft.rmdir()
 
 
 def reclaim_staging_output(output: Path) -> None:

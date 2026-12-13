@@ -387,6 +387,23 @@ theorem copied_file_is_created_in_the_owned_directory (created opened atCreate t
     (copied : copyTarget created opened atCreate = some target) : target = created := by
   by_cases same : opened = created <;> simp_all [copyTarget]
 
+def stageCleanup (inspected opened atUnlink atRemovalCheck : Nat) (useHandle := true) :
+    Option Nat × Option Nat :=
+  if opened != inspected then (none, none)
+  else if useHandle then
+    (some opened, if atRemovalCheck == inspected then some inspected else none)
+  else (some atUnlink, some atRemovalCheck)
+
+theorem stage_cleanup_authorizes_only_the_inspected_directory
+    (inspected opened atUnlink atRemovalCheck : Nat) :
+    let (marker, directory) := stageCleanup inspected opened atUnlink atRemovalCheck
+    (marker = none ∨ marker = some inspected) ∧
+      (directory = none ∨ directory = some inspected) := by
+  by_cases openedMatches : opened = inspected
+  · by_cases removalMatches : atRemovalCheck = inspected <;>
+      simp [stageCleanup, openedMatches, removalMatches]
+  · simp [stageCleanup, openedMatches]
+
 end AssemblyOwnership
 
 namespace AssemblyRecovery

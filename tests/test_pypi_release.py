@@ -152,14 +152,14 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import pypi_release, pypi_staging
+from tools import pypi_release, pypi_staging, release_staging
 
 assets = Path(sys.argv[1])
 cut = sys.argv[2]
 copy = shutil.copyfileobj
 install = pypi_release._install_new_directory
 open_path = Path.open
-discard = shutil.rmtree
+discard = release_staging.clear_staged_files
 
 def mark_or_exit(path, mode="r", *args, **kwargs):
     if cut == "before-marker" and path.name == pypi_staging.MARKER and mode == "xb":
@@ -181,17 +181,17 @@ def install_or_exit(source, output, **options):
         install(source, output, **options)
     os._exit(74)
 
-def discard_or_exit(path, *args, **kwargs):
-    if cut == "during-discard" and Path(path).name == pypi_staging.DRAFT:
-        next(Path(path).glob("*.whl")).unlink()
+def discard_or_exit(path, names, **kwargs):
+    if cut == "during-discard" and path.name == pypi_staging.DRAFT:
+        discard(path, names[:1], **kwargs)
         os._exit(74)
-    return discard(path, *args, **kwargs)
+    return discard(path, names, **kwargs)
 
 with (
     patch.object(Path, "open", autospec=True, side_effect=mark_or_exit),
     patch.object(shutil, "copyfileobj", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
-    patch.object(shutil, "rmtree", side_effect=discard_or_exit),
+    patch.object(release_staging, "clear_staged_files", side_effect=discard_or_exit),
 ):
     pypi_release.prepare_wheels(
         "v1.2.3", assets.parent / "release.json", assets, assets.parent / "dist"

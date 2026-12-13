@@ -42,7 +42,7 @@ from test_pypi_release import (
     write_wheel,
 )
 
-from tools import pypi_provenance, pypi_release, pypi_staging
+from tools import pypi_provenance, pypi_release, pypi_staging, release_staging
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -1478,16 +1478,20 @@ def install_staging_copy_faults(
 
 
 def install_staging_discard_fault(output: Path, mocker: MockerFixture) -> None:
-    def route_discard(path: str | Path, **_options: object) -> object:
+    def route_discard(
+        draft: Path, _names: tuple[str, ...], **_options: object
+    ) -> object:
         # The download workspace and its inner wheel preparation still clean up.
-        draft = Path(path)
         if draft.parent.parent == output.parent and draft.name == "draft":
             msg = "fixture output cleanup denied"
             raise PermissionError(msg)
         return DEFAULT
 
     mocker.patch.object(
-        shutil, "rmtree", wraps=shutil.rmtree, side_effect=route_discard
+        release_staging,
+        "clear_staged_files",
+        wraps=release_staging.clear_staged_files,
+        side_effect=route_discard,
     )
 
 

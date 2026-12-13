@@ -49,12 +49,9 @@ if TYPE_CHECKING or bool(__package__):
         open_draft_child,
         open_draft_directory,
         owned_stage,
-        read_draft_receipt,
-        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
-        validate_draft_receipt,
     )
     from .release_version import update_version_files
 else:
@@ -83,12 +80,9 @@ else:
         open_draft_child,
         open_draft_directory,
         owned_stage,
-        read_draft_receipt,
-        regular_directory_identity,
         require_directory_identity,
         require_unused_output,
         staging_entries,
-        validate_draft_receipt,
     )
     from release_version import update_version_files
 
@@ -380,14 +374,10 @@ def attestation_inputs(manifest: bytes, version: str) -> str:
     return "".join(outputs)
 
 
-def discard_assembly_draft(draft: Path) -> None:
-    identity = regular_directory_identity(draft, purpose="release assembly draft")
+def discard_assembly_draft(draft: Path, identity: os.stat_result) -> None:
     with artifact_directory_lock(draft, purpose="release assembly draft"):
-        receipt = read_draft_receipt(
-            draft.parent / ASSEMBLY_STAGE_MARKER, purpose="release assembly"
-        )
         with open_draft_directory(
-            draft, receipt or draft_receipt(identity), purpose="release assembly"
+            draft, draft_receipt(identity), purpose="release assembly"
         ) as fd:
             names: list[str] = []
             checksum_stage: os.stat_result | None = None
@@ -464,7 +454,6 @@ def discard_assembly_stage(stage: Path) -> None:
         marker_name=ASSEMBLY_STAGE_MARKER,
         purpose="release assembly",
         discard_draft=discard_assembly_draft,
-        validate_marker=partial(validate_draft_receipt, purpose="release assembly"),
     )
 
 

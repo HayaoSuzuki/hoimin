@@ -3181,6 +3181,15 @@ MODELS = (
             "ReleaseAssemblyOwnershipTest",
         ),
     ),
+    Model(
+        "release_stage_cleanup.qnt",
+        "ReleaseStageCleanup",
+        "release_stage_cleanup",
+        scenarios=("preservesReplacementStep",),
+        scenario_steps=8,
+        simulation_mutant_step="removesReplacementStep",
+        test_suite=("release_stage_cleanup_test.qnt", "ReleaseStageCleanupTest"),
+    ),
 )
 
 

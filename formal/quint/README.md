@@ -28,9 +28,9 @@ The reader removes fully qualified variable namespaces, rejects name collisions,
 and interprets ITF integer/set encoding. It does not calculate expected policies.
 
 `tools/verify_quint.py` owns the model registry, tool invocation and freshness
-checks. CI partitions the registry into three jobs. To rerun a CI partition
-locally, pass `--shard INDEX 3` with the job's one-based index. Quint Connect
-and the Rust replays run once in the first job. Each model generates four random
+checks. CI partitions the registry into four jobs. To rerun a CI partition
+locally, pass `--shard INDEX 4` with the job's one-based index. Quint Connect
+and the Rust replays run once in a separate job. Each model generates four random
 histories (seed 1172, 24 transitions, 20 samples). Named scenario actions
 normally generate 12-transition histories (24 for active worker schedules):
 `Report.interleavedStep` starts two mutants, rejects premature finish, and finishes them in reverse order;
@@ -357,6 +357,14 @@ Recovery enumerates and removes files through the opened draft directory.
 Before removing the directory entry it rechecks the identity at its path.
 The recovery replay moves the draft at the first file removal and verifies
 that the replacement files remain untouched.
+
+The shared [stage cleanup model](release_stage_cleanup.qnt) separates deletion
+of the draft, unlinking the marker, and authorizing removal of the stage name.
+Both assembly and PyPI recovery bind the receipt and marker unlink to the
+opened stage. POSIX replays move the stage before opening its draft and after
+deleting the draft. They check that the replacement draft and marker are
+preserved, respectively. Authorization uses the identity observed before the
+filesystem removes the stage name.
 
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory

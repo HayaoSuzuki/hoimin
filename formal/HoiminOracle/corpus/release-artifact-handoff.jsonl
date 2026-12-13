@@ -47,3 +47,6 @@
 {"id":"after-validation","mode":"platform-assembly-manifest-output","schema":1,"wrote_owned":false,"wrote_replacement":false}
 {"id":"replacement_during_validation","mode":"platform-assembly-checksum-read","schema":1,"uses_owned_assets":true}
 {"id":"replacement_after_recovery_check","mode":"platform-assembly-cleanup","owned_retained":false,"replacement_retained":true,"schema":1}
+{"id":"unchanged","mode":"platform-assembly-stage-cleanup","original_marker_retained":false,"replacement_retained":true,"schema":1,"success":true}
+{"id":"replaced_after_child_removed","mode":"platform-assembly-stage-cleanup","original_marker_retained":false,"replacement_retained":true,"schema":1,"success":false}
+{"id":"replaced_before_child_open","mode":"platform-assembly-stage-cleanup","original_marker_retained":true,"replacement_retained":true,"schema":1,"success":false}
