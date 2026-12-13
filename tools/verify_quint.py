@@ -3156,6 +3156,15 @@ MODELS = (
         simulation_mutant_step="trustsInitialReleaseStep",
         test_suite=("pypi_release_source_test.qnt", "PyPIReleaseSourceTest"),
     ),
+    Model(
+        "release_assembly_input.qnt",
+        "ReleaseAssemblyInput",
+        "release_assembly_input",
+        scenarios=("refusesReplacementStep",),
+        scenario_steps=6,
+        simulation_mutant_step="acceptsReplacementStep",
+        test_suite=("release_assembly_input_test.qnt", "ReleaseAssemblyInputTest"),
+    ),
 )
 
 

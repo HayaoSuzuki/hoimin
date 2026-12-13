@@ -450,11 +450,12 @@ def assemble_platform_artifacts(
                 )
                 raise ValueError(msg)
             for entry in entries:
-                if not stat.S_ISREG(entry.lstat().st_mode):
+                inspected = entry.lstat()
+                if not stat.S_ISREG(inspected.st_mode):
                     msg = f"expected a regular release asset: {entry}"
                     raise ValueError(msg)
                 with (
-                    entry.open("rb") as asset,
+                    open_release_file(entry, inspected=inspected) as asset,
                     (draft / entry.name).open("xb") as out,
                 ):
                     shutil.copyfileobj(asset, out)

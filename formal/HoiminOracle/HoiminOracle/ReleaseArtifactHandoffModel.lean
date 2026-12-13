@@ -339,6 +339,27 @@ theorem flat_copy_can_hide_swapped_producers :
 
 end PlatformAssembly
 
+namespace AssemblyInputOpen
+
+inductive Entry | missing | nonRegular | regular (identity : Nat)
+  deriving DecidableEq, Repr
+
+def accepts (inspected opened : Entry) (bindIdentity : Bool := true) : Bool :=
+  match inspected, opened with
+  | .regular expected, .regular actual => !bindIdentity || expected == actual
+  | _, _ => false
+
+theorem accepted_input_is_the_inspected_regular_file (inspected opened : Entry)
+    (accepted : accepts inspected opened = true) :
+    ∃ identity, inspected = .regular identity ∧ opened = .regular identity := by
+  cases inspected <;> cases opened <;> simp_all [accepts]
+
+theorem dropping_identity_accepts_a_replacement :
+    accepts (.regular 0) (.regular 1) false = true ∧
+      accepts (.regular 0) (.regular 1) = false := by decide
+
+end AssemblyInputOpen
+
 namespace AssemblyRecovery
 
 inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign

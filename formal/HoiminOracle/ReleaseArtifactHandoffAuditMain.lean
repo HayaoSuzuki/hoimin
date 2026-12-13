@@ -224,7 +224,19 @@ private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name
     ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
   ]).compress ++ "\n"
 
-private def corpus : String := selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus
+private def assemblyInputCases : List (String × AssemblyInputOpen.Entry) := [
+  ("unchanged", .regular 0), ("replacement", .regular 1), ("missing", .missing),
+  ("directory", .nonRegular)
+]
+
+private def assemblyInputCorpus : String := String.join <| assemblyInputCases.map fun (id, opened) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-input"), ("id", .str id),
+    ("accepted", toJson (AssemblyInputOpen.accepts (.regular 0) opened))
+  ]).compress ++ "\n"
+
+private def corpus : String :=
+  selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++ assemblyInputCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -276,6 +288,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: replaces_late_destination"
       return 2
     IO.println "replaces_late_destination: empty_contender_before_install"
+    let some (id, _) := assemblyInputCases.find? (fun (_, opened) =>
+        AssemblyInputOpen.accepts (.regular 0) opened false &&
+          !AssemblyInputOpen.accepts (.regular 0) opened) | do
+      IO.eprintln "missed release artifact handoff variant: copies_unchecked_input"
+      return 2
+    IO.println s!"copies_unchecked_input: {id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

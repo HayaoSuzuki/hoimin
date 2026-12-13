@@ -736,6 +736,52 @@ def isolated_builds(tmp_path: Path, platform_files: dict[str, Path]) -> Path:
     return source
 
 
+class AssemblyInputCase(TypedDict):
+    id: str
+    accepted: bool
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-input"))
+def test_assembly_opens_the_inspected_input(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: AssemblyInputCase,
+) -> None:
+    source = min(isolated_builds.rglob("*.whl"))
+    output = tmp_path / "dist"
+    lstat = Path.lstat
+    inspected = False
+
+    def inspect(path: Path) -> os.stat_result:
+        nonlocal inspected
+        info = lstat(path)
+        if path == source and not inspected:
+            inspected = True
+            if case["id"] != "unchanged":
+                previous = source.rename(tmp_path / "original.whl")
+                if case["id"] == "replacement":
+                    shutil.copyfile(previous, source)
+                elif case["id"] == "directory":
+                    source.mkdir()
+        return info
+
+    monkeypatch.setattr(Path, "lstat", inspect)
+    if case["accepted"]:
+        result = release.assemble_platform_artifacts(
+            isolated_builds, output, "1.2.3", "a" * 40
+        )
+        assert (output / "SHA256SUMS").read_bytes() == result
+    else:
+        with pytest.raises((OSError, ValueError)):
+            release.assemble_platform_artifacts(
+                isolated_builds, output, "1.2.3", "a" * 40
+            )
+        assert not output.exists()
+    assert inspected
+    assert not list(tmp_path.glob(".release-assembly-*"))
+
+
 def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
     isolated_builds: Path,
     tmp_path: Path,

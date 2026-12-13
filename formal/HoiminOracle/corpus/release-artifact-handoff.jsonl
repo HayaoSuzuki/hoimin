@@ -35,3 +35,7 @@
 {"cut":"before-install","id":"before-install","mode":"platform-assembly-recovery","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"ready","stage_reclaimed":true}
 {"cut":"after-install","id":"after-install","mode":"platform-assembly-recovery","published_after_exit":true,"published_after_retry":true,"retry_allowed":false,"schema":1,"stage_after_exit":"marked","stage_reclaimed":true}
 {"cut":"during-cleanup","id":"during-cleanup","mode":"platform-assembly-recovery","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"partial","stage_reclaimed":true}
+{"accepted":true,"id":"unchanged","mode":"platform-assembly-input","schema":1}
+{"accepted":false,"id":"replacement","mode":"platform-assembly-input","schema":1}
+{"accepted":false,"id":"missing","mode":"platform-assembly-input","schema":1}
+{"accepted":false,"id":"directory","mode":"platform-assembly-input","schema":1}

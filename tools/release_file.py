@@ -24,11 +24,17 @@ def _open_nonblocking(path: str, flags: int) -> int:
 
 
 @contextmanager
-def open_release_file(path: Path) -> Generator[BufferedReader]:
+def open_release_file(
+    path: Path, *, inspected: os.stat_result | None = None
+) -> Generator[BufferedReader]:
     with open(path, "rb", opener=_open_nonblocking) as stream:
-        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode):
             msg = f"non-file release input: {path}"
             raise NonRegularReleaseFileError(msg)
+        if inspected is not None and not os.path.samestat(inspected, opened):
+            msg = f"release input changed before open: {path}"
+            raise ValueError(msg)
         yield stream
 
 

@@ -306,6 +306,16 @@ archives because their combined filenames still match the release. Eight
 Lean-generated cases replay the real workflow and compare its result with
 the previous shared destination.
 
+Assembly checks that each opened input is a regular file with the identity
+seen at inspection, then copies from that open handle. The
+[input opening model](release_assembly_input.qnt) allows the path to change
+before inspection, before open, and after open. It detects both copying a
+replacement and waiting on a named pipe. Lean proves that acceptance requires
+matching regular-file identities. Generated cases exercise the assembler with
+an unchanged input, a same-content replacement, a missing file, and a
+directory at the input path. Ordinary SBOM and checksum checks still apply to
+the staged bytes.
+
 The [assembly recovery model](release_assembly_recovery.qnt) covers a
 reserved staging directory, the parent and draft leases, and exclusive
 installation. The next attempt can reclaim an abandoned partial copy or
