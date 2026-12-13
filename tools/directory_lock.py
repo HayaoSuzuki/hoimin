@@ -32,7 +32,7 @@ class DirectoryReplacedError(OSError):
     """The acquired lease covers an object that is no longer at the path."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DirectoryLease:
     identity: os.stat_result
     descriptor: int | None
@@ -44,10 +44,10 @@ class DirectoryLease:
         follow_symlinks: bool = True,
         parent_fd: int | None = None,
     ) -> None:
-        current = (
-            path.stat(follow_symlinks=follow_symlinks)
-            if parent_fd is None
-            else os.stat(path.name, dir_fd=parent_fd, follow_symlinks=follow_symlinks)
+        current = os.stat(
+            path if parent_fd is None else path.name,
+            dir_fd=parent_fd,
+            follow_symlinks=follow_symlinks,
         )
         if not os.path.samestat(self.identity, current):
             msg = "directory changed while using its lock"
