@@ -1,0 +1,1045 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Hashing",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "accepted": false,
+        "checked": {
+          "#set": []
+        },
+        "initial": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Edited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "live": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "digestMatches": false,
+                "version": {
+                  "tag": "Edited",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "digestMatches": true,
+                "version": {
+                  "tag": "Original",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

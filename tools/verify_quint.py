@@ -3008,7 +3008,7 @@ MODELS = (
         "pypi_published_readback.qnt",
         "PyPIPublishedReadback",
         "pypi_published_readback",
-        scenarios=("changedEarlierMemberStep",),
+        scenarios=("changedEarlierMemberStep", "replacedBeforeInventoryStep"),
         scenario_steps=10,
         simulation_mutant_step="acceptsStaleChecksumStep",
         test_suite=("pypi_published_readback_test.qnt", "PyPIPublishedReadbackTest"),

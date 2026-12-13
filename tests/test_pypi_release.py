@@ -555,6 +555,65 @@ def test_prepare_rejects_changes_during_public_readback(
     assert not pypi_staging.stage_path(output).exists()
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permits moving an open directory")
+@pytest.mark.parametrize("case", directory_boundary_cases("publication_directory"))
+def test_published_readback_uses_the_installed_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: BoundaryCase
+) -> None:
+    output = tmp_path / "dist"
+    original = tmp_path / "original"
+    alternate = tmp_path / "alternate"
+    name = "wheel.whl"
+    approved_bytes = b"approved wheel"
+    corrupt_bytes = b"different installed wheel"
+    approved = {name: hashlib.sha256(approved_bytes).hexdigest()}
+    verify = pypi_staging.verify_published_files
+    inventory = pypi_staging._draft_entry_stats  # noqa: SLF001 -- Move the directory immediately before inventory.
+
+    def replace_output() -> None:
+        (output / name).write_bytes(corrupt_bytes)
+        output.rename(original)
+        output.mkdir()
+        (output / name).write_bytes(approved_bytes)
+
+    def inventory_at_cut(
+        path: Path, *, directory_fd: int | None = None
+    ) -> dict[str, os.stat_result]:
+        if (
+            case["id"] == "replaced_before_inventory"
+            and path == output
+            and not original.exists()
+        ):
+            replace_output()
+        return inventory(path, directory_fd=directory_fd)
+
+    def verify_at_cut(
+        path: Path, digests: dict[str, str], *, identity: os.stat_result
+    ) -> None:
+        if case["id"] == "replaced_before_directory_open":
+            replace_output()
+        try:
+            verify(path, digests, identity=identity)
+        finally:
+            if original.exists():
+                output.rename(alternate)
+                original.rename(output)
+
+    monkeypatch.setattr(pypi_staging, "_draft_entry_stats", inventory_at_cut)
+    monkeypatch.setattr(pypi_staging, "verify_published_files", verify_at_cut)
+    assert not case["expected"]["accepted"]
+    with (
+        pytest.raises(ValueError, match="published PyPI"),
+        pypi_release.new_staging_output(output, approved=approved) as (draft, receipt),
+        pypi_staging.open_draft_file(draft / name, receipt) as target,
+    ):
+        target.write(approved_bytes)
+
+    assert output.is_dir() is case["expected"]["occupied"]
+    assert (output / name).read_bytes() == corrupt_bytes
+    assert (alternate / name).read_bytes() == approved_bytes
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="uses Windows directory sharing")
 def test_windows_draft_parent_cannot_be_renamed_during_write(tmp_path: Path) -> None:
     output = tmp_path / "dist"

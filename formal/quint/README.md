@@ -1717,6 +1717,10 @@ through the initial inventory, hashing, and the final comparison of file
 identities and change indicators. A matching hash is required for each file.
 The verifier keeps each hashed file open through the final comparison. On
 Windows it opens the verified files with read sharing for that interval.
+Readback checks the installed directory's identity before taking the inventory.
+On POSIX, the inventory, file opens, and final comparison use that directory
+descriptor. Two replays temporarily present matching bytes in a replacement
+directory, before the directory open and before the inventory read.
 Three Lean-generated replays cover an edit during a hash, an edit to a
 previously hashed file, and a replacement with the same bytes. Quint's
 negative control accepts a stale checksum after an earlier file changes.

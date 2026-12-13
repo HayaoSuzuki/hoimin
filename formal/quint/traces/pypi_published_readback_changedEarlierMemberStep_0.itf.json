@@ -39,6 +39,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -71,13 +77,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Initial",
+        "opened": {
+          "tag": "Unopened",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -115,6 +133,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -147,13 +171,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Reading",
+        "opened": {
+          "tag": "Published",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": false
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -191,6 +227,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -223,13 +265,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Hashing",
+        "opened": {
+          "tag": "Published",
           "value": {
-            "#bigint": "1"
+            "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": false,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -239,11 +293,7 @@
       "s": {
         "accepted": false,
         "checked": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         },
         "initial": {
           "#map": [
@@ -271,6 +321,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -303,13 +359,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Reading",
+        "opened": {
+          "tag": "Published",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "phase": {
+          "tag": "Hashing",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -351,6 +419,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -358,9 +432,9 @@
                 "#bigint": "1"
               },
               {
-                "digestMatches": false,
+                "digestMatches": true,
                 "version": {
-                  "tag": "Edited",
+                  "tag": "Original",
                   "value": {
                     "#tup": []
                   }
@@ -383,13 +457,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Reading",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -431,6 +517,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -463,13 +555,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Hashing",
+        "opened": {
+          "tag": "Published",
           "value": {
-            "#bigint": "2"
+            "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -482,9 +586,6 @@
           "#set": [
             {
               "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
             }
           ]
         },
@@ -514,6 +615,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -546,13 +653,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Reading",
+        "opened": {
+          "tag": "Published",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "phase": {
+          "tag": "Hashing",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -597,6 +716,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -629,13 +754,25 @@
             ]
           ]
         },
-        "phase": {
-          "tag": "Done",
+        "opened": {
+          "tag": "Published",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -680,6 +817,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -712,13 +855,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -763,6 +918,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -795,13 +956,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -846,6 +1019,12 @@
             ]
           ]
         },
+        "inventory": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "live": {
           "#map": [
             [
@@ -878,13 +1057,25 @@
             ]
           ]
         },
+        "opened": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Done",
           "value": {
             "#tup": []
           }
         },
-        "sampledDigestMatches": true
+        "sampledDigestMatches": true,
+        "visible": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],

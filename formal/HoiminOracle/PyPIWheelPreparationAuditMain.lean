@@ -253,8 +253,18 @@ private def readbackFixturesJson : List Json := readbackFixtures.map fun (id, ro
     ("boundary", .str "publication_version"), ("expected", Json.mkObj [
       ("accepted", toJson observed.accepted), ("occupied", toJson observed.output.isSome)])]
 
+private def directoryReadbackCases : List (String × DirectoryIdentity) :=
+  [("replaced_before_directory_open", .otherDirectory), ("replaced_before_inventory", .approved)]
+
+private def directoryReadbackFixturesJson : List Json := directoryReadbackCases.map fun (id, opened) =>
+  let accepted := confirmDirectoryReadback opened .otherDirectory false true
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str id),
+    ("boundary", .str "publication_directory"), ("expected", Json.mkObj [
+      ("accepted", toJson accepted), ("occupied", toJson true)])]
+
 private def publicationCorpus := String.join
-  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson ++ readbackFixturesJson).map (·.compress ++ "\n"))
+  ((exitFixtures ++ identityFixturesJson ++ boundaryFixturesJson ++ readbackFixturesJson ++
+    directoryReadbackFixturesJson).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
@@ -345,6 +355,12 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed PyPI readback version change: {name}"
         return 2
       IO.println s!"trust_digest_without_file_version: {name}"
+    for (name, opened) in directoryReadbackCases do
+      unless !confirmDirectoryReadback opened .otherDirectory false true &&
+          confirmDirectoryReadback opened .otherDirectory false true false do
+        IO.eprintln s!"missed PyPI directory readback substitution: {name}"
+        return 2
+      IO.println s!"readback_by_substituted_path: {name}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --output-publication PATH | --check-publication PATH | --sensitivity"

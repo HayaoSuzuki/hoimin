@@ -150,7 +150,7 @@ def new_staging_output(
             yield draft, draft_receipt(identity)
             _install_new_directory(draft, output, expected_source=identity)
             require_directory_identity(output, identity, purpose="published PyPI")
-            pypi_staging.verify_published_files(output, approved)
+            pypi_staging.verify_published_files(output, approved, identity=identity)
             require_directory_identity(output, identity, purpose="published PyPI")
         finally:
             pypi_staging.discard_stage(stage, claim=claim)

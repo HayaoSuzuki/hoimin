@@ -881,7 +881,7 @@ def test_assembly_copy_stays_in_its_owned_directory(
         encoding: str | None = None,
         errors: str | None = None,
         newline: str | None = None,
-    ) -> IO[str] | IO[bytes]:
+    ) -> IO[Any]:
         if mode == "xb" and path.parent == draft:
             move_draft()
         return open_path(path, mode, buffering, encoding, errors, newline)
@@ -1330,7 +1330,7 @@ def test_stage_creation_stays_in_the_claimed_parent(
             stage.rename(original)
             stage.mkdir()
 
-    def marker_by_name(path: Path, mode: str = "r") -> IO[str] | IO[bytes]:
+    def marker_by_name(path: Path, mode: str = "r") -> IO[Any]:
         if path == stage / marker and mode == "xb":
             replace_stage()
         return open_path(path, mode)

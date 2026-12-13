@@ -111,22 +111,31 @@ def _require_file_version(
         raise ValueError(msg)
 
 
-def verify_published_files(output: Path, approved: dict[str, str]) -> None:
-    initial = _draft_entry_stats(output)
-    if initial.keys() != approved.keys():
-        msg = "published PyPI inventory differs from the approved bundle"
-        raise ValueError(msg)
-    versions = {name: _file_version(info) for name, info in initial.items()}
+def verify_published_files(
+    output: Path, approved: dict[str, str], *, identity: os.stat_result
+) -> None:
     # Retain verified handles through the final inventory check so an unlinked
     # file cannot have its identity recycled within this pass.
-    with ExitStack() as files:
+    with (
+        release_staging.open_draft_directory(
+            output, release_staging.draft_receipt(identity), purpose="published PyPI"
+        ) as directory_fd,
+        ExitStack() as files,
+    ):
+        initial = _draft_entry_stats(output, directory_fd=directory_fd)
+        if initial.keys() != approved.keys():
+            msg = "published PyPI inventory differs from the approved bundle"
+            raise ValueError(msg)
+        versions = {name: _file_version(info) for name, info in initial.items()}
         for name, digest in approved.items():
             path = output / name
             if sys.platform == "win32":
                 files.enter_context(
                     release_staging.hold_windows_entry(path, directory=False)
                 )
-            source = files.enter_context(open_release_file(path))
+            source = files.enter_context(
+                open_release_file(path, directory_fd=directory_fd)
+            )
             fd = source.fileno()
             _require_file_version(path, os.fstat(fd), versions[name])
             observed = hashlib.file_digest(source, "sha256").hexdigest()
@@ -134,7 +143,7 @@ def verify_published_files(output: Path, approved: dict[str, str]) -> None:
             if observed != digest:
                 msg = f"published PyPI checksum mismatch: {name}"
                 raise ValueError(msg)
-        final = _draft_entry_stats(output)
+        final = _draft_entry_stats(output, directory_fd=directory_fd)
         if final.keys() != approved.keys():
             msg = "published PyPI inventory changed during verification"
             raise ValueError(msg)

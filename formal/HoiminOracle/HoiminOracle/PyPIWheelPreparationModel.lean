@@ -202,6 +202,18 @@ theorem readback_leaves_output_in_place (observed : IdentityObservation)
     (files : List PublishedReadback) :
     (confirmReadback observed files).output = observed.output := rfl
 
+def confirmDirectoryReadback (opened atInventory : DirectoryIdentity)
+    (approvedBytesMatch replacementBytesMatch : Bool) (bindDirectory := true) : Bool :=
+  let observed := if bindDirectory then opened else atInventory
+  (!bindDirectory || opened == .approved) &&
+    (if observed == .approved then approvedBytesMatch else replacementBytesMatch)
+
+theorem accepted_directory_readback_checks_the_approved_bytes
+    (opened atInventory : DirectoryIdentity) (approvedBytesMatch replacementBytesMatch : Bool)
+    (accepted : confirmDirectoryReadback opened atInventory approvedBytesMatch replacementBytesMatch = true) :
+    opened = .approved ∧ approvedBytesMatch = true := by
+  cases opened <;> simp_all [confirmDirectoryReadback]
+
 inductive WheelRead
   | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
   | copySource | draftDigest | draftMetadata

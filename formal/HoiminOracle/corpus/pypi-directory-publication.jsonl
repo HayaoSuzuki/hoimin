@@ -15,3 +15,5 @@
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"during_hash","schema":1}
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"between_hashes","schema":1}
 {"boundary":"publication_version","expected":{"accepted":false,"occupied":true},"id":"replace_inode","schema":1}
+{"boundary":"publication_directory","expected":{"accepted":false,"occupied":true},"id":"replaced_before_directory_open","schema":1}
+{"boundary":"publication_directory","expected":{"accepted":false,"occupied":true},"id":"replaced_before_inventory","schema":1}
