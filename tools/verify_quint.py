@@ -3102,7 +3102,13 @@ MODELS = (
         "release_assembly_recovery.qnt",
         "ReleaseAssemblyRecovery",
         "release_assembly_recovery",
-        scenarios=("refusesContenderStep", "installedRetryStep", "collisionRetryStep"),
+        scenarios=(
+            "refusesContenderStep",
+            "installedRetryStep",
+            "collisionRetryStep",
+            "successfulPublicationStep",
+            "busyRetryStep",
+        ),
         scenario_steps=16,
         simulation_mutant_step="replacesEmptyDestinationStep",
         test_suite=(

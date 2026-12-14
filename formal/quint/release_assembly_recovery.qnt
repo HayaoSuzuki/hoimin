@@ -113,7 +113,7 @@ module ReleaseAssemblyRecovery {
       | Ready => if (s.output == Missing) occupy else install(A, overwrite)
       | _ => s' = s
     }
-    | Cleaning => if (s.stage == Absent) s' = s else reclaim(A)
+    | Cleaning => if (s.stage == Absent) finishCleanup(A) else reclaim(A)
     | _ => s' = s
   }
 
@@ -135,6 +135,23 @@ module ReleaseAssemblyRecovery {
 
   action installedRetryStep = cleanupRetry(false)
   action collisionRetryStep = cleanupRetry(true)
+
+  action successfulPublicationStep =
+    if (s.phase == Preparing and s.stage == Ready) install(A, false)
+    else refusesContenderStep
+
+  // A exits during checksum generation. B holds the parent lease while
+  // the separate draft lease is released, then reclaims and starts over.
+  action busyRetryStep = match s.phase {
+    | Idle => if (s.stage == Absent) acquire(A)
+      else if (s.draftBusy) acquire(B) else setDraftBusy(true)
+    | Preparing => if (s.owner == Held(B)) s' = s
+      else if (s.stage == ChecksumDraft) interrupt(A) else refusesContenderStep
+    | Reclaiming => if (s.owner == Held(A)) reserve(A)
+      else if (s.draftBusy) setDraftBusy(false)
+      else if (s.stage == Absent) reserve(B) else reclaim(B)
+    | _ => s' = s
+  }
 
   // Keep the full step relation after a successful preparation. In a
   // free schedule, another writer often occupies the destination earlier.

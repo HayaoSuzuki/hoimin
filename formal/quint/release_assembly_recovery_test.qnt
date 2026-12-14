@@ -49,6 +49,17 @@ module ReleaseAssemblyRecoveryTest {
     init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true)).then(acquire(B))
       .expect(s.draftBusy and s.stage == ChecksumDraft and Safety)
 
+  run releaseBeforeDraftLockCheckAllowsAnotherReservationTest =
+    init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true)).then(acquire(B))
+      .then(setDraftBusy(false)).then(reclaim(B)).then(reclaim(B))
+      .then(reclaim(B)).then(reclaim(B)).then(reserve(B))
+      .expect(s.owner == Held(B) and s.phase == Preparing and s.stage == Empty and Safety)
+
+  run finishedCollisionIsReportedOnlyAfterReclamationTest =
+    init.then(collided).then(reclaim(A)).then(reclaim(A)).then(reclaim(A))
+      .then(reclaim(A)).then(finishCleanup(A))
+      .expect(rejectedAfterCleanup and s.owner == Free and s.output == Contender and Safety)
+
   run lateContenderCannotBeReplacedTest =
     init.then(startChecksum).then(prepare(A, ChecksumDraft, Ready))
       .then(occupy).then(install(A, false)).expect(s.output == Contender and Safety)

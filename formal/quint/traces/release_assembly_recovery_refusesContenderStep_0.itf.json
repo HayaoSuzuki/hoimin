@@ -567,16 +567,13 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Cleaning",
+          "tag": "DestinationExists",
           "value": {
             "#tup": []
           }
@@ -609,16 +606,13 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Cleaning",
+          "tag": "DestinationExists",
           "value": {
             "#tup": []
           }
@@ -651,16 +645,13 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Cleaning",
+          "tag": "DestinationExists",
           "value": {
             "#tup": []
           }
@@ -693,16 +684,13 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Cleaning",
+          "tag": "DestinationExists",
           "value": {
             "#tup": []
           }
