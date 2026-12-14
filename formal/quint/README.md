@@ -356,23 +356,30 @@ reclaim, while publication and destination-exists reports require the
 stage to be gone.
 
 The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
-replays four sampled traces and six named schedules. It compares the initial
+replays four sampled traces and seven named schedules. It compares the initial
 state and each successor with the complete Quint record, including the
-owner, first output and foreign-stage flag. The six schedules must also
+owner, first output and foreign-stage flag. The seven schedules must also
 visit their checkpoints in order and reach the expected final state.
 `successfulPublicationStep` finishes cleanup and reports publication.
 In `recoveryFailureStep`, B fails to remove the empty stage left after
 unlinking the marker. A retries and reports its earlier installation.
 In `busyRetryStep`, B acquires the parent lease while the checksum draft
 is busy. Once the draft lease is released, B reclaims the stage and starts over.
+In `lockedRetryStep`, the draft is still locked when B tries to reclaim it.
+The nonblocking check returns `DraftLocked` and releases the parent lease.
+B must acquire the parent again after the draft lease is released. Only
+then can B reclaim the partial copy and report an occupied destination.
+An unrecognized stage yields `ForeignStage` and stays untouched on retry.
+The independent draft lock applies to release assembly. PyPI staging uses
+the parent lease without this additional lock.
 The sensitivity check rejects a change of lease holder, a skipped removal
 and a change of destination on retry.
 
 The [recovery graph](release_assembly_recovery_graph.qnt) covers the full
-two-writer model. Lean starts at the initial state, applies all 14 events
+two-writer model. Lean starts at the initial state, applies all 15 events
 to every newly discovered state and stops when the queue is empty.
 `events_complete` proves that the event list includes every constructor
-and both writers. The graph contains 137 states and 520 distinct directed
+and both writers. The graph contains 152 states and 602 distinct directed
 edges, including self-loops. The [Quint test](release_assembly_recovery_test.qnt)
 checks the initial state, uniqueness of the rows, `Safety` and exact equality
 of the successor sets used by `step`. It detects both a missing acquisition

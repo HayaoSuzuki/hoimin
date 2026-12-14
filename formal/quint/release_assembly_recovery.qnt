@@ -4,7 +4,7 @@ module ReleaseAssemblyRecovery {
   type Writer = A | B
   type Owner = Free | Held(Writer)
   type Phase = Idle | Reclaiming | Preparing | Cleaning
-    | CleanupFailed | RecoveryFailed | DestinationExists | Published
+    | CleanupFailed | RecoveryFailed | DraftLocked | ForeignStage | DestinationExists | Published
   type Stage = Absent | Empty | Marked | Partial | ChecksumDraft | Ready | Unrecognized
   type Output = Missing | Contender | Installed
   type State = { owner: Owner, phase: Phase, stage: Stage, draftBusy: bool,
@@ -81,12 +81,20 @@ module ReleaseAssemblyRecovery {
         t.output != Missing and (not(checkStage) or t.stage == Absent))
       { ...t, owner: Free, phase: DestinationExists } else t
 
+  // A failed nonblocking draft lock or an unknown inventory aborts this
+  // attempt and releases the parent lease before checking the destination.
+  pure def refused(t: State, writer: Writer): State =
+    if (t.owner != Held(writer) or t.phase != Reclaiming) t
+    else if (t.stage == Unrecognized) { ...t, owner: Free, phase: ForeignStage }
+    else if (t.draftBusy) { ...t, owner: Free, phase: DraftLocked }
+    else t
+
   pure def writerSteps(t: State, w: Writer): Set[State] = Set(
     acquired(t, w), reclaimed(t, w), reserved(t, w),
     prepared(t, w, Empty, Marked), prepared(t, w, Marked, Partial),
     prepared(t, w, Partial, ChecksumDraft), prepared(t, w, ChecksumDraft, Ready),
     afterInstall(t, w, false), interrupted(t, w), failedCleanup(t, w),
-    finishedCleanup(t, w), reportedOccupied(t, w, true)
+    finishedCleanup(t, w), reportedOccupied(t, w, true), refused(t, w)
   )
 
   pure def successors(t: State): Set[State] =
@@ -109,6 +117,7 @@ module ReleaseAssemblyRecovery {
   action occupy = change(occupied(s))
   action install(writer: Writer, overwrite: bool): bool = change(afterInstall(s, writer, overwrite))
   action interrupt(writer: Writer): bool = change(interrupted(s, writer))
+  action refuse(writer: Writer): bool = change(refused(s, writer))
   action failCleanup(writer: Writer): bool = change(failedCleanup(s, writer))
   action finishCleanup(writer: Writer): bool = change(finishedCleanup(s, writer))
   action reportOccupied(writer: Writer, checkStage: bool): bool =
@@ -176,6 +185,18 @@ module ReleaseAssemblyRecovery {
     | _ => s' = s
   }
 
+  // Unlike busyRetryStep, B observes the lock before it is released.
+  // A competing destination must remain hidden until recovery succeeds.
+  action lockedRetryStep = match s.phase {
+    | Preparing => if (s.stage == Partial) interrupt(A) else busyRetryStep
+    | Reclaiming => if (s.draftBusy) {
+        if (s.output == Missing) occupy else refuse(B)
+      } else if (s.output == Contender and s.stage == Absent) reportOccupied(B, true)
+      else busyRetryStep
+    | DraftLocked => if (s.draftBusy) setDraftBusy(false) else acquire(B)
+    | _ => busyRetryStep
+  }
+
   // Keep the full step relation after a successful preparation. In a
   // free schedule, another writer often occupies the destination earlier.
   action preparedStep = match s.phase {
@@ -194,7 +215,10 @@ module ReleaseAssemblyRecovery {
     s.output == s.firstOutput,
     (s.stage == Unrecognized) iff s.foreign,
     s.draftBusy implies s.stage.in(Set(Partial, ChecksumDraft, Ready)),
-    (s.owner == Free) iff s.phase.in(Set(Idle, CleanupFailed, RecoveryFailed, DestinationExists, Published)),
+    (s.owner == Free) iff s.phase.in(Set(Idle, CleanupFailed, RecoveryFailed, DraftLocked,
+      ForeignStage, DestinationExists, Published)),
+    s.phase == DraftLocked implies s.stage.in(Set(Partial, ChecksumDraft, Ready)),
+    s.phase == ForeignStage implies s.stage == Unrecognized,
     s.phase == Preparing implies (not(s.draftBusy) and s.output != Installed),
     s.phase == Cleaning implies s.output != Missing,
     (s.phase == Cleaning and s.output == Installed) implies s.stage.in(Set(Marked, Empty, Absent)),

@@ -8,7 +8,7 @@ inductive Writer | a | b
 
 inductive Phase
   | idle | reclaiming (writer : Writer) | preparing (writer : Writer) | cleaning (writer : Writer)
-  | cleanupFailed | recoveryFailed | destinationExists | published
+  | cleanupFailed | recoveryFailed | draftLocked | foreignStage | destinationExists | published
   deriving DecidableEq, Repr
 
 def Phase.owner : Phase → Option Writer
@@ -26,7 +26,7 @@ structure Frame where
 -- that lease holder. Disabled events stutter, as allowed by Quint's step.
 inductive Event
   | acquire (writer : Writer) | toggleBusy | foreignStage | reclaim | reserve
-  | prepare | occupy | install | interrupt | fail | finish | reject | stutter
+  | prepare | occupy | install | interrupt | fail | finish | reject | refuse | stutter
   deriving DecidableEq, Repr
 
 def reclaimOne : Stage → Stage
@@ -99,11 +99,18 @@ def step (s : Frame) : Event → Frame
       if s.stage == .absent && s.output != .absent then { s with phase := .destinationExists }
       else s
     | _ => s
+  | .refuse =>
+    match s.phase with
+    | .reclaiming _ =>
+      if s.stage == .foreign then { s with phase := .foreignStage }
+      else if s.busy then { s with phase := .draftLocked }
+      else s
+    | _ => s
   | .stutter => s
 
 def events : List Event :=
   [.acquire .a, .acquire .b, .toggleBusy, .foreignStage, .reclaim, .reserve, .prepare,
-   .occupy, .install, .interrupt, .fail, .finish, .reject, .stutter]
+   .occupy, .install, .interrupt, .fail, .finish, .reject, .refuse, .stutter]
 
 theorem events_complete (event : Event) : event ∈ events := by
   cases event <;> simp [events]
@@ -121,6 +128,8 @@ def Safe (s : Frame) : Prop :=
   | .cleanupFailed => s.output ≠ .absent ∧ s.stage ≠ .absent ∧ s.stage ≠ .foreign ∧
       (s.output = .installed → s.stage ∈ [Stage.marked, .empty])
   | .recoveryFailed => s.stage ≠ .absent ∧ s.stage ≠ .foreign
+  | .draftLocked => s.stage ∈ [Stage.partialCopy, .checksumDraft, .ready]
+  | .foreignStage => s.stage = .foreign
   | .destinationExists => s.output ≠ .absent ∧ s.stage = .absent
   | .published => s.output = .installed ∧ s.stage = .absent
 
@@ -137,7 +146,8 @@ theorem step_safe (s : Frame) (event : Event) (h : Safe s) : Safe (step s event)
     · exact h
   case occupy =>
     split
-    · cases hp : s.phase <;> simp_all [Safe]
+    · refine ⟨h.1, ?_⟩
+      cases hp : s.phase <;> simp_all [Safe]
     · exact h
   case install =>
     split <;> try exact h
@@ -150,7 +160,7 @@ theorem step_safe (s : Frame) (event : Event) (h : Safe s) : Safe (step s event)
       split
       · exact h
       · cases hs : s.stage <;> simp_all [Safe, reclaimOne]
-  case foreignStage | prepare | reserve | fail | finish | reject =>
+  case foreignStage | prepare | reserve | fail | finish | reject | refuse =>
     repeat' first | exact h | split
     all_goals simp_all [Safe]
 

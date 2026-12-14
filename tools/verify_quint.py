@@ -3109,6 +3109,7 @@ MODELS = (
             "recoveryFailureStep",
             "successfulPublicationStep",
             "busyRetryStep",
+            "lockedRetryStep",
         ),
         scenario_steps=16,
         simulation_mutant_step="replacesEmptyDestinationStep",

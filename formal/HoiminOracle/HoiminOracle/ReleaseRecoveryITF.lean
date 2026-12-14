@@ -11,6 +11,7 @@ private def tag (name : String) (value : Json := Json.mkObj [("#tup", .arr #[])]
 private def phaseName : Phase → String
   | .idle => "Idle" | .reclaiming _ => "Reclaiming" | .preparing _ => "Preparing"
   | .cleaning _ => "Cleaning" | .cleanupFailed => "CleanupFailed"
+  | .draftLocked => "DraftLocked" | .foreignStage => "ForeignStage"
   | .recoveryFailed => "RecoveryFailed" | .destinationExists => "DestinationExists"
   | .published => "Published"
 
@@ -121,7 +122,14 @@ private def schedules : List Schedule :=
       checkpoints := [{ phase := .preparing .a, stage := .checksumDraft },
         { phase := .reclaiming .b, stage := .checksumDraft, busy := true },
         { phase := .reclaiming .b, stage := .checksumDraft }]
-      finalState := some { phase := .preparing .b, stage := .empty } }]
+      finalState := some { phase := .preparing .b, stage := .empty } },
+    { suffix := "lockedRetryStep_0", steps := 16
+      checkpoints := [
+        { phase := .reclaiming .b, stage := .partialCopy, busy := true, output := .contender },
+        { phase := .draftLocked, stage := .partialCopy, busy := true, output := .contender },
+        { phase := .draftLocked, stage := .partialCopy, output := .contender },
+        { phase := .reclaiming .b, stage := .partialCopy, output := .contender }]
+      finalState := some { phase := .destinationExists, output := .contender } }]
 
 private def checkSchedule (schedule : Schedule) (source : String) : Except String Unit := do
   let doc ← Json.parse source

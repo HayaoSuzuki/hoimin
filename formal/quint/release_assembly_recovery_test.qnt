@@ -86,6 +86,19 @@ module ReleaseAssemblyRecoveryTest {
     init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true)).then(acquire(B))
       .expect(s.draftBusy and s.stage == ChecksumDraft and Safety)
 
+  run lockedDraftRefusalReleasesParentBeforeRetryTest =
+    init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true))
+      .then(occupy).then(acquire(B)).then(refuse(B))
+      .expect(s.phase == DraftLocked and s.draftBusy and s.owner == Free and
+        s.stage == ChecksumDraft and s.output == Contender and Safety)
+      .then(acquire(A)).then(refuse(A)).expect(s.phase == DraftLocked and Safety)
+
+  run unrecognizedStageTakesPrecedenceOverDestinationTest =
+    init.then(change(withForeignStage(s))).then(occupy).then(acquire(A)).then(refuse(A))
+      .then(acquire(B)).then(refuse(B))
+      .expect(s.phase == ForeignStage and s.owner == Free and
+        s.stage == Unrecognized and s.output == Contender and Safety)
+
   run releaseBeforeDraftLockCheckAllowsAnotherReservationTest =
     init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true)).then(acquire(B))
       .then(setDraftBusy(false)).then(reclaim(B)).then(reclaim(B))
