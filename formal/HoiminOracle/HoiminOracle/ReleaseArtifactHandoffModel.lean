@@ -742,4 +742,92 @@ theorem exclusive_publication_leaves_late_contender :
 
 end AssemblyRecovery
 
+namespace PublicationCleanup
+open PrivateDraftHandoff
+
+-- The destination is occupied once the exclusive rename has either
+-- installed the approved draft or encountered a late contender.
+structure State where
+  output : AssemblyRecovery.Output
+  stage : Remainder
+  deriving DecidableEq, Repr
+
+inductive Result | published | occupied | cleanupFailed (collisionContext : Bool)
+  deriving DecidableEq, Repr
+
+def afterRename (contender : Bool) : State :=
+  let prior := if contender then AssemblyRecovery.Output.contender else .absent
+  let output := AssemblyRecovery.offerPublication prior
+  ⟨output, .marked (if output == .installed then vacant else ⟨.absent, .approved⟩)⟩
+
+def cleanup (state : State) (cut : Cut) : State :=
+  { state with stage := attempt state.stage cut }
+
+def finish (contender : Bool) (cut : Cut) : Result × State :=
+  let state := cleanup (afterRename contender) cut
+  let collision := state.output == .contender
+  let result := if state.stage != .gone then Result.cleanupFailed collision
+    else if collision then .occupied else .published
+  (result, state)
+
+-- On re-entry no rename has been attempted. Even an existing destination
+-- is checked only after recovery, so its collision cannot be the context
+-- of a failure here.
+def reenter (state : State) (cut : Cut) : Result × State :=
+  let next := cleanup state cut
+  if next.stage != .gone then (.cleanupFailed false, next)
+  else if next.output == .absent then (.published, { next with output := .installed })
+  else (.occupied, next)
+
+theorem cleanup_error_retains_the_collision :
+    finish true .beforeDraft =
+    (.cleanupFailed true, afterRename true) := by decide
+
+theorem finish_reports_remaining_work (contender : Bool) (cut : Cut) :
+    (finish contender cut).2.output = (afterRename contender).output ∧
+    ((finish contender cut).1 = .cleanupFailed contender ↔
+      (finish contender cut).2.stage ≠ .gone) := by
+  cases contender <;> cases cut <;> decide
+
+theorem retry_with_occupied_output (state : State) (cut : Cut)
+    (occupied : state.output ≠ .absent) :
+    reenter state cut =
+      (if (cleanup state cut).stage = .gone then .occupied else .cleanupFailed false,
+        cleanup state cut) := by
+  by_cases done : (cleanup state cut).stage = .gone <;>
+    simp [reenter, done, show (cleanup state cut).output ≠ .absent from occupied]
+
+def retries (state : State) (cuts : List Cut) : State :=
+  cuts.foldl (fun current cut => (reenter current cut).2) state
+
+theorem retries_preserve_the_winner (state : State) (cuts : List Cut)
+    (occupied : state.output ≠ .absent) :
+    retries state cuts = { state with stage := cuts.foldl attempt state.stage } := by
+  induction cuts generalizing state with
+  | nil => rfl
+  | cons cut rest ih =>
+    change retries (reenter state cut).2 rest = _
+    rw [retry_with_occupied_output state cut occupied]
+    exact ih (cleanup state cut) occupied
+
+-- In the absence of further writers, the next fault-free attempt reclaims
+-- all remaining work, even after an arbitrary sequence of cleanup failures.
+theorem retry_after_failures (contender : Bool) (first : Cut) (cuts : List Cut) :
+    reenter (retries (finish contender first).2 cuts) .complete =
+      (.occupied, { afterRename contender with stage := .gone }) := by
+  have winner : (afterRename contender).output ≠ .absent := by cases contender <;> decide
+  have occupied : (finish contender first).2.output ≠ .absent := by
+    rw [(finish_reports_remaining_work contender first).1]
+    exact winner
+  rw [retries_preserve_the_winner _ _ occupied]
+  have done := congrArg Prod.snd
+    (further_retries_repeat_the_first_observation (afterRename contender).stage (first :: cuts))
+  change attempt (cuts.foldl attempt (finish contender first).2.stage) .complete =
+    attempt (afterRename contender).stage .complete at done
+  have cleared : attempt (afterRename contender).stage .complete = .gone := by
+    cases contender <;> decide
+  simp [reenter, cleanup, done, cleared, (finish_reports_remaining_work contender first).1, winner]
+
+end PublicationCleanup
+
 end HoiminOracle.ReleaseArtifactHandoff
