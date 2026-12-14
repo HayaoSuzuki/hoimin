@@ -380,6 +380,17 @@ and confirms the stage name before admitting it. Cleanup in the same attempt
 also uses the recorded identity. POSIX replays for assembly and PyPI move the
 stage before its directory open, marker creation, and draft creation.
 
+After creation returns, both publishers retain the draft identity for
+their `finally` blocks. The next attempt starts with only the on-disk
+marker. For a recognized stage with one regular draft directory, Quint
+checks both names, two possible identities and three parsed receipts
+(original, replacement or empty). An empty marker permits legacy cleanup
+at `draft` only. A receipt naming the replacement cannot override the
+live claim. A later attempt can reclaim that directory if its receipt
+matches. The `lostClaimChangesRecovery` witness records this difference
+in authority. The negative control drops the claim during the first
+attempt. [Stage creation tests](release_stage_creation_test.qnt).
+
 The [stage parent lease model](release_stage_parent_lease.qnt) checks that
 recovery and stage creation operate in the directory whose lock was
 acquired. On POSIX both use the open descriptor from the lease. The
@@ -486,6 +497,11 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_handoff_
   --main=ReleaseManifestHandoffTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_private_draft_handoff_test.qnt \
   --main=ReleasePrivateDraftHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_stage_creation_test.qnt \
+  --main=ReleaseStageCreationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_stage_creation.qnt \
+  --main=ReleaseStageCreation --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=8 --witnesses=lostClaimChangesRecovery
 formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_handoff.qnt \
   --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
   --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
