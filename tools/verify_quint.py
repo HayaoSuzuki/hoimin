@@ -3119,6 +3119,15 @@ MODELS = (
         ),
     ),
     Model(
+        "release_legacy_checksum.qnt",
+        "ReleaseLegacyChecksum",
+        "release_legacy_checksum",
+        scenarios=("retryStep",),
+        scenario_steps=9,
+        simulation_mutant_step="removesMarkerFirstStep",
+        test_suite=("release_legacy_checksum_test.qnt", "ReleaseLegacyChecksumTest"),
+    ),
+    Model(
         "release_upload_identity.qnt",
         "ReleaseUploadIdentity",
         "release_upload_identity",

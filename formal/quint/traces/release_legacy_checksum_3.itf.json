@@ -1,0 +1,686 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Start",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Inspect",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "asset": true,
+        "badOuter": false,
+        "initial": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nested": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "BadEntry",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
