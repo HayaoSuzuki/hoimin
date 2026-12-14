@@ -501,6 +501,7 @@ jobs:
             HoiminOracle.GitHubReleasePublicationModel
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseRecoveryTrace
+            HoiminOracle.ReleaseRecoveryRetry
             HoiminOracle.ReleaseRecoveryITF
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel

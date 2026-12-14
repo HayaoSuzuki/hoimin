@@ -77,6 +77,16 @@ module ReleaseAssemblyRecoveryTest {
       .then(reclaim(B)).then(reclaim(B)).then(reclaim(B)).then(reclaim(B))
       .expect(s.stage == Absent and s.output == Missing and Safety)
 
+  // This is the longest uninterrupted retry in the Lean model.
+  run interruptedChecksumNeedsFourteenStepsToPublishTest =
+    init.then(startChecksum).then(interrupt(A))
+      .then(acquire(B)).then(4.reps(_ => reclaim(B))).then(reserve(B))
+      .then(prepare(B, Empty, Marked)).then(prepare(B, Marked, Partial))
+      .then(prepare(B, Partial, ChecksumDraft)).then(prepare(B, ChecksumDraft, Ready))
+      .then(install(B, false)).then(2.reps(_ => reclaim(B)))
+      .expect(s.phase == Cleaning and s.stage == Absent and s.output == Installed and Safety)
+      .then(finishCleanup(B)).expect(s.phase == Published and s.owner == Free and Safety)
+
   run publicationBeforeExitLeavesOnlyMarkerTest =
     init.then(startChecksum).then(prepare(A, ChecksumDraft, Ready)).then(install(A, false))
       .then(interrupt(A)).then(acquire(B)).then(reclaim(B)).then(reclaim(B))

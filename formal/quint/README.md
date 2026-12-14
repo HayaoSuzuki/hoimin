@@ -355,6 +355,18 @@ empty directory or no stage can remain. A failure requires work left to
 reclaim, while publication and destination-exists reports require the
 stage to be gone.
 
+The [retry proof](../HoiminOracle/HoiminOracle/ReleaseRecoveryRetry.lean)
+connects these individual operations to `AssemblyRecovery.retry`. After
+any finite history, a new caller can run the prescribed retry in at most
+14 state changes if there are no further faults, competing operations or
+lock changes. A held parent returns busy without a state change. Otherwise
+the caller acquires the parent and either refuses the stage or reclaims it
+before checking the destination. Lean proves the decision and final stage,
+output and lease state agree with the single-call model. A disabled action
+would invalidate the proof. An interrupted checksum with a free destination
+attains the bound in both Lean and Quint. The unrestricted schedule still
+allows indefinite stuttering.
+
 The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
 replays four sampled traces and seven named schedules. It compares the initial
 state and each successor with the complete Quint record, including the
