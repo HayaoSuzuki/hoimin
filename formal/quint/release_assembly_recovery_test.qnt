@@ -5,6 +5,36 @@ module ReleaseAssemblyRecoveryTest {
     acquire(A).then(reserve(A)).then(prepare(A, Empty, Marked))
       .then(prepare(A, Marked, Partial)).then(prepare(A, Partial, ChecksumDraft))
 
+  action ready = startChecksum.then(prepare(A, ChecksumDraft, Ready))
+  action installed = ready.then(install(A, false))
+  action collided = ready.then(occupy).then(install(A, false))
+
+  run cleanupMustFinishBeforeReportingSuccessTest =
+    init.then(installed).then(reclaim(A)).then(reclaim(A)).then(finishCleanup(A))
+      .expect(s.phase == Published and s.output == Installed and Safety)
+
+  run failedMarkerUnlinkDoesNotUndoPublicationTest =
+    init.then(installed).then(failCleanup(A))
+      .expect(failedAfterInstall and s.stage == Marked and Safety)
+
+  run failedRetryDoesNotReportTheOccupiedDestinationTest =
+    init.then(installed).then(failCleanup(A)).then(acquire(B)).then(reclaim(B))
+      .then(failCleanup(B))
+      .expect(s.phase == RecoveryFailed and s.stage == Empty and s.output == Installed and Safety)
+
+  run nextRetryCanReclaimTheEmptyStageTest =
+    init.then(installed).then(failCleanup(A)).then(acquire(B)).then(reclaim(B))
+      .then(failCleanup(B)).then(acquire(A)).then(reclaim(A)).then(reportOccupied(A, true))
+      .expect(rejectedAfterCleanup and s.output == Installed and Safety)
+
+  run cleanupFailureLeavesTheContenderAndUnpublishedDraftTest =
+    init.then(collided).then(failCleanup(A))
+      .expect(failedAfterCollision and s.stage == Ready and Safety)
+
+  run checkingTheDestinationBeforeRecoveryViolatesSafetyTest =
+    init.then(collided).then(failCleanup(A)).then(acquire(B)).then(reportOccupied(B, false))
+      .expect(s.phase == DestinationExists and s.stage == Ready and not(Safety))
+
   run interruptedChecksumStageCanBeReclaimedTest =
     init.then(startChecksum).then(interrupt(A)).then(acquire(B))
       .then(reclaim(B)).then(reclaim(B)).then(reclaim(B)).then(reclaim(B))

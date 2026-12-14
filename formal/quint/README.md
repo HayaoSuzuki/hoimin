@@ -324,6 +324,21 @@ a destination created while assembly was in progress. Six Lean-generated
 cases interrupt the real assembler before, during, and after installation
 and check the next attempt's result and directory contents.
 
+Cleanup can also fail while returning from an installation. The two
+schedules `installedRetryStep` and `collisionRetryStep` fail the first
+cleanup operation after an exclusive rename succeeds or encounters an
+occupied destination. In both cases the next lease holder must reclaim
+the stage before reporting that the destination exists. The installed
+directory or the contender stays in place. A second cleanup failure
+during recovery leaves its own remaining work. The negative control
+reports an occupied destination while an unpublished draft remains.
+
+For sampled runs, `preparedStep` guides writer A to a ready draft, then
+allows the usual choices of publication, competition, failure and exit.
+This reaches failures after a successful installation that can be rare
+when another writer can occupy the destination from the initial state.
+The default `step` retains those earlier interleavings.
+
 Assembly records its draft directory's device and inode in the staging
 marker. It checks that identity before renaming the draft, on the published
 path before reporting success, and before reclaiming a recorded draft.
@@ -523,6 +538,10 @@ formal/quint/node_modules/.bin/quint test formal/quint/platform_artifact_assembl
   --main=PlatformArtifactAssemblyTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_assembly_recovery_test.qnt \
   --main=ReleaseAssemblyRecoveryTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_assembly_recovery.qnt \
+  --main=ReleaseAssemblyRecovery --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=32 --step=preparedStep --witnesses=failedAfterInstall \
+  --witnesses=failedAfterCollision --witnesses=rejectedAfterCleanup
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_handoff_test.qnt \
   --main=ReleaseManifestHandoffTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_private_draft_handoff_test.qnt \

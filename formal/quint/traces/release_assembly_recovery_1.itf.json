@@ -55,7 +55,7 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
           "tag": "Missing",
           "value": {
@@ -75,7 +75,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -94,7 +94,130 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Held",
+          "value": {
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Held",
+          "value": {
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
+        "output": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
         "output": {
           "tag": "Missing",
           "value": {
@@ -117,133 +240,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Held",
-          "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
-          }
-        },
-        "phase": {
-          "tag": "Reclaiming",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Held",
-          "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
-          }
-        },
-        "phase": {
-          "tag": "Reclaiming",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Held",
-          "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
-          }
-        },
-        "phase": {
-          "tag": "Reclaiming",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -257,35 +254,32 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Reclaiming",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -299,35 +293,32 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Reclaiming",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -341,14 +332,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -356,7 +347,7 @@
         "owner": {
           "tag": "Held",
           "value": {
-            "tag": "A",
+            "tag": "B",
             "value": {
               "#tup": []
             }
@@ -369,7 +360,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -383,14 +374,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -398,7 +389,7 @@
         "owner": {
           "tag": "Held",
           "value": {
-            "tag": "A",
+            "tag": "B",
             "value": {
               "#tup": []
             }
@@ -411,7 +402,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -425,14 +416,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -440,7 +431,7 @@
         "owner": {
           "tag": "Held",
           "value": {
-            "tag": "A",
+            "tag": "B",
             "value": {
               "#tup": []
             }
@@ -453,7 +444,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -467,14 +458,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -492,7 +483,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -506,14 +497,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -531,7 +522,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -545,14 +536,14 @@
       "s": {
         "draftBusy": false,
         "firstOutput": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -570,7 +561,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -589,7 +580,7 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
           "tag": "Contender",
           "value": {
@@ -609,7 +600,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -628,7 +619,46 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
+        "output": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
         "output": {
           "tag": "Contender",
           "value": {
@@ -651,46 +681,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 16
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Free",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Idle",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -709,7 +700,7 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
           "tag": "Contender",
           "value": {
@@ -717,22 +708,19 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "B",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Reclaiming",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -751,7 +739,7 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
         "output": {
           "tag": "Contender",
           "value": {
@@ -761,7 +749,7 @@
         "owner": {
           "tag": "Held",
           "value": {
-            "tag": "B",
+            "tag": "A",
             "value": {
               "#tup": []
             }
@@ -774,7 +762,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -793,7 +781,88 @@
             "#tup": []
           }
         },
-        "foreign": false,
+        "foreign": true,
+        "output": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Held",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
+        "output": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "owner": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Unrecognized",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "draftBusy": false,
+        "firstOutput": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreign": true,
         "output": {
           "tag": "Contender",
           "value": {
@@ -816,85 +885,7 @@
           }
         },
         "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 20
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Free",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Idle",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 21
-      },
-      "s": {
-        "draftBusy": false,
-        "firstOutput": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreign": false,
-        "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "owner": {
-          "tag": "Free",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Idle",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": {
-          "tag": "Absent",
+          "tag": "Unrecognized",
           "value": {
             "#tup": []
           }
@@ -921,13 +912,16 @@
           }
         },
         "owner": {
-          "tag": "Free",
+          "tag": "Held",
           "value": {
-            "#tup": []
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Reclaiming",
           "value": {
             "#tup": []
           }
@@ -960,13 +954,16 @@
           }
         },
         "owner": {
-          "tag": "Free",
+          "tag": "Held",
           "value": {
-            "#tup": []
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Reclaiming",
           "value": {
             "#tup": []
           }
@@ -999,16 +996,13 @@
           }
         },
         "owner": {
-          "tag": "Held",
+          "tag": "Free",
           "value": {
-            "tag": "A",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
         "phase": {
-          "tag": "Reclaiming",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }

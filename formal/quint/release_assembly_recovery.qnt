@@ -4,6 +4,7 @@ module ReleaseAssemblyRecovery {
   type Writer = A | B
   type Owner = Free | Held(Writer)
   type Phase = Idle | Reclaiming | Preparing | Cleaning
+    | CleanupFailed | RecoveryFailed | DestinationExists | Published
   type Stage = Absent | Empty | Marked | Partial | ChecksumDraft | Ready | Unrecognized
   type Output = Missing | Contender | Installed
   type State = { owner: Owner, phase: Phase, stage: Stage, draftBusy: bool,
@@ -25,7 +26,7 @@ module ReleaseAssemblyRecovery {
   }
 
   action unrecognizedStage = all {
-    s.owner == Free and s.stage == Absent,
+    s.phase == Idle and s.stage == Absent,
     s' = { ...s, stage: Unrecognized, foreign: true },
   }
 
@@ -70,6 +71,25 @@ module ReleaseAssemblyRecovery {
     s' = { ...s, owner: Free, phase: Idle },
   }
 
+  // A failure in finally is reported even if the rename already installed
+  // the draft. The next lease holder can encounter the same failure.
+  action failCleanup(writer: Writer): bool = all {
+    s.owner == Held(writer) and s.phase.in(Set(Cleaning, Reclaiming)),
+    not(s.draftBusy) and not(s.stage.in(Set(Absent, Unrecognized))),
+    s' = { ...s, owner: Free, phase: if (s.phase == Cleaning) CleanupFailed else RecoveryFailed },
+  }
+
+  action finishCleanup(writer: Writer): bool = all {
+    s.owner == Held(writer) and s.phase == Cleaning and s.stage == Absent,
+    s' = { ...s, owner: Free, phase: if (s.output == Installed) Published else DestinationExists },
+  }
+
+  action reportOccupied(writer: Writer, checkStage: bool): bool = all {
+    s.owner == Held(writer) and s.phase == Reclaiming,
+    s.output != Missing and (not(checkStage) or s.stage == Absent),
+    s' = { ...s, owner: Free, phase: DestinationExists },
+  }
+
   action step = {
     nondet writer = Set(A, B).oneOf()
     nondet busy = Bool.oneOf()
@@ -77,7 +97,8 @@ module ReleaseAssemblyRecovery {
       acquire(writer), setDraftBusy(busy), unrecognizedStage, reclaim(writer), reserve(writer),
       prepare(writer, Empty, Marked), prepare(writer, Marked, Partial),
       prepare(writer, Partial, ChecksumDraft), prepare(writer, ChecksumDraft, Ready),
-      occupy, install(writer, false), interrupt(writer), s' = s,
+      occupy, install(writer, false), interrupt(writer), failCleanup(writer),
+      finishCleanup(writer), reportOccupied(writer, true), s' = s,
     }
   }
 
@@ -93,15 +114,51 @@ module ReleaseAssemblyRecovery {
       | _ => s' = s
     }
     | Cleaning => if (s.stage == Absent) s' = s else reclaim(A)
+    | _ => s' = s
   }
 
   action refusesContenderStep = lateContenderStep(false)
   action replacesEmptyDestinationStep = lateContenderStep(true)
 
+  // Fail the first cleanup operation. B must reclaim everything left by
+  // A before checking whether the output name is available.
+  action cleanupRetry(contender: bool): bool = match s.phase {
+    | Preparing => if (s.stage == Ready and not(contender)) install(A, false)
+      else refusesContenderStep
+    | Cleaning => failCleanup(A)
+    | CleanupFailed => acquire(B)
+    | Reclaiming => if (s.owner == Held(A)) reserve(A)
+      else if (s.stage == Absent) reportOccupied(B, true) else reclaim(B)
+    | DestinationExists => s' = s
+    | _ => refusesContenderStep
+  }
+
+  action installedRetryStep = cleanupRetry(false)
+  action collisionRetryStep = cleanupRetry(true)
+
+  // Keep the full step relation after a successful preparation. In a
+  // free schedule, another writer often occupies the destination earlier.
+  action preparedStep = match s.phase {
+    | Idle => if (s.stage == Absent and s.output == Missing) acquire(A) else step
+    | Reclaiming => if (s.owner == Held(A) and s.stage == Absent and s.output == Missing)
+        reserve(A) else step
+    | Preparing => if (s.owner == Held(A) and s.stage != Ready) refusesContenderStep else step
+    | _ => step
+  }
+
+  val failedAfterInstall = s.phase == CleanupFailed and s.output == Installed
+  val failedAfterCollision = s.phase == CleanupFailed and s.output == Contender
+  val rejectedAfterCleanup = s.phase == DestinationExists and s.stage == Absent
+
   val Safety = all {
     s.output == s.firstOutput,
     (s.stage == Unrecognized) iff s.foreign,
     s.draftBusy implies s.stage.in(Set(Partial, ChecksumDraft, Ready)),
-    (s.owner == Free) iff (s.phase == Idle),
+    (s.owner == Free) iff s.phase.in(Set(Idle, CleanupFailed, RecoveryFailed, DestinationExists, Published)),
+    s.phase.in(Set(CleanupFailed, RecoveryFailed)) implies not(s.stage.in(Set(Absent, Unrecognized))),
+    s.phase == CleanupFailed implies s.output != Missing,
+    failedAfterInstall implies s.stage.in(Set(Marked, Empty)),
+    s.phase == Published implies (s.output == Installed and s.stage == Absent),
+    s.phase == DestinationExists implies (s.output != Missing and s.stage == Absent),
   }
 }
