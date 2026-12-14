@@ -128,46 +128,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Captured",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
-          "tag": "DraftReplacement",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reclaimed": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "accepted": false,
-        "draft": {
-          "tag": "Contender",
           "value": {
             "#tup": []
           }
@@ -201,12 +162,12 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 4
       },
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -240,12 +201,12 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 5
       },
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -258,7 +219,46 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -284,7 +284,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -297,7 +297,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -323,7 +323,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -336,7 +336,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -362,7 +362,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -375,7 +375,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -401,7 +401,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -414,7 +414,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -440,7 +440,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -453,7 +453,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -479,7 +479,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -492,7 +492,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -518,7 +518,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -531,7 +531,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -557,7 +557,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -570,7 +570,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -596,7 +596,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -609,7 +609,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -635,7 +635,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -648,7 +648,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -674,7 +674,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -687,7 +687,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -713,7 +713,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -726,7 +726,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -752,7 +752,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -765,7 +765,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -791,7 +791,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -804,7 +804,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -830,7 +830,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -843,7 +843,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -869,7 +869,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -882,7 +882,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -908,7 +908,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -921,7 +921,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }
@@ -947,7 +947,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -960,7 +960,7 @@
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "ChangedIdentity",
           "value": {
             "#tup": []
           }

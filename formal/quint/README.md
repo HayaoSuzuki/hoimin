@@ -405,6 +405,22 @@ it is the only draft in the stage. The model also includes a replay that
 replaces the fresh private name after validation and checks that publication
 reports failure even though the final rename took effect.
 
+Recovery can stop before removing the private draft, after removing it,
+or after unlinking the marker. The next attempt lists the stage again.
+The [private draft tests](release_private_draft_handoff_test.qnt) cover
+every combination of vacant and reused names at those three points. A
+single new directory with the old receipt fails the identity check.
+Two children, or any child without a marker, fail the inventory check
+first. The negative control deletes a new occupant on the strength of a
+previous check. The shortest failing sequence is capture, interrupt,
+reclaim, reuse the private name, then resume without inspecting it.
+
+These transitions model changes **between attempts** in
+[`discard_directory_stage`](../../tools/release_staging.py). New occupants
+have distinct filesystem identities. The model excludes inode reuse,
+changes during a single cleanup attempt, and storage durability after
+power loss.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The
@@ -435,6 +451,11 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_assembly_recovery
   --main=ReleaseAssemblyRecoveryTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_handoff_test.qnt \
   --main=ReleaseManifestHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_private_draft_handoff_test.qnt \
+  --main=ReleasePrivateDraftHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_handoff.qnt \
+  --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py

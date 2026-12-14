@@ -1,0 +1,362 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Captured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "AfterDraftRemoval",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "AfterMarkerRemoval",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "AfterMarkerRemoval",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "accepted": false,
+        "draft": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "hasReceipt": true,
+        "output": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "Contender",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

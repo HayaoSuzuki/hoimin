@@ -1,6 +1,8 @@
 module ReleasePrivateDraftHandoff {
   type Entry = Empty | Approved | DraftReplacement | PrivateReplacement | Contender
-  type Phase = Ready | Captured | Verified | Rejected | Installed | Interrupted | Finished
+  type Phase = Ready | Captured | Verified | Rejected | Installed | Interrupted
+    | AfterDraftRemoval | AfterMarkerRemoval | UnexpectedContents | ChangedIdentity
+    | MissingReceipt | Finished
   type State = { phase: Phase, draft: Entry, privateDraft: Entry, output: Entry,
     hasReceipt: bool, reclaimed: Entry, accepted: bool }
 
@@ -70,10 +72,34 @@ module ReleasePrivateDraftHandoff {
 
   action recover(checkReceipt: bool): bool = all {
     s.phase == Interrupted,
-    s' = if (s.draft == Empty and s.privateDraft != Empty and
-        (not(checkReceipt) or (s.hasReceipt and s.privateDraft == Approved)))
-      { ...s, phase: Finished, reclaimed: s.privateDraft, privateDraft: Empty }
-      else { ...s, phase: Finished },
+    s.privateDraft != Empty,
+    s' = if (s.draft != Empty) { ...s, phase: UnexpectedContents }
+      else if (checkReceipt and not(s.hasReceipt)) { ...s, phase: MissingReceipt }
+      else if (checkReceipt and s.privateDraft != Approved) { ...s, phase: ChangedIdentity }
+      else { ...s, phase: AfterDraftRemoval, reclaimed: s.privateDraft, privateDraft: Empty },
+  }
+
+  // A restart re-lists the stage. hasReceipt records the evidence at the
+  // original reclaim, even after the marker itself has been unlinked.
+  val betweenRemovals = s.phase == AfterDraftRemoval or s.phase == AfterMarkerRemoval
+  val vacant = s.draft == Empty and s.privateDraft == Empty
+
+  action reuseName(privateSlot: bool): bool = all {
+    betweenRemovals,
+    if (privateSlot) s.privateDraft == Empty else s.draft == Empty,
+    s' = if (privateSlot) { ...s, privateDraft: Contender } else { ...s, draft: Contender },
+  }
+
+  action resume(reinspect: bool): bool = all {
+    betweenRemovals,
+    s' = if (vacant)
+      { ...s, phase: if (s.phase == AfterDraftRemoval) AfterMarkerRemoval else Finished }
+      else if (not(reinspect))
+        { ...s, phase: Finished, reclaimed: if (s.draft != Empty) s.draft else s.privateDraft,
+          draft: Empty, privateDraft: Empty }
+      else if (s.phase == AfterMarkerRemoval or (s.draft != Empty and s.privateDraft != Empty))
+        { ...s, phase: UnexpectedContents }
+      else { ...s, phase: ChangedIdentity },
   }
 
   action directPublish = all {
@@ -81,11 +107,13 @@ module ReleasePrivateDraftHandoff {
     s' = { ...s, phase: Installed, output: s.draft, draft: Empty },
   }
 
-  action stopped = all { s.phase == Finished, s' = s }
+  val refused = s.phase.in(Set(UnexpectedContents, ChangedIdentity, MissingReceipt))
+  action stopped = all { s.phase == Finished or refused, s' = s }
 
   action step = any {
     replaceDraft, occupyDraft, capture, verify, restore, replacePrivateName, occupyOutput,
-    publish, confirm, interrupt, loseReceipt, recover(true), stopped,
+    publish, confirm, interrupt, loseReceipt, recover(true),
+    reuseName(false), reuseName(true), resume(true), stopped,
   }
 
   action draftSwap(verifyPrivate: bool): bool = match s.phase {
@@ -96,15 +124,32 @@ module ReleasePrivateDraftHandoff {
     | Verified => publish
     | Installed => confirm
     | Interrupted => recover(true)
-    | Finished => stopped
+    | _ => stopped
   }
 
   action keepsReplacementPrivateStep = draftSwap(true)
   action publishesReplacedDraftStep = draftSwap(false)
 
+  action retryAfterReuseStep = match s.phase {
+    | Ready => capture
+    | Captured => interrupt
+    | Interrupted => recover(true)
+    | AfterDraftRemoval => resume(true)
+    | AfterMarkerRemoval => if (vacant) reuseName(true) else resume(true)
+    | _ => stopped
+  }
+
+  val refusedReuse = refused and s.reclaimed == Approved and not(vacant)
+  val cleaned = s.phase == Finished and s.reclaimed == Approved
+
   val Safety = all {
     s.output != DraftReplacement,
     s.accepted implies s.output == Approved,
     s.reclaimed != Empty implies s.reclaimed == Approved and s.hasReceipt,
+    cleaned implies vacant,
+    refused implies not(vacant),
+    s.phase == MissingReceipt implies not(s.hasReceipt) and s.reclaimed == Empty,
+    s.phase == ChangedIdentity implies s.hasReceipt and (s.draft == Empty or s.privateDraft == Empty),
+    (refused and s.draft != Empty and s.privateDraft != Empty) implies s.phase == UnexpectedContents,
   }
 }

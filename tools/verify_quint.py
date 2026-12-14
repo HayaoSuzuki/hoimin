@@ -3232,7 +3232,7 @@ MODELS = (
         "release_private_draft_handoff.qnt",
         "ReleasePrivateDraftHandoff",
         "release_private_draft_handoff",
-        scenarios=("keepsReplacementPrivateStep",),
+        scenarios=("keepsReplacementPrivateStep", "retryAfterReuseStep"),
         scenario_steps=8,
         simulation_mutant_step="publishesReplacedDraftStep",
         test_suite=(

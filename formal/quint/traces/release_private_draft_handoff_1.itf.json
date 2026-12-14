@@ -50,7 +50,7 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
+          "tag": "DraftReplacement",
           "value": {
             "#tup": []
           }
@@ -63,13 +63,13 @@
           }
         },
         "phase": {
-          "tag": "Captured",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
         },
         "privateDraft": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -96,7 +96,7 @@
         },
         "hasReceipt": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -108,7 +108,7 @@
           }
         },
         "privateDraft": {
-          "tag": "Approved",
+          "tag": "DraftReplacement",
           "value": {
             "#tup": []
           }
@@ -135,19 +135,19 @@
         },
         "hasReceipt": true,
         "output": {
-          "tag": "Contender",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Interrupted",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
         },
         "privateDraft": {
-          "tag": "Approved",
+          "tag": "DraftReplacement",
           "value": {
             "#tup": []
           }
@@ -167,32 +167,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
+          "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
         "hasReceipt": true,
         "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -206,32 +206,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
+          "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
         "hasReceipt": true,
         "output": {
-          "tag": "Contender",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -245,32 +245,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -284,32 +284,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -323,32 +323,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -362,32 +362,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -401,32 +401,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -440,32 +440,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -479,32 +479,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -518,32 +518,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -557,32 +557,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -596,32 +596,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -635,32 +635,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -674,32 +674,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -713,32 +713,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -752,32 +752,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -791,32 +791,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -830,32 +830,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -869,32 +869,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -908,32 +908,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
@@ -947,32 +947,32 @@
       "s": {
         "accepted": false,
         "draft": {
-          "tag": "Empty",
-          "value": {
-            "#tup": []
-          }
-        },
-        "hasReceipt": true,
-        "output": {
           "tag": "Contender",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "privateDraft": {
+        "hasReceipt": false,
+        "output": {
           "tag": "Empty",
           "value": {
             "#tup": []
           }
         },
+        "phase": {
+          "tag": "UnexpectedContents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateDraft": {
+          "tag": "DraftReplacement",
+          "value": {
+            "#tup": []
+          }
+        },
         "reclaimed": {
-          "tag": "Approved",
+          "tag": "Empty",
           "value": {
             "#tup": []
           }
