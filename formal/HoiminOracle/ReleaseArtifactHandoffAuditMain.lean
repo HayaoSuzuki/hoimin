@@ -465,13 +465,75 @@ def variants : List (String × Attempt) := [
 
 end CleanupRetry
 
+namespace ClaimReplay
+open DraftClaim
+
+structure Case where
+  privateSlot : Bool
+  replaced : Bool
+  marker : Marker
+
+def cases : List Case :=
+  [false, true].flatMap fun privateSlot =>
+    [false, true].flatMap fun replaced =>
+      [Marker.missing, .invalid, .empty, .recorded 0, .recorded 1].map fun marker =>
+        ⟨privateSlot, replaced, marker⟩
+
+def markerName : Marker → String
+  | .missing => "missing"
+  | .invalid => "truncated"
+  | .empty => "empty"
+  | .recorded 0 => "original"
+  | .recorded _ => "replacement"
+
+def Case.id (c : Case) : String :=
+  (if c.privateSlot then "private" else "draft") ++
+    (if c.replaced then "_replaced_" else "_unchanged_") ++ markerName c.marker
+
+def resultName : Verdict → String
+  | .cleared => "cleared"
+  | .unexpectedContents => "unexpected_contents"
+  | .invalidMarker => "invalid_marker"
+  | .missingReceipt => "missing_receipt"
+  | .changedIdentity => "changed_identity"
+
+abbrev Inspect := Option Nat → Marker → Nat → Bool → Verdict
+
+def replay (check : Inspect) (c : Case) : Verdict × Verdict :=
+  let observed := if c.replaced then 1 else 0
+  let live := check (some 0) c.marker observed c.privateSlot
+  -- Successful cleanup leaves no stage to inspect at the next entry.
+  (live, if live == .cleared then .cleared else check none c.marker observed c.privateSlot)
+
+def corpus : String := String.join <| cases.map fun c =>
+  let (live, restart) := replay inspect c
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "draft-claim"), ("id", .str c.id), ("private", toJson c.privateSlot),
+    ("replaced", toJson c.replaced), ("marker", .str (markerName c.marker)),
+    ("live", .str (resultName live)), ("restart", .str (resultName restart))
+  ]).compress ++ "\n"
+
+def variants : List (String × Inspect) := [
+  ("drops_live_claim", fun _ => inspect none),
+  ("retains_claim_across_restart", fun _ => inspect (some 0)),
+  ("accepts_empty_private_marker", fun claim marker child _ => inspect claim marker child false),
+  ("checks_claim_before_marker", fun claim marker child slot =>
+    if !AssemblyOwnership.allowsRecovery claim child then .changedIdentity
+    else inspect claim marker child slot),
+  ("treats_truncated_receipt_as_empty", fun claim marker =>
+    inspect claim (if marker == .invalid then .empty else marker))
+]
+
+end ClaimReplay
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
-    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++ ClaimReplay.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -599,6 +661,12 @@ def main (args : List String) : IO UInt32 := do
       let some c := CleanupRetry.cases.find? (fun c =>
         CleanupRetry.attempts broken c != CleanupRetry.attempts PrivateDraftHandoff.retry c) | do
         IO.eprintln s!"missed cleanup retry variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in ClaimReplay.variants do
+      let some c := ClaimReplay.cases.find? (fun c =>
+        ClaimReplay.replay broken c != ClaimReplay.replay DraftClaim.inspect c) | do
+        IO.eprintln s!"missed draft claim variant: {name}"
         return 2
       IO.println s!"{name}: {c.id}"
     return 0

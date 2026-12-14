@@ -1624,16 +1624,33 @@ def interrupt_cleanup(
             discard(stage)
 
 
-def cleanup_result(discard: Callable[[Path], None], stage: Path) -> str:
-    try:
-        discard(stage)
-    except ValueError as error:
-        if "unexpected contents" in str(error):
-            return "unexpected_contents"
-        if "draft directory changed" in str(error):
-            return "changed_identity"
-        raise
-    return "cleared"
+def cleanup_error(error: ValueError) -> str:
+    message = str(error)
+    if "unexpected contents" in message:
+        return "unexpected_contents"
+    if "draft directory changed" in message:
+        return "changed_identity"
+    if "staging marker" in message and "invalid" in message:
+        return "invalid_marker"
+    if "draft receipt" in message and "missing" in message:
+        return "missing_receipt"
+    raise error
+
+
+type StageSnapshot = dict[Path, tuple[int, int, bytes | None]]
+
+
+def stage_snapshot(stage: Path) -> StageSnapshot:
+    # A refusal must leave every name, identity and payload intact.
+    result = {}
+    for path in (stage, *stage.rglob("*")):
+        info = path.stat()
+        result[path] = (
+            info.st_dev,
+            info.st_ino,
+            path.read_bytes() if path.is_file() else None,
+        )
+    return result
 
 
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
@@ -1683,20 +1700,14 @@ def test_retry_after_interrupted_private_draft_cleanup(
     for source, target in replacements:
         source.rename(target)
 
-    # A refusal must leave every name, identity and payload intact.
-    def snapshot() -> dict[Path, tuple[int, int, bytes | None]]:
-        return {
-            path: (
-                path.stat().st_dev,
-                path.stat().st_ino,
-                path.read_bytes() if path.is_file() else None,
-            )
-            for path in (stage, *stage.rglob("*"))
-        }
-
-    original = snapshot()
+    original = stage_snapshot(stage)
     for expected in case["attempts"]:
-        result = cleanup_result(discard, stage)
+        try:
+            discard(stage)
+        except ValueError as error:
+            result = cleanup_error(error)
+        else:
+            result = "cleared"
         assert {
             "result": result,
             "stage": stage.is_dir(),
@@ -1705,8 +1716,98 @@ def test_retry_after_interrupted_private_draft_cleanup(
             "private": candidate.is_dir(),
         } == expected
         if expected["stage"]:
-            assert snapshot() == original
+            assert stage_snapshot(stage) == original
         assert not output.exists()
+
+
+class DraftClaimCase(TypedDict):
+    schema: int
+    private: bool
+    replaced: bool
+    marker: str
+    live: str
+    restart: str
+
+
+CLAIM_WHEEL = "hoimin-v1.2.3-windows-x86_64.whl"
+
+
+def arrange_claim(case: DraftClaimCase, draft: Path, marker: Path, peer: Path) -> None:
+    (draft / CLAIM_WHEEL).write_bytes(b"original")
+    peer.mkdir()
+    (peer / CLAIM_WHEEL).write_bytes(b"replacement")
+    original = marker.read_bytes()
+    replacement = release_staging.draft_receipt(peer.stat())
+    assert original == release_staging.draft_receipt(draft.stat())
+    assert original != replacement
+    if case["replaced"]:
+        draft.rename(peer.with_name("saved"))
+        peer.rename(draft)
+    if case["private"]:
+        draft.rename(draft.with_name(release_staging.PUBLISH_PREFIX + "a" * 32))
+
+    if case["marker"] == "missing":
+        marker.unlink()
+    else:
+        marker.write_bytes(
+            {
+                "original": original,
+                "replacement": replacement,
+                "truncated": original.removesuffix(b"\n"),
+                "empty": b"",
+            }[case["marker"]]
+        )
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="draft-claim"))
+def test_draft_claim_during_cleanup_and_restart(
+    tmp_path: Path, case: DraftClaimCase, consumer: str
+) -> None:
+    assert case["schema"] == 1
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = stage / release.ASSEMBLY_STAGE_MARKER
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = stage / pypi_staging.MARKER
+
+    before: StageSnapshot = {}
+
+    def abort_attempt(*, live: bool) -> None:
+        nonlocal before
+        staging = (
+            release.release_assembly_draft(output)
+            if consumer == "assembly"
+            else pypi_release.new_staging_output(output, approved={})
+        )
+        with staging as (draft, _):
+            if live:
+                arrange_claim(case, draft, marker, tmp_path / "peer")
+                before = stage_snapshot(stage)
+            # Exercise finally without publishing. On retry the abandoned
+            # stage is inspected before the second context can yield.
+            raise CleanupInterruptedError
+
+    for live, expected in ((True, case["live"]), (False, case["restart"])):
+        with pytest.raises((CleanupInterruptedError, ValueError)) as failure:
+            abort_attempt(live=live)
+        assert before
+        error = failure.value
+        if isinstance(error, CleanupInterruptedError):
+            result = "cleared"
+        else:
+            assert isinstance(error.__context__, CleanupInterruptedError) == live
+            result = cleanup_error(error)
+        assert result == expected
+        assert not output.exists()
+        if expected == "cleared":
+            assert not stage.exists()
+        else:
+            assert stage_snapshot(stage) == before
+        if case["replaced"]:
+            assert (tmp_path / "saved" / CLAIM_WHEEL).read_bytes() == b"original"
 
 
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])

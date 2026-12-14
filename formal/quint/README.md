@@ -391,6 +391,36 @@ matches. The `lostClaimChangesRecovery` witness records this difference
 in authority. The negative control drops the claim during the first
 attempt. [Stage creation tests](release_stage_creation_test.qnt).
 
+In [Lean](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean),
+`DraftClaim.losing_claim_changes_decision_iff` gives the exact boundary
+for arbitrary identities. The two decisions differ precisely when the
+child differs from the live claim and either its receipt matches or the
+original name has an empty marker. The marker is the only surviving
+identity evidence on restart. This assumes one regular child in the same
+stage, with recognized files and no concurrent changes during inspection.
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean)
+crosses both names and both child identities with five marker states.
+The [replay](../../tests/test_release_artifact_handoff_oracle.py) interrupts
+`release_assembly_draft` and `new_staging_output` before publication, then
+enters each context a second time. These 20 `internal-fixture` cases per
+publisher compare both outcomes and check that refusal preserves the stage.
+
+| Marker for the sole child | During cleanup | At next entry |
+| --- | --- | --- |
+| Absent | Unexpected contents | Unexpected contents |
+| Truncated before the newline | Invalid marker | Invalid marker |
+| Empty at a private name | Missing receipt | Missing receipt |
+| Empty at `draft` | Require the live identity | Allow legacy recovery |
+| Recorded original or replacement | Require both identities to match the child | Require the receipt to match the child |
+
+Three cases per publisher change from refusal to successful recovery.
+All have a replacement directory. Two have an updated receipt, one at
+each name. The third uses the empty marker at `draft`. The sensitivity
+check drops or retains the claim at the wrong time, admits an empty
+private receipt, reverses diagnostic precedence, and treats a truncated
+receipt as empty. No case publishes an output.
+
 The [stage parent lease model](release_stage_parent_lease.qnt) checks that
 recovery and stage creation operate in the directory whose lock was
 acquired. On POSIX both use the open descriptor from the lease. The
