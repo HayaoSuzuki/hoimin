@@ -1198,21 +1198,131 @@ with (
     checksums(output, "1.2.3", "a" * 40, verify=True)
 
 
-def test_assembly_recovers_legacy_checksum_stage(
-    isolated_builds: Path, tmp_path: Path
+class LegacyAttempt(TypedDict):
+    cut: str
+    expected: dict[str, str]
+
+
+class LegacyCase(TypedDict):
+    schema: int
+    layout: str
+    bad_outer: bool
+    occupied: bool
+    attempts: list[LegacyAttempt]
+
+
+def make_legacy_stage(stage: Path, case: LegacyCase) -> None:
+    draft = stage / DRAFT
+    inner = draft / release.CHECKSUM_STAGE
+    inner.mkdir(parents=True)
+    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
+    (draft / "hoimin-v1.2.3-windows-x86_64.zip").write_bytes(b"old asset")
+    if case["bad_outer"]:
+        (draft / "notes.txt").write_bytes(b"foreign")
+    layout = case["layout"]
+    marker = inner / release.CHECKSUM_STAGE_MARKER
+    payload = inner / release.CHECKSUM_NAME
+    if layout not in {"empty", "unmarked"}:
+        marker.write_bytes(b"bad" if layout == "nonempty_marker" else b"")
+    if layout == "payload_directory":
+        payload.mkdir()
+    elif layout not in {"empty", "marker"}:
+        payload.write_bytes(b"partial")
+    if layout == "extra":
+        (inner / "notes.txt").write_bytes(b"foreign")
+    if layout in {"linked_marker", "linked_payload"}:
+        (stage.parent / "peer").hardlink_to(
+            marker if layout == "linked_marker" else payload
+        )
+
+
+def legacy_attempt(source: Path, output: Path, cut: str) -> str:
+    if cut != "none":
+        child = command(
+            sys.executable,
+            "-c",
+            """\
+import os
+import sys
+from pathlib import Path
+from tools import release
+
+target = {"payload": release.CHECKSUM_NAME, "marker": release.CHECKSUM_STAGE_MARKER,
+          "directory": release.CHECKSUM_STAGE}[sys.argv[3]]
+operation = "rmdir" if sys.argv[3] == "directory" else "unlink"
+remove = getattr(os, operation)
+
+def exit_after_removal(path, **kwargs):
+    remove(path, **kwargs)
+    if Path(path).name == target:
+        os._exit(74)
+
+setattr(os, operation, exit_after_removal)
+source, output = map(Path, sys.argv[1:3])
+release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+""",
+            str(source),
+            str(output),
+            cut,
+            cwd=ROOT,
+        )
+        assert child.returncode == 74, child.stderr
+        return "interrupted"
+    try:
+        release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+    except FileExistsError as error:
+        if error.errno != EEXIST or error.filename != str(output):
+            raise
+        return "occupied"
+    except ValueError as error:
+        for message, label in (
+            ("unexpected release assembly staging entry at ", "bad_outer"),
+            ("missing checksum staging marker at ", "missing_marker"),
+            ("unexpected checksum staging entry at ", "bad_entry"),
+        ):
+            if str(error).startswith(message):
+                return label
+        raise
+    return "assembled"
+
+
+def legacy_remainder(stage: Path, original: StageSnapshot) -> str:
+    if not os.path.lexists(stage):
+        return "cleared"
+    current = stage_snapshot(stage)
+    # Every surviving entry must have its original identity and contents.
+    assert current.items() <= original.items()
+    removed = original.keys() - current.keys()
+    inner = stage / DRAFT / release.CHECKSUM_STAGE
+    payload = inner / release.CHECKSUM_NAME
+    marker = inner / release.CHECKSUM_STAGE_MARKER
+    return {
+        frozenset(): "original",
+        frozenset({payload}): "marker",
+        frozenset({payload, marker}): "empty",
+        frozenset({payload, marker, inner}): "absent",
+    }[frozenset(removed)]
+
+
+@pytest.mark.parametrize(
+    "case", cases("strict", kind="legacy-checksum") + cases(kind="legacy-checksum")
+)
+def test_legacy_checksum_retry_matches_lean(
+    isolated_builds: Path, tmp_path: Path, case: LegacyCase
 ) -> None:
+    assert case["schema"] == 1
     output = tmp_path / "dist"
     stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
-    old_checksum_stage = stage / DRAFT / release.CHECKSUM_STAGE
-    old_checksum_stage.mkdir(parents=True)
-    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
-    (old_checksum_stage / release.CHECKSUM_STAGE_MARKER).touch()
-    (old_checksum_stage / release.CHECKSUM_NAME).write_bytes(b"partial")
-
-    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-
-    assert not stage.exists()
-    checksums(output, "1.2.3", "a" * 40, verify=True)
+    make_legacy_stage(stage, case)
+    original = stage_snapshot(stage)
+    winner = prepare_assembly_output(output, occupied=case["occupied"])
+    for attempt in case["attempts"]:
+        result = legacy_attempt(isolated_builds, output, attempt["cut"])
+        assert {
+            "result": result,
+            "stage": legacy_remainder(stage, original),
+            "output": assembly_destination(output, winner),
+        } == attempt["expected"]
 
 
 class AssemblyCleanupCase(TypedDict):
@@ -1651,6 +1761,24 @@ def stage_snapshot(stage: Path) -> StageSnapshot:
             path.read_bytes() if path.is_file() else None,
         )
     return result
+
+
+def prepare_assembly_output(output: Path, *, occupied: bool) -> StageSnapshot | None:
+    if not occupied:
+        return None
+    output.mkdir()
+    (output / "winner").write_bytes(b"contender")
+    return stage_snapshot(output)
+
+
+def assembly_destination(output: Path, winner: StageSnapshot | None) -> str:
+    if winner is not None:
+        assert stage_snapshot(output) == winner
+        return "contender"
+    if not os.path.lexists(output):
+        return "absent"
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+    return "installed"
 
 
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
@@ -2359,28 +2487,17 @@ def test_assembly_lease_retry_matches_lean(
             marker.write_bytes(release_staging.draft_receipt(draft.stat()))
             (draft / release.CHECKSUM_NAME).write_bytes(b"partial")
     before = stage_snapshot(stage)
-    if case["occupied"]:
-        output.mkdir()
-        (output / "winner").write_bytes(b"contender")
-    winner = stage_snapshot(output) if output.exists() else None
+    winner = prepare_assembly_output(output, occupied=case["occupied"])
 
     for attempt in case["attempts"]:
         result = assembly_lease_result(isolated_builds, output, stage, attempt)
         retained = os.path.lexists(stage)
         if retained:
             assert stage_snapshot(stage) == before
-        if winner is not None:
-            assert stage_snapshot(output) == winner
-            destination = "contender"
-        elif os.path.lexists(output):
-            checksums(output, "1.2.3", "a" * 40, verify=True)
-            destination = "installed"
-        else:
-            destination = "absent"
         assert {
             "result": result,
             "stage": case["stage"] if retained else "absent",
-            "output": destination,
+            "output": assembly_destination(output, winner),
         } == attempt["expected"]
 
 

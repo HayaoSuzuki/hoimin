@@ -446,6 +446,31 @@ After changing the transition model, regenerate the graph with
 `lake exe generate_release_artifact_handoff -- --output-graph ../quint/release_assembly_recovery_graph.qnt`
 from `formal/HoiminOracle`. Review the changed rows before updating the ITF traces.
 
+An abandoned assembly draft can contain an older `.checksums-stage`.
+The [Quint model](release_legacy_checksum.qnt) checks the outer inventory
+first, then the inner marker and entries. A refusal leaves both levels
+intact. For a recognized directory, recovery removes `SHA256SUMS`, the
+marker and the directory in that order before touching the outer asset.
+Removing the marker first can strand a payload that the next attempt
+must refuse.
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseLegacyChecksum.lean)
+assumes a valid outer marker, available leases and no intervening changes.
+`Exits.bound` and `three_exits` establish a tight bound of three exits
+immediately after successful inner removals. Exits before a removal and
+failures during outer cleanup are outside this bound. `Exits.retry_matches`
+relates the final uninterrupted call to `AssemblyRecovery.retry` on the
+original draft, including when a contender already occupies the output.
+
+The [filesystem replay](../../tests/test_release_artifact_handoff_oracle.py)
+uses 22 `strict` cases for valid layouts, missing and nonempty markers,
+hard links, a directory in place of a payload, extra entries and outer
+validation precedence. Fourteen `internal-fixture` cases terminate child
+processes after real removals. They cover all seven nonempty selections
+of the three exit points with and without a contender. Each observation
+checks the surviving names, file identities and contents, and verifies
+the checksums of a newly assembled output.
+
 The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
 composes the exclusive rename with the private draft cleanup transitions.
 `PublicationCleanup.retries_preserve_the_winner` covers any finite sequence

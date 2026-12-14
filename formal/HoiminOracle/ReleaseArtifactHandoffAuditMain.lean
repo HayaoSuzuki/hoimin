@@ -1,4 +1,5 @@
 import HoiminOracle.ReleaseArtifactHandoffModel
+import HoiminOracle.ReleaseLegacyChecksum
 import HoiminOracle.ReleaseRecoveryITF
 import HoiminOracle.ReleaseRecoveryRetry
 import Lean.Data.Json
@@ -672,6 +673,82 @@ def variants : List (String × (Case → List Observation)) := [
 
 end PublicationReplay
 
+namespace LegacyReplay
+open LegacyChecksum
+
+structure Case where
+  layout : String
+  initial : Nested
+  occupied : Bool
+  badOuter : Bool := false
+  cuts : List Cut := []
+
+def cases : List Case := [false, true].flatMap fun occupied =>
+  let simple : List (String × Nested) := [
+    ("empty", .empty), ("marker", .marker), ("payload", .payload), ("unmarked", .unmarked),
+    ("nonempty_marker", .invalid), ("linked_marker", .invalid), ("linked_payload", .invalid),
+    ("payload_directory", .invalid), ("extra", .invalid)]
+  let exits : List (List Cut) := [[.payload], [.marker], [.directory],
+    [.payload, .marker], [.payload, .directory], [.marker, .directory],
+    [.payload, .marker, .directory]]
+  (simple.map fun (layout, initial) => { layout := layout, initial, occupied }) ++ [
+    { layout := "payload", initial := .payload, occupied, badOuter := true },
+    { layout := "unmarked", initial := .unmarked, occupied, badOuter := true }] ++
+    exits.map fun cuts => { layout := "payload", initial := .payload, occupied, cuts }
+
+def operation : Cut → String
+  | .payload => "payload" | .marker => "marker" | .directory => "directory" | .finish => "none"
+
+def Case.id (c : Case) : String :=
+  "legacy_" ++ c.layout ++ (if c.badOuter then "_bad_outer" else "") ++
+    String.join (c.cuts.map fun cut => "_after_" ++ operation cut) ++
+    (if c.occupied then "_occupied" else "_free")
+
+def observation (c : Case) (result : Result) (next : Nested) : Json :=
+  let output := if c.occupied then AssemblyRecovery.Output.contender else .absent
+  let final := resolve result output
+  let label := match result with
+    | .badOuter => "bad_outer" | .missingMarker => "missing_marker" | .badEntry => "bad_entry"
+    | .interrupted => "interrupted" | .cleared => if c.occupied then "occupied" else "assembled"
+  let stage := if result == .cleared then "cleared" else if next == c.initial then "original"
+    else match next with
+      | .marker => "marker" | .empty => "empty" | .absent => "absent"
+      | _ => "unexpected"
+  Json.mkObj [("result", .str label), ("stage", .str stage),
+    ("output", .str (match (final.map (·.2.output)).getD output with
+      | .absent => "absent" | .contender => "contender" | .installed => "installed"))]
+
+def replay (run : Attempt) (c : Case) : List Json :=
+  let rec loop (n : Nested) : List Cut → List Json
+    | [] => []
+    | cut :: rest =>
+      let (result, next) := run c.badOuter n cut
+      Json.mkObj [("cut", .str (operation cut)), ("expected", observation c result next)] ::
+        loop next rest
+  loop c.initial (c.cuts ++ [.finish])
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str (if c.cuts.isEmpty then "strict" else "internal-fixture")),
+    ("kind", .str "legacy-checksum"), ("id", .str c.id), ("layout", .str c.layout),
+    ("occupied", toJson c.occupied), ("bad_outer", toJson c.badOuter),
+    ("attempts", .arr (replay attempt c).toArray)
+  ]).compress ++ "\n"
+
+def variants : List (String × Attempt) := [
+  ("unlinks_checksum_marker_first", fun bad n cut =>
+    if !bad && n == .payload && cut == .marker then (.interrupted, .unmarked)
+    else attempt bad n cut),
+  ("accepts_unmarked_checksum", fun bad n cut =>
+    attempt bad (if n == .unmarked then .payload else n) cut),
+  ("accepts_malformed_checksum", fun bad n cut =>
+    attempt bad (if n == .invalid then .payload else n) cut),
+  ("checks_inner_stage_first", fun bad n cut =>
+    if n == .unmarked then attempt false n cut else attempt bad n cut)
+]
+
+end LegacyReplay
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
@@ -679,7 +756,7 @@ private def corpus : String :=
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
     privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++
-    ClaimReplay.corpus ++ PublicationReplay.corpus ++ RetryLease.corpus
+    ClaimReplay.corpus ++ PublicationReplay.corpus ++ RetryLease.corpus ++ LegacyReplay.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -829,6 +906,12 @@ def main (args : List String) : IO UInt32 := do
       let some c := RetryLease.cases.find? (fun c => c.attempts.any (fun s =>
           RetryLease.observation s != broken s)) | do
         IO.eprintln s!"missed assembly lease variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in LegacyReplay.variants do
+      let some c := LegacyReplay.cases.find? (fun c =>
+          LegacyReplay.replay broken c != LegacyReplay.replay LegacyChecksum.attempt c) | do
+        IO.eprintln s!"missed legacy checksum variant: {name}"
         return 2
       IO.println s!"{name}: {c.id}"
     RecoveryITF.sensitivity
