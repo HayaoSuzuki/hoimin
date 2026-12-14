@@ -450,6 +450,61 @@ theorem parent_binding_does_not_make_the_child_check_atomic :
 
 end AssemblyOwnership
 
+namespace DraftClaim
+
+-- One recognized child remains in the original stage. Natural numbers
+-- stand for equivalence classes of filesystem identities.
+inductive Marker | missing | invalid | empty | recorded (identity : Nat)
+  deriving DecidableEq, Repr
+
+inductive Verdict | cleared | unexpectedContents | invalidMarker | missingReceipt | changedIdentity
+  deriving DecidableEq, Repr
+
+def checkMarker (marker : Marker) (observed : Nat) (privateSlot : Bool) : Verdict :=
+  match marker with
+  | .missing => .unexpectedContents
+  | .invalid => .invalidMarker
+  | .empty => if privateSlot then .missingReceipt else .cleared
+  | .recorded id =>
+    if AssemblyOwnership.allowsRecovery (some id) observed then .cleared else .changedIdentity
+
+def inspect (claim : Option Nat) (marker : Marker) (observed : Nat) (privateSlot : Bool) : Verdict :=
+  let evidence := checkMarker marker observed privateSlot
+  if evidence ≠ .cleared then evidence
+  else if AssemblyOwnership.allowsRecovery claim observed then .cleared else .changedIdentity
+
+theorem rewritten_receipt_cannot_override_live_claim :
+    inspect (some 0) (.recorded 1) 1 true = .changedIdentity ∧
+    inspect none (.recorded 1) 1 true = .cleared := by decide
+
+theorem marker_permits_only_matching_or_legacy_drafts
+    (marker : Marker) (observed : Nat) (privateSlot : Bool) :
+    checkMarker marker observed privateSlot = .cleared ↔
+      marker = .recorded observed ∨ (marker = .empty ∧ privateSlot = false) := by
+  cases marker <;> cases privateSlot <;> simp [checkMarker, AssemblyOwnership.allowsRecovery]
+
+theorem live_cleanup_requires_both_identities
+    (claimed observed : Nat) (marker : Marker) (privateSlot : Bool) :
+    inspect (some claimed) marker observed privateSlot = .cleared ↔
+      claimed = observed ∧ (marker = .recorded observed ∨
+        (marker = .empty ∧ privateSlot = false)) := by
+  rw [← marker_permits_only_matching_or_legacy_drafts]
+  cases h : checkMarker marker observed privateSlot <;>
+    simp [inspect, h, AssemblyOwnership.allowsRecovery]
+
+-- Losing a claim can only turn an identity refusal into permission.
+-- An invalid marker or a missing private receipt still fails first.
+theorem losing_claim_changes_decision_iff
+    (claimed observed : Nat) (marker : Marker) (privateSlot : Bool) :
+    inspect (some claimed) marker observed privateSlot ≠ inspect none marker observed privateSlot ↔
+      claimed ≠ observed ∧ (marker = .recorded observed ∨
+        (marker = .empty ∧ privateSlot = false)) := by
+  rw [← marker_permits_only_matching_or_legacy_drafts]
+  cases h : checkMarker marker observed privateSlot <;>
+    simp [inspect, h, AssemblyOwnership.allowsRecovery]
+
+end DraftClaim
+
 namespace StageParentLease
 
 def target (leased atCheck atUse : Nat) (useLease := true) : Option Nat :=
