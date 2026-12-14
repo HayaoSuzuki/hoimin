@@ -337,7 +337,9 @@ For sampled runs, `preparedStep` guides writer A to a ready draft, then
 allows the usual choices of publication, competition, failure and exit.
 This reaches failures after a successful installation that can be rare
 when another writer can occupy the destination from the initial state.
-The default `step` retains those earlier interleavings.
+The default `step` samples the distinct successors of the current state,
+including the state itself. Scripted actions use the same operations and
+require a state change at each enabled operation.
 
 The [Lean transition model](../HoiminOracle/HoiminOracle/ReleaseRecoveryTrace.lean)
 tracks the writer in each lease-holding phase. It proves that any finite
@@ -354,11 +356,13 @@ reclaim, while publication and destination-exists reports require the
 stage to be gone.
 
 The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
-replays four sampled traces and five named schedules. It compares the initial
+replays four sampled traces and six named schedules. It compares the initial
 state and each successor with the complete Quint record, including the
-owner, first output and foreign-stage flag. The five schedules must also
+owner, first output and foreign-stage flag. The six schedules must also
 visit their checkpoints in order and reach the expected final state.
 `successfulPublicationStep` finishes cleanup and reports publication.
+In `recoveryFailureStep`, B fails to remove the empty stage left after
+unlinking the marker. A retries and reports its earlier installation.
 In `busyRetryStep`, B acquires the parent lease while the checksum draft
 is busy. Once the draft lease is released, B reclaims the stage and starts over.
 The sensitivity check rejects a change of lease holder, a skipped removal

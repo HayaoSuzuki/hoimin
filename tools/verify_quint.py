@@ -3106,6 +3106,7 @@ MODELS = (
             "refusesContenderStep",
             "installedRetryStep",
             "collisionRetryStep",
+            "recoveryFailureStep",
             "successfulPublicationStep",
             "busyRetryStep",
         ),

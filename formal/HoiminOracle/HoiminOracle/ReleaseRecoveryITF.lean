@@ -61,6 +61,12 @@ private def schedules : List Schedule :=
   (List.range 4).map (fun i => { suffix := toString i, steps := 24 }) ++ [
     retry "installedRetryStep_0" .marked .installed,
     retry "collisionRetryStep_0" .ready .contender,
+    { suffix := "recoveryFailureStep_0", steps := 16
+      checkpoints := [{ phase := .cleanupFailed, stage := .marked, output := .installed },
+        { phase := .reclaiming .b, stage := .empty, output := .installed },
+        { phase := .recoveryFailed, stage := .empty, output := .installed },
+        { phase := .reclaiming .a, stage := .empty, output := .installed }]
+      finalState := some { phase := .destinationExists, output := .installed } },
     { suffix := "refusesContenderStep_0", steps := 16
       checkpoints := [{ phase := .cleaning .a, stage := .ready, output := .contender },
         { phase := .cleaning .a, output := .contender }]

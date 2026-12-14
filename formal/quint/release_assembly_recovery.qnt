@@ -14,93 +14,105 @@ module ReleaseAssemblyRecovery {
   action init = s' = { owner: Free, phase: Idle, stage: Absent, draftBusy: false,
     output: Missing, firstOutput: Missing, foreign: false }
 
-  action acquire(writer: Writer): bool = all {
-    s.owner == Free,
-    s' = { ...s, owner: Held(writer), phase: Reclaiming },
+  // Each operation returns its input when disabled. The free schedule
+  // already permits stuttering. Scripted schedules require a real change.
+  pure def acquired(t: State, writer: Writer): State =
+    if (t.owner == Free) { ...t, owner: Held(writer), phase: Reclaiming } else t
+
+  pure def draftLease(t: State, busy: bool): State =
+    if (not(busy) or (t.owner == Free and t.stage.in(Set(Partial, ChecksumDraft, Ready))))
+      { ...t, draftBusy: busy } else t
+
+  pure def withForeignStage(t: State): State =
+    if (t.phase == Idle and t.stage == Absent) { ...t, stage: Unrecognized, foreign: true } else t
+
+  pure def reclaimable(t: State, writer: Writer): bool = all {
+    t.owner == Held(writer) and t.phase.in(Set(Reclaiming, Cleaning)),
+    not(t.draftBusy) and not(t.stage.in(Set(Absent, Unrecognized))),
   }
 
-  action setDraftBusy(busy: bool): bool = all {
-    s.draftBusy != busy,
-    if (busy) s.owner == Free and s.stage.in(Set(Partial, ChecksumDraft, Ready)) else true,
-    s' = { ...s, draftBusy: busy },
-  }
-
-  action unrecognizedStage = all {
-    s.phase == Idle and s.stage == Absent,
-    s' = { ...s, stage: Unrecognized, foreign: true },
-  }
-
-  action reclaim(writer: Writer): bool = all {
-    s.owner == Held(writer) and s.phase.in(Set(Reclaiming, Cleaning)),
-    not(s.draftBusy) and not(s.stage.in(Set(Absent, Unrecognized))),
-    s' = { ...s, stage: match s.stage {
+  pure def reclaimed(t: State, writer: Writer): State =
+    if (reclaimable(t, writer)) { ...t, stage: match t.stage {
       | ChecksumDraft => Partial
       | Ready => Partial
       | Partial => Marked
       | Marked => Empty
       | _ => Absent
-    } },
+    } } else t
+
+  pure def reserved(t: State, writer: Writer): State =
+    if (t.owner == Held(writer) and t.phase == Reclaiming and
+        t.stage == Absent and t.output == Missing)
+      { ...t, phase: Preparing, stage: Empty } else t
+
+  pure def prepared(t: State, writer: Writer, before: Stage, after: Stage): State =
+    if (t.owner == Held(writer) and t.phase == Preparing and t.stage == before)
+      { ...t, stage: after } else t
+
+  pure def occupied(t: State): State =
+    if (t.output == Missing) { ...t, output: Contender, firstOutput: Contender } else t
+
+  pure def afterInstall(t: State, writer: Writer, overwrite: bool): State = {
+    val won = t.output == Missing or overwrite
+    if (t.owner == Held(writer) and t.phase == Preparing and t.stage == Ready)
+      { ...t, phase: Cleaning, stage: if (won) Marked else Ready,
+        output: if (won) Installed else t.output,
+        firstOutput: if (t.output == Missing) Installed else t.firstOutput }
+    else t
   }
 
-  action reserve(writer: Writer): bool = all {
-    s.owner == Held(writer) and s.phase == Reclaiming,
-    s.stage == Absent and s.output == Missing,
-    s' = { ...s, phase: Preparing, stage: Empty },
-  }
-
-  action prepare(writer: Writer, before: Stage, after: Stage): bool = all {
-    s.owner == Held(writer) and s.phase == Preparing and s.stage == before,
-    s' = { ...s, stage: after },
-  }
-
-  action occupy = all {
-    s.output == Missing,
-    s' = { ...s, output: Contender, firstOutput: Contender },
-  }
-
-  action install(writer: Writer, overwrite: bool): bool = all {
-    s.owner == Held(writer) and s.phase == Preparing and s.stage == Ready,
-    val installed = s.output == Missing or overwrite
-    s' = { ...s, phase: Cleaning, stage: if (installed) Marked else Ready,
-      output: if (installed) Installed else s.output,
-      firstOutput: if (s.output == Missing) Installed else s.firstOutput },
-  }
-
-  action interrupt(writer: Writer): bool = all {
-    s.owner == Held(writer),
-    s' = { ...s, owner: Free, phase: Idle },
-  }
+  pure def interrupted(t: State, writer: Writer): State =
+    if (t.owner == Held(writer)) { ...t, owner: Free, phase: Idle } else t
 
   // A failure in finally is reported even if the rename already installed
   // the draft. The next lease holder can encounter the same failure.
-  action failCleanup(writer: Writer): bool = all {
-    s.owner == Held(writer) and s.phase.in(Set(Cleaning, Reclaiming)),
-    not(s.draftBusy) and not(s.stage.in(Set(Absent, Unrecognized))),
-    s' = { ...s, owner: Free, phase: if (s.phase == Cleaning) CleanupFailed else RecoveryFailed },
-  }
+  pure def failedCleanup(t: State, writer: Writer): State =
+    if (reclaimable(t, writer))
+      { ...t, owner: Free, phase: if (t.phase == Cleaning) CleanupFailed else RecoveryFailed }
+    else t
 
-  action finishCleanup(writer: Writer): bool = all {
-    s.owner == Held(writer) and s.phase == Cleaning and s.stage == Absent,
-    s' = { ...s, owner: Free, phase: if (s.output == Installed) Published else DestinationExists },
-  }
+  pure def finishedCleanup(t: State, writer: Writer): State =
+    if (t.owner == Held(writer) and t.phase == Cleaning and t.stage == Absent)
+      { ...t, owner: Free, phase: if (t.output == Installed) Published else DestinationExists }
+    else t
 
-  action reportOccupied(writer: Writer, checkStage: bool): bool = all {
-    s.owner == Held(writer) and s.phase == Reclaiming,
-    s.output != Missing and (not(checkStage) or s.stage == Absent),
-    s' = { ...s, owner: Free, phase: DestinationExists },
-  }
+  pure def reportedOccupied(t: State, writer: Writer, checkStage: bool): State =
+    if (t.owner == Held(writer) and t.phase == Reclaiming and
+        t.output != Missing and (not(checkStage) or t.stage == Absent))
+      { ...t, owner: Free, phase: DestinationExists } else t
+
+  pure def writerSteps(t: State, w: Writer): Set[State] = Set(
+    acquired(t, w), reclaimed(t, w), reserved(t, w),
+    prepared(t, w, Empty, Marked), prepared(t, w, Marked, Partial),
+    prepared(t, w, Partial, ChecksumDraft), prepared(t, w, ChecksumDraft, Ready),
+    afterInstall(t, w, false), interrupted(t, w), failedCleanup(t, w),
+    finishedCleanup(t, w), reportedOccupied(t, w, true)
+  )
+
+  pure def successors(t: State): Set[State] =
+    writerSteps(t, A).union(writerSteps(t, B)).union(Set(
+      t, draftLease(t, true), draftLease(t, false), withForeignStage(t), occupied(t)
+    ))
 
   action step = {
-    nondet writer = Set(A, B).oneOf()
-    nondet busy = Bool.oneOf()
-    any {
-      acquire(writer), setDraftBusy(busy), unrecognizedStage, reclaim(writer), reserve(writer),
-      prepare(writer, Empty, Marked), prepare(writer, Marked, Partial),
-      prepare(writer, Partial, ChecksumDraft), prepare(writer, ChecksumDraft, Ready),
-      occupy, install(writer, false), interrupt(writer), failCleanup(writer),
-      finishCleanup(writer), reportOccupied(writer, true), s' = s,
-    }
+    nondet target = successors(s).oneOf()
+    s' = target
   }
+
+  action change(target: State): bool = all { target != s, s' = target }
+  action acquire(writer: Writer): bool = change(acquired(s, writer))
+  action setDraftBusy(busy: bool): bool = change(draftLease(s, busy))
+  action reclaim(writer: Writer): bool = change(reclaimed(s, writer))
+  action reserve(writer: Writer): bool = change(reserved(s, writer))
+  action prepare(writer: Writer, before: Stage, after: Stage): bool =
+    change(prepared(s, writer, before, after))
+  action occupy = change(occupied(s))
+  action install(writer: Writer, overwrite: bool): bool = change(afterInstall(s, writer, overwrite))
+  action interrupt(writer: Writer): bool = change(interrupted(s, writer))
+  action failCleanup(writer: Writer): bool = change(failedCleanup(s, writer))
+  action finishCleanup(writer: Writer): bool = change(finishedCleanup(s, writer))
+  action reportOccupied(writer: Writer, checkStage: bool): bool =
+    change(reportedOccupied(s, writer, checkStage))
 
   action lateContenderStep(overwrite: bool): bool = match s.phase {
     | Idle => acquire(A)
@@ -135,6 +147,17 @@ module ReleaseAssemblyRecovery {
 
   action installedRetryStep = cleanupRetry(false)
   action collisionRetryStep = cleanupRetry(true)
+
+  // B removes the marker but fails to remove the empty stage. A must
+  // finish B's recovery before reporting its own earlier installation.
+  action recoveryFailureStep = match s.phase {
+    | Reclaiming => if (s.owner == Held(B) and s.stage == Empty) failCleanup(B)
+        else if (s.owner == Held(A) and s.output == Installed)
+          (if (s.stage == Empty) reclaim(A) else reportOccupied(A, true))
+        else installedRetryStep
+    | RecoveryFailed => acquire(A)
+    | _ => installedRetryStep
+  }
 
   action successfulPublicationStep =
     if (s.phase == Preparing and s.stage == Ready) install(A, false)
