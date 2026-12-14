@@ -1,5 +1,23 @@
 module ReleaseAssemblyRecoveryTest {
   import ReleaseAssemblyRecovery.* from "./release_assembly_recovery"
+  import ReleaseAssemblyRecoveryGraph.graph from "./release_assembly_recovery_graph"
+
+  // A row contains a complete state and the indices of its Lean successors.
+  pure def matchesLean(i: int, actual: Set[State]): bool =
+    actual == graph[i]._2.map(j => graph[j]._1)
+
+  run leanRecoveryGraphTest = init.expect(all {
+    s == graph[0]._1,
+    graph.indices().map(i => graph[i]._1).size() == graph.length(),
+  }).then(graph.length().reps(i =>
+    (s' = graph[i]._1).expect(Safety and matchesLean(i, successors(s)))))
+
+  // These variants change a single edge between otherwise valid states.
+  run graphDetectsMissingAcquisitionTest = init.expect(
+    not(matchesLean(0, successors(s).exclude(Set(acquired(s, B))))))
+
+  run graphDetectsSkippedAcquisitionTest = init.expect(
+    not(matchesLean(0, successors(s).union(Set(reserved(acquired(s, A), A))))))
 
   action startChecksum =
     acquire(A).then(reserve(A)).then(prepare(A, Empty, Marked))

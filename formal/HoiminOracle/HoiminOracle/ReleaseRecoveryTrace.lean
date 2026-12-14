@@ -105,6 +105,10 @@ def events : List Event :=
   [.acquire .a, .acquire .b, .toggleBusy, .foreignStage, .reclaim, .reserve, .prepare,
    .occupy, .install, .interrupt, .fail, .finish, .reject, .stutter]
 
+theorem events_complete (event : Event) : event ∈ events := by
+  cases event <;> simp [events]
+  next w => cases w <;> simp
+
 -- The preparation and cleanup clauses make the terminal conditions inductive.
 -- Installation can leave a Ready draft only when another writer won.
 def Safe (s : Frame) : Prop :=

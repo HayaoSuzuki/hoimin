@@ -366,8 +366,24 @@ unlinking the marker. A retries and reports its earlier installation.
 In `busyRetryStep`, B acquires the parent lease while the checksum draft
 is busy. Once the draft lease is released, B reclaims the stage and starts over.
 The sensitivity check rejects a change of lease holder, a skipped removal
-and a change of destination on retry. Replay covers the saved traces only.
-It does not establish equivalence for every possible Quint execution.
+and a change of destination on retry.
+
+The [recovery graph](release_assembly_recovery_graph.qnt) covers the full
+two-writer model. Lean starts at the initial state, applies all 14 events
+to every newly discovered state and stops when the queue is empty.
+`events_complete` proves that the event list includes every constructor
+and both writers. The graph contains 137 states and 520 distinct directed
+edges, including self-loops. The [Quint test](release_assembly_recovery_test.qnt)
+checks the initial state, uniqueness of the rows, `Safety` and exact equality
+of the successor sets used by `step`. It detects both a missing acquisition
+and an extra edge that skips acquisition. This checks state sequences for
+the finite model. It does not compare action labels, sampling probabilities
+or filesystem behavior.
+
+CI checks the graph against Lean and runs the Quint test independently.
+After changing the transition model, regenerate the graph with
+`lake exe generate_release_artifact_handoff -- --output-graph ../quint/release_assembly_recovery_graph.qnt`
+from `formal/HoiminOracle`. Review the changed rows before updating the ITF traces.
 
 The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
 composes the exclusive rename with the private draft cleanup transitions.
@@ -615,6 +631,7 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_hand
   --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-graph ../quint/release_assembly_recovery_graph.qnt)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py
 ```

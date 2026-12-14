@@ -1188,6 +1188,8 @@ jobs:
           done
           run_guard check-release-recovery-traces \
             lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces
+          run_guard check-release-recovery-graph \
+            lake exe generate_release_artifact_handoff -- --check-graph ../quint/release_assembly_recovery_graph.qnt
           run_guard check-release-manifest-recovery \
             lake exe generate_release_manifest_write -- --check-recovery corpus/release-manifest-recovery.jsonl
           run_guard check-release-wheel-recovery \

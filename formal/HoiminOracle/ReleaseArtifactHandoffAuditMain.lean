@@ -626,6 +626,8 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.writeFile path corpus
     return 0
   | ["--check-quint", dir] => RecoveryITF.check dir
+  | ["--check-graph", path] => RecoveryITF.graphFile path false
+  | ["--output-graph", path] => RecoveryITF.graphFile path true
   | ["--check", path] =>
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release artifact handoff corpus: {path}"
@@ -763,5 +765,6 @@ def main (args : List String) : IO UInt32 := do
       IO.println s!"{name}: {c.id}"
     RecoveryITF.sensitivity
   | _ =>
-    IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --check-quint DIR | --sensitivity"
+    IO.eprintln ("usage: generate_release_artifact_handoff --output PATH | --check PATH | " ++
+      "--check-quint DIR | --check-graph PATH | --output-graph PATH | --sensitivity")
     return 2
