@@ -367,6 +367,21 @@ would invalidate the proof. An interrupted checksum with a free destination
 attains the bound in both Lean and Quint. The unrestricted schedule still
 allows indefinite stuttering.
 
+Six [strict assembly replays](../../tests/test_release_artifact_handoff_oracle.py)
+exercise 22 calls against real directories. Each starts with a partial
+archive, a checksum draft or an unrecognized stage, with or without an
+existing destination. A separate process invokes the assembly CLI while
+the test holds the parent lease, both leases or the draft lease. The
+parent error takes precedence when both are held. After releasing the
+locks, the test calls `assemble_platform_artifacts` directly. The replay
+checks the reported error, the names, identities and bytes of retained
+entries, and the checksums of any newly published release. The fixture
+sets up the initial files and leases directly. It does not measure lock
+timing or reproduce an actual process crash.
+
+To run only these cases from the repository root, use
+`uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py -k assembly_lease_retry`.
+
 The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
 replays four sampled traces and seven named schedules. It compares the initial
 state and each successor with the complete Quint record, including the

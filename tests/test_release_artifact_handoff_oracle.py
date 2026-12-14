@@ -2272,63 +2272,116 @@ def test_stage_creation_stays_in_the_claimed_parent(
     assert (original / DRAFT).is_dir() == case["original_marked"]
 
 
-@pytest.mark.parametrize(
-    "parent_busy", [False, True], ids=["draft-lease", "parent-lease"]
-)
-def test_release_assembly_retry_preserves_a_locked_stage(
-    isolated_builds: Path, tmp_path: Path, *, parent_busy: bool
-) -> None:
-    output = tmp_path / "dist"
-    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
-    draft = stage / DRAFT
-    draft.mkdir(parents=True)
-    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
-    partial = draft / "hoimin-v1.2.3-windows-x86_64.zip"
-    partial.write_bytes(b"partial release archive")
+class AssemblyLeaseAttempt(TypedDict):
+    parent_busy: bool
+    draft_busy: bool
+    expected: dict[str, str]
 
-    locked = tmp_path if parent_busy else draft
-    context = "release assembly" if parent_busy else "release assembly draft"
-    with artifact_directory_lock(locked, purpose="fixture stage"):
-        blocked = command(
+
+class AssemblyLeaseCase(TypedDict):
+    schema: int
+    stage: str
+    occupied: bool
+    attempts: list[AssemblyLeaseAttempt]
+
+
+def assembly_lease_result(
+    source: Path, output: Path, stage: Path, attempt: AssemblyLeaseAttempt
+) -> str:
+    if not (attempt["parent_busy"] or attempt["draft_busy"]):
+        try:
+            release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+        except FileExistsError as error:
+            if error.errno != EEXIST or error.filename != str(output):
+                raise
+            return "occupied"
+        except ValueError as error:
+            if "unexpected contents in release assembly staging" not in str(error):
+                raise
+            return "foreign"
+        return "assembled"
+
+    # The caller must be a separate process even on systems with recursive locks.
+    with ExitStack() as locks:
+        if attempt["parent_busy"]:
+            locks.enter_context(
+                artifact_directory_lock(output.parent, purpose="fixture parent")
+            )
+        if attempt["draft_busy"]:
+            locks.enter_context(
+                artifact_directory_lock(stage / DRAFT, purpose="fixture draft")
+            )
+        child = command(
             sys.executable,
             str(ROOT / "tools/release.py"),
             "assemble",
             "--platform-artifacts",
-            str(isolated_builds),
+            str(source),
             "--directory",
             str(output),
             "--version",
             "1.2.3",
             "--commit",
             "a" * 40,
-            cwd=tmp_path,
+            cwd=output.parent,
         )
-        assert blocked.returncode != 0
-        assert f"{context} operation already running" in blocked.stderr
-        assert partial.read_bytes() == b"partial release archive"
-        assert not output.exists()
+    assert child.returncode == 1, child.stderr
+    failure = child.stderr.strip().splitlines()[-1]
+    if failure.startswith(
+        "BlockingIOError: release assembly draft operation already running"
+    ):
+        return "draft_busy"
+    assert failure.startswith(
+        "BlockingIOError: release assembly operation already running"
+    ), child.stderr
+    return "parent_busy"
 
-    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-    assert not stage.exists()
-    checksums(output, "1.2.3", "a" * 40, verify=True)
 
-
-def test_release_assembly_refuses_unmarked_nonempty_stage(
-    isolated_builds: Path, tmp_path: Path
+@pytest.mark.parametrize("case", cases("strict", kind="assembly-lease"))
+def test_assembly_lease_retry_matches_lean(
+    isolated_builds: Path, tmp_path: Path, case: AssemblyLeaseCase
 ) -> None:
+    assert case["schema"] == 1
     output = tmp_path / "dist"
     stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
     stage.mkdir()
-    foreign = stage / "notes.txt"
-    foreign.write_bytes(b"unrelated directory contents")
+    if case["stage"] == "foreign":
+        (stage / "notes.txt").write_bytes(b"unrelated directory contents")
+    else:
+        draft = stage / DRAFT
+        draft.mkdir()
+        marker = stage / release.ASSEMBLY_STAGE_MARKER
+        if case["stage"] == "partial":
+            marker.touch()
+            (draft / "hoimin-v1.2.3-windows-x86_64.zip").write_bytes(b"partial")
+        else:
+            assert case["stage"] == "checksum_draft"
+            marker.write_bytes(release_staging.draft_receipt(draft.stat()))
+            (draft / release.CHECKSUM_NAME).write_bytes(b"partial")
+    before = stage_snapshot(stage)
+    if case["occupied"]:
+        output.mkdir()
+        (output / "winner").write_bytes(b"contender")
+    winner = stage_snapshot(output) if output.exists() else None
 
-    with pytest.raises(
-        ValueError, match="unexpected contents in release assembly staging"
-    ):
-        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-
-    assert foreign.read_bytes() == b"unrelated directory contents"
-    assert not output.exists()
+    for attempt in case["attempts"]:
+        result = assembly_lease_result(isolated_builds, output, stage, attempt)
+        retained = os.path.lexists(stage)
+        if retained:
+            assert stage_snapshot(stage) == before
+        if winner is not None:
+            assert stage_snapshot(output) == winner
+            destination = "contender"
+        elif os.path.lexists(output):
+            checksums(output, "1.2.3", "a" * 40, verify=True)
+            destination = "installed"
+        else:
+            destination = "absent"
+        assert {
+            "result": result,
+            "stage": case["stage"] if retained else "absent",
+            "output": destination,
+        } == attempt["expected"]
 
 
 def test_release_assembly_preserves_late_empty_destination(

@@ -1,5 +1,6 @@
 import HoiminOracle.ReleaseArtifactHandoffModel
 import HoiminOracle.ReleaseRecoveryITF
+import HoiminOracle.ReleaseRecoveryRetry
 import Lean.Data.Json
 
 open HoiminOracle.ReleaseArtifactHandoff
@@ -224,6 +225,67 @@ private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name
     ("published_after_retry", toJson (retried.output == .installed)),
     ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
   ]).compress ++ "\n"
+
+namespace RetryLease
+open RecoveryTrace
+
+structure Case where
+  stage : AssemblyRecovery.Stage
+  occupied : Bool
+
+def cases : List Case :=
+  [AssemblyRecovery.Stage.partialCopy, .checksumDraft, .foreign].flatMap fun stage =>
+    [⟨stage, false⟩, ⟨stage, true⟩]
+
+def Case.id (c : Case) : String :=
+  recoveryStage c.stage ++ (if c.occupied then "_occupied" else "_free")
+
+-- Recreate the locks on each call. Until the final call every refusal
+-- must leave the same physical stage available for the following attempt.
+def Case.attempts (c : Case) : List Frame :=
+  let free : Frame := { stage := c.stage, output := if c.occupied then .contender else .absent }
+  let parent := { free with phase := .reclaiming .a }
+  if c.stage == .foreign then [parent, free, free]
+  else [parent, { parent with busy := true }, { free with busy := true }, free]
+
+def report (result : String) (final : AssemblyRecovery.State) : Json :=
+  Json.mkObj [
+    ("result", .str result), ("stage", .str (recoveryStage final.stage)),
+    ("output", .str (match final.output with
+      | .absent => "absent" | .contender => "contender" | .installed => "installed"))]
+
+def observation (s : Frame) : Json :=
+  match retryOutcome s .b with
+  | none => .null
+  | some (decision, final) =>
+    let result := match decision with
+      | .busy => if s.phase.owner.isSome then "parent_busy" else "draft_busy"
+      | .foreignStage => "foreign"
+      | .destinationExists => "occupied"
+      | .assembled => "assembled"
+    report result final
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "strict"), ("kind", .str "assembly-lease"),
+    ("id", .str c.id), ("stage", .str (recoveryStage c.stage)), ("occupied", toJson c.occupied),
+    ("attempts", .arr (c.attempts.map fun s => Json.mkObj [
+      ("parent_busy", toJson s.phase.owner.isSome), ("draft_busy", toJson s.busy),
+      ("expected", observation s)]).toArray)
+  ]).compress ++ "\n"
+
+def variants : List (String × (Frame → Json)) := [
+  ("checks_draft_before_parent", fun s =>
+    if s.busy then report "draft_busy" (snapshot s) else observation s),
+  ("ignores_draft_lease", fun s => observation { s with busy := false }),
+  ("reclaims_unrecognized_stage", fun s =>
+    if s.stage == .foreign && s.phase.owner.isNone then observation { s with stage := .empty }
+    else observation s),
+  ("checks_output_before_draft_lease", fun s =>
+    if s.output != .absent && s.busy && s.phase.owner.isNone then report "occupied" (snapshot s)
+    else observation s)]
+
+end RetryLease
 
 private def assemblyInputCases : List (String × AssemblyInputOpen.Entry) := [
   ("unchanged", .regular 0), ("replacement", .regular 1), ("missing", .missing),
@@ -617,7 +679,7 @@ private def corpus : String :=
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
     privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++
-    ClaimReplay.corpus ++ PublicationReplay.corpus
+    ClaimReplay.corpus ++ PublicationReplay.corpus ++ RetryLease.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -761,6 +823,12 @@ def main (args : List String) : IO UInt32 := do
         (broken c).map PublicationReplay.observation !=
           (PublicationReplay.replay c).map PublicationReplay.observation) | do
         IO.eprintln s!"missed publication cleanup variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in RetryLease.variants do
+      let some c := RetryLease.cases.find? (fun c => c.attempts.any (fun s =>
+          RetryLease.observation s != broken s)) | do
+        IO.eprintln s!"missed assembly lease variant: {name}"
         return 2
       IO.println s!"{name}: {c.id}"
     RecoveryITF.sensitivity
