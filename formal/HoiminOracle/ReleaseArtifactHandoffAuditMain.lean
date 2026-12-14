@@ -527,13 +527,96 @@ def variants : List (String × Inspect) := [
 
 end ClaimReplay
 
+namespace PublicationReplay
+open PublicationCleanup PrivateDraftHandoff
+
+structure Case where
+  contender : Bool
+  first : Cut
+  second : Cut
+
+-- Only inject a fault into an operation the attempt actually performs.
+def cuts : Remainder → List Cut
+  | .gone => [.complete]
+  | .unmarked _ => [.complete, .afterMarker]
+  | .marked entries =>
+    [.complete, .afterMarker, .afterDraft] ++ (if entries == vacant then [] else [.beforeDraft])
+
+def cases : List Case := [false, true].flatMap fun contender =>
+  (cuts (afterRename contender).stage).flatMap fun first =>
+    (cuts (finish contender first).2.stage).map fun second => ⟨contender, first, second⟩
+
+def operation : Cut → String
+  | .beforeDraft => "draft"
+  | .afterDraft => "marker"
+  | .afterMarker => "directory"
+  | .complete => "none"
+
+def Case.id (c : Case) : String :=
+  (if c.contender then "collision" else "installed") ++ "_" ++
+    operation c.first ++ "_" ++ operation c.second
+
+abbrev Observation := Result × PublicationCleanup.State
+
+def replay (c : Case) (publish := finish) (restart := reenter) : List Observation :=
+  let first := publish c.contender c.first
+  let second := restart first.2 c.second
+  [first, second, restart second.2 .complete]
+
+def observation (obs : Observation) : Json :=
+  let (result, state) := obs
+  Json.mkObj [
+    ("result", .str (match result with
+      | .published => "published" | .occupied => "occupied" | .cleanupFailed _ => "cleanup_failed")),
+    ("collision_context", toJson (result == .cleanupFailed true)),
+    ("output", .str (match state.output with
+      | .absent => "absent" | .installed => "installed" | .contender => "contender")),
+    ("stage", .str (match state.stage with
+      | .gone => "absent" | .unmarked _ => "empty"
+      | .marked entries => if entries == vacant then "marked" else "private"))
+  ]
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "publication-cleanup"), ("id", .str c.id),
+    ("contender", toJson c.contender),
+    ("faults", toJson [operation c.first, operation c.second, operation .complete]),
+    ("attempts", .arr ((replay c).map observation).toArray)
+  ]).compress ++ "\n"
+
+-- Compare the same observations used in the filesystem replay.
+def variants : List (String × (Case → List Observation)) := [
+  ("reports_rename_success_before_cleanup", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (if contender then result else .published, state))),
+  ("drops_original_collision", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (if result == .cleanupFailed true then .cleanupFailed false else result, state))),
+  ("checks_destination_before_cleanup", fun c =>
+    replay c (restart := fun state _ => (.occupied, state))),
+  ("rolls_back_published_output_on_cleanup_error", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (result, if result == .cleanupFailed false then { state with output := .absent } else state))),
+  ("overwrites_the_winner_on_retry", fun c =>
+    replay c (restart := fun state cut =>
+      let (result, next) := reenter state cut
+      if result == .occupied then (.published, { next with output := .installed }) else (result, next)))
+]
+
+end PublicationReplay
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
-    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++ ClaimReplay.corpus
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++
+    ClaimReplay.corpus ++ PublicationReplay.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -667,6 +750,13 @@ def main (args : List String) : IO UInt32 := do
       let some c := ClaimReplay.cases.find? (fun c =>
         ClaimReplay.replay broken c != ClaimReplay.replay DraftClaim.inspect c) | do
         IO.eprintln s!"missed draft claim variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in PublicationReplay.variants do
+      let some c := PublicationReplay.cases.find? (fun c =>
+        (broken c).map PublicationReplay.observation !=
+          (PublicationReplay.replay c).map PublicationReplay.observation) | do
+        IO.eprintln s!"missed publication cleanup variant: {name}"
         return 2
       IO.println s!"{name}: {c.id}"
     return 0

@@ -1810,6 +1810,136 @@ def test_draft_claim_during_cleanup_and_restart(
             assert (tmp_path / "saved" / CLAIM_WHEEL).read_bytes() == b"original"
 
 
+class PublicationCleanupCase(TypedDict):
+    schema: int
+    contender: bool
+    faults: list[str]
+    attempts: list[dict[str, str | bool]]
+
+
+class InjectedCleanupError(OSError):
+    pass
+
+
+def fail_cleanup_operation(
+    patch: pytest.MonkeyPatch, stage: Path, consumer: str, fault: str
+) -> None:
+    if fault == "none":
+        return
+    if fault == "draft":
+        module, operation = (
+            (release, "discard_assembly_draft")
+            if consumer == "assembly"
+            else (pypi_staging, "discard_draft")
+        )
+    else:
+        module = release_staging
+        operation = {
+            "marker": "clear_staged_files",
+            "directory": "remove_empty_directory",
+        }[fault]
+    original = getattr(module, operation)
+
+    def fail_at_stage(path: Path, *args: object, **kwargs: object) -> None:
+        # PyPI also calls the shared helpers on the draft itself.
+        if path == stage or (fault == "draft" and path.parent == stage):
+            raise InjectedCleanupError(fault)
+        original(path, *args, **kwargs)
+
+    patch.setattr(module, operation, fail_at_stage)
+
+
+def publication_error(error: OSError) -> tuple[str, bool]:
+    if isinstance(error, InjectedCleanupError):
+        cause = error.__context__
+        if cause is None:
+            return "cleanup_failed", False
+        if isinstance(cause, FileExistsError) and cause.errno == EEXIST:
+            return "cleanup_failed", True
+    if isinstance(error, FileExistsError) and error.errno == EEXIST:
+        return "occupied", False
+    raise error
+
+
+def publication_remainder(stage: Path, marker: str, receipt: bytes) -> str:
+    if not stage.exists():
+        return "absent"
+    entries = {p.name for p in stage.iterdir()}
+    if not entries:
+        return "empty"
+    assert (stage / marker).read_bytes() == receipt
+    entries.remove(marker)
+    if not entries:
+        return "marked"
+    (private,) = entries
+    assert private.startswith(release_staging.PUBLISH_PREFIX)
+    assert release_staging.draft_receipt((stage / private).stat()) == receipt
+    assert (stage / private / CLAIM_WHEEL).read_bytes() == b"approved"
+    return "private"
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="publication-cleanup"))
+def test_publication_cleanup_failure_and_retry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationCleanupCase,
+) -> None:
+    assert case["schema"] == 1
+    assert len(case["attempts"]) == 3
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+
+    receipt = b""
+    winner: os.stat_result | None = None
+    installed: StageSnapshot | None = None
+    for index, (fault, expected) in enumerate(
+        zip(case["faults"], case["attempts"], strict=True)
+    ):
+        staging = (
+            release.release_assembly_draft(output)
+            if consumer == "assembly"
+            else pypi_release.new_staging_output(
+                output, approved={CLAIM_WHEEL: hashlib.sha256(b"approved").hexdigest()}
+            )
+        )
+        with monkeypatch.context() as patch:
+            fail_cleanup_operation(patch, stage, consumer, fault)
+            try:
+                with staging as (draft, receipt):
+                    assert index == 0, (
+                        "retry admitted a draft despite an occupied output"
+                    )
+                    (draft / CLAIM_WHEEL).write_bytes(b"approved")
+                    if case["contender"]:
+                        output.mkdir()
+                        (output / CLAIM_WHEEL).write_bytes(b"contender")
+                    winner = (output if case["contender"] else draft).stat()
+            except OSError as error:
+                result, context = publication_error(error)
+            else:
+                result, context = "published", False
+
+        assert winner is not None
+        assert os.path.samestat(winner, output.stat())
+        if installed is None:
+            installed = stage_snapshot(output)
+        assert stage_snapshot(output) == installed
+        payload = (output / CLAIM_WHEEL).read_bytes()
+        assert {
+            "result": result,
+            "collision_context": context,
+            "output": {b"approved": "installed", b"contender": "contender"}[payload],
+            "stage": publication_remainder(stage, marker, receipt),
+        } == expected
+
+
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
 def test_publish_retry_reclaims_an_interrupted_private_draft(
     tmp_path: Path, consumer: str

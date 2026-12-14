@@ -339,6 +339,35 @@ This reaches failures after a successful installation that can be rare
 when another writer can occupy the destination from the initial state.
 The default `step` retains those earlier interleavings.
 
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+composes the exclusive rename with the private draft cleanup transitions.
+`PublicationCleanup.retries_preserve_the_winner` covers any finite sequence
+of attempts after the destination becomes occupied. With no intervening
+writer, a recognized draft and the required leases available,
+`retry_after_failures` proves that the next fault-free retry removes the
+remaining stage and reports an occupied destination.
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) enumerates
+six schedules after installation and ten after a collision. Each schedule
+has three attempts. The first two can fail just before removing the private
+draft, unlinking the marker or removing the empty stage. Only operations
+still needed at that point can fail. The third attempt runs without a fault.
+The [internal fixtures](../../tests/test_release_artifact_handoff_oracle.py)
+run each schedule through both assembly and PyPI publication. They check
+the result, exception context, remaining stage and destination identity
+and contents on every attempt.
+
+| First rename | Cleanup fails | Recovery fails on the next attempt |
+| --- | --- | --- |
+| Installs the approved draft | The caller gets a cleanup error. The output stays installed. | The caller gets a cleanup error before the destination check. |
+| Encounters a late contender | The cleanup error retains `FileExistsError` as its context. The contender stays in place. | The new cleanup error has no collision context. |
+
+Negative controls report success too early, lose the original collision,
+check the destination before recovery, undo an installation, or overwrite
+the winner on retry. The fixtures inject exceptions at operation boundaries.
+They exclude partial effects inside an individual filesystem operation,
+other writers during recovery and failures while releasing the lease.
+
 Assembly records its draft directory's device and inode in the staging
 marker. It checks that identity before renaming the draft, on the published
 path before reporting success, and before reclaiming a recorded draft.
