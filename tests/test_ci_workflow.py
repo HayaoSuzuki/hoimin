@@ -1940,6 +1940,16 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             for selected in (executable,)
             if selected in LEAN_SENSITIVITY_EXECUTABLES
         )
+    expected_remaining.append(
+        [
+            "lake",
+            "exe",
+            "generate_release_artifact_handoff",
+            "--",
+            "--check-quint",
+            "../quint/traces",
+        ]
+    )
     staging_corpora = {
         "generate_release_manifest_write": (
             "--check-recovery",

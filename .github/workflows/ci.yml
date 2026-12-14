@@ -501,6 +501,7 @@ jobs:
             HoiminOracle.GitHubReleasePublicationModel
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseRecoveryTrace
+            HoiminOracle.ReleaseRecoveryITF
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel
             HoiminOracle.WheelValidationModel
@@ -1185,6 +1186,8 @@ jobs:
                 lake exe "$executable" -- --sensitivity
             fi
           done
+          run_guard check-release-recovery-traces \
+            lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces
           run_guard check-release-manifest-recovery \
             lake exe generate_release_manifest_write -- --check-recovery corpus/release-manifest-recovery.jsonl
           run_guard check-release-wheel-recovery \

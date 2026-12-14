@@ -339,6 +339,24 @@ This reaches failures after a successful installation that can be rare
 when another writer can occupy the destination from the initial state.
 The default `step` retains those earlier interleavings.
 
+The [Lean transition model](../HoiminOracle/HoiminOracle/ReleaseRecoveryTrace.lean)
+tracks the writer in each lease-holding phase. It proves that any finite
+sequence of operations preserves an occupied destination and leaves an
+unrecognized stage untouched. A busy draft prevents both reclamation and
+a cleanup failure from that operation.
+
+The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
+replays four sampled traces and five named schedules. It compares the initial
+state and each successor with the complete Quint record, including the
+owner, first output and foreign-stage flag. The five schedules must also
+visit their checkpoints in order and reach the expected final state.
+`successfulPublicationStep` finishes cleanup and reports publication.
+In `busyRetryStep`, B acquires the parent lease while the checksum draft
+is busy. Once the draft lease is released, B reclaims the stage and starts over.
+The sensitivity check rejects a change of lease holder, a skipped removal
+and a change of destination on retry. Replay covers the saved traces only.
+It does not establish equivalence for every possible Quint execution.
+
 The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
 composes the exclusive rename with the private draft cleanup transitions.
 `PublicationCleanup.retries_preserve_the_winner` covers any finite sequence
@@ -584,6 +602,7 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_hand
   --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
   --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py
 ```

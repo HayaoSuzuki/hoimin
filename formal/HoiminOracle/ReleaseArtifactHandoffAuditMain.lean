@@ -1,4 +1,5 @@
 import HoiminOracle.ReleaseArtifactHandoffModel
+import HoiminOracle.ReleaseRecoveryITF
 import Lean.Data.Json
 
 open HoiminOracle.ReleaseArtifactHandoff
@@ -624,6 +625,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] =>
     IO.FS.writeFile path corpus
     return 0
+  | ["--check-quint", dir] => RecoveryITF.check dir
   | ["--check", path] =>
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release artifact handoff corpus: {path}"
@@ -759,7 +761,7 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed publication cleanup variant: {name}"
         return 2
       IO.println s!"{name}: {c.id}"
-    return 0
+    RecoveryITF.sensitivity
   | _ =>
-    IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --check-quint DIR | --sensitivity"
     return 2
