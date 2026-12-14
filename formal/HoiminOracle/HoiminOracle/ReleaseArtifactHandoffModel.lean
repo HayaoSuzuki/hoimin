@@ -556,6 +556,78 @@ theorem private_recovery_requires_a_receipt_for_the_only_draft (stage : Stage)
 theorem changing_the_private_name_after_its_check_can_still_affect_the_move :
     publishChecked .approved .substitute false = some .substitute := by decide
 
+-- Here a present marker contains the original receipt. An unmarked stage
+-- has no marker file, distinct from an empty receipt before capture.
+inductive Remainder
+  | marked (entries : Stage)
+  | unmarked (entries : Stage)
+  | gone
+  deriving DecidableEq, Repr
+
+inductive Verdict | cleared | unexpectedContents | changedIdentity
+  deriving DecidableEq, Repr
+
+def vacant : Stage := ⟨.absent, .absent⟩
+
+def inspect : Remainder → Verdict
+  | .gone => .cleared
+  | .unmarked entries => if entries = vacant then .cleared else .unexpectedContents
+  | .marked entries =>
+    if entries = vacant then .cleared
+    else if entries.draft != .absent && entries.privateDraft != .absent then .unexpectedContents
+    else if entries.draft == .approved || reclaimAllowed entries true then .cleared
+    else .changedIdentity
+
+inductive Cut | beforeDraft | afterDraft | afterMarker | complete
+  deriving DecidableEq, Repr
+
+-- A cut bounds how far cleanup may proceed. Retrying never recreates
+-- a missing stage or a marker already removed by an earlier attempt.
+def attempt (before : Remainder) (cut : Cut) : Remainder :=
+  if inspect before ≠ .cleared then before
+  else match before, cut with
+    | .gone, _ | _, .complete => .gone
+    | _, .beforeDraft => before
+    | .marked _, .afterDraft => .marked vacant
+    | _, _ => .unmarked vacant
+
+def retry (before : Remainder) : Verdict × Remainder :=
+  (inspect before, attempt before .complete)
+
+theorem only_original_or_vacant_can_clear (before : Remainder) :
+    inspect before = .cleared ↔
+      before = .gone ∨ before = .unmarked vacant ∨ before = .marked vacant ∨
+      before = .marked ⟨.approved, .absent⟩ ∨ before = .marked ⟨.absent, .approved⟩ := by
+  cases before with
+  | gone => decide
+  | unmarked entries => simp [inspect]
+  | marked entries =>
+    rcases entries with ⟨draft, privateDraft⟩
+    cases draft <;> cases privateDraft <;> decide
+
+theorem two_names_take_precedence_over_identity (draft privateDraft : Draft)
+    (left : draft ≠ .absent) (right : privateDraft ≠ .absent) :
+    inspect (.marked ⟨draft, privateDraft⟩) = .unexpectedContents := by
+  simp [inspect, vacant, left, right]
+
+-- No other writer changes the stage during this sequence of retries.
+theorem refusal_preserves_all_entries (before : Remainder) (cuts : List Cut)
+    (refused : inspect before ≠ .cleared) : cuts.foldl attempt before = before := by
+  induction cuts with
+  | nil => rfl
+  | cons cut rest ih => simpa [attempt, refused] using ih
+
+theorem further_retries_repeat_the_first_observation (before : Remainder) (cuts : List Cut) :
+    retry (cuts.foldl attempt before) = retry before := by
+  induction cuts generalizing before with
+  | nil => rfl
+  | cons cut rest ih =>
+    rw [List.foldl_cons, ih]
+    by_cases clears : inspect before = .cleared
+    · rcases (only_original_or_vacant_can_clear before).mp clears with h | h | h | h | h <;>
+        subst before <;> cases cut <;> decide
+    · simp [attempt, clears]
+
 end PrivateDraftHandoff
 
 namespace AssemblyRecovery
