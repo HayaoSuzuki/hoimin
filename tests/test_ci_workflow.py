@@ -1945,6 +1945,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         for flag, path in (
             ("--check-quint", "../quint/traces"),
             ("--check-graph", "../quint/release_assembly_recovery_graph.qnt"),
+            ("--check-legacy", "../quint/release_legacy_checksum_cases.qnt"),
         )
     )
     staging_corpora = {
