@@ -383,13 +383,95 @@ private def privateDraftRecoveryCorpus : String := String.join <|
       ("id", .str id), ("reclaimed", toJson (PrivateDraftHandoff.reclaimAllowed ⟨.absent, draft⟩ receipt))
     ]).compress ++ "\n"
 
+namespace CleanupRetry
+open PrivateDraftHandoff
+
+def cutName : Cut → String
+  | .beforeDraft => "before_draft"
+  | .afterDraft => "after_draft"
+  | .afterMarker => "after_marker"
+  | .complete => "complete"
+
+structure Case where
+  cut : Cut
+  draft : Bool
+  privateSlot : Bool
+
+def Case.id (c : Case) : String :=
+  cutName c.cut ++ (if c.draft then "_reuse_original" else "") ++
+    (if c.privateSlot then "_reuse_private" else "")
+
+-- Before the first removal the private name still belongs to the captured draft.
+def cases : List Case :=
+  [Cut.beforeDraft, .afterDraft, .afterMarker].flatMap fun cut =>
+    [false, true].flatMap fun draft =>
+      (if cut == .beforeDraft then [false] else [false, true]).map fun slot => ⟨cut, draft, slot⟩
+
+def Case.initial (c : Case) : Remainder :=
+  let occupy := fun (entries : Stage) => { entries with
+    draft := if c.draft then .contender else entries.draft
+    privateDraft := if c.privateSlot then .contender else entries.privateDraft }
+  match attempt (.marked ⟨.absent, .approved⟩) c.cut with
+  | .marked entries => .marked (occupy entries)
+  | .unmarked entries => .unmarked (occupy entries)
+  | .gone => .gone
+
+def observation (result : Verdict × Remainder) : Json :=
+  let (verdict, state) := result
+  let entries := match state with
+    | .marked entries | .unmarked entries => entries
+    | .gone => vacant
+  Json.mkObj [
+    ("result", .str (match verdict with
+      | .cleared => "cleared"
+      | .unexpectedContents => "unexpected_contents"
+      | .changedIdentity => "changed_identity")),
+    ("stage", toJson (state != .gone)),
+    ("marker", toJson (match state with | .marked _ => true | _ => false)),
+    ("draft", toJson (entries.draft != .absent)),
+    ("private", toJson (entries.privateDraft != .absent))
+  ]
+
+abbrev Attempt := Remainder → Verdict × Remainder
+
+def attempts (run : Attempt) (c : Case) : Json :=
+  let first := run c.initial
+  .arr #[observation first, observation (run first.2)]
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "cleanup-retry"), ("id", .str c.id), ("cut", .str (cutName c.cut)),
+    ("reuse_draft", toJson c.draft), ("reuse_private", toJson c.privateSlot),
+    ("attempts", attempts retry c)
+  ]).compress ++ "\n"
+
+def variants : List (String × Attempt) := [
+  ("unlinks_marker_before_validation", fun before =>
+    match before with
+    | .marked entries => (inspect before, if inspect before == .cleared then .gone else .unmarked entries)
+    | _ => retry before),
+  ("reuses_receipt_for_new_identity", fun before =>
+    if inspect before == .changedIdentity then (.cleared, .gone) else retry before),
+  ("accepts_unmarked_children", fun before =>
+    match before with
+    | .unmarked _ => (.cleared, .gone)
+    | _ => retry before),
+  ("checks_identity_before_inventory", fun before =>
+    match before with
+    | .marked ⟨.contender, _⟩ => (.changedIdentity, before)
+    | _ => retry before)
+]
+
+end CleanupRetry
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
-    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -513,6 +595,12 @@ def main (args : List String) : IO UInt32 := do
       return 2
     IO.println "installs_a_draft_without_checking_its_private_name: restore_to_draft"
     IO.println "reclaims_private_name_without_receipt: empty"
+    for (name, broken) in CleanupRetry.variants do
+      let some c := CleanupRetry.cases.find? (fun c =>
+        CleanupRetry.attempts broken c != CleanupRetry.attempts PrivateDraftHandoff.retry c) | do
+        IO.eprintln s!"missed cleanup retry variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

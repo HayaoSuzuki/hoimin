@@ -421,6 +421,39 @@ have distinct filesystem identities. The model excludes inode reuse,
 changes during a single cleanup attempt, and storage durability after
 power loss.
 
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+represents each child by its relation to the original receipt. A marked
+stage here has a valid receipt. An unmarked stage has no marker file.
+The separate private draft admission check covers an empty receipt.
+`only_original_or_vacant_can_clear` characterizes all successful inspections.
+For an arbitrary finite list of interrupted or completed attempts with no
+intervening writer, `refusal_preserves_all_entries` proves that rejection
+leaves the entire stage unchanged. The next complete attempt returns
+the same verdict and state as a complete attempt at the start of the list
+(`further_retries_repeat_the_first_observation`).
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) derives
+ten `internal-fixture` cases from those cuts. The
+[replay](../../tests/test_release_artifact_handoff_oracle.py) calls
+`release.discard_assembly_stage` and `pypi_staging.discard_stage` twice
+per case. It compares the error category and the presence of the stage,
+marker and both children after each call. On refusal it also compares
+file bytes and filesystem identities with the snapshot before the first call.
+
+| Interruption | Fixture before retry | Expected effect |
+| --- | --- | --- |
+| Before draft removal | Approved private child, optionally with a new original name | Clear the sole child. Reject two names before checking identity. |
+| After draft removal | Old marker, zero to two new children | Clear a vacant stage. Reject one changed identity or two unexpected names. |
+| After marker removal | No marker, zero to two new children | Clear only a vacant stage. |
+
+The fixture interrupts the call that removes the marker immediately
+before or after unlinking it. Replacements are allocated while the original
+directory still exists. The sensitivity check detects early marker removal,
+receipt reuse for another identity, acceptance of unmarked children and
+checking identity before the inventory. These checks exercise local
+filesystem behavior through internal entry points. The proofs cover
+the Lean transitions.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The

@@ -154,10 +154,14 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
                 assert settings.get("overwrite", False) is False
 
 
-def cases(mode: str = "internal-fixture") -> list[object]:
+def cases(mode: str = "internal-fixture", *, kind: str | None = None) -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-artifact-handoff.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows if row["mode"] == mode]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == mode and row.get("kind") == kind
+    ]
 
 
 type Download = tuple[str, int | None]
@@ -1581,6 +1585,128 @@ def test_recovery_after_move_to_private_name(
         assert (candidate / name).read_bytes() == b"unfinished"
         assert (stage / marker).is_file()
     assert not output.exists()
+
+
+class CleanupRetryCase(TypedDict):
+    schema: int
+    cut: str
+    reuse_draft: bool
+    reuse_private: bool
+    attempts: list[dict[str, str | bool]]
+
+
+class CleanupInterruptedError(Exception):
+    pass
+
+
+def interrupt_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+    discard: Callable[[Path], None],
+    stage: Path,
+    marker: str,
+    cut: str,
+) -> None:
+    clear = release_staging.clear_staged_files
+
+    def interrupt(
+        directory: Path, filenames: tuple[str, ...], *, directory_fd: int | None = None
+    ) -> None:
+        at_marker = directory == stage and filenames == (marker,)
+        if at_marker and cut == "after_draft":
+            raise CleanupInterruptedError
+        clear(directory, filenames, directory_fd=directory_fd)
+        if at_marker and cut == "after_marker":
+            raise CleanupInterruptedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(release_staging, "clear_staged_files", interrupt)
+        with pytest.raises(CleanupInterruptedError):
+            discard(stage)
+
+
+def cleanup_result(discard: Callable[[Path], None], stage: Path) -> str:
+    try:
+        discard(stage)
+    except ValueError as error:
+        if "unexpected contents" in str(error):
+            return "unexpected_contents"
+        if "draft directory changed" in str(error):
+            return "changed_identity"
+        raise
+    return "cleared"
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="cleanup-retry"))
+def test_retry_after_interrupted_private_draft_cleanup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: CleanupRetryCase,
+) -> None:
+    assert case["schema"] == 1
+    assert len(case["attempts"]) == 2
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard = release.discard_assembly_stage
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard = pypi_staging.discard_stage
+
+    stage.mkdir()
+    draft, identity = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    candidate = stage / (release_staging.PUBLISH_PREFIX + "a" * 32)
+    draft.rename(candidate)
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    (candidate / name).write_bytes(b"approved")
+
+    # Allocate both contenders while the approved inode still exists.
+    replacements = []
+    for target, reuse in (
+        (draft, case["reuse_draft"]),
+        (candidate, case["reuse_private"]),
+    ):
+        if reuse:
+            source = tmp_path / target.name
+            source.mkdir()
+            assert not os.path.samestat(identity, source.stat())
+            (source / name).write_bytes(target.name.encode())
+            replacements.append((source, target))
+
+    if case["cut"] != "before_draft":
+        interrupt_cleanup(monkeypatch, discard, stage, marker, case["cut"])
+        assert not candidate.exists()
+        assert (stage / marker).exists() == (case["cut"] == "after_draft")
+    for source, target in replacements:
+        source.rename(target)
+
+    # A refusal must leave every name, identity and payload intact.
+    def snapshot() -> dict[Path, tuple[int, int, bytes | None]]:
+        return {
+            path: (
+                path.stat().st_dev,
+                path.stat().st_ino,
+                path.read_bytes() if path.is_file() else None,
+            )
+            for path in (stage, *stage.rglob("*"))
+        }
+
+    original = snapshot()
+    for expected in case["attempts"]:
+        result = cleanup_result(discard, stage)
+        assert {
+            "result": result,
+            "stage": stage.is_dir(),
+            "marker": (stage / marker).is_file(),
+            "draft": draft.is_dir(),
+            "private": candidate.is_dir(),
+        } == expected
+        if expected["stage"]:
+            assert snapshot() == original
+        assert not output.exists()
 
 
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
