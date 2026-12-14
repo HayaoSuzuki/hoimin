@@ -105,6 +105,57 @@ def events : List Event :=
   [.acquire .a, .acquire .b, .toggleBusy, .foreignStage, .reclaim, .reserve, .prepare,
    .occupy, .install, .interrupt, .fail, .finish, .reject, .stutter]
 
+-- The preparation and cleanup clauses make the terminal conditions inductive.
+-- Installation can leave a Ready draft only when another writer won.
+def Safe (s : Frame) : Prop :=
+  (s.busy = true → s.stage ∈ [Stage.partialCopy, .checksumDraft, .ready]) ∧
+  match s.phase with
+  | .idle | .reclaiming _ => True
+  | .preparing _ => s.busy = false ∧ s.output ≠ .installed
+  | .cleaning _ => s.output ≠ .absent ∧
+      (s.output = .installed → s.stage ∈ [Stage.marked, .empty, .absent])
+  | .cleanupFailed => s.output ≠ .absent ∧ s.stage ≠ .absent ∧ s.stage ≠ .foreign ∧
+      (s.output = .installed → s.stage ∈ [Stage.marked, .empty])
+  | .recoveryFailed => s.stage ≠ .absent ∧ s.stage ≠ .foreign
+  | .destinationExists => s.output ≠ .absent ∧ s.stage = .absent
+  | .published => s.output = .installed ∧ s.stage = .absent
+
+theorem step_safe (s : Frame) (event : Event) (h : Safe s) : Safe (step s event) := by
+  cases event <;> simp only [step]
+  case stutter => exact h
+  case acquire | interrupt =>
+    split
+    · exact ⟨h.1, trivial⟩
+    · exact h
+  case toggleBusy =>
+    split
+    · cases hp : s.phase <;> cases hb : s.busy <;> simp_all [Phase.owner, Safe]
+    · exact h
+  case occupy =>
+    split
+    · cases hp : s.phase <;> simp_all [Safe]
+    · exact h
+  case install =>
+    split <;> try exact h
+    split
+    · cases ho : s.output <;> simp_all [Safe, offerPublication]
+    · exact h
+  case reclaim =>
+    split <;> try exact h
+    all_goals
+      split
+      · exact h
+      · cases hs : s.stage <;> simp_all [Safe, reclaimOne]
+  case foreignStage | prepare | reserve | fail | finish | reject =>
+    repeat' first | exact h | split
+    all_goals simp_all [Safe]
+
+theorem history_safe (history : List Event) : Safe (history.foldl step {}) := by
+  suffices ∀ s : Frame, Safe s → Safe (history.foldl step s) from this {} (by simp [Safe])
+  induction history with
+  | nil => exact fun _ h => h
+  | cons event rest ih => exact fun s h => ih _ (step_safe s event h)
+
 theorem cannot_reject_before_recovery (s : Frame) (present : s.stage ≠ .absent) :
     step s .reject = s := by
   cases h : s.phase <;> simp [step, h, present]

@@ -345,6 +345,14 @@ sequence of operations preserves an occupied destination and leaves an
 unrecognized stage untouched. A busy draft prevents both reclamation and
 a cleanup failure from that operation.
 
+`RecoveryTrace.history_safe` proves the phase and lease conditions by
+induction from the initial state. During preparation the draft lease must
+be available and the output cannot already be installed. Cleanup requires
+an occupied destination. After a successful rename only the marker, an
+empty directory or no stage can remain. A failure requires work left to
+reclaim, while publication and destination-exists reports require the
+stage to be gone.
+
 The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
 replays four sampled traces and five named schedules. It compares the initial
 state and each successor with the complete Quint record, including the

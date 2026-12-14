@@ -9,6 +9,25 @@ module ReleaseAssemblyRecoveryTest {
   action installed = ready.then(install(A, false))
   action collided = ready.then(occupy).then(install(A, false))
 
+  // Isolate the phase invariants from the history and owner checks.
+  action skipReservationChecks = s' = { ...s, phase: Preparing }
+  action skipRename = s' = { ...s, phase: Cleaning }
+  action leaveDraftAfterRename = s' = { ...s, stage: Ready }
+
+  run preparingWithAnInstalledOutputViolatesSafetyTest =
+    init.then(installed).then(interrupt(A)).then(acquire(B))
+      .then(skipReservationChecks).expect(not(Safety))
+
+  run preparingWithABusyDraftViolatesSafetyTest =
+    init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true))
+      .then(acquire(B)).then(skipReservationChecks).expect(not(Safety))
+
+  run cleaningBeforeRenameViolatesSafetyTest =
+    init.then(ready).then(skipRename).expect(not(Safety))
+
+  run retainingAnInstalledDraftViolatesSafetyTest =
+    init.then(installed).then(leaveDraftAfterRename).expect(not(Safety))
+
   run cleanupMustFinishBeforeReportingSuccessTest =
     init.then(installed).then(reclaim(A)).then(reclaim(A)).then(finishCleanup(A))
       .expect(s.phase == Published and s.output == Installed and Safety)
