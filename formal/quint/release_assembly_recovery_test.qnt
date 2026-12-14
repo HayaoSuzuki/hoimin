@@ -19,6 +19,41 @@ module ReleaseAssemblyRecoveryTest {
   run graphDetectsSkippedAcquisitionTest = init.expect(
     not(matchesLean(0, successors(s).union(Set(reserved(acquired(s, A), A))))))
 
+  // Follow every distinct state change that still leaves the goal pending.
+  // graph carries complete states and the edges checked by leanRecoveryGraphTest.
+  type Goal = ReleaseParent | ReportOutput
+
+  pure def pending(t: State, goal: Goal): bool = match goal {
+    | ReleaseParent => t.owner != Free
+    | ReportOutput => not(t.draftBusy) and t.stage != Unrecognized and
+        not(t.phase.in(Set(Published, DestinationExists)))
+  }
+
+  pure def advance(frontier: Set[int], goal: Goal): Set[int] =
+    frontier.fold(Set(), (reached, i) => reached.union(graph[i]._2.filter(j => {
+      val before = graph[i]._1
+      val after = graph[j]._1
+      val aborted = before.owner != Free and
+        after.phase.in(Set(Idle, CleanupFailed, RecoveryFailed))
+      i != j and pending(after, goal) and (goal == ReleaseParent or not(aborted))
+    })))
+
+  pure def boundIsTight(goal: Goal): bool = {
+    val starts = graph.indices().filter(i => pending(graph[i]._1, goal))
+    val afterSixteen = 1.to(16).fold(starts, (frontier, _) => advance(frontier, goal))
+    afterSixteen.size() > 0 and advance(afterSixteen, goal).size() == 0
+  }
+
+  run parentReleaseBoundTest = init.expect(boundIsTight(ReleaseParent))
+  run outputReportBoundTest = init.expect(boundIsTight(ReportOutput))
+
+  // Both loops can repeat indefinitely without violating Safety.
+  run stutteringCanKeepTheParentTest =
+    init.then(acquire(A)).expect(successors(s).contains(s) and s.owner == Held(A) and Safety)
+
+  run repeatedInterruptionCanPreventPublicationTest =
+    init.then(acquire(A)).then(interrupt(A)).expect(s == graph[0]._1 and Safety)
+
   action startChecksum =
     acquire(A).then(reserve(A)).then(prepare(A, Empty, Marked))
       .then(prepare(A, Marked, Partial)).then(prepare(A, Partial, ChecksumDraft))
@@ -26,6 +61,27 @@ module ReleaseAssemblyRecoveryTest {
   action ready = startChecksum.then(prepare(A, ChecksumDraft, Ready))
   action installed = ready.then(install(A, false))
   action collided = ready.then(occupy).then(install(A, false))
+
+  // Starting from the abandoned checksum, B acquires the lease. In the
+  // busy case the first change after acquisition releases the draft lock.
+  // The last sixteen changes are common to both worst cases.
+  action lateCollision =
+    4.reps(_ => reclaim(B)).then(reserve(B))
+      .then(prepare(B, Empty, Marked)).then(prepare(B, Marked, Partial))
+      .then(prepare(B, Partial, ChecksumDraft)).then(prepare(B, ChecksumDraft, Ready))
+      .then(occupy).then(install(B, false)).then(4.reps(_ => reclaim(B)))
+      .expect(s.owner == Held(B) and s.phase == Cleaning and s.stage == Absent and Safety)
+      .then(finishCleanup(B))
+
+  run leaseReleaseCanTakeSeventeenChangesTest =
+    init.then(startChecksum).then(interrupt(A)).then(setDraftBusy(true)).then(acquire(B))
+      .then(setDraftBusy(false)).then(lateCollision)
+      .expect(s.owner == Free and rejectedAfterCleanup and Safety)
+
+  run lateCollisionCanTakeSeventeenChangesTest =
+    init.then(startChecksum).then(interrupt(A))
+      .then(acquire(B)).then(lateCollision)
+      .expect(s.owner == Free and rejectedAfterCleanup and Safety)
 
   // Isolate the phase invariants from the history and owner checks.
   action skipReservationChecks = s' = { ...s, phase: Preparing }
