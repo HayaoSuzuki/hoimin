@@ -500,6 +500,7 @@ jobs:
             HoiminOracle.BuildAttestationChoiceModel
             HoiminOracle.GitHubReleasePublicationModel
             HoiminOracle.ReleaseArtifactHandoffModel
+            HoiminOracle.ReleaseLegacyChecksum
             HoiminOracle.ReleaseRecoveryTrace
             HoiminOracle.ReleaseRecoveryRetry
             HoiminOracle.ReleaseRecoveryProgress
