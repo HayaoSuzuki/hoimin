@@ -367,6 +367,33 @@ would invalidate the proof. An interrupted checksum with a free destination
 attains the bound in both Lean and Quint. The unrestricted schedule still
 allows indefinite stuttering.
 
+The [progress proofs](../HoiminOracle/HoiminOracle/ReleaseRecoveryProgress.lean)
+allow arbitrary choices among the enabled operations.
+They count changes to the full state, skipping steps that leave it unchanged.
+The following bounds apply to any interval containing at least 17 changes.
+
+| Goal | Conditions on the interval | Latest change |
+| --- | --- | --- |
+| The parent lease is free | Any legal transitions, including interruptions and cleanup failures | 17 |
+| A writer reports publication or an occupied destination | No interruption or cleanup failure, the draft lease stays available, and no unrecognized stage appears | 17 |
+
+A competitor may create the destination in either case. The
+[Quint tests](release_assembly_recovery_test.qnt) follow all paths that
+still have work pending. Some remain after 16 changes and none after 17.
+Both bounds are attained when a writer recovers an abandoned checksum
+draft and later loses the rename to a competitor. The lease bound starts
+with the parent already held and counts the release of a busy draft.
+The reporting bound starts with both leases available and counts the
+parent acquisition instead.
+
+For infinite runs, Lean derives eventual release if the state keeps
+changing and eventual reporting if the second row's conditions also
+hold from some point onward. Two counterexamples show why these premises
+matter. A stalled writer can hold the lease forever. A writer that exits
+after every acquisition keeps changing the state without ever reporting
+an outcome. These are model bounds. They give no wall-clock deadline
+or guarantee that a particular writer will acquire the lease.
+
 Six [strict assembly replays](../../tests/test_release_artifact_handoff_oracle.py)
 exercise 22 calls against real directories. Each starts with a partial
 archive, a checksum draft or an unrecognized stage, with or without an
@@ -663,6 +690,7 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_stage_creation.qnt
 formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_handoff.qnt \
   --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
   --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
+(cd formal/HoiminOracle && lake build HoiminOracle.ReleaseRecoveryProgress)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-graph ../quint/release_assembly_recovery_graph.qnt)

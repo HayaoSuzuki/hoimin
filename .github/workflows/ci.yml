@@ -502,6 +502,7 @@ jobs:
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseRecoveryTrace
             HoiminOracle.ReleaseRecoveryRetry
+            HoiminOracle.ReleaseRecoveryProgress
             HoiminOracle.ReleaseRecoveryITF
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel
