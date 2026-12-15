@@ -674,6 +674,7 @@ jobs:
             HoiminOracle.BudgetOverlap
             HoiminOracle.TransitionTrace
             HoiminOracle.AnalysisDiagnosticITF
+            HoiminOracle.AnalysisScanITF
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion

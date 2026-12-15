@@ -1,4 +1,4 @@
-import HoiminOracle.AnalysisDiagnosticITF
+import HoiminOracle.AnalysisScanITF
 
 namespace HoiminOracle.AnalysisDiagnostics.Audit
 open Lean (Json toJson)
@@ -94,8 +94,14 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--output", path] => Audit.corpus path true
   | ["--check", path] => Audit.corpus path false
-  | ["--check-quint", dir] => ITF.check dir
-  | ["--sensitivity"] => ITF.sensitivity
+  | ["--check-quint", dir] => do
+    let status ← ITF.check dir
+    if status != 0 then return status
+    Scan.Trace.check dir
+  | ["--sensitivity"] => do
+    let status ← ITF.sensitivity
+    if status != 0 then return status
+    Scan.Trace.sensitivity
   | _ =>
     IO.eprintln "usage: generate_analysis_diagnostics --output PATH | --check PATH | --check-quint DIR | --sensitivity"
     return 2
