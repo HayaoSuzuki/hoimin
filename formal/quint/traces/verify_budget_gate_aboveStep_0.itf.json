@@ -140,7 +140,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "0"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -183,7 +183,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -226,7 +226,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -312,7 +312,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "0"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -355,7 +355,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -398,7 +398,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -484,7 +484,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "0"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -527,7 +527,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000000001"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {

@@ -3843,11 +3843,35 @@ analysis. The warning preserves the successful exit status. Cancellation,
 deadline, or failure while waiting sends the run to finalization. The
 negative control warns at the exact threshold.
 
-Twelve ITF histories compare the public phase, effects, warning fields,
-exit status, and duplicate or retired callback errors. A second observation
-can cross the threshold in either direction without changing the original
-decision. A failed request is complete, while cancellation and deadline
-retire the pending request.
+The [Lean model](../HoiminOracle/HoiminOracle/VerifyBudgetGate.lean)
+uses the budget projection for each first observation. For positive jobs
+and the production time units and maximum, `analysis_order` relates any
+result satisfying the translated Creusot contracts to the accepted inputs
+before analysis. A shortfall requires an observation followed by a warning
+acknowledgement. Otherwise only the observation is accepted. Rejected
+callbacks preserve the state, and no callback can restart a stopped gate.
+These results allow arbitrary finite histories and nanosecond observations.
+They do not guarantee that a pending request eventually receives a reply.
+
+The [Lean checker](../HoiminOracle/HoiminOracle/VerifyBudgetITF.lean)
+and [Rust replay](../../crates/hoimin-core/tests/machine/quint_verify_budget.rs)
+use the same four random and thirteen scripted ITF histories. After each
+accepted input the scripts resend all four observations. A second reading
+can cross the threshold without changing the first decision. Failure
+completes the pending request, while cancellation and deadline retire it.
+
+Lean checks each snapshot, reply and command, then requires every enabled
+input at every visited state, including the last state of each history.
+The 252 transitions cover 83 distinct state and input pairs across 16
+reachable gate states. This count excludes the previous dispatch and reply
+from the state. Coverage applies to the four readings and this fixture.
+Rust checks the public effects, phase, warning fields, exit status and
+callback errors. The replay does not prove the full Rust state machine.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-quint ../quint/traces)
+cargo test --locked -p hoimin-core --test machine quint_verify_budget
+```
 
 ## Analysis diagnostics
 

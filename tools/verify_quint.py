@@ -337,6 +337,11 @@ MODELS = (
             "failWarningStep",
             "deadlineWarningStep",
             "failObservationStep",
+            "zeroStep",
+            "cancelBelowStep",
+            "deadlineZeroStep",
+            "failBelowStep",
+            "cancelObservationStep",
         ),
     ),
     Model(

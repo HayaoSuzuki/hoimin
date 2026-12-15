@@ -60,25 +60,36 @@ module VerifyBudgetGateModel {
     stop(command),
   }
 
-  action belowStep =
-    if (s.phase == Observing) observe(projected-1)
-    else if (dispatch == Observe(projected-1) and s.result == Accepted) observe(projected+1)
-    else acknowledge
-  action equalStep = if (s.phase == Observing) observe(projected) else observe(projected-1)
-  action aboveStep = observe(projected+1)
-  action cancelWarningStep =
-    if (s.phase == Observing) observe(0) else if (s.phase == Warning) stop(Cancel) else acknowledge
-  action deadlineObservationStep =
-    if (s.phase == Observing) stop(Deadline) else observe(projected)
-  action failWarningStep =
-    if (s.phase == Observing) observe(0)
-    else if (s.phase == Warning) stop(FailRequest) else acknowledge
-  action deadlineWarningStep =
-    if (s.phase == Observing) observe(projected-1)
-    else if (s.phase == Warning) stop(Deadline)
-    else if (dispatch == Deadline) observe(projected) else acknowledge
-  action failObservationStep =
-    if (s.phase == Observing) stop(FailRequest) else observe(0)
+  // After each accepted command, resend all four observations. While
+  // waiting for a warning, finish it only after those duplicate callbacks.
+  // Once the gate closes, retry the acknowledgement if one was issued.
+  action callbacks(finish: Command): bool =
+    if (s.result == Accepted) observe(projected+1)
+    else if (dispatch == Observe(projected+1)) observe(0)
+    else if (dispatch == Observe(0)) observe(projected)
+    else if (dispatch == Observe(projected)) observe(projected-1)
+    else if (s.phase == Warning and finish != Ack) stop(finish)
+    else if (s.warning != Absent) acknowledge
+    else observe(projected+1)
+
+  action observed(nanos: int, finish: Command): bool =
+    if (s.phase == Observing) observe(nanos) else callbacks(finish)
+  action interrupted(reason: Command): bool =
+    if (s.phase == Observing) stop(reason) else callbacks(Ack)
+
+  action belowStep = observed(projected-1, Ack)
+  action equalStep = observed(projected, Ack)
+  action aboveStep = observed(projected+1, Ack)
+  action zeroStep = observed(0, Ack)
+  action cancelWarningStep = observed(0, Cancel)
+  action deadlineWarningStep = observed(projected-1, Deadline)
+  action failWarningStep = observed(0, FailRequest)
+  action cancelBelowStep = observed(projected-1, Cancel)
+  action deadlineZeroStep = observed(0, Deadline)
+  action failBelowStep = observed(projected-1, FailRequest)
+  action cancelObservationStep = interrupted(Cancel)
+  action deadlineObservationStep = interrupted(Deadline)
+  action failObservationStep = interrupted(FailRequest)
 
   val Safety = all {
     (s.phase == Observing) iff (s.observation == Pending),

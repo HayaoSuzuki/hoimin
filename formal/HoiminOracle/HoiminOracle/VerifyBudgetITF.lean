@@ -59,10 +59,14 @@ private def initial := row 0 (tag "Init") .observing .accepted
 
 -- The command is the only input taken from each row. Never resume from
 -- the expected snapshot, even after a rejected callback.
-private def replay (rows : Array Json) : Except String (List Event) := do
+private structure History where
+  finalState : State
+  inputs : List (State × Event)
+
+private def replay (rows : Array Json) : Except String History := do
   unless rows[0]? == some initial do throw "wrong initial budget state"
   let mut state := State.observing
-  let mut events : Array Event := #[]
+  let mut events := #[]
   for actual in rows[1:] do
     let index := events.size + 1
     let command ← actual.getObjVal? (variableName "dispatch")
@@ -73,23 +77,29 @@ private def replay (rows : Array Json) : Except String (List Event) := do
     let expected := row index command next reply
     unless expected == actual do
       throw s!"state {index} after {repr e}: expected {expected.compress}, got {actual.compress}"
-    events := events.push e
+    events := events.push (state, e)
     state := next
-  return events.toList
+  return ⟨state, events.toList⟩
 
--- Require the named scenarios to exercise their distinguishing inputs.
+-- Named scenarios fix the accepted commands. Rejected callbacks may
+-- occur anywhere, but their effects and replies are checked by replay.
 private def schedules : List (String × List Event) :=
   (List.range 4).map (fun n => (toString n, [])) ++ [
-    ("belowStep_0", [below, above, .ack, .ack]),
-    ("equalStep_0", [equal, below]),
-    ("aboveStep_0", [above, above]),
-    ("cancelWarningStep_0", [.observe 0, .stop .cancel, .ack]),
-    ("deadlineObservationStep_0", [.stop .deadline, equal]),
-    ("failWarningStep_0", [.observe 0, .stop .failure, .ack]),
-    ("deadlineWarningStep_0", [below, .stop .deadline, equal, .ack]),
-    ("failObservationStep_0", [.stop .failure, .observe 0])]
+    ("belowStep_0", [below, .ack]),
+    ("equalStep_0", [equal]),
+    ("aboveStep_0", [above]),
+    ("zeroStep_0", [.observe 0, .ack]),
+    ("cancelWarningStep_0", [.observe 0, .stop .cancel]),
+    ("deadlineWarningStep_0", [below, .stop .deadline]),
+    ("failWarningStep_0", [.observe 0, .stop .failure]),
+    ("cancelBelowStep_0", [below, .stop .cancel]),
+    ("deadlineZeroStep_0", [.observe 0, .stop .deadline]),
+    ("failBelowStep_0", [below, .stop .failure]),
+    ("cancelObservationStep_0", [.stop .cancel]),
+    ("deadlineObservationStep_0", [.stop .deadline]),
+    ("failObservationStep_0", [.stop .failure])]
 
-private def checkTrace (source : String) (required : List Event) : Except String Nat := do
+private def checkTrace (source : String) (required : List Event) : Except String History := do
   let doc ← Json.parse source
   let .arr rows ← doc.getObjVal? "states" | throw "expected states"
   unless doc == Json.mkObj [
@@ -97,10 +107,22 @@ private def checkTrace (source : String) (required : List Event) : Except String
       ("vars", toJson [variableName "s", variableName "dispatch"]), ("states", .arr rows)] do
     throw "wrong budget trace envelope"
   let history ← replay rows
-  unless history.length == (if required.isEmpty then 24 else 12) &&
-      history.take required.length == required do
-    throw s!"wrong budget schedule: {repr history}"
-  return history.length
+  unless history.inputs.length == (if required.isEmpty then 24 else 12) &&
+      (required.isEmpty || history.finalState.accepted == required) do
+    throw s!"wrong budget schedule ending in {repr history.finalState}"
+  return history
+
+-- Each trace starts at observing. Include final states as well as sources,
+-- so ending a trace on the first visit to a state cannot hide missing edges.
+-- Dispatch and reply are observations, not part of the next input state.
+private def checkCoverage (histories : List History) : Except String (Nat × Nat) := do
+  let inputs := (histories.flatMap (·.inputs)).eraseDups
+  let states := (State.observing :: histories.map (·.finalState) ++ inputs.map Prod.fst).eraseDups
+  for s in states do
+    for e in commands do
+      if (step fixture s e).isSome && !inputs.contains (s, e) then
+        throw s!"missing budget transition: {repr s} with {repr e}"
+  return (states.length, inputs.length)
 
 def check (dir : System.FilePath) : IO UInt32 := do
   let files := schedules.map fun (name, required) => (s!"verify_budget_gate_{name}.itf.json", required)
@@ -110,14 +132,20 @@ def check (dir : System.FilePath) : IO UInt32 := do
         !(files.map Prod.fst).contains name then
       IO.eprintln s!"unregistered budget trace: {name}"
       return 1
-  let mut count := 0
+  let mut histories := []
   for (name, required) in files do
     match checkTrace (← IO.FS.readFile (dir / name)) required with
     | .error reason =>
       IO.eprintln s!"{name}: {reason}"
       return 1
-    | .ok steps => count := count + steps
-  IO.println s!"checked {files.length} budget traces, {count} transitions"
+    | .ok history => histories := history :: histories
+  let count := (histories.map (·.inputs.length)).sum
+  match checkCoverage histories with
+  | .error reason =>
+    IO.eprintln reason
+    return 1
+  | .ok (states, inputs) =>
+    IO.println s!"checked {files.length} budget traces, {count} transitions, {states} states, {inputs} distinct state/input pairs"
   return 0
 
 def sensitivity : IO UInt32 := do

@@ -159,6 +159,11 @@ fn replay(history: &[Value]) {
 #[case::fail_warning(include_str!("../../../../formal/quint/traces/verify_budget_gate_failWarningStep_0.itf.json"))]
 #[case::deadline_warning(include_str!("../../../../formal/quint/traces/verify_budget_gate_deadlineWarningStep_0.itf.json"))]
 #[case::fail_observation(include_str!("../../../../formal/quint/traces/verify_budget_gate_failObservationStep_0.itf.json"))]
+#[case::zero(include_str!("../../../../formal/quint/traces/verify_budget_gate_zeroStep_0.itf.json"))]
+#[case::cancel_below(include_str!("../../../../formal/quint/traces/verify_budget_gate_cancelBelowStep_0.itf.json"))]
+#[case::deadline_zero(include_str!("../../../../formal/quint/traces/verify_budget_gate_deadlineZeroStep_0.itf.json"))]
+#[case::fail_below(include_str!("../../../../formal/quint/traces/verify_budget_gate_failBelowStep_0.itf.json"))]
+#[case::cancel_observation(include_str!("../../../../formal/quint/traces/verify_budget_gate_cancelObservationStep_0.itf.json"))]
 fn budget_history_matches_public_transition(#[case] trace: &str) {
     let history = quint::states(trace);
     assert!(history.len() > 1);

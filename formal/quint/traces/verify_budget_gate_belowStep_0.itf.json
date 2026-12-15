@@ -138,6 +138,135 @@
         "index": 3
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
+        "tag": "Observe",
+        "value": {
+          "#bigint": "0"
+        }
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "observation": {
+          "tag": "Completed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Warning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#bigint": "1049999999999"
+        },
+        "result": {
+          "tag": "Duplicate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "warning": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
+        "tag": "Observe",
+        "value": {
+          "#bigint": "1050000000000"
+        }
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "observation": {
+          "tag": "Completed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Warning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#bigint": "1049999999999"
+        },
+        "result": {
+          "tag": "Duplicate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "warning": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
+        "tag": "Observe",
+        "value": {
+          "#bigint": "1049999999999"
+        }
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "observation": {
+          "tag": "Completed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Warning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#bigint": "1049999999999"
+        },
+        "result": {
+          "tag": "Duplicate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "warning": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Ack",
         "value": {
           "#tup": []
@@ -178,141 +307,12 @@
     },
     {
       "#meta": {
-        "index": 4
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
-        "value": {
-          "#tup": []
-        }
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
-        "exit": {
-          "#bigint": "0"
-        },
-        "observation": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Analyzing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remaining": {
-          "#bigint": "1049999999999"
-        },
-        "result": {
-          "tag": "Duplicate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "warning": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
-        "value": {
-          "#tup": []
-        }
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
-        "exit": {
-          "#bigint": "0"
-        },
-        "observation": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Analyzing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remaining": {
-          "#bigint": "1049999999999"
-        },
-        "result": {
-          "tag": "Duplicate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "warning": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 6
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
-        "value": {
-          "#tup": []
-        }
-      },
-      "VerifyBudgetGate::VerifyBudgetGateModel::s": {
-        "exit": {
-          "#bigint": "0"
-        },
-        "observation": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Analyzing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remaining": {
-          "#bigint": "1049999999999"
-        },
-        "result": {
-          "tag": "Duplicate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "warning": {
-          "tag": "Completed",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
         "index": 7
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Observe",
         "value": {
-          "#tup": []
+          "#bigint": "1050000000001"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -353,9 +353,9 @@
         "index": 8
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Observe",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -396,9 +396,9 @@
         "index": 9
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Observe",
         "value": {
-          "#tup": []
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -439,9 +439,9 @@
         "index": 10
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Observe",
         "value": {
-          "#tup": []
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
