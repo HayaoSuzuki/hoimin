@@ -132,6 +132,59 @@ def decideOutcome : ExecutionKind → ProcessOutcome → OutputOutcome → Decis
       { failure := some .output, status := none, termination := none,
         outputIncomplete := false, diagnostic := false, continueRun := false }
 
+-- No previously recorded spool error. The collector supplies the
+-- cleanup evidence independently of the diagnostic selected above.
+structure Drain where
+  stdout : OutputOutcome
+  stderr : OutputOutcome
+  collector : OutputOutcome
+  deriving Repr, DecidableEq
+
+def Drain.failure (d : Drain) := selectDrainError d.stdout d.stderr d.collector
+
+def Drain.outcome (d : Drain) : OutputOutcome :=
+  (d.failure.map Prod.snd).getD .complete
+
+-- Rust retains the source for I/O failures but shares one timeout code.
+inductive DrainCode
+  | clean
+  | timeout
+  | failed (source : DrainSource)
+  deriving DecidableEq
+
+def Drain.code (d : Drain) : DrainCode :=
+  match d.failure with
+  | some (s, .failed) => .failed s
+  | some (_, .closeTimedOut) => .timeout
+  | _ => .clean
+
+-- await_output aborts stderr on a definite stdout failure. It then
+-- folds the earlier tasks into the collector result in reverse order.
+private def pick (source : DrainSource) (task : OutputOutcome)
+    (later : Option (DrainSource × OutputOutcome)) : Option (DrainSource × OutputOutcome) :=
+  match task, later with
+  | .complete, _ | .closeTimedOut, some (_, .failed) => later
+  | _, _ => some (source, task)
+
+def Drain.operational (d : Drain) : Option (DrainSource × OutputOutcome) :=
+  let stderr := if d.stdout == .failed then .complete else d.stderr
+  pick .stdout d.stdout (pick .stderr stderr (pick .collector d.collector none))
+
+def Drain.joined (d : Drain) := d.collector != .closeTimedOut
+
+def Drain.record (prior : Bool) (d : Drain) := prior && d.joined
+
+def Drain.decision (d : Drain) (t : Termination) :=
+  decideOutcome .mutant (.known t) d.outcome
+
+def drainJoinSensitivity : Bool :=
+  let pipe : Drain := ⟨.closeTimedOut, .complete, .complete⟩
+  let pending : Drain := ⟨.complete, .complete, .closeTimedOut⟩
+  let failure : Drain := ⟨.failed, .complete, .closeTimedOut⟩
+  pipe.joined != (pipe.outcome != .closeTimedOut) &&
+  pending.joined != (pending.decision .exitSuccess).continueRun &&
+  failure.joined != (failure.outcome != .closeTimedOut)
+
 def executions : List ExecutionKind := [.baseline, .mutant, .probe]
 
 def processOutcomes : List ProcessOutcome := [

@@ -2,7 +2,7 @@ import HoiminOracle.ProcessOutputModel
 
 namespace HoiminOracle.ProcessOutput
 
-theorem closed_decision_table_is_safe : allSafe = true := by native_decide
+theorem closed_decision_table_is_safe : allSafe = true := by decide +kernel
 
 theorem mutant_close_timeout_is_nonfatal_error (termination : Termination) :
     decideOutcome .mutant (.known termination) .closeTimedOut =
@@ -62,7 +62,7 @@ theorem preserving_spool_failures_keeps_the_admission_priority (refusal : Admiss
     (drain : Option JoinDiagnostic) :
     (preserveObservedSpool (some (.admission refusal)) drain).head? = some (.admission refusal) := rfl
 
-theorem sensitivity_detects_broken_families : sensitivityPasses = true := by native_decide
+theorem sensitivity_detects_broken_families : sensitivityPasses = true := by decide +kernel
 
 theorem definite_drain_failure_precedes_close_timeout (stdout stderr collector : OutputOutcome)
     (failed : stdout = .failed ∨ stderr = .failed ∨ collector = .failed) :
@@ -73,5 +73,77 @@ theorem drain_timeout_requires_no_definite_failure (stdout stderr collector : Ou
     (timeout : (selectDrainError stdout stderr collector).map Prod.snd = some .closeTimedOut) :
     stdout ≠ .failed ∧ stderr ≠ .failed ∧ collector ≠ .failed := by
   cases stdout <;> cases stderr <;> cases collector <;> simp_all [selectDrainError, drainEvidence]
+
+theorem abort_and_fold_select_first_definite (d : Drain) :
+    d.operational = d.failure := by
+  rcases d with ⟨a, b, c⟩
+  cases a <;> cases b <;> cases c <;> rfl
+
+theorem collector_evidence_known (d : Drain) :
+    (∀ e : Drain, e.outcome = d.outcome → e.joined = d.joined) ↔ d.outcome = .complete := by
+  have complete (e : Drain) (ok : e.outcome = .complete) : e.joined = true := by
+    rcases e with ⟨a, b, c⟩
+    cases a <;> cases b <;> cases c <;> first | rfl | contradiction
+  constructor
+  · intro h
+    cases eq : d.outcome with
+    | complete => rfl
+    | closeTimedOut =>
+      have pipe := h ⟨.closeTimedOut, .complete, .complete⟩ eq.symm
+      have collector := h ⟨.complete, .complete, .closeTimedOut⟩ eq.symm
+      exact absurd (collector.trans pipe.symm) Bool.false_ne_true
+    | failed =>
+      have pipe := h ⟨.failed, .complete, .complete⟩ eq.symm
+      have both := h ⟨.failed, .complete, .closeTimedOut⟩ eq.symm
+      exact absurd (both.trans pipe.symm) Bool.false_ne_true
+  · intro ok e same
+    exact (complete e (same.trans ok)).trans (complete d ok).symm
+
+theorem collector_evidence_from_code (d : Drain) :
+    (∀ e : Drain, e.code = d.code → e.joined = d.joined) ↔
+      d.code = .clean ∨ d.code = .failed .collector := by
+  have ambiguous (a b : Drain) (first : a.code = d.code) (second : b.code = d.code)
+      (different : a.joined ≠ b.joined) (h : ∀ e : Drain, e.code = d.code → e.joined = d.joined) :
+      False := different ((h a first).trans (h b second).symm)
+  constructor
+  · intro h
+    cases eq : d.code with
+    | clean => exact Or.inl rfl
+    | timeout =>
+      exact False.elim (ambiguous ⟨.closeTimedOut, .complete, .complete⟩
+        ⟨.complete, .complete, .closeTimedOut⟩ eq.symm eq.symm (by decide +kernel) h)
+    | failed source =>
+      cases source with
+      | collector => exact Or.inr rfl
+      | stdout =>
+        exact False.elim (ambiguous ⟨.failed, .complete, .complete⟩
+          ⟨.failed, .complete, .closeTimedOut⟩ eq.symm eq.symm (by decide +kernel) h)
+      | stderr =>
+        exact False.elim (ambiguous ⟨.complete, .failed, .complete⟩
+          ⟨.complete, .failed, .closeTimedOut⟩ eq.symm eq.symm (by decide +kernel) h)
+  · have known (e : Drain) :
+        (e.code = .clean ∨ e.code = .failed .collector) → e.joined = true := by
+      rcases e with ⟨a, b, c⟩
+      cases a <;> cases b <;> cases c <;> decide +kernel
+    intro ok e same
+    exact (known e (by rw [same]; exact ok)).trans (known d ok).symm
+
+theorem continuing_without_join (d : Drain) (t : Termination) :
+    ((d.decision t).continueRun = true ∧ d.joined = false) ↔
+      d.collector = .closeTimedOut ∧ d.stdout ≠ .failed ∧ d.stderr ≠ .failed := by
+  have step : (d.decision t).continueRun = (d.outcome != .failed) := by
+    unfold Drain.decision
+    cases d.outcome <;> rfl
+  rw [step]
+  rcases d with ⟨a, b, c⟩
+  cases a <;> cases b <;> cases c <;> decide +kernel
+
+theorem all_collectors_joined (ds : List Drain) (prior : Bool) :
+    ds.foldl Drain.record prior = true ↔ prior = true ∧ ∀ d ∈ ds, d.collector ≠ .closeTimedOut := by
+  induction ds generalizing prior with
+  | nil => simp
+  | cons d ds ih => simp [ih, Drain.record, Drain.joined, and_assoc]
+
+theorem join_sensitivity : drainJoinSensitivity = true := by decide +kernel
 
 end HoiminOracle.ProcessOutput
