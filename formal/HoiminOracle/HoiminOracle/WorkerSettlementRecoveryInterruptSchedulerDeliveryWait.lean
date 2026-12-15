@@ -112,6 +112,35 @@ theorem lifetime (c : Clock) (poll : Nat) (s : ReportAdmissionState) (active : s
   · have h := retained c poll s active
     exact Prod.ext h.1 h.2.1
 
+-- Additional clock changes, abandonments or start attempts cannot
+-- reclaim an active task or resurrect one that has already returned.
+theorem returned_stable (es : List ReportAdmissionEvent) (s : ReportAdmissionState)
+    (gone : s.driverAlive = false) (done : s.task = .returned) :
+    let last := es.foldl reportAdmissionStep s
+    last.driverAlive = false ∧ last.task = .returned := by
+  induction es generalizing s with
+  | nil => exact ⟨gone, done⟩
+  | cons e es ih =>
+    apply ih
+    · cases e <;> simp [reportAdmissionStep, gone, done]
+    · cases e <;> simp [reportAdmissionStep, done]
+
+theorem release_iff (es : List ReportAdmissionEvent) (s : ReportAdmissionState)
+    (gone : s.driverAlive = false) (active : s.task = .active) :
+    reportOwnerHeld (es.foldl reportAdmissionStep s) = false ↔ ReportAdmissionEvent.finish ∈ es := by
+  induction es generalizing s with
+  | nil => simp [reportOwnerHeld, gone, active] <;> decide
+  | cons e es ih =>
+    rw [List.foldl_cons, List.mem_cons]
+    cases e with
+    | finish =>
+      have stable := returned_stable es (reportAdmissionStep s .finish)
+        (by simp [reportAdmissionStep, gone, active]) (by simp [reportAdmissionStep, active])
+      simp [reportOwnerHeld, stable.1, stable.2] <;> decide
+    | _ =>
+      simp only [reduceCtorEq, false_or]
+      apply ih <;> simp [reportAdmissionStep, gone, active]
+
 -- A fresh session with all executed outcomes durable, successful capacity
 -- and execution cleanup, and no other errors or timeouts during close.
 def session (a : Action) (fail timeout complete : Bool) : SessionDelivery :=
@@ -133,6 +162,17 @@ theorem resume (a : Action) (fail timeout complete : Bool) :
   have gate := finish_gate a fail timeout complete
   simp only [resumeAfterDelivery, gate.2.2, gate.2.1, gate.1]
   cases fail <;> cases timeout <;> cases complete <;> decide
+
+-- After the driver has returned, success and failure at the held
+-- operation are indistinguishable to the session and the next resume.
+theorem late_result (a : Action) (complete : Bool) :
+    session a true true complete = session a false true complete := by
+  cases a <;> rfl
+
+theorem frame_change (a : Action) (fail timeout : Bool) :
+    observed a fail timeout ≠ frame (record a fail) ↔
+      timeout = true ∧ fail = false ∧ (a = .body ∨ a = .newline) := by
+  cases a <;> cases fail <;> cases timeout <;> decide
 
 theorem after_expiry (c : Clock) (poll : Nat) (late : c.limit.due ≤ poll)
     (a : Action) (fail complete : Bool) :
