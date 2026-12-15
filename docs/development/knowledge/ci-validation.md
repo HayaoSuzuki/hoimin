@@ -17,9 +17,9 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 9dc6c4cb1e271c75debd0614f1160e6163078faf
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
   working_tree: clean
-  sha256: c03866135fc5d93feb033f1b8c89f3866645f86c8aefdaa93a859780f32306b7
+  sha256: 8544585b75082c62f3d7d5446a282c1676ed04f5d66e8f4a32d5fc74a9c0dfb8
 - id: recovery
   resource: ../../../formal/quint/README.md
   revision: 9dc6c4cb1e271c75debd0614f1160e6163078faf
@@ -120,7 +120,9 @@ pinned tools and configuration, regenerates current-source obligations and prove
 all three release targets using no-cache strategy replay. Its 30-minute budget
 includes image setup; tool-image caching cannot substitute for a new proof.
 Missing or stale source contracts/goals and final unproved goals fail the job.
-See the [proof contract and evidence](creusot-budget-proofs.md).[^ci]
+The Lean audit separately checks the projection contract text against
+the Creusot manifest. See the [proof contract and evidence](creusot-budget-proofs.md)
+for the scope of the equivalence theorem.[^ci]
 
 # Python runtime coverage
 

@@ -6,19 +6,34 @@ status: draft
 sources:
 - id: guide
   resource: ../../../formal/creusot/README.md
-  revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
   working_tree: modified
-  sha256: e141cdd4b897fa78a168ecd39eec8585904e19835e476b4ce6847236158dbebe
+  sha256: 1ad31b64114c64cb126eebd6f01bad11c056aead5e5fbf845a8b2edbe3662590
 - id: manifest
   resource: ../../../formal/creusot/obligations.json
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
   working_tree: clean
   sha256: 529afb6307b2d09eccef2267a471a4d9cd41ee491aa632720ce5abc49b0e95a3
 - id: runner
   resource: ../../../tools/verify_creusot.py
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
   working_tree: clean
-  sha256: 57e65a4b70eb7bd7f6fb171710da0146bcbe10844800861bf46ca45b55f12535
+  sha256: cd6a9179bd5df1ab00817f364e57fcb86e1a0fc97f241ab1bb29e6e5b188b2b5
+- id: refinement
+  resource: ../../../formal/HoiminOracle/HoiminOracle/TopBudgetRefinement.lean
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  working_tree: clean
+  sha256: e1858224487348ab01e22c72fbda09106892ceb7760d0b9d92ba5acb81d34342
+- id: comparison
+  resource: ../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  working_tree: clean
+  sha256: f44e2ce4d280899d6292e6f66bda7844454fb03adfc2aff9c36e0e4c99843c83
+- id: replay
+  resource: ../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs
+  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  working_tree: clean
+  sha256: 2bb567e79e20e565be8de405e32092266d0f5b43f53bb2cb0a103cc2069f42a0
 - id: record
   resource: ../work/reports/2026-10-19-issue-999-creusot-adoption.md
   revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
@@ -40,6 +55,24 @@ u128 overflow, exact nanosecond reconstruction, strict shortfall, input
 preservation and positive-duration invariants. They quantify over all public
 `usize`, positive jobs, `Duration` and positive fixed-duration inputs. The public
 projection accepts manually constructed field combinations.[^manifest]
+
+# Agreement with the Lean projection
+
+For positive jobs and the production duration units and maximum,
+`Creusot.satisfies_iff` proves that the translated postconditions uniquely
+determine all eight fields and the shortfall decision. It applies to
+arbitrary natural-number inputs under those premises. Rust supplies
+representable counts and durations.[^refinement]
+
+The Lean audit compares the translated clauses' source strings and three
+duration definitions against the Creusot manifest. The Rust proof runner
+checks the manifest against the production code. Reviewers must still
+check that the Lean propositions express the meaning of the Pearlite
+clauses.[^comparison][^runner][^refinement]
+
+The Rust replay compares every field and the warning on the selected
+fixtures. A 32-bit host skips inputs whose selection count does not fit
+`usize`.[^replay]
 
 # Proof execution and trust
 
@@ -89,4 +122,7 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^guide]: [Proof and maintenance guide](../../../formal/creusot/README.md).
 [^manifest]: [Required contracts and goals](../../../formal/creusot/obligations.json).
 [^runner]: [Fresh proof runner](../../../tools/verify_creusot.py).
+[^refinement]: [Contract translation and equivalence proof](../../../formal/HoiminOracle/HoiminOracle/TopBudgetRefinement.lean).
+[^comparison]: [Lean manifest and corpus checks](../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean).
+[^replay]: [Public Rust projection replay](../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs).
 [^record]: [Adoption evidence and review record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).
