@@ -658,6 +658,8 @@ jobs:
             HoiminOracle.WorkerSettlementTeam
             HoiminOracle.WorkerSettlementTeamProofs
             HoiminOracle.WorkerSettlementProgress
+            HoiminOracle.WorkerSettlementStream
+            HoiminOracle.WorkerSettlementStreamProofs
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel

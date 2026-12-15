@@ -17,7 +17,7 @@ structure Invariant (session : Bool) (jobs : Nat) (s : State) : Prop where
 
 variable {session : Bool} {jobs : Nat} {s t : State} {ws next : List Worker}
 
-private theorem update_valid {e : Input} {n : Nat} (h : Local session ws)
+theorem update_valid {e : Input} {n : Nat} (h : Local session ws)
     (ok : update session e ws n = some next) :
     next.length = ws.length ∧ Local session next := by
   induction ws generalizing n next with
@@ -79,7 +79,7 @@ private theorem normal_valid {n : Nat} {o : Outcome} (h : Invariant session jobs
         · exact List.all_eq_true.mpr (by assumption)
         · contradiction
 
-private theorem preserved_step {cmd : Command} (h : Invariant session jobs s)
+theorem preserved_step {cmd : Command} (h : Invariant session jobs s)
     (ok : transition session s cmd = some t) : Invariant session jobs t := by
   rcases s with ⟨workers, mode, exhausted, cause⟩
   cases mode <;> cases cmd <;> simp only [transition] at ok <;> try contradiction
@@ -126,15 +126,19 @@ theorem Reached.invariant (path : Reached session jobs s) : Invariant session jo
     exact Path.start
   | next _ ran ih => exact preserved_step ih ran
 
-theorem final_counts (path : Reached session jobs s) (final : s.mode.finalizing = true)
+theorem Invariant.final_counts (h : Invariant session jobs s) (final : s.mode.finalizing = true)
     (w : Worker) (member : w ∈ s.workers) :
     w.log.starts = 1 ∧ w.log.finishes = w.log.counts ∧ w.log.counts.length = 1 := by
-  have h := path.invariant
   have done := List.all_eq_true.mp (h.gate final) w member
   rw [(h.localPaths w member).invariant.2]
   cases phase : w.phase
   case' settled r => cases r
   all_goals simp [Worker.closed, phase, Phase.expected, executed] at done ⊢
+
+theorem final_counts (path : Reached session jobs s) (final : s.mode.finalizing = true)
+    (w : Worker) (member : w ∈ s.workers) :
+    w.log.starts = 1 ∧ w.log.finishes = w.log.counts ∧ w.log.counts.length = 1 :=
+  path.invariant.final_counts final w member
 
 theorem local_lifecycle (path : Reached session jobs s) (w : Worker) (member : w ∈ s.workers) :
     ∃ es, Lifecycle.replay (ResultLifecycle.State.initial ⟨session, false, [.m0], []⟩) es =
