@@ -1987,6 +1987,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "delivery-wait",
             "archive",
             "receipt",
+            "cleanup",
         )
     )
     expected_remaining.extend(
@@ -2344,6 +2345,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "corpus/worker-delivery-wait.jsonl",
             "corpus/worker-archive.jsonl",
             "corpus/worker-receipt.jsonl",
+            "corpus/worker-cleanup.jsonl",
         }
         | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())

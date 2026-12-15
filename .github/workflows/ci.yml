@@ -733,6 +733,8 @@ jobs:
             HoiminOracle.ReportExportWire
             HoiminOracle.ReportExportITF
             HoiminOracle.ReportExportReceipts
+            HoiminOracle.ReportCleanup
+            HoiminOracle.ReportCleanupCases
             HoiminOracle.ReportExportTLC
             HoiminOracle.AnalysisDiagnosticITF
             HoiminOracle.AnalysisScanITF
@@ -1308,6 +1310,8 @@ jobs:
             lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl
           run_guard check-worker-receipt \
             lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl
+          run_guard check-worker-cleanup \
+            lake exe generate_worker_settlement -- --check-cleanup corpus/worker-cleanup.jsonl
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \

@@ -8,7 +8,7 @@ open WorkerSettlement.Recovery.Interrupt.Scheduler.Receipt (Trial)
 
 -- Use only transitions of the finite graph. A single staged unit
 -- represents the validated frame, independent of its encoded length.
-private def advance (s : State) (events : List Action) : Option State := do
+def advance (s : State) (events : List Action) : Option State := do
   let mut current := s
   for a in events do
     guard (actions.contains a)
