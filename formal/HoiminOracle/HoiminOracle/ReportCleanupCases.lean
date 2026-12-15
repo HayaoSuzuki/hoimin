@@ -16,6 +16,10 @@ theorem exhaustive (t : Trial) : t ∈ trials := by
   · cases t.plan <;> simp
   · exact List.mem_filter.mpr ⟨ReceiptCases.exhaustive t.waiter, rfl⟩
 
+theorem projection (t : Trial) : agrees t = true := by
+  have checked : trials.all agrees = true := by decide +kernel
+  exact List.all_eq_true.mp checked t (exhaustive t)
+
 inductive Change | none | doubleCharge | forgetCharge | skipRetry | hideWarning |
     warnLate | delayPublication | reverseErrors | failSave
   deriving Repr, DecidableEq

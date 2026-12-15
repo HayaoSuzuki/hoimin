@@ -151,6 +151,6 @@ def checkOne {S A : Type} [BEq S] [Hashable S] [Repr S] [Repr A]
 def check : IO Unit := do
   checkOne publication ⟨1355, 9726, 11⟩
   checkOne staging ⟨176, 4981, 8⟩
-  checkOne exporting ⟨4233, 7819, 19⟩
+  checkOne exporting ⟨4233, 7867, 19⟩
 
 end HoiminOracle.ReportExport.Audit

@@ -1,5 +1,5 @@
 import HoiminOracle.ReportExportITF
-import HoiminOracle.ReportExportReceipts
+import HoiminOracle.ReportCleanup
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptITF
 
@@ -23,8 +23,19 @@ private def compareLate (suffix : String) (states : Array ReportExport.State) : 
           s.budget.published == (if done then 1 else 0) do
         throw s!"wrong install handoff at {i}"
 
+private def compare (suffix : String) (states : Array ReportExport.State) : Except String Unit := do
+  let collision := suffix == "collisionCutoffStep_0"
+  unless collision || suffix == "aliasCutoffStep_0" do return ← compareLate suffix states
+  let trial : ReportCleanup.Trial :=
+    ⟨if collision then .dropRetry else .retain, collision, true, collision, false, true⟩
+  let retained := (trial.plan.final trial.waiter.installed 1).named
+  let some run := ReportCleanup.project trial.complete trial.occupied retained trial.late trial.cancel
+    | throw "cleanup projection failed"
+  unless states.toList.drop (states.size - 3) == [run.paused, run.returned, run.settled] do
+    throw s!"cleanup handoff disagrees with {repr trial}"
+
 def check (dir : System.FilePath) : IO UInt32 := do
-  HoiminOracle.ReportExport.ITF.check dir compareLate
+  HoiminOracle.ReportExport.ITF.check dir compare
   ReportExport.Receipts.audit
   return 0
 

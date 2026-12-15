@@ -63,6 +63,25 @@ module ReportExportTest {
     .expect(collisionRetainsCharge and Safety).then(cancelStaging).then(confirmDiscard)
     .expect(not(collisionRetainsCharge) and Safety)
 
+  run receiptCanExpireAfterPublicationTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, true)).then(stopDuringCleanup(false))
+    .expect(lateCommit and Safety).then(settleAlias(false))
+    .expect(savedWithAlias and Safety).then(finishCommand.fail())
+
+  run receiptCanExpireDuringCollisionCleanupTest = init.then(checkedArchive)
+    .then(beginInstall).then(competingFile).then(finishInstall(true, true))
+    .then(cancelStaging).then(stopDuringCleanup(true))
+    .expect(handoff.wait == InstallationUnconfirmed(130) and collisionRetainsCharge and Safety)
+    .then(confirmDiscard).expect(not(collisionRetainsCharge) and Safety)
+
+  run settledAliasCannotTimeOutInUnlinkTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, true)).then(settleAlias(true))
+    .then(stopDuringCleanup(false).fail())
+
+  run waiterCannotChangeItsCutoffTest = init.then(checkedArchive)
+    .then(beginInstall).then(stopWaiting(false)).then(finishInstall(true, true))
+    .then(stopDuringCleanup(true).fail())
+
   run publishedHardLinkSurvivesStagingAliasCleanupErrorTest = init.then(checkedArchive)
     .then(beginInstall).then(finishInstall(true, true)).then(settleAlias(false))
     .then(finishCommand).expect(savedWithAlias and Safety)

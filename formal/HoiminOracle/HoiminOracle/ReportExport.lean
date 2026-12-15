@@ -26,7 +26,7 @@ inductive Action
   | compete | stop (interrupt : Bool)
   | beginInstall | finishInstall (passed link : Bool)
   | settleAlias (removed : Bool)
-  | stopWaiting (interrupt : Bool)
+  | stopWaiting (interrupt : Bool) | stopDuringCleanup (interrupt : Bool)
   | cancel | discard | finishCommand
   deriving Repr, DecidableEq
 
@@ -35,7 +35,8 @@ def actions : List Action :=
    .finishRun, .failLive, .observeFailure, .close, .beginSync, .finishSync true, .finishSync false,
    .beginRead, .finishRead true, .finishRead false, .compete, .stop false, .stop true,
    .beginInstall, .finishInstall true false, .finishInstall true true, .finishInstall false false,
-   .settleAlias true, .settleAlias false, .stopWaiting false, .stopWaiting true, .cancel,
+   .settleAlias true, .settleAlias false, .stopWaiting false, .stopWaiting true,
+   .stopDuringCleanup false, .stopDuringCleanup true, .cancel,
    .discard, .finishCommand]
 
 def step (s : State) (a : Action) : Option State := do
@@ -99,6 +100,11 @@ def step (s : State) (a : Action) : Option State := do
     return { s with alias := if removed then .absent else .retained }
   | .stopWaiting interrupt =>
     guard (s.operation == .installing && s.unconfirmed.isNone)
+    return { s with unconfirmed := some (if interrupt || p.report.code == 130 then 130 else 2) }
+  | .stopDuringCleanup interrupt =>
+    guard (s.operation == .idle && s.unconfirmed.isNone && p.command.isNone)
+    guard (s.alias == .owned || (p.result == .failed .occupied && p.destination == .existing 42 &&
+      p.temporary && b.phase == .failed))
     return { s with unconfirmed := some (if interrupt || p.report.code == 130 then 130 else 2) }
   | .cancel =>
     guard (p.result != .pending && p.result != .saved)

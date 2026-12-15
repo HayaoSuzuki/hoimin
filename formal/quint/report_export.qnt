@@ -1,5 +1,6 @@
 // Composition of named publication and the staging ledger across a blocking
-// filesystem operation. The receipt settles both models on the same step.
+// filesystem operation. Installation settles both models before the worker
+// returns its receipt, which can still be delayed by private cleanup.
 module ReportExportModel {
   const ALLOW_EARLY_RELEASE: bool
   import ReportPublicationModel(ALLOW_UNCHECKED = false) as P from "./report_publication"
@@ -134,6 +135,18 @@ module ReportExportModel {
     handoff' = { ...handoff, wait: InstallationUnconfirmed(exit) },
   }
 
+  // The install attempt is known to the worker. The waiter still lacks a
+  // receipt until the private unlink and any Drop retry have returned.
+  action stopDuringCleanup(interrupted: bool): bool = all {
+    handoff.operation == Idle and handoff.wait == Waiting,
+    P::s.command == P::AwaitingExit,
+    handoff.alias == OwnedAlias or
+      (P::protectedCollision and P::s.temporary and B::s.phase == B::Failed),
+    P::idle, B::idle,
+    val exit = if (interrupted or P::s.report.exit == 130) 130 else 2
+    handoff' = { ...handoff, wait: InstallationUnconfirmed(exit) },
+  }
+
   action releaseEarly = all {
     ALLOW_EARLY_RELEASE and handoff.operation == Installing and handoff.wait != Waiting,
     P::idle, B::observePublication, handoff' = handoff,
@@ -164,7 +177,7 @@ module ReportExportModel {
     finishReadBack(true), finishReadBack(false), competingFile, stop(P::Deadline), stop(P::Interrupted),
     beginInstall, finishInstall(true, false), finishInstall(true, true), finishInstall(false, false),
     settleAlias(true), settleAlias(false), stopWaiting(false),
-    stopWaiting(true), releaseEarly,
+    stopWaiting(true), stopDuringCleanup(false), stopDuringCleanup(true), releaseEarly,
     cancelStaging, confirmDiscard, finishCommand,
   }
 
@@ -179,6 +192,20 @@ module ReportExportModel {
     else if (handoff.operation == Idle) beginInstall
     else if (handoff.wait == Waiting) stopWaiting(false)
     else finishInstall(true, false)
+
+  action cleanupCutoff(collision: bool): bool =
+    if (P::s.phase == P::Finished) {
+      if (collision and B::s.phase != B::Failed) cancelStaging
+      else if (handoff.wait == Waiting) stopDuringCleanup(collision)
+      else if (collision) confirmDiscard
+      else settleAlias(false)
+    } else if (P::s.phase != P::Checked) any { prepareThroughSync, beginReadBack, finishReadBack(true) }
+    else if (handoff.operation == Idle) beginInstall
+    else if (collision and P::s.destination == P::Vacant) competingFile
+    else finishInstall(true, true)
+
+  action aliasCutoffStep = cleanupCutoff(false)
+  action collisionCutoffStep = cleanupCutoff(true)
 
   action footerRefusalStep =
     if (P::s.phase == P::Initial) start(P::completeRun)

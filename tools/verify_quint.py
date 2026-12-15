@@ -2957,8 +2957,14 @@ MODELS = (
         "ReportExport",
         "report_export",
         "ReportExportReleasesEarly",
-        ("lateReceiptStep", "footerRefusalStep", "stoppedReadBackStep"),
-        scenario_steps=14,
+        (
+            "lateReceiptStep",
+            "footerRefusalStep",
+            "stoppedReadBackStep",
+            "aliasCutoffStep",
+            "collisionCutoffStep",
+        ),
+        scenario_steps=16,
         test_suite=("report_export_test.qnt", "ReportExportTest"),
     ),
     Model(

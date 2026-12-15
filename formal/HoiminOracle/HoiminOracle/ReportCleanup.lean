@@ -100,19 +100,21 @@ theorem indistinguishable (t : Trial) (bytes : Nat) :
   | mk p cancel late occupied complete commit =>
     cases occupied <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
--- Project only the worker into the export graph. Its stopWaiting
--- transition is unavailable after finishInstall. A retained unpublished
--- name is a failed stage for which discard has not succeeded.
+-- A failed first unlink preceding a retry leaves the same visible state.
+-- A retained unpublished name is a failed stage awaiting discard.
 open ReportExport in
-def project (complete occupied retained : Bool) : Option (State × State) := do
+def project (complete occupied retained late cancel : Bool) : Option Receipts.Run := do
   let ready ← Receipts.advance {} [.start (!complete), .finishRun, .reserve false, .settle true,
     .close, .beginSync, .finishSync true, .beginRead, .finishRead true, .beginInstall]
   let s ← if occupied then Receipts.advance ready [.compete] else some ready
   let linked ← Receipts.advance s [.finishInstall true true]
   let paused ← if occupied then Receipts.advance linked [.cancel] else some linked
-  let settled ← if !occupied then Receipts.advance paused [.settleAlias (!retained)]
-    else if retained then some paused else Receipts.advance paused [.discard]
-  return (paused, settled)
+  let waiting ← if late then Receipts.advance paused [.stopDuringCleanup cancel] else some paused
+  let settled ← if !occupied then Receipts.advance waiting [.settleAlias (!retained)]
+    else if retained then some waiting else Receipts.advance waiting [.discard]
+  if late then return ⟨paused, waiting, settled⟩
+  let done ← Receipts.advance settled [.finishCommand]
+  return ⟨paused, done, done⟩
 
 def matchesStage (s : ReportExport.State) (published : Bool) (stage : Stage) : Bool :=
   ReportExport.safe s && s.budget.staged == stage.charged && s.budget.pending == 0 &&
@@ -120,19 +122,23 @@ def matchesStage (s : ReportExport.State) (published : Bool) (stage : Stage) : B
   (s.output.result == .saved) == published &&
   (s.output.temporary || s.alias != .absent) == stage.named
 
-def agrees (p : Plan) (published complete occupied : Bool) : Bool :=
-  let done := p.final published 1
-  (project complete occupied done.named).any fun (a, b) =>
-    matchesStage a published (p.paused published 1) &&
-    matchesStage b published done && a.output.destination == b.output.destination &&
-    b.alias == (if published && done.named then .retained else .absent)
-
-theorem projection (t : Trial) :
-    agrees t.plan t.waiter.installed t.complete t.occupied = true := by
-  have installed : t.waiter.installed = !t.occupied := by simp [Trial.waiter, Receipt.Trial.installed]
-  simp only [installed]
-  rcases t with ⟨p, _, _, occupied, complete, _⟩
-  dsimp only
-  cases occupied <;> cases complete <;> cases p <;> decide +kernel
+open ReportExport in
+def agrees (t : Trial) : Bool :=
+  let published := t.waiter.installed
+  let pause := t.plan.paused published 1
+  let done := t.plan.final published 1
+  (project t.complete t.occupied done.named t.late t.cancel).any fun run =>
+    let a := run.paused
+    let b := run.returned
+    let c := run.settled
+    matchesStage a published pause && matchesStage b published (if t.late then pause else done) &&
+    matchesStage c published done && a.output.destination == b.output.destination &&
+    b.output.destination == c.output.destination &&
+    b.unconfirmed.isSome == t.late && b.unconfirmed == c.unconfirmed &&
+    Receipts.waiter b t.cancel == some t.waiter.returned &&
+    Receipts.shell t.waiter b == t.waiter.shellExit &&
+    Receipts.shell t.waiter c == t.waiter.shellExit &&
+    c.alias == (if published && done.named then .retained else .absent) &&
+    Audit.exporting.terminal c == (published || !done.named)
 
 end HoiminOracle.ReportCleanup

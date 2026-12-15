@@ -37,10 +37,14 @@ private def staging : List (Schedule ReportStaging.Action) :=
 private def exporting : List (Schedule Action) :=
   let read : List Action := [.start true, .finishRun, .reserve false, .settle true, .close,
     .beginSync, .finishSync true, .beginRead]
-  sampled [12, 11, 10, 9] ++
+  sampled [10, 9, 9, 9] ++
     [fixed "footerRefusal" [.start false, .finishRun, .reserve true, .observeFailure],
      fixed "lateReceipt" (read ++ [.finishRead true, .beginInstall, .stopWaiting false,
       .finishInstall true false]),
+     fixed "aliasCutoff" (read ++ [.finishRead true, .beginInstall, .finishInstall true true,
+      .stopDuringCleanup false, .settleAlias false]),
+     fixed "collisionCutoff" (read ++ [.finishRead true, .beginInstall, .compete,
+      .finishInstall true true, .cancel, .stopDuringCleanup true, .discard]),
      fixed "stoppedReadBack" (read ++ [.stop true, .finishCommand, .finishRead true])]
 
 -- There is no dispatch field. A successor must have a witness from
@@ -98,6 +102,12 @@ private def controls {S A : Type} [BEq A] (p : Audit.Protocol S A) (encode : S ‚
     let full := rows.set! 3 (rows[3]!.setObjVal! key (s.setObjVal! "staged" (number 2)))
     let _ ‚Üê replay p encode full
     if (replay p encode full required).isOk then throw "changed named settlement"
+  if suffix == "aliasCutoffStep_0" then
+    mutate 12 "ReportExportModel::B::s" "staged" (number 1)
+    mutate 12 "ReportExport::ReportExportModel::handoff" "alias" (tag "NoAlias")
+  if suffix == "collisionCutoffStep_0" then
+    mutate 14 "ReportExportModel::B::s" "staged" (number 0)
+    mutate 15 "ReportExport::ReportExportModel::handoff" "wait" (tag "Waiting")
   if suffix == "lateReceiptStep_0" then
     mutate 11 "ReportExportModel::B::s" "staged" (number 0)
     mutate 12 "ReportExport::ReportExportModel::handoff" "wait" (tag "Waiting")
