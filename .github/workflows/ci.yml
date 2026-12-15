@@ -677,6 +677,7 @@ jobs:
             HoiminOracle.TransitionTrace
             HoiminOracle.AnalysisDiagnosticITF
             HoiminOracle.AnalysisScanITF
+            HoiminOracle.CandidateDispatchITF
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion

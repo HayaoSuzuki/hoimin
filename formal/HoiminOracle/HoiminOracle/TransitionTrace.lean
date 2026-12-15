@@ -60,7 +60,12 @@ def replay (rows : Array Json) : Except String (History S E) := do
 
 variable [BEq E] [BEq S]
 
-private def checkTrace (source : String) (required : List E) : Except String (History S E) := do
+def fixedSchedule (required : List E) (history : History S E) : Bool :=
+  history.inputs.length == (if required.isEmpty then 24 else 12) &&
+    (required.isEmpty || history.accepted == required)
+
+private def checkTrace (source : String) (required : List E)
+    (schedule : List E → History S E → Bool) : Except String (History S E) := do
   let doc ← Json.parse source
   let .arr rows ← doc.getObjVal? "states" | throw "expected states"
   unless doc == Json.mkObj [
@@ -68,8 +73,7 @@ private def checkTrace (source : String) (required : List E) : Except String (Hi
       ("vars", toJson [p.variableName "s", p.variableName "dispatch"]), ("states", .arr rows)] do
     throw s!"wrong {p.name} trace envelope"
   let history ← p.replay rows
-  unless history.inputs.length == (if required.isEmpty then 24 else 12) &&
-      (required.isEmpty || history.accepted == required) do
+  unless schedule required history do
     throw s!"wrong schedule ending in {repr history.finalState}, accepted {repr history.accepted}"
   return history
 
@@ -84,7 +88,8 @@ def checkCoverage (histories : List (History S E)) : Except String (Nat × Nat) 
         throw s!"missing {p.name} transition: {repr s} with {repr e}"
   return (states.length, inputs.length)
 
-def checkFiles (dir : System.FilePath) (scenarios : List (String × List E)) :
+def checkFiles (dir : System.FilePath) (scenarios : List (String × List E))
+    (schedule : List E → History S E → Bool := fixedSchedule) :
     IO (Except String (List (History S E))) := do
   let random : List (String × List E) := (List.range 4).map fun n => (toString n, [])
   let files := (random ++ scenarios).map fun (name, required) =>
@@ -96,7 +101,7 @@ def checkFiles (dir : System.FilePath) (scenarios : List (String × List E)) :
       return .error s!"unregistered {p.name} trace: {name}"
   let mut histories := []
   for (name, required) in files do
-    match p.checkTrace (← IO.FS.readFile (dir / name)) required with
+    match p.checkTrace (← IO.FS.readFile (dir / name)) required schedule with
     | .error reason => return .error s!"{name}: {reason}"
     | .ok history => histories := history :: histories
   return .ok histories
