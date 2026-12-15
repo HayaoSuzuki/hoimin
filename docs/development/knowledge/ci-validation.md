@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 1aa50e316d9214a0c001f6d183047e47e04134df
+  revision: 6ef346bde7ab78c9f2ed20312dc7be4a2fc5322f
   working_tree: clean
-  sha256: 22d8e9feab916f9874dc74f04bc1a15234aa3ae717710612d1dbadb9699642d9
+  sha256: 1d521bac0f1efb4d5e22e2fe7e21b7aca25c74239a66fa3c97e91f5c9f0db65d
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 1aa50e316d9214a0c001f6d183047e47e04134df
+  revision: 6ef346bde7ab78c9f2ed20312dc7be4a2fc5322f
   working_tree: clean
-  sha256: 637154a14e4e5b0f4992e07e2b306f7fe45da8c25ba840555321a8e7a9b1894b
+  sha256: b0cb933242eda61d65e08a3a16704a1643d58f71a53a2dec6923321fe7d48a97
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -256,6 +256,14 @@ to 4,518,912 decisions and checks the valid prefix and error length with
 and without a fixed prefix. The checks exhaust next-byte decisions for
 one scalar. Arbitrary Rust executions and delivery failures remain
 outside the proof.[^ci][^recovery]
+
+The [baseline delivery audit](../../../formal/quint/README.md#baseline-delivery-and-cancellation)
+proves that a cancelled stream accepts no more reads or acknowledgements.
+One additional complete line can reach the writer. CI checks 728 schedules
+against the generated table. Rust compares read counts, JSONL messages and
+recovery at each selected interruption point. The model covers finite
+action sequences inside the reader, excluding later shell warnings and
+operating system read-ahead.[^ci][^recovery]
 
 # Release assembly recovery
 
