@@ -976,6 +976,7 @@ jobs:
             HoiminOracle.BaselineDecoder
             HoiminOracle.BaselineStream
             HoiminOracle.BaselineTerminal
+            HoiminOracle.BaselineUtf8
             HoiminOracle.BaselineCases
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
