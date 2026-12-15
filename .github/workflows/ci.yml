@@ -660,6 +660,7 @@ jobs:
             HoiminOracle.ShutdownProofs
             HoiminOracle.TimeoutLimitProofs
             HoiminOracle.TopBudgetProjectionProofs
+            HoiminOracle.TopBudgetRefinement
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs
             HoiminOracle.BindingFlowCases
