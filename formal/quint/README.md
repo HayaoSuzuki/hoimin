@@ -4258,6 +4258,55 @@ cargo test --locked -p hoimin-core --test machine quint_worker_failure
 cargo test --locked -p hoimin-core --test lean_worker_stream
 ```
 
+### Failures during recovery
+
+The [recovery model](../HoiminOracle/HoiminOracle/WorkerSettlementRecovery.lean)
+also accepts failures on the recovery requests themselves. A generic
+failure on a replacement candidate output reissues that output. The
+diagnostic after the drain describes the latest failure. A delivery
+failure during the drain discards the outstanding suffix. Once delivery
+fails, no new final report or session close can follow.
+
+The [journal proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryJournals.lean)
+relates each prefix to the same number of successful candidate replies
+in the single-failure model. Retries leave the cursor fixed. Each
+original position keeps its execution, save and cache evidence. If all
+candidate outputs are acknowledged, every position has one count and
+one matching finish, even when cleanup or the report later fails.
+
+Let `r` count generic failures on replacement candidate outputs and
+`k = min(jobs, total)`. After the initial generic failure the
+[tight bound](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryLimit.lean)
+is `2 * k + 4 + r` replies without a session and `2 * k + 5 + r` with
+one. A failed or deferred cleanup adds one diagnostic. Failure of that
+diagnostic consumes it. Failure of the final report ends the run
+immediately. An initial delivery failure needs at most three replies.
+The model assumes fresh effect IDs and available sequence numbers.
+Repeated reissues allow arbitrarily long histories, so termination
+requires progress on those requests.
+
+[Late stops](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryStops.lean)
+can interleave with replies from cleanup onwards. Erasing these stops
+preserves the recovery steps and reply bound. During cleanup the first
+confirmed capacity observation wins if no disk stop is already recorded.
+The proof projects disk batches to ordered observations. Stops after
+cleanup cannot change that choice. Interruptions during replacement
+outputs or the initial diagnostic are outside this model.
+
+The [Rust replay](../../crates/hoimin-core/tests/support/worker_recovery.rs)
+expands each control stage and journal position once per distinct recovery
+sequence. At a join or retry loop it follows the incoming history to
+termination with successful replies. Across 1,462 sequences it visits
+41,122 such states and checks 268,328 replies, including 130,152 failures
+and 6,786 reissues. It checks each failed ID for a duplicate reply, all
+three delivery error types, diagnostic payloads and cleanup details.
+The [stop replay](../../crates/hoimin-core/tests/support/worker_recovery_stops.rs)
+takes one example of each reachable final stage per plan. It issues
+1,827 stops and follows 3,184 further replies. The schedules include
+two capacity observations behind a measurement error and a competing
+observation in a separate batch. Both replays use the stream commands
+above and cover finite histories of the public machine.
+
 ## Session process results
 
 `ProcessResult` starts with one running session candidate. It models
