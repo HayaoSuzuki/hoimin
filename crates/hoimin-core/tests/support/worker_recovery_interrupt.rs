@@ -14,6 +14,7 @@ pub(super) struct Table {
     ordinary: Vec<usize>,
     delivery: usize,
     nodes: Vec<Node>,
+    peaks: Vec<Peak>,
 }
 
 #[derive(Deserialize)]
@@ -37,7 +38,7 @@ enum Pending {
     Cleanup,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 enum Event {
     Ack,
@@ -57,6 +58,7 @@ pub(crate) struct InterruptCoverage {
     pub restored: usize,
     pub cleanup: usize,
     pub tail: usize,
+    pub peaks: usize,
 }
 
 #[derive(Clone)]
@@ -230,6 +232,52 @@ fn finish(
     panic!("cleanup failed to terminate");
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Peak {
+    before: Vec<Event>,
+    after: Vec<Input>,
+    expected: usize,
+}
+
+impl Peak {
+    // Follow the constructive bound witness as one uninterrupted Rust
+    // history, including repeated visits to the same abstract state.
+    fn replay(&self, graph: &Graph, path: &Recovery, outputs: usize, mut trace: Trace) {
+        let table = &graph.control.interrupt;
+        let mut at = table.ordinary[outputs];
+        let mut early = InterruptCoverage::default();
+        for &event in &self.before {
+            let node = &table.nodes[at];
+            trace.check(node, path, outputs);
+            let &(_, target, advance, retain) =
+                node.edges.iter().find(|edge| edge.0 == event).unwrap();
+            trace = trace.advance(graph, event, advance, retain, &mut early);
+            at = target;
+        }
+        let boundary = &table.nodes[at];
+        trace.check(boundary, path, outputs);
+        assert!(matches!(boundary.stage, Pending::Cleanup));
+        assert!(!boundary.broken);
+        let nodes = &graph.control.nodes;
+        let mut at = nodes
+            .iter()
+            .position(|n| matches!(n.stage, Stage::Cleanup(false)))
+            .unwrap();
+        let mut w = trace.witness;
+        let mut late = Coverage::default();
+        for &input in &self.after {
+            let &(_, target, advance) =
+                nodes[at].edges.iter().find(|edge| edge.0 == input).unwrap();
+            w = w.reply(graph, input, advance, &mut late);
+            w.check(&nodes[target].stage, path, outputs, boundary.exit);
+            at = target;
+        }
+        assert!(matches!(nodes[at].stage, Stage::Done));
+        assert_eq!(early.replies + late.replies, self.expected);
+    }
+}
+
 pub(super) fn replay(
     graph: &Graph,
     start: &Witness,
@@ -250,6 +298,12 @@ pub(super) fn replay(
         first_disk: None,
         disk_events: 0,
     };
+    if !delivery && outputs == 2 * graph.jobs.min(graph.outcomes.len()) {
+        for peak in &table.peaks {
+            peak.replay(graph, path, outputs, trace.clone());
+            counts.peaks += 1;
+        }
+    }
     let mut work = vec![(root, trace)];
     let mut seen = HashSet::new();
     while let Some((at, trace)) = work.pop() {
