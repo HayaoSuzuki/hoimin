@@ -678,6 +678,7 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterruptPolicy
             HoiminOracle.WorkerSettlementRecoveryInterruptScheduler
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerProofs
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerCases
             HoiminOracle.WorkerSettlementRecoveryInterruptGraph
             HoiminOracle.WorkerSettlementRecoveryGraph
             HoiminOracle.WorkerSettlementHistory
@@ -1274,6 +1275,8 @@ jobs:
             lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl
           run_guard check-worker-resume \
             lake exe generate_worker_settlement -- --check-resume corpus/worker-resume.jsonl
+          run_guard check-worker-scheduler \
+            lake exe generate_worker_settlement -- --check-scheduler corpus/worker-scheduler.jsonl
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \
