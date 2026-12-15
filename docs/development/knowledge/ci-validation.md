@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 2f4321a50bc1784a1ab5929dae8899597bc62971
+  revision: 5717fd7053e349547a9087359b837d3f46c4319d
   working_tree: clean
-  sha256: e00a961acfb5bfe965b90f8b13983aeab9846dc80c24c775e3a9b251b20240d5
+  sha256: e6a8335d9a885a4996e64195f2cae9e0b431a51d1b65be2eba98ed233d139999
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 2f4321a50bc1784a1ab5929dae8899597bc62971
+  revision: 5717fd7053e349547a9087359b837d3f46c4319d
   working_tree: clean
-  sha256: 17385b796e216031ba1bf05e3e6a533953aab305bbcea6a105c5b66e4dc76a4b
+  sha256: 749d935d83b20a7f84f88665bc07fe18b52a6f004367bf9118aec26c5acca6a3
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -146,6 +146,14 @@ distinguishes a written report from its acknowledgement. It compares 212
 CLI transitions and submits the two withheld replies after deferred
 cleanup to a separate copy of the public machine. SQLite readback checks
 which runs finished.[^ci][^recovery]
+
+The [final JSONL comparison](../../../formal/quint/README.md#final-jsonl-write-after-a-rejected-save)
+checks 388 histories after SQLite rejects a candidate save. A failed
+record flush can leave a complete line visible without an acknowledgement.
+Lean proves coverage of the modeled combinations and preserves the order
+of errors when mapped to the earlier delivery stages. CI checks eight
+altered predictions. The CLI tests compare 2,020 submitted transitions
+and verify that resume executes the missing candidate again.[^ci][^recovery]
 
 # Release assembly recovery
 
