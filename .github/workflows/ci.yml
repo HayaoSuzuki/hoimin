@@ -884,6 +884,7 @@ jobs:
             HoiminOracle.NestedTryFlowCases
             MutationScoreExitPolicyAuditMain
             OutputRetentionAuditMain
+            HoiminOracle.FinalDiskSampleModel
             ProcessOutputAuditMain
             ProgressDecisionAuditMain
             HoiminOracle.ProgressInputModel
@@ -922,7 +923,6 @@ jobs:
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
             HoiminOracle.ShellWorkerWriteCapacityModel
-            HoiminOracle.FinalDiskSampleModel
             HoiminOracle.SessionWorkerCloseModel
             HoiminOracle.CleanupMeasurementEvidenceModel
             HoiminOracle.CleanupThreadAdmissionModel
