@@ -5,6 +5,7 @@ import HoiminOracle.SpoolCursor
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.SpoolCounterCases
 import HoiminOracle.BaselineCases
+import HoiminOracle.BaselineDeliveryCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -210,6 +211,26 @@ def renderBaselineCorpus : String :=
       ("events", .arr ((t.events.map baselineJson).toArray)) ]
     row.compress ++ "\n")
 
+open HoiminOracle.BaselineOutput.Delivery in
+private def deliveryJson (s : Snapshot) : Lean.Json :=
+  Lean.Json.mkObj [("reads", Lean.toJson s.reads), ("lines", Lean.toJson s.lines),
+    ("fragment", Lean.toJson s.fragment)]
+
+def renderDeliveryCorpus : String :=
+  String.join (HoiminOracle.BaselineOutput.Delivery.cases.map fun c =>
+    let gate := match c.gate with
+      | .read => "read" | .queued => "queued" | .writing => "writing"
+      | .fragment => "fragment" | .flushing => "flushing" | .returned => "returned"
+    let mode := match c.mode with
+      | .resume => "resume" | .cancel => "cancel" | .expire => "expire" | .abandon => "abandon"
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("input", Lean.toJson c.input),
+      ("target", Lean.toJson c.target), ("gate", .str gate), ("mode", .str mode),
+      ("fail", Lean.toJson c.fail), ("before", deliveryJson c.before),
+      ("after", deliveryJson c.after), ("result", .str c.result),
+      ("recovery", Lean.toJson c.recovery) ]
+    row.compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -258,6 +279,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
       HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.wordCheck &&
       HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.retryCheck do
     IO.eprintln "baseline output audit failed"
+    return .error 2
+  unless HoiminOracle.BaselineOutput.Delivery.cases.length == 728 do
+    IO.eprintln "baseline cancellation cases do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -335,6 +359,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-spool-counter", path] => checkCorpus path renderCounterCorpus
   | ["--output-baseline", path] => writeCorpus path renderBaselineCorpus
   | ["--check-baseline", path] => checkCorpus path renderBaselineCorpus
+  | ["--output-baseline-delivery", path] => writeCorpus path renderDeliveryCorpus
+  | ["--check-baseline-delivery", path] => checkCorpus path renderDeliveryCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -342,7 +368,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

@@ -250,6 +250,7 @@ import HoiminOracle.BaselineDelivery
 import HoiminOracle.BaselineCancellation
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.BaselineCases
+import HoiminOracle.BaselineDeliveryCases
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel
