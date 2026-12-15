@@ -4576,6 +4576,65 @@ writer and give no guarantee about data reaching a remote reader.
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::
 ```
 
+### Waiting for the final JSONL record
+
+The [delivery wait model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerDeliveryWait.lean)
+starts after execution cleanup, with all executed results saved in a
+fresh session. One blocking task writes the final JSONL record and
+flushes that record. A second blocking task flushes stdout and stderr.
+The driver can stop waiting for either task.
+
+Lean relates the driver's cutoff to the report admission deadline. A
+cancellation recorded before the run deadline starts grace at the request.
+A later cancellation can win selection when both signals are ready, but
+it keeps the deadline's cutoff. At the cutoff the model selects expiry
+first. An active task retains the delivery child until it returns. Lean
+proves the release condition for arbitrary finite sequences of report
+admission events after abandonment. Starting another task cannot reclaim
+or extend that ownership.
+
+The [generator](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerDeliveryWaitCases.lean)
+covers five pause points, success and failure of the paused operation,
+and two candidate limits. The seven schedules include normal delivery
+and a release inside or after grace for cancellation, the run deadline
+and cancellation just after the deadline. Lean proves that this set
+covers the modeled combinations. CI checks eight altered predictions.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait.rs)
+uses a barrier in the writer and advances the runtime clock. It compares
+[140 histories](../HoiminOracle/corpus/worker-delivery-wait.jsonl) at
+the pause, at CLI return and after the writer drops. A weak reference
+observes the delivery child without prolonging its lifetime. The test
+checks the execution and delivery directories separately. The latter
+remains for later cleanup if the wait expires.
+
+| Wait expired during | Histories | What can still happen after CLI return |
+| --- | ---: | --- |
+| Body or newline | 24 | In 12 cases the writer completes a line. The other 12 retain the fragment or unterminated document. |
+| Record flush | 12 | The flush returns with the line already visible. No explicit flush task starts. |
+| Explicit stdout or stderr flush | 24 | A pending stdout flush continues to stderr even when stdout fails. |
+
+Lean proves exactly when the visible frame can change. Neither outcome
+of the detached operation can close the session. The test checks the
+database before and after release. A run with a candidate limit reports
+the unexecuted candidates as `NotRun`. Only executed outcomes have rows
+in SQLite. In all 70 limited histories the next invocation reuses the
+saved results and executes the rest. Of 70 histories with all candidates
+already executed, 50 resume without executing any candidate and 20 start
+a new run after successful delivery and close.
+
+The comparison assumes unchanged inputs, no archive, successful capacity
+and cleanup checks before delivery, and no further timeout or commit
+failure after a timely join. The barriers exercise both sides of grace.
+Exact equality at a selection point is a property of the Lean model.
+The test does not measure real scheduling latency or janitor progress.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-delivery-wait corpus/worker-delivery-wait.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::
+```
+
 ## Session process results
 
 `ProcessResult` starts with one running session candidate. It models
