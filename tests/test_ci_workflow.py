@@ -1953,6 +1953,16 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "generate_completion",
         )
     )
+    expected_remaining.append(
+        [
+            "lake",
+            "exe",
+            "generate_worker_settlement",
+            "--",
+            "--check-stream",
+            "corpus/worker-stream.jsonl",
+        ]
+    )
     expected_remaining.extend(
         ["lake", "exe", "generate_top_budget_projection", "--", flag, path]
         for flag, path in (
@@ -2299,7 +2309,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     assert guarded_commands[module_count:] == expected_remaining
     assert (
         set(LEAN_CORPUS_BY_EXECUTABLE.values())
-        | {"corpus/budget-overlap.jsonl"}
+        | {"corpus/budget-overlap.jsonl", "corpus/worker-stream.jsonl"}
         | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())
         | set(disk_companions.values())

@@ -1,28 +1,20 @@
 import HoiminOracle.WorkerSettlementITF
 import HoiminOracle.WorkerSettlementProgress
+import HoiminOracle.WorkerSettlementStreamGraph
 
 namespace HoiminOracle.WorkerSettlement.Team.Audit
 open Lean (Json toJson)
-open ResultLifecycle (Status)
 
 -- The Rust driver exposes pending worker effects while active and only
 -- the head output during a stopped drain. Totals come from actual deltas.
 private def snapshot (s : State) : Json :=
   let ws := s.workers
-  let counted := ws.flatMap (·.log.counts)
   let stages := if s.mode == .active then ws.map Worker.stage else []
   let drain := (pending s).head?.map fun n => (n, if needsStart s then 1 else 4)
   Json.mkObj [("mode", toJson s.mode.code), ("stages", toJson stages), ("drain", toJson drain),
-    ("counts", toJson ([Status.killed, .survived, .notRun, .timeout].map counted.count)),
+    ("counts", toJson s.counts),
     ("started", toJson (ws.map fun w => w.log.starts != 0)),
     ("finished", toJson (ws.map fun w => !w.log.finishes.isEmpty))]
-
-private def exitCode (s : State) : Nat :=
-  match s.cause with
-  | some .cancel => 130
-  | some .disk => 2
-  | some .deadline => 4
-  | none => if s.workers.any (fun w => w.log.counts.contains .timeout) then 4 else 0
 
 -- Deduplicate complete Lean states, never the smaller public projection.
 -- Edges index the shared ITF command table and the destination node.
@@ -42,7 +34,7 @@ private def graph (session : Bool) : Except String (Json × Nat × Nat) := do
     total := total + edges.size
     let replies := if s.mode == .active then
       some ([Cause.cancel, .deadline, .disk].map (stopCost session s)) else none
-    nodes := nodes.push (Json.mkObj [("snapshot", snapshot s), ("exit", toJson (exitCode s)),
+    nodes := nodes.push (Json.mkObj [("snapshot", snapshot s), ("exit", toJson s.exitCode),
       ("stop_replies", toJson replies), ("edges", toJson edges)])
   unless nodes.size == states.size do throw "incomplete worker graph"
   let doc := Json.mkObj [("session", toJson session), ("nodes", .arr nodes),
@@ -72,8 +64,10 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--output", path] => Audit.corpus path true
   | ["--check", path] => Audit.corpus path false
+  | ["--output-stream", path] => HoiminOracle.WorkerSettlement.Stream.Graph.corpus path true
+  | ["--check-stream", path] => HoiminOracle.WorkerSettlement.Stream.Graph.corpus path false
   | ["--sensitivity"] => ITF.sensitivity
   | ["--check-quint", dir] => ITF.check dir
   | _ =>
-    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR"
+    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH"
     return 2

@@ -661,6 +661,7 @@ jobs:
             HoiminOracle.WorkerSettlementStream
             HoiminOracle.WorkerSettlementStreamProofs
             HoiminOracle.WorkerSettlementOwnership
+            HoiminOracle.WorkerSettlementStreamGraph
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
@@ -1240,6 +1241,8 @@ jobs:
             lake exe generate_worker_settlement -- --check-quint ../quint/traces
           run_guard check-completion-traces \
             lake exe generate_completion -- --check-quint ../quint/traces
+          run_guard check-worker-stream \
+            lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \

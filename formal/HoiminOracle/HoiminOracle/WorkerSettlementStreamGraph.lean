@@ -1,0 +1,148 @@
+import HoiminOracle.WorkerSettlementStream
+import Lean.Data.Json
+import Std.Data.HashMap
+
+namespace HoiminOracle.WorkerSettlement
+open Lean (Json toJson)
+open ResultLifecycle (Status)
+
+-- Both replay corpora use the same three process outcomes, no score gate
+-- and the public summary order Killed, Survived, NotRun, Timeout.
+def Team.State.counts (s : Team.State) : List Nat :=
+  let counted := s.workers.flatMap (·.log.counts)
+  [Status.killed, .survived, .notRun, .timeout].map counted.count
+
+def Team.State.exitCode (s : Team.State) : Nat :=
+  match s.cause with
+  | some .cancel => 130
+  | some .disk => 2
+  | some .deadline => 4
+  | none => if s.workers.any (fun w => w.log.counts.contains .timeout) then 4 else 0
+
+namespace Stream.Graph
+
+private def outcome (id : Nat) : Outcome :=
+  match id % 3 with
+  | 0 => .killed
+  | 1 => .survived
+  | _ => .timeout
+
+private def status : Status → Json
+  | .killed => .str "killed"
+  | .survived => .str "survived"
+  | .timeout => .str "timeout"
+  | .notRun => .str "not_run"
+  | .outOfMemory => .str "out_of_memory"
+  | .processLimit => .str "process_limit"
+  | .error => .str "error"
+
+private def request (kind : String) (arg : Json) := Json.mkObj [(kind, arg)]
+
+private def owned (s : State) (i id : Nat) : Except String Json := do
+  let some w := s.team.workers[id]? | throw "missing worker journal"
+  match w.phase with
+  | .applying => return request "apply" (toJson (i,id))
+  | .starting => return request "start" (toJson id)
+  | .running => return request "run" (toJson (i,id))
+  | .persisting o => return request "save" (.arr #[toJson i, toJson id, status o.status])
+  | .finishing o => return request "finish" (toJson (id, status o.status))
+  | .resetting _ => return request "reset" (toJson i)
+  | _ => throw s!"stale slot {i} at {repr w.phase}"
+
+private def draining (s : State) : Except String Json := do
+  let some id := (Team.queue s.team.workers).head? | throw "empty drain"
+  let some w := s.team.workers[id]? | throw "missing drain journal"
+  match w.phase with
+  | .drainStart => return request "start" (toJson id)
+  | .drainFinish r => return request "finish" (toJson (id, status r.status))
+  | _ => throw s!"invalid drain phase {repr w.phase}"
+
+private def requests (s : State) : Except String (Array (Json × Input)) := do
+  let global := fun r => #[(r, Input.global)]
+  match s.team.mode with
+  | .active =>
+    let mut rs := #[]
+    for (slot, i) in s.slots.zipIdx do
+      match slot with
+      | .idle => continue
+      | .reading => rs := rs.push (request "read" (toJson i), .reply i .killed)
+      | .lookup id => rs := rs.push (request "lookup" (toJson (i,id)), .reply i .killed)
+      | .busy id => rs := rs.push (← owned s i id, .reply i (outcome id))
+    return rs
+  | .draining => return global (← draining s)
+  | .eof => return global (request "read" (toJson 0))
+  | .diagnostic => return global (.str "diagnostic")
+  | .verify => return global (.str "verify")
+  | .cleanup => return global (.str "cleanup")
+  | .report => return global (.str "report")
+  | .closeSession => return global (.str "close")
+  | .done => return #[]
+
+-- Hashes only select a bucket. The map compares full states, including
+-- journals and pending lookup identities, before sharing successors.
+private instance : Hashable State where
+  hash s := hash (s.slots.map (fun slot => match slot with
+      | .idle => 0 | .reading => 1 | .lookup id => 2*id+2 | .busy id => 2*id+3),
+    s.team.workers.map fun w => (w.stage, w.log.starts, w.log.finishes.length, w.log.counts.length))
+
+private structure Index where
+  states : Array State
+  seen : Std.HashMap State Nat
+
+private def edge (p : Plan) (index : Index) (s : State) (cmd : Input) :
+    Except String (Index × Nat) := do
+  let some t := transition p s cmd | throw s!"no reply for {repr cmd} in {repr s}"
+  if let some id := index.seen[t]? then return (index, id)
+  let id := index.states.size
+  return (⟨index.states.push t, index.seen.insert t id⟩, id)
+
+-- Each row carries every pending effect paired with its successor.
+-- Stops have a separate successor for each cause, in cause-code order.
+private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
+  let mut states : Index := ⟨#[initial p], (∅ : Std.HashMap State Nat).insert (initial p) 0⟩
+  let mut table : Array Json := #[]
+  let mut nodes := #[]
+  let mut replies := 0
+  let mut stops := 0
+  for index in [:10000] do
+    let some s := states.states[index]? | break
+    let mut pending := #[]
+    for (effect, cmd) in ← requests s do
+      let key := table.idxOf effect
+      if key == table.size then table := table.push effect
+      let (next, target) ← edge p states s cmd
+      states := next
+      pending := pending.push (key, target)
+    if pending.isEmpty && s.team.mode != .done then throw s!"deadlock: {repr s}"
+    if s.team.mode == .done && s.team.workers.length != p.total then throw "missing candidate"
+    let mut interrupted := #[]
+    if s.team.mode == .active then
+      for cause in [Team.Cause.cancel, .deadline, .disk] do
+        let (next, target) ← edge p states s (.stop cause)
+        states := next
+        interrupted := interrupted.push target
+    nodes := nodes.push (Json.mkObj [("pending", toJson pending), ("stops", toJson interrupted),
+      ("counts", toJson s.team.counts), ("exit", toJson s.team.exitCode)])
+    replies := replies + pending.size
+    stops := stops + interrupted.size
+  unless nodes.size == states.states.size do throw "incomplete stream graph"
+  let doc := Json.mkObj [("session", toJson p.session), ("jobs", toJson p.jobs),
+    ("outcomes", toJson ((List.range p.total).map fun id => status (outcome id).status)),
+    ("requests", .arr table), ("nodes", .arr nodes)]
+  return (doc, nodes.size, replies, stops)
+
+def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
+  let mut output := ""
+  for (jobs, total) in [(2,0), (1,4), (2,3), (2,4), (3,2), (3,4)] do
+    for session in [false, true] do
+      let (doc, n, replies, stops) ← IO.ofExcept (graph ⟨session, jobs, total⟩)
+      output := output ++ doc.compress ++ "\n"
+      IO.println s!"{jobs} workers, {total} candidates, session={session}: {n} states, {replies} replies, {stops} stops"
+  if write then IO.FS.writeFile path output
+  else if (← IO.FS.readFile path) != output then
+    IO.eprintln s!"stale worker stream corpus: {path}"
+    return 1
+  return 0
+
+end Stream.Graph
+end HoiminOracle.WorkerSettlement
