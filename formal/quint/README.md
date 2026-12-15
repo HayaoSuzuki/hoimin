@@ -6207,6 +6207,54 @@ cargo test --locked -p hoimin-cli --lib deferred_file_write_error_still_drains_t
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
 ```
 
+## Published spool failures and cleanup
+
+[The first-write table](../HoiminOracle/corpus/process-spool-failure.jsonl)
+combines three capacity and write outcomes, three results for each
+pipe, three collector schedules and two process results. All 162
+histories start with an empty spool. A two-byte write hits the owned
+limit, violates the free-space reserve or reaches a read-only file.
+The collector can return its error at EOF, be cancelled before the
+join, or miss its deadline with a sender still open.
+
+Rust uses the actual write budget, file sink and collector. The replay
+checks both pending charges before and after draining. It forces a
+fresh owned-byte scan and a separate refusal on the destination
+filesystem. Neither probe adds a charge. The two capacity refusals
+leave zero pending bytes. An admitted write that fails before
+acknowledgement leaves both charges in place, even if the collector
+joins. The fixture assumes more than three free bytes on the host.
+Lean proves the charge rule for unconfirmed writes and the preservation
+of prior charges across any sequence of such failures and refusals.
+
+A cancellation waiter reads the first published failure at wake time.
+Reversing publication and cancellation would leave the same final
+error but the waiter would miss it. A control test exercises that
+ordering. The replay checks the merged diagnostics and then the
+result after process termination. A refusal remains primary. A
+process failure can hide an ordinary write error.
+
+In 102 histories the final diagnostic sequence is compatible with
+both collector outcomes. Lean proves exactly when this happens and
+constructs witnesses for any finite list of modeled observations.
+The [pair table](../HoiminOracle/corpus/process-spool-pairs.jsonl)
+groups stdout and stderr errors as pipe failures after the individual
+checks. Its 21 rows and columns use the same order. Rust replays 729
+ordered pairs of representative outcomes through the handler's
+completion guards, shutdown report and execution cleanup gate.
+With reap, scan and monitor completion confirmed, 100 diagnostic pairs
+always permit cleanup, 185 always defer it and 156 allow either
+decision. For each null entry the test requires both outcomes.
+The table describes cleanup admission for already published failures.
+It does not model successful writes, host scheduling probabilities
+or the result of deleting a workspace.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_oracle::
+```
+
 ## Process output and shutdown evidence
 
 [The drain table](../HoiminOracle/corpus/process-output-drain.jsonl)
