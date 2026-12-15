@@ -22,9 +22,9 @@ sources:
   sha256: bacc79b51f64003b9e75d792c8fa25e03fa29b615f085df8c934395b86899a73
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 9c65d5d827c86b3c6613c185ca640d1902183f38
+  revision: 2e14b790274921822ce5eaaece91c0f9fb6e9b92
   working_tree: clean
-  sha256: 9efc73df8c183d8724ab2d21357ba3f68bfb8f44c127ddfc2509acab56a2a1d5
+  sha256: 4df1833b834c80be81885bcb5793aa384dd64ca501c2ead761e36ee7eab07f22
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -74,9 +74,10 @@ without repeated warnings. These tests cover finite schedules on one worker.[^ci
 The Lean audit replays the explicit stream, ordered discovery and ordered
 drain schedules. It checks the generated graphs for drift and rejects
 eleven altered histories. The Rust replay compares public dispatch and
-report effects across the generated graphs. Interrupted runs begin
-before the first apply. The ordered tests reserve enough workers for
-every selected candidate.[^ci][^recovery]
+report effects across the generated graphs. Stops cover discovery,
+indexed reads and outstanding apply requests up to the first successful
+apply callback. The ordered tests reserve enough workers for every
+selected candidate.[^ci][^recovery]
 
 # Release assembly recovery
 
