@@ -120,17 +120,24 @@ private theorem reply_owned (path : Reached p s) (h : Owned p s) {o : Outcome}
         · exact h
   · contradiction
 
-private theorem delegated_owned (path : Reached p s) (h : Owned p s) {cmd : Team.Command}
+private theorem unassigned (jobs n : Nat) :
+    Ownership jobs n (List.replicate jobs .idle) := by
+  have idle : ∀ i, claim (List.replicate jobs .idle) i = none := by
+    intro i
+    simp only [claim, List.getElem?_replicate]
+    split <;> rfl
+  exact ⟨List.length_replicate, by simp [idle], by simp [idle]⟩
+
+private theorem delegated_owned {cmd : Team.Command}
     (ok : delegated p s cmd = some t) : Owned p t := by
   cases ran : Team.transition p.session s.team cmd with
   | none => simp [delegated, ran] at ok
   | some next =>
     simp [delegated, ran] at ok
     subst t
-    have size := (Team.preserved_step path.accounting.journals ran).size
-    simpa only [Owned, size] using h
+    exact unassigned _ _
 
-private theorem follow_owned (path : Reached p s) (h : Owned p s)
+private theorem follow_owned (h : Owned p s)
     (ok : follow p s = some t) : Owned p t := by
   unfold follow at ok
   dsimp only at ok
@@ -142,27 +149,22 @@ private theorem follow_owned (path : Reached p s) (h : Owned p s)
     · cases head : (Team.queue s.team.workers).head? with
       | none => simp [head] at ok
       | some n =>
-        exact delegated_owned (cmd := .drain n) path h (by simpa [head] using ok)
-    · exact delegated_owned path h ok
+        exact delegated_owned (cmd := .drain n) (by simpa [head] using ok)
+    · exact delegated_owned ok
 
 theorem Reached.ownership (path : Reached p s) : Owned p s := by
   induction path with
   | start =>
-    apply Ownership.schedule
-    have idle : ∀ i, claim (List.replicate p.jobs .idle) i = none := by
-      intro i
-      simp only [claim, List.getElem?_replicate]
-      split <;> rfl
-    exact ⟨List.length_replicate, by simp [idle], by simp [idle]⟩
+    exact (unassigned _ _).schedule _
   | @next prev next cmd path ok ih =>
     cases cmd <;> simp only [transition] at ok
     · split at ok
       · exact reply_owned path ih ok
       · contradiction
     · split at ok
-      · exact delegated_owned path ih ok
+      · exact delegated_owned ok
       · contradiction
-    · exact follow_owned path ih ok
+    · exact follow_owned ih ok
 
 theorem one_reader (path : Reached p s) {i j : Nat}
     (left : s.slots[i]? = some .reading) (right : s.slots[j]? = some .reading) : i = j :=

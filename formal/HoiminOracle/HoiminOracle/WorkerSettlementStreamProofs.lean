@@ -117,7 +117,6 @@ private theorem delegated_valid {cmd : Team.Command} (h : Accounting p s)
     simp [delegated, ran] at ok
     subst t
     have inv := Team.preserved_step h.journals ran
-    change Accounting p { s with team := next }
     refine ⟨?_, inv.size ▸ h.bound, ?_⟩
     · change Team.Invariant p.session next.workers.length next
       rw [inv.size]
@@ -153,7 +152,10 @@ private theorem follow_valid (h : Accounting p s) (ok : follow p s = some t) : A
 theorem Reached.accounting (path : Reached p s) : Accounting p s := by
   induction path with
   | start =>
-    exact ⟨Team.Reached.start.invariant, Nat.zero_le _, fun _ => ⟨rfl, by simp [initial, Team.initial]⟩⟩
+    refine ⟨⟨rfl, by simp [initial, Team.Local], by simp [initial]⟩, Nat.zero_le _, ?_⟩
+    change 0 < p.total → _
+    intro nonempty
+    simp [initial, OpenCursor, Nat.ne_of_gt nonempty]
   | @next prev next cmd _ ok ih =>
     cases cmd <;> simp only [transition] at ok
     · split at ok

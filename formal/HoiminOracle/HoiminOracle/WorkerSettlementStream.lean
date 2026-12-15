@@ -31,7 +31,9 @@ def schedule (slots : List Slot) (exhausted : Bool) : List Slot :=
   else slots.set (slots.idxOf .idle) .reading
 
 def initial (p : Plan) : State :=
-  { slots := schedule (List.replicate p.jobs .idle) false }
+  let empty := p.total == 0
+  { slots := schedule (List.replicate p.jobs .idle) empty
+    team := { workers := [], exhausted := empty, mode := if empty then .verify else .active } }
 
 def resume (s : State) (slots : List Slot) (ws : List Team.Worker) (exhausted : Bool) : State :=
   { slots := schedule slots exhausted
@@ -64,7 +66,7 @@ def reply (p : Plan) (s : State) (i : Nat) (o : Outcome) : Option State :=
 
 def delegated (p : Plan) (s : State) (cmd : Team.Command) : Option State := do
   let team ← Team.transition p.session s.team cmd
-  return { s with team }
+  return { slots := List.replicate p.jobs .idle, team }
 
 -- Stopping retires physical requests. Drain the delivered prefix in
 -- sequence order, then read and report each remaining body on worker 0.
