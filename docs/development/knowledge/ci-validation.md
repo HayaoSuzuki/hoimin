@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 90c7b73bfd130087e06ccdac40926c24d005fa8c
+  revision: 0b41c528ea8e5a531d480587cd695c9c24d543d7
   working_tree: clean
-  sha256: 96d6eb6642801a48c12ba7f610b533476fc78f15fb41b0d02bfa12e4e7da8c09
+  sha256: 46c507f800849de9bd8e40b36ee4792a565c2e3be1fce863e7db31126ff46eb6
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 90c7b73bfd130087e06ccdac40926c24d005fa8c
+  revision: 0b41c528ea8e5a531d480587cd695c9c24d543d7
   working_tree: clean
-  sha256: 191018893153491c7b0d2fff63e9a554a4c143e0a0d279c8caf86f91ac9722ee
+  sha256: d9f33ad8637f09496af31be0c33e5e7da76c88674669adf8bbdbbcc4f7e16074
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -193,6 +193,19 @@ are compatible with the caller's diagnostic codes and why a failed
 directory removal cannot be retried by the same stage. CI checks eleven
 altered predictions and replays three fixed cutoff histories against
 the projected worker and waiter states.[^ci][^recovery]
+
+# Process output and execution cleanup
+
+The [process output audit](../../../formal/quint/README.md#process-output-and-shutdown-evidence)
+checks the selected error and the collector's completion separately.
+CI compares 27 generated task combinations with the committed table.
+Each row supplies eight sets of cleanup predictions. Rust checks the
+216 combinations against execution finalization, including refusal
+after an earlier collector missed its deadline. Lean connects evidence
+from any list of completed drains to the final disk sample and checks
+admission against the disk lifecycle. It also rules out destructive
+cleanup outcomes in every accepted continuation after a missed
+collector deadline.[^ci][^recovery]
 
 # Release assembly recovery
 
