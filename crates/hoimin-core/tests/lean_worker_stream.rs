@@ -41,7 +41,7 @@ struct Graph {
 #[serde(deny_unknown_fields)]
 struct Node {
     pending: Vec<(usize, usize)>,
-    stops: Vec<usize>,
+    stops: Vec<(usize, usize)>,
     counts: [u64; 4],
     exit: i32,
 }
@@ -242,6 +242,21 @@ impl Machine {
         self.send(event)
     }
 
+    // Keep this exact stopped machine through the whole drain, even
+    // when other histories have the same Lean successor.
+    fn finish_stop(mut self, graph: &Graph, mut at: usize, replies: usize) {
+        assert!(replies <= 3 * graph.outcomes.len() + 6);
+        for _ in 0..replies {
+            let [(key, target)] = graph.nodes[at].pending.as_slice() else {
+                panic!("expected one stopped request in state {at}");
+            };
+            self = self.reply(graph, &graph.requests[*key]);
+            at = *target;
+            self.check(graph, at);
+        }
+        assert_eq!(self.state.phase(), RunPhase::Finished);
+    }
+
     fn stop(mut self, cause: usize) -> Self {
         let old = std::mem::take(&mut self.pending);
         let stopped = self.send(stop_event(u8::try_from(cause).unwrap(), 1024));
@@ -279,8 +294,10 @@ fn replay(graph: &Graph) -> (usize, usize, usize) {
             check(machine.clone().reply(graph, &graph.requests[key]), target);
             replies += 1;
         }
-        for (cause, &target) in node.stops.iter().enumerate() {
-            check(machine.clone().stop(cause), target);
+        for (cause, &(target, cost)) in node.stops.iter().enumerate() {
+            let next = machine.clone().stop(cause);
+            check(next.clone(), target);
+            next.finish_stop(graph, target, cost);
             stops += 1;
         }
     }

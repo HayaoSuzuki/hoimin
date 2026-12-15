@@ -1,4 +1,4 @@
-import HoiminOracle.WorkerSettlementStream
+import HoiminOracle.WorkerSettlementStreamProgress
 import Lean.Data.Json
 import Std.Data.HashMap
 
@@ -120,7 +120,7 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
       for cause in [Team.Cause.cancel, .deadline, .disk] do
         let (next, target) ← edge p states s (.stop cause)
         states := next
-        interrupted := interrupted.push target
+        interrupted := interrupted.push (target, stopCost p s cause)
     nodes := nodes.push (Json.mkObj [("pending", toJson pending), ("stops", toJson interrupted),
       ("counts", toJson s.team.counts), ("exit", toJson s.team.exitCode)])
     replies := replies + pending.size
