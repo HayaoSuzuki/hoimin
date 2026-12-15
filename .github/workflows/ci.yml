@@ -1337,6 +1337,8 @@ jobs:
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
           run_guard check-process-spool-failure \
             lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl
+          run_guard check-process-spool-pairs \
+            lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
           run_guard check-session-load-recheck \

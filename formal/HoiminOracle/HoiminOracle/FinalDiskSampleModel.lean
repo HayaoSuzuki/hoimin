@@ -1,5 +1,5 @@
 import HoiminOracle.DiskGuardProofs
-import HoiminOracle.ProcessOutputProofs
+import HoiminOracle.ProcessSpoolFailure
 
 namespace HoiminOracle.FinalDiskSample
 
@@ -80,6 +80,31 @@ theorem lifecycle_admission (e : Evidence) (earlier finalSample : Option Nat) :
   change admit e = true ↔ (settle e none none).requests = 1
   rcases e with ⟨p, o, s, m⟩
   cases p <;> cases o <;> cases s <;> cases m <;> decide +kernel
+
+-- The process result can be an error even when reap has been proven.
+-- Keep the other three observations independent of that result.
+def afterPublished (hs : List Spool.History) (reaped scan monitor : Bool) : Bool :=
+  admit (fromDrains (hs.map Spool.History.drain) reaped scan monitor)
+
+theorem admission_after_publication (hs : List Spool.History) (r s m : Bool) :
+    afterPublished hs r s m = (r && s && m && Spool.allJoined hs) := by
+  apply Bool.eq_iff_iff.mpr
+  rw [afterPublished, lifecycle_admission _ none none, cleanup_after_drains]
+  simp [Spool.allJoined, Drain.joined, and_assoc, and_comm]
+
+def predictAdmission (hs : List (List JoinDiagnostic)) (r s m : Bool) : Option Bool :=
+  if r && s && m then Spool.predict hs else some false
+
+theorem admission_possible_iff (hs : List Spool.History) (r s m value : Bool) :
+    Spool.possible (predictAdmission (hs.map Spool.History.final) r s m) value ↔
+      ∃ es : List Spool.History, es.map Spool.History.final = hs.map Spool.History.final ∧
+        afterPublished es r s m = value := by
+  unfold predictAdmission
+  cases ready : (r && s && m)
+  · simp only [admission_after_publication, ready, Bool.false_and]
+    simp [Spool.possible]
+  · simpa only [admission_after_publication, ready, Bool.true_and, if_true] using
+      Spool.sequence_witness hs value
 
 open DiskGuard
 

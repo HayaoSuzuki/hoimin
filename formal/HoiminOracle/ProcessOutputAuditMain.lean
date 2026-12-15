@@ -69,11 +69,11 @@ def renderDrainCorpus : String :=
   String.join (drainAssignments.map fun (stdout, stderr, collector) =>
     (drainJson stdout stderr collector).compress ++ "\n")
 
-private def diagnosticName (h : Spool.History) : JoinDiagnostic → String
+private def diagnosticName (pipe : String) : JoinDiagnostic → String
   | .spool => "write"
   | .admission .ownedLimit => "owned"
   | .admission .filesystemReserve => "reserve"
-  | .pipe => if h.stdout == .failed then "stdout" else "stderr"
+  | .pipe => pipe
   | .join => "join"
   | .closeTimeout => "timeout"
   | .process => "process"
@@ -83,6 +83,7 @@ private def spoolJson (h : Spool.History) : Lean.Json :=
     | .returned => "returned"
     | .joinFailed => "join_failed"
     | .expired => "expired"
+  let name := diagnosticName (if h.stdout == .failed then "stdout" else "stderr")
   let growth := Spool.fixture h.published 4
   let failure := Spool.fixtureFailure h.published
   Lean.Json.mkObj [
@@ -90,16 +91,30 @@ private def spoolJson (h : Spool.History) : Lean.Json :=
     ("limit", Lean.toJson growth.limit), ("floor", Lean.toJson growth.floor),
     ("pending", Lean.toJson failure.accounting.pendingOwned),
     ("cancelled", Lean.toJson failure.cancelled),
-    ("published", .str (diagnosticName h failure.published.diagnostic)),
+    ("published", .str (name failure.published.diagnostic)),
     ("stdout", .str (outputName h.stdout)), ("stderr", .str (outputName h.stderr)),
     ("finish", .str finish), ("process_failed", Lean.toJson h.processFailed),
-    ("merged", Lean.toJson (h.merged.map (diagnosticName h))),
-    ("final", Lean.toJson (h.final.map (diagnosticName h))),
+    ("merged", Lean.toJson (h.merged.map name)),
+    ("final", Lean.toJson (h.final.map name)),
     ("joined", Lean.toJson h.drain.joined),
     ("infer_joined", Lean.toJson (Spool.decode h.final)) ]
 
 def renderSpoolCorpus : String :=
   String.join (Spool.histories.map fun h => (spoolJson h).compress ++ "\n")
+
+private def observations := (Spool.histories.map Spool.History.final).eraseDups
+
+-- Column order is the same as row order. Only the pipe identity is
+-- erased here, after checking it in the individual schedules.
+def renderPairCorpus : String :=
+  String.join (observations.map fun first =>
+    let predictions := observations.map fun second =>
+      HoiminOracle.FinalDiskSample.predictAdmission [first, second] true true true
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)),
+      ("first", Lean.toJson (first.map (diagnosticName "pipe"))),
+      ("admission", Lean.toJson predictions) ]
+    row.compress ++ "\n")
 
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
@@ -131,7 +146,7 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless drainAssignments.length == 27 do
     IO.eprintln "process output drain cases do not cover the closed table"
     return .error 2
-  unless Spool.histories.length == 162 do
+  unless Spool.histories.length == 162 && observations.length == 21 do
     IO.eprintln "process spool failure cases do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
@@ -181,12 +196,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-drain", path] => checkCorpus path renderDrainCorpus
   | ["--output-spool", path] => writeCorpus path renderSpoolCorpus
   | ["--check-spool", path] => checkCorpus path renderSpoolCorpus
+  | ["--output-spool-pairs", path] => writeCorpus path renderPairCorpus
+  | ["--check-spool-pairs", path] => checkCorpus path renderPairCorpus
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
   | ["--check-resume", path] => checkCorpus path renderResumeCorpus
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

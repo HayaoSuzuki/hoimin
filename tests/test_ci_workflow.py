@@ -2031,6 +2031,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     process_companions = {
         "--check-drain": "corpus/process-output-drain.jsonl",
         "--check-spool": "corpus/process-spool-failure.jsonl",
+        "--check-spool-pairs": "corpus/process-spool-pairs.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
     }
     expected_remaining.extend(

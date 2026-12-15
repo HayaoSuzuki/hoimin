@@ -150,6 +150,65 @@ theorem join_known_iff (h : History) :
     intro e same
     exact Option.some.inj ((unique e same).symm.trans (unique h rfl))
 
+-- An absent prediction means that both answers have witnesses.
+def possible (prediction : Option Bool) (value : Bool) : Prop :=
+  prediction = none ∨ prediction = some value
+
+theorem single_witness (h : History) (b : Bool) :
+    possible (decode h.final) b ↔ ∃ e : History, e.final = h.final ∧ e.drain.joined = b := by
+  constructor
+  · rintro (hidden | visible)
+    · cases b with
+      | false => exact ⟨_, hidden_finish h .expired hidden, rfl⟩
+      | true => exact ⟨_, hidden_finish h .returned hidden, rfl⟩
+    · rw [decode_exact] at visible
+      split at visible
+      · contradiction
+      exact ⟨h, rfl, Option.some.inj visible⟩
+  · rintro ⟨e, same, rfl⟩
+    rw [← same, decode_exact]
+    split
+    · exact Or.inl rfl
+    exact Or.inr rfl
+
+def combine : Option Bool → Option Bool → Option Bool
+  | some false, _ | _, some false => some false
+  | some true, some true => some true
+  | _, _ => none
+
+private theorem combine_witness (a b : Option Bool) (v : Bool) :
+    possible (combine a b) v ↔
+      ∃ x y : Bool, possible a x ∧ possible b y ∧ (x && y) = v := by
+  unfold possible
+  rcases a with _ | (_ | _) <;> rcases b with _ | (_ | _) <;>
+    cases v <;> simp [Bool.exists_bool, combine]
+
+def predict (observations : List (List JoinDiagnostic)) : Option Bool :=
+  observations.foldr (fun errors later => combine (decode errors) later) (some true)
+
+def allJoined (hs : List History) := hs.all fun h => h.drain.joined
+
+theorem sequence_witness (hs : List History) (v : Bool) :
+    possible (predict (hs.map History.final)) v ↔
+      ∃ es : List History, es.map History.final = hs.map History.final ∧ allJoined es = v := by
+  induction hs generalizing v with
+  | nil => simp [possible, predict, allJoined, eq_comm]
+  | cons h hs ih =>
+    change possible (combine (decode h.final) (predict (hs.map History.final))) v ↔ _
+    rw [combine_witness]
+    constructor
+    · rintro ⟨x, y, hx, hy, rfl⟩
+      obtain ⟨e, same, joined⟩ := (single_witness h x).mp hx
+      obtain ⟨es, rest, ready⟩ := (ih y).mp hy
+      exact ⟨e :: es, by simp [same, rest], by rw [← joined, ← ready]; rfl⟩
+    · rintro ⟨es, same, ready⟩
+      cases es with
+      | nil => contradiction
+      | cons e es =>
+        simp only [List.map_cons, List.cons.injEq] at same
+        exact ⟨_, _, (single_witness h _).mpr ⟨e, same.1, rfl⟩,
+          (ih _).mpr ⟨es, same.2, rfl⟩, ready⟩
+
 open HoiminOracle.SharedSpoolReservations
 
 -- One growing write after a fresh owned-byte sample. Both capacity
