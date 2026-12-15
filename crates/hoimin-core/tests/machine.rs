@@ -19,6 +19,8 @@ use proptest::prelude::*;
 
 #[path = "machine/lean_budget.rs"]
 mod lean_budget;
+#[path = "machine/lean_dispatch.rs"]
+mod lean_dispatch;
 #[path = "support/quint.rs"]
 #[allow(dead_code)] // These public transition adapters read records and lists.
 mod quint;
@@ -7074,6 +7076,13 @@ fn waiting_for_ordered_analysis_with_jobs(
     candidate_ids: Vec<String>,
     jobs: u32,
 ) -> (RunState, Vec<RunEffect>) {
+    waiting_for_selection_with_jobs(ordered_selection(candidate_ids), jobs)
+}
+
+fn waiting_for_selection_with_jobs(
+    selection: RunSelection,
+    jobs: u32,
+) -> (RunState, Vec<RunEffect>) {
     let mut raw = fixture_raw_config();
     raw.limits.jobs = usize::try_from(jobs).unwrap();
     let initial_state = RunState::with_selection(
@@ -7082,7 +7091,7 @@ fn waiting_for_ordered_analysis_with_jobs(
             .unwrap()
             .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
             .unwrap(),
-        ordered_selection(candidate_ids),
+        selection,
         test_resource_control(),
     );
     waiting_for_selected_analysis(initial_state, jobs)
