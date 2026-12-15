@@ -287,9 +287,21 @@ async fn finalize_truncated(
             "output ring length changed before finalization",
         ));
     }
+    reorder_truncated(spool, capacity, ring_position, marker, PIPE_CHUNK_BYTES).await
+}
+
+async fn reorder_truncated<F: AsyncRead + AsyncWrite + AsyncSeek + Unpin>(
+    spool: &mut F,
+    capacity: u64,
+    ring_position: u64,
+    marker: &[u8],
+    block: usize,
+) -> io::Result<()> {
     if ring_position != 0 {
         // Bring the oldest retained byte to offset zero without extending the spool.
-        let mut scratch = vec![0; 2 * PIPE_CHUNK_BYTES];
+        // A zero-width block would keep both reversal bounds unchanged.
+        assert!(block > 0 && block <= usize::MAX / 2);
+        let mut scratch = vec![0; 2 * block];
         reverse_range(spool, 0, ring_position, &mut scratch).await?;
         reverse_range(spool, ring_position, capacity, &mut scratch).await?;
         reverse_range(spool, 0, capacity, &mut scratch).await?;
@@ -301,8 +313,8 @@ async fn finalize_truncated(
     spool.flush().await
 }
 
-async fn reverse_range(
-    spool: &mut File,
+async fn reverse_range<F: AsyncRead + AsyncWrite + AsyncSeek + Unpin>(
+    spool: &mut F,
     mut left: u64,
     mut right: u64,
     scratch: &mut [u8],
@@ -1267,6 +1279,10 @@ mod tests {
         assert_eq!(retained_chunk_len(u64::MAX, 16), 16);
     }
 }
+
+#[cfg(test)]
+#[path = "spool_reversal.rs"]
+mod spool_reversal;
 
 #[cfg(test)]
 #[path = "spool_partial.rs"]
