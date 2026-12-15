@@ -1,4 +1,5 @@
 import HoiminOracle.ProcessOutputProofs
+import HoiminOracle.SharedSpoolReservationsModel
 
 namespace HoiminOracle.ProcessOutput.Spool
 
@@ -149,6 +150,110 @@ theorem join_known_iff (h : History) :
     intro e same
     exact Option.some.inj ((unique e same).symm.trans (unique h rfl))
 
+open HoiminOracle.SharedSpoolReservations
+
+-- One growing write after a fresh owned-byte sample. Both capacity
+-- checks succeed only on the path to an unconfirmed write.
+structure Growth where
+  limit : Nat
+  floor : Nat
+  available : Nat
+  bytes : Nat
+
+structure Failure where
+  published : Published
+  cancelled : Bool
+  accounting : Accounting
+
+def Growth.fail (g : Growth) (s : Accounting) : Failure :=
+  if !reserveOwned g.limit s.upperOwned 0 g.bytes then
+    ⟨.refused .ownedLimit, true, s⟩
+  else if !reserveFilesystem g.available g.floor s.pendingOnDestination g.bytes then
+    ⟨.refused .filesystemReserve, true, s⟩
+  else
+    let charged : Accounting := ⟨s.upperOwned + g.bytes, s.pendingOwned + g.bytes,
+      s.pendingOnDestination + g.bytes⟩
+    ⟨.write, false, reconcileAbandonment charged g.bytes g.bytes true .writeMayBeInFlight⟩
+
+theorem charge_and_cancel (g : Growth) (s : Accounting) :
+    let result := g.fail s
+    let growth := if result.published = .write then g.bytes else 0
+    result.cancelled = decide (result.published ≠ .write) ∧
+    result.accounting = ⟨s.upperOwned + growth, s.pendingOwned + growth,
+      s.pendingOnDestination + growth⟩ := by
+  simp only [Growth.fail]
+  split
+  · simp
+  · split <;> simp [reconcileAbandonment]
+
+def afterFailures (s : Accounting) (gs : List Growth) : Accounting :=
+  gs.foldl (fun current g => (g.fail current).accounting) s
+
+theorem failed_writes_preserve_prior_charges (gs : List Growth) (s : Accounting) :
+    ∃ extra, afterFailures s gs = ⟨s.upperOwned + extra, s.pendingOwned + extra,
+      s.pendingOnDestination + extra⟩ := by
+  induction gs generalizing s with
+  | nil => exact ⟨0, rfl⟩
+  | cons g rest ih =>
+    obtain ⟨extra, eq⟩ := ih (g.fail s).accounting
+    refine ⟨(if (g.fail s).published = .write then g.bytes else 0) + extra, ?_⟩
+    change afterFailures (g.fail s).accounting rest = _
+    rw [eq, (charge_and_cancel g s).2]
+    simp [Nat.add_assoc]
+
+def fixture (p : Published) (available : Nat) : Growth :=
+  ⟨if p = .refused .ownedLimit then 2 else 4,
+    if p = .refused .filesystemReserve then 2^64 - 1 else 1, available, 2⟩
+
+theorem fixture_outcome (p : Published) (available : Nat) (room : 3 < available)
+    (bounded : available < 2^64) :
+    ((fixture p available).fail ⟨0, 0, 0⟩).published = p := by
+  cases p with
+  | write => simp [Growth.fail, fixture, reserveOwned, reserveFilesystem, room]
+  | refused reason =>
+    cases reason with
+    | ownedLimit => rfl
+    | filesystemReserve =>
+      have full : reserveFilesystem available (2^64 - 1) 0 2 = false := by
+        simp [reserveFilesystem]
+        omega
+      simp [Growth.fail, fixture, full, reserveOwned]
+
+def fixtureFailure (p : Published) : Failure := (fixture p 4).fail ⟨0, 0, 0⟩
+
+-- The probe at the owned limit returns the planned total. A second
+-- one-byte request at zero available space reports pending growth on
+-- this destination. Neither probe can itself add a charge.
+theorem probes (p : Published) :
+    let g := fixture p 4
+    let s := (fixtureFailure p).accounting
+    reserveOwned g.limit 0 s.pendingOwned g.limit = false ∧
+    reserveOwned g.limit 0 s.pendingOwned 1 = true ∧
+    reserveFilesystem 0 g.floor s.pendingOnDestination 1 = false ∧
+    s.pendingOnDestination = s.pendingOwned := by
+  cases p with
+  | write => decide +kernel
+  | refused reason => cases reason <;> decide +kernel
+
+-- In this closed first-write experiment every execution has published
+-- a failure. The process can hide the write error but never a refusal.
+def chargeFromFinal (errors : List JoinDiagnostic) (bytes : Nat) : Nat :=
+  match errors with
+  | .admission _ :: _ => 0
+  | _ => bytes
+
+theorem charge_from_diagnostics (h : History) (g : Growth) (s : Accounting)
+    (same : (g.fail s).published = h.published) :
+    (g.fail s).accounting.pendingOwned = s.pendingOwned + chargeFromFinal h.final g.bytes := by
+  rw [(charge_and_cancel g s).2, same]
+  suffices (if h.published = .write then g.bytes else 0) = chargeFromFinal h.final g.bytes by
+    simp only [this]
+  unfold History.final History.merged
+  rw [selection]
+  cases h.published with
+  | write => cases h.processFailed <;> cases h.pipeFailed <;> cases h.finish <;> rfl
+  | refused reason => cases h.processFailed <;> rfl
+
 def histories : List History :=
   [Published.write, .refused .ownedLimit, .refused .filesystemReserve].flatMap fun p =>
     outputOutcomes.flatMap fun a => outputOutcomes.flatMap fun b =>
@@ -165,9 +270,11 @@ def sensitivity : Bool :=
   let repeated := duplicate.merged ++ [duplicate.published.diagnostic]
   let leaked := masked.merged ++ [.process]
   let guessed := some (decide (.closeTimeout ∉ limit.final))
+  let cleared := release (fixtureFailure .write).accounting.pendingOwned 2 .flushed
   decide (write.merged ≠ lost) && decide (limit.final ≠ reversed) &&
     decide (duplicate.merged ≠ repeated) && decide (masked.final ≠ leaked) &&
-    decide (decode limit.final ≠ guessed)
+    decide (decode limit.final ≠ guessed) &&
+    decide (cleared ≠ chargeFromFinal duplicate.final 2)
 
 theorem sensitivity_passes : sensitivity = true := by decide +kernel
 

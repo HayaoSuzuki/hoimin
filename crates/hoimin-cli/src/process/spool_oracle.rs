@@ -22,6 +22,10 @@ use crate::workspace::{
 #[serde(deny_unknown_fields)]
 struct Case {
     schema: u8,
+    limit: u64,
+    floor: u64,
+    cancelled: bool,
+    pending: u64,
     published: String,
     stdout: String,
     stderr: String,
@@ -38,33 +42,35 @@ struct Case {
 // let it reach a read-only file so an admitted write cannot be confirmed.
 async fn sink(
     root: &camino::Utf8Path,
-    tag: &str,
+    case: &Case,
     cancellation: ProcessCancellation,
     failure: SpoolFailure,
-) -> FileOutputSink {
+) -> (FileOutputSink, FilesystemKey) {
     let path = root.join("spool");
     std::fs::write(&path, []).unwrap();
     let file = tokio::fs::OpenOptions::new()
         .read(true)
-        .write(tag != "write")
         .open(&path)
         .await
         .unwrap();
     let destination = file.try_clone().await.unwrap().into_std().await;
-    let limit = if tag == "owned" { 2_u64 } else { 4 };
-    let reserve = if tag == "reserve" { u64::MAX } else { 1 };
+    let meter = DiskMeter::new(
+        vec![RootCapability::open(root).unwrap()],
+        SystemAvailableSpace,
+    );
+    let reading = meter.measure().unwrap();
+    assert_eq!(reading.owned_bytes, 0);
+    let (&key, &available) = reading.available_by_filesystem.first_key_value().unwrap();
+    assert!(available > 3, "the write fixture needs four free bytes");
     let budget = Arc::new(DiskWriteBudget::new(
         hoimin_core::DiskPolicy {
-            max_owned_bytes: limit.try_into().unwrap(),
-            min_free_bytes: reserve.try_into().unwrap(),
+            max_owned_bytes: case.limit.try_into().unwrap(),
+            min_free_bytes: case.floor.try_into().unwrap(),
         },
-        Some(0),
-        DiskMeter::new(
-            vec![RootCapability::open(root).unwrap()],
-            SystemAvailableSpace,
-        ),
+        Some(reading.owned_bytes),
+        meter,
     ));
-    FileOutputSink {
+    let sink = FileOutputSink {
         file,
         admission: Some(SpoolAdmission {
             budget,
@@ -74,7 +80,8 @@ async fn sink(
             destination: Arc::new(destination),
             retained: 0,
         }),
-    }
+    };
+    (sink, key)
 }
 
 fn publication_tag(first: &EffectFailed) -> &'static str {
@@ -115,8 +122,14 @@ fn diagnostics(error: &EffectFailed, first: &EffectFailed) -> Vec<&'static str> 
 
 // A request at the strict limit must fail after a fresh scan. With
 // zero visible bytes, the excess is exactly the outstanding charge.
-fn pending_bytes(root: &camino::Utf8Path, budget: &Arc<DiskWriteBudget>, limit: u64) -> u64 {
-    let result = budget.reserve_with(root, limit, FilesystemKey(0), true, || {
+fn check_charges(
+    root: &camino::Utf8Path,
+    budget: &Arc<DiskWriteBudget>,
+    key: FilesystemKey,
+    case: &Case,
+) {
+    let limit = case.limit;
+    let result = budget.reserve_with(root, limit, key, true, || {
         panic!("the owned limit must reject before the filesystem check")
     });
     let Err(WorkspaceError::OwnedWorkspaceLimit {
@@ -127,7 +140,13 @@ fn pending_bytes(root: &camino::Utf8Path, budget: &Arc<DiskWriteBudget>, limit: 
         panic!("expected an owned limit refusal");
     };
     assert_eq!(observed, limit);
-    planned - limit
+    assert_eq!(planned - limit, case.pending, "{case:?}");
+    // Force the destination check to fail so its diagnostic exposes all pending bytes.
+    let refusal = budget.reserve_with(root, 1, key, true, || Ok(0));
+    let Err(WorkspaceError::CopyFilesystemReserve { additional, .. }) = refusal else {
+        panic!("expected a filesystem reserve refusal for {case:?}");
+    };
+    assert_eq!(additional - 1, case.pending, "{case:?}");
 }
 
 async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
@@ -136,15 +155,8 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     let directory = tempfile::tempdir().unwrap();
     let root = camino::Utf8Path::from_path(directory.path()).unwrap();
     let cancellation = ProcessCancellation::new();
-    let file = sink(
-        root,
-        &case.published,
-        cancellation.clone(),
-        published.clone(),
-    )
-    .await;
+    let (file, key) = sink(root, case, cancellation.clone(), published.clone()).await;
     let budget = Arc::clone(&file.admission.as_ref().unwrap().budget);
-    let limit = if case.published == "owned" { 2 } else { 4 };
     let (sender, receiver) = pipe_channel();
     let collector = tokio::spawn(collect_output_with_sink(
         "output".into(),
@@ -160,12 +172,11 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     }
     let first = published.observed().unwrap();
     assert_eq!(publication_tag(&first), case.published);
-    assert_eq!(cancellation.is_cancelled(), case.published != "write");
+    assert_eq!(cancellation.is_cancelled(), case.cancelled);
     published.record(&std::io::Error::other("later failure"));
     assert_eq!(published.observed().as_ref(), Some(&first));
     assert!(!collector.is_finished());
-    let charged = pending_bytes(root, &budget, limit);
-    assert_eq!(charged, if case.published == "write" { 2 } else { 0 });
+    check_charges(root, &budget, key, case);
     let mut eof = Some(sender);
     match case.finish.as_str() {
         "returned" => drop(eof.take()),
@@ -191,7 +202,7 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     )
     .await;
     drop(eof);
-    assert_eq!(pending_bytes(root, &budget, limit), charged);
+    check_charges(root, &budget, key, case);
     assert_eq!(outcome.quiescent, case.joined, "{case:?}");
     assert_eq!(
         diagnostics(outcome.result.as_ref().unwrap_err(), &first),
@@ -229,9 +240,10 @@ async fn published_spool_failure_matches_lean() {
     let mut inputs = BTreeSet::new();
     let mut joins = BTreeMap::<_, BTreeSet<bool>>::new();
     for case in &cases {
-        assert_eq!(case.schema, 1);
+        assert_eq!(case.schema, 2);
         assert!(inputs.insert((
-            &case.published,
+            case.limit,
+            case.floor,
             &case.stdout,
             &case.stderr,
             &case.finish,

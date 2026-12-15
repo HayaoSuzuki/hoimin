@@ -83,9 +83,14 @@ private def spoolJson (h : Spool.History) : Lean.Json :=
     | .returned => "returned"
     | .joinFailed => "join_failed"
     | .expired => "expired"
+  let growth := Spool.fixture h.published 4
+  let failure := Spool.fixtureFailure h.published
   Lean.Json.mkObj [
-    ("schema", Lean.toJson (1 : Nat)),
-    ("published", .str (diagnosticName h h.published.diagnostic)),
+    ("schema", Lean.toJson (2 : Nat)),
+    ("limit", Lean.toJson growth.limit), ("floor", Lean.toJson growth.floor),
+    ("pending", Lean.toJson failure.accounting.pendingOwned),
+    ("cancelled", Lean.toJson failure.cancelled),
+    ("published", .str (diagnosticName h failure.published.diagnostic)),
     ("stdout", .str (outputName h.stdout)), ("stderr", .str (outputName h.stderr)),
     ("finish", .str finish), ("process_failed", Lean.toJson h.processFailed),
     ("merged", Lean.toJson (h.merged.map (diagnosticName h))),

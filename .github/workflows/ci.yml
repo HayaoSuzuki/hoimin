@@ -714,6 +714,7 @@ jobs:
             HoiminOracle.OutputRetentionProofs
             HoiminOracle.OutputRingFinalizationModel
             HoiminOracle.ProcessOutputProofs
+            HoiminOracle.SharedSpoolReservationsModel
             HoiminOracle.ProcessSpoolFailure
             HoiminOracle.ProgressDecisionProofs
             HoiminOracle.Proofs
@@ -919,7 +920,6 @@ jobs:
             HoiminOracle.ReduceRootMarkerBudgetModel
             HoiminOracle.ShellRootMarkerBudgetModel
             HoiminOracle.CleanupReadyCapacityModel
-            HoiminOracle.SharedSpoolReservationsModel
             HoiminOracle.ReducePreparationCapacityModel
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
