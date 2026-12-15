@@ -1,6 +1,6 @@
 import Lean.Data.Json
 
-namespace HoiminOracle.TopBudgetProjection.BudgetTrace
+namespace HoiminOracle.TransitionTrace
 open Lean (Json toJson)
 
 def number (n : Nat) : Json := Json.mkObj [("#bigint", .str (toString n))]
@@ -84,7 +84,8 @@ def checkCoverage (histories : List (History S E)) : Except String (Nat × Nat) 
         throw s!"missing {p.name} transition: {repr s} with {repr e}"
   return (states.length, inputs.length)
 
-def check (dir : System.FilePath) (scenarios : List (String × List E)) : IO UInt32 := do
+def checkFiles (dir : System.FilePath) (scenarios : List (String × List E)) :
+    IO (Except String (List (History S E))) := do
   let random : List (String × List E) := (List.range 4).map fun n => (toString n, [])
   let files := (random ++ scenarios).map fun (name, required) =>
     (s!"{p.stem}_{name}.itf.json", required)
@@ -92,23 +93,24 @@ def check (dir : System.FilePath) (scenarios : List (String × List E)) : IO UIn
     let name := entry.fileName
     if name.startsWith (p.stem ++ "_") && name.endsWith ".itf.json" &&
         !(files.map Prod.fst).contains name then
-      IO.eprintln s!"unregistered {p.name} trace: {name}"
-      return 1
+      return .error s!"unregistered {p.name} trace: {name}"
   let mut histories := []
   for (name, required) in files do
     match p.checkTrace (← IO.FS.readFile (dir / name)) required with
-    | .error reason =>
-      IO.eprintln s!"{name}: {reason}"
-      return 1
+    | .error reason => return .error s!"{name}: {reason}"
     | .ok history => histories := history :: histories
+  return .ok histories
+
+def check (dir : System.FilePath) (scenarios : List (String × List E)) : IO UInt32 := do
+  let histories ← IO.ofExcept (← p.checkFiles dir scenarios)
   let count := (histories.map (·.inputs.length)).sum
   match p.checkCoverage histories with
   | .error reason =>
     IO.eprintln reason
     return 1
   | .ok (states, inputs) =>
-    IO.println s!"checked {files.length} {p.name} traces, {count} transitions, {states} states, {inputs} distinct state/input pairs"
+    IO.println s!"checked {histories.length} {p.name} traces, {count} transitions, {states} states, {inputs} distinct state/input pairs"
   return 0
 
 end Protocol
-end HoiminOracle.TopBudgetProjection.BudgetTrace
+end HoiminOracle.TransitionTrace

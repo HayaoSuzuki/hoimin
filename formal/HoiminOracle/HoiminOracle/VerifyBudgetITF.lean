@@ -1,9 +1,9 @@
 import HoiminOracle.VerifyBudgetGate
-import HoiminOracle.BudgetTrace
+import HoiminOracle.TransitionTrace
 
 namespace HoiminOracle.TopBudgetProjection.Gate.ITF
 open Lean (Json)
-open BudgetTrace
+open TransitionTrace
 
 -- Same setup as waiting_for_top_budget_observation in hoimin-core.
 def fixture : Input :=

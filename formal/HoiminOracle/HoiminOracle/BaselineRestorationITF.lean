@@ -1,9 +1,9 @@
 import HoiminOracle.BaselineRestoration
-import HoiminOracle.BudgetTrace
+import HoiminOracle.TransitionTrace
 
 namespace HoiminOracle.TopBudgetProjection.Restoration.ITF
 open Lean (Json)
-open BudgetTrace
+open TransitionTrace
 
 private def phase : Phase → Json
   | .restoring => tag "Restoring"

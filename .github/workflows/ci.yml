@@ -670,7 +670,7 @@ jobs:
             HoiminOracle.BaselineRestoration
             HoiminOracle.VerifyBudgetGate
             HoiminOracle.BudgetOverlap
-            HoiminOracle.BudgetTrace
+            HoiminOracle.TransitionTrace
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion

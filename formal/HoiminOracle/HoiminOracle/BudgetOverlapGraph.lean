@@ -10,7 +10,7 @@ private def commands : List Event :=
   [.output, .budget (.stop .baselineFailure)] ++ ITF.commands.map Event.budget
 
 private def dispatch : Event → Json
-  | .output => BudgetTrace.tag "Output"
+  | .output => TransitionTrace.tag "Output"
   | .budget e => ITF.dispatch e
 
 private def slot (s : State) : String :=
