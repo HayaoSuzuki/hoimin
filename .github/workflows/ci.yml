@@ -670,6 +670,7 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryProofs
             HoiminOracle.WorkerSettlementRecoveryLimit
             HoiminOracle.WorkerSettlementRecoveryJournals
+            HoiminOracle.WorkerSettlementRecoveryGraph
             HoiminOracle.WorkerSettlementHistory
             HoiminOracle.WorkerSettlementPolicy
             HoiminOracle.WorkerSettlementSession

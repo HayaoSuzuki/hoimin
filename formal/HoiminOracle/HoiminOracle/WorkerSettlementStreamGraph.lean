@@ -1,5 +1,5 @@
 import HoiminOracle.WorkerSettlementStreamProgress
-import HoiminOracle.WorkerSettlementFailure
+import HoiminOracle.WorkerSettlementRecoveryGraph
 import Lean.Data.Json
 import Std.Data.HashMap
 
@@ -194,7 +194,9 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
   unless nodes.size == states.states.size do throw "incomplete stream graph"
   let options := p.maxMutants.toList.map (fun limit => ("max_mutants", toJson limit)) ++
     (if p.stored.isEmpty then [] else [("stored", toJson (p.stored.map (·.map status)))])
-  let doc := Json.mkObj (options ++ [("session", toJson p.session), ("jobs", toJson p.jobs),
+  let control ← Recovery.Graph.table p.session (2 * min p.jobs p.total)
+  let doc := Json.mkObj (options ++ [("control", control),
+    ("session", toJson p.session), ("jobs", toJson p.jobs),
     ("outcomes", toJson ((List.range p.total).map fun id => status (outcome id).status)),
     ("recoveries", .arr recoveryTable.paths), ("requests", .arr table), ("nodes", .arr nodes)])
   return (doc, nodes.size, replies, stops)

@@ -3,6 +3,8 @@
 #[path = "support/workers_model.rs"]
 #[allow(dead_code)]
 mod model;
+#[path = "support/worker_recovery.rs"]
+mod recovery;
 
 use hoimin_core::*;
 use model::{candidate, index, stop_event, success};
@@ -40,6 +42,7 @@ struct Graph {
     requests: Vec<Request>,
     nodes: Vec<Node>,
     recoveries: Vec<Recovery>,
+    control: recovery::Control,
 }
 
 #[derive(Deserialize)]
@@ -329,6 +332,7 @@ struct FailureCoverage {
     parallel: usize,
     replies: usize,
     probes: usize,
+    cascades: recovery::Coverage,
 }
 
 impl Machine {
@@ -377,11 +381,23 @@ impl Machine {
         failed: &EffectFailed,
         original: &[&RunEffect],
         edge: &FailureEdge,
-        path: &Recovery,
+        path_index: usize,
+        cascade: Option<&mut recovery::Coverage>,
     ) {
         self.pending.clear();
         self = self.send(RunEvent::EffectFailed(failed.clone()));
         self.probe_originals(original, edge);
+        let path = &graph.recoveries[path_index];
+        if let Some(coverage) = cascade {
+            recovery::replay(
+                graph,
+                &self,
+                path,
+                failed,
+                edge.delivery == Some(path_index),
+                coverage,
+            );
+        }
         for (request, counts) in &path.replies {
             self.check_recovery_counts(*counts);
             assert_eq!(self.pending.len(), 1);
@@ -415,7 +431,13 @@ impl Machine {
         self.probe_originals(original, edge);
     }
 
-    fn failures(&self, graph: &Graph, node: &Node, coverage: &mut FailureCoverage) {
+    fn failures(
+        &self,
+        graph: &Graph,
+        node: &Node,
+        coverage: &mut FailureCoverage,
+        exercised: &mut [bool],
+    ) {
         if node.stops.is_empty() {
             assert!(node.failures.is_empty());
             return;
@@ -440,7 +462,10 @@ impl Machine {
                     id: effect.id(),
                     failure,
                 };
-                self.clone().fail(graph, &failed, &original, edge, recovery);
+                let cascade = (!exercised[path]).then_some(&mut coverage.cascades);
+                exercised[path] = true;
+                self.clone()
+                    .fail(graph, &failed, &original, edge, path, cascade);
                 coverage.replies += recovery.replies.len();
                 coverage.probes += 2 * original.len();
                 coverage.parallel += usize::from(original.len() > 1);
@@ -482,6 +507,7 @@ impl Machine {
 fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize) {
     let mut reached = vec![None; graph.nodes.len()];
     reached[0] = Some(Machine::start(graph));
+    let mut exercised = vec![false; graph.recoveries.len()];
     let mut probes = 0;
     let mut replies = 0;
     let mut stops = 0;
@@ -490,7 +516,7 @@ fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize
             .take()
             .expect("reachable state in discovery order");
         machine.check(graph, i);
-        machine.failures(graph, node, failures);
+        machine.failures(graph, node, failures, &mut exercised);
         for effect in machine.pending.values() {
             probes += usize::from(machine.probe_reassignment(effect));
         }
@@ -511,6 +537,7 @@ fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize
             stops += 1;
         }
     }
+    assert!(exercised.into_iter().all(|done| done));
     if graph.outcomes.len() > graph.jobs && graph.stored.is_empty() && graph.max_mutants.is_none() {
         assert!(probes > 0, "missing callback from an earlier candidate");
     }
@@ -549,6 +576,13 @@ fn worker_reuse_and_unread_drain_match_lean() {
             parallel: 34_950,
             replies: 159_105,
             probes: 188_392,
+            cascades: recovery::Coverage {
+                paths: 1_462,
+                states: 41_122,
+                replies: 268_328,
+                failures: 130_152,
+                retries: 6_786,
+            },
         }
     );
 }
