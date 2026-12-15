@@ -4,6 +4,8 @@
 use super::*;
 use tokio::sync::oneshot;
 
+mod archive;
+
 pub(super) struct Gate {
     point: String,
     pub(super) detached: bool,
@@ -76,8 +78,13 @@ struct Prediction {
     resume: ResumeDeliveryExpectation,
 }
 
-fn writers(case: &Wait, capture: &Capture, stdout: CollectingWriter) -> (Stdout, Stderr) {
-    let (record, flush) = match (case.fail, case.point.as_str()) {
+fn writers(
+    point: &str,
+    fail: bool,
+    capture: &Capture,
+    stdout: CollectingWriter,
+) -> (Stdout, Stderr) {
+    let (record, flush) = match (fail, point) {
         (false, _) => (Record::Ok, Flush::Ok),
         (true, "body") => (Record::Body, Flush::Ok),
         (true, "newline") => (Record::Newline, Flush::Ok),
@@ -108,16 +115,17 @@ fn writers(case: &Wait, capture: &Capture, stdout: CollectingWriter) -> (Stdout,
 }
 
 async fn signal(
-    case: &Wait,
+    stop: Stop,
+    hold: bool,
     observed: &RunControl,
     timeout: Duration,
     run: &mut (impl Future<Output = Result<i32, String>> + Unpin),
 ) {
     // Do not poll the CLI between passing the deadline and cancelling.
-    if matches!(case.stop, Stop::Deadline | Stop::LateCancel) {
+    if matches!(stop, Stop::Deadline | Stop::LateCancel) {
         advance_test_clock(timeout + Duration::from_secs(1)).await;
     }
-    let event = match case.stop {
+    let event = match stop {
         Stop::Quiet => return,
         Stop::Deadline => "final_report_deadline_observed",
         Stop::Cancel | Stop::LateCancel => {
@@ -126,10 +134,10 @@ async fn signal(
         }
     };
     tokio::select! {
-        result = run => panic!("{case:?} returned before {event}: {result:?}"),
+        result = run => panic!("{stop:?} returned before {event}: {result:?}"),
         () = coverage_tests::wait_for_finalization_event(observed, event) => {}
     }
-    if case.hold {
+    if hold {
         advance_test_clock(observed.shutdown_grace).await;
     }
 }
@@ -194,7 +202,14 @@ fn check_return(result: &Result<i32, String>, observed: &RunControl, case: &Wait
     assert_eq!(delivery_events(observed), expected.events, "{case:?}");
 }
 
-fn check_store(session: &Utf8Path, bytes: &[u8], case: &Wait) -> StoredDeliveryRun {
+fn check_store(
+    session: &Utf8Path,
+    bytes: &[u8],
+    all_done: bool,
+    report_complete: Option<bool>,
+    finished: bool,
+    stored_complete: bool,
+) -> StoredDeliveryRun {
     let started = first_started_mutant(bytes);
     let saved = read_delivery_run(&open_delivery_database(session), started.run_id.clone());
     let mut reported = BTreeMap::new();
@@ -212,15 +227,45 @@ fn check_store(session: &Utf8Path, bytes: &[u8], case: &Wait) -> StoredDeliveryR
             _ => {}
         }
     }
-    assert_eq!(complete, case.expected.report_complete);
+    assert_eq!(complete, report_complete);
     let announced = reported.len();
     reported.retain(|_, outcome| !matches!(outcome, hoimin_core::MutationOutcome::NotRun));
-    assert_eq!(reported.len() == announced, case.complete);
+    assert_eq!(reported.len() == announced, all_done);
     assert!(!reported.is_empty());
     assert_eq!(saved.outcomes, reported);
-    assert_eq!(saved.finished, case.expected.finished);
-    assert_eq!(saved.complete, case.expected.complete);
+    assert_eq!(saved.finished, finished);
+    assert_eq!(saved.complete, stored_complete);
     saved
+}
+
+struct Barrier {
+    capture: Capture,
+    ready: oneshot::Receiver<()>,
+    release: std::sync::mpsc::Sender<()>,
+    settled: oneshot::Receiver<()>,
+}
+
+fn barrier(control: &RunControl, point: &str, hold: bool) -> Barrier {
+    let (entered, ready) = oneshot::channel();
+    let (release, wait) = std::sync::mpsc::channel();
+    let (done, settled) = oneshot::channel();
+    let capture = Capture {
+        observed: control.clone(),
+        actions: Arc::default(),
+        gate: Some(Arc::new(Gate {
+            point: point.to_owned(),
+            detached: hold,
+            entered: Mutex::new(Some(entered)),
+            release: Mutex::new(wait),
+            done: Mutex::new(Some(done)),
+        })),
+    };
+    Barrier {
+        capture,
+        ready,
+        release,
+        settled,
+    }
 }
 
 async fn replay_wait(case: Wait, id: &str) {
@@ -232,22 +277,14 @@ async fn replay_wait(case: Wait, id: &str) {
     let timeout = config.limits.total_timeout.get();
     let mut control = delivery_test_control(true);
     control.shutdown_grace = Duration::from_secs(5);
-    let (entered, ready) = oneshot::channel();
-    let (release, wait) = std::sync::mpsc::channel();
-    let (done, settled) = oneshot::channel();
-    let capture = Capture {
-        observed: control.clone(),
-        actions: Arc::default(),
-        gate: Some(Arc::new(Gate {
-            point: case.point.clone(),
-            detached: case.hold,
-            entered: Mutex::new(Some(entered)),
-            release: Mutex::new(wait),
-            done: Mutex::new(Some(done)),
-        })),
-    };
+    let Barrier {
+        capture,
+        ready,
+        release,
+        settled,
+    } = barrier(&control, &case.point, case.hold);
     let stdout = CollectingWriter::default();
-    let (out, err) = writers(&case, &capture, stdout.clone());
+    let (out, err) = writers(&case.point, case.fail, &capture, stdout.clone());
     let mut run = Box::pin(run_loop_with_control(config.clone(), out, err, control));
     tokio::select! {
         result = &mut run => panic!("{case:?} returned before the pause: {result:?}"),
@@ -265,7 +302,7 @@ async fn replay_wait(case: Wait, id: &str) {
     let started = first_started_mutant(&before);
     let pending = read_delivery_run(&open_delivery_database(&session), started.run_id);
     assert!(!pending.finished && !pending.complete);
-    signal(&case, &capture.observed, timeout, &mut run).await;
+    signal(case.stop, case.hold, &capture.observed, timeout, &mut run).await;
     if !case.hold {
         release.send(()).unwrap();
     }
@@ -281,7 +318,14 @@ async fn replay_wait(case: Wait, id: &str) {
         &expected.frame,
         expected.owner_at_return,
     );
-    let prior = check_store(&session, &bytes, &case);
+    let prior = check_store(
+        &session,
+        &bytes,
+        case.complete,
+        expected.report_complete,
+        expected.finished,
+        expected.complete,
+    );
     assert_eq!(pending.outcomes, prior.outcomes);
     if case.hold {
         release.send(()).unwrap();
