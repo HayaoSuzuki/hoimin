@@ -731,6 +731,7 @@ jobs:
             HoiminOracle.TransitionTrace
             HoiminOracle.ReportExportAudit
             HoiminOracle.ReportExportWire
+            HoiminOracle.ReportExportITF
             HoiminOracle.ReportExportTLC
             HoiminOracle.AnalysisDiagnosticITF
             HoiminOracle.AnalysisScanITF
