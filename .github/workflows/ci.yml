@@ -641,6 +641,9 @@ jobs:
             HoiminOracle.ChangedTargetProofs
             HoiminOracle.ChangedContextProofs
             HoiminOracle.CleanupCapabilityProofs
+            HoiminOracle.CompletionCursor
+            HoiminOracle.CompletionLedger
+            HoiminOracle.CompletionRefinement
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
