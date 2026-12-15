@@ -238,6 +238,7 @@ import HoiminOracle.SpoolCounterCases
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.BaselineDecoder
 import HoiminOracle.BaselineStream
+import HoiminOracle.BaselineLoop
 import HoiminOracle.BaselineTerminal
 import HoiminOracle.BaselineUtf8
 import HoiminOracle.BaselineCases

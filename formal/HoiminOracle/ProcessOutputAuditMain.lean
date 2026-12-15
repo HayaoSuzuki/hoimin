@@ -253,7 +253,8 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
       HoiminOracle.SpoolCounter.inputs.all HoiminOracle.SpoolCounter.wordCheck do
     IO.eprintln "process spool counter audit failed"
     return .error 2
-  unless HoiminOracle.BaselineOutput.inputs.length == 548 && HoiminOracle.BaselineOutput.sensitivity do
+  unless HoiminOracle.BaselineOutput.inputs.length == 548 && HoiminOracle.BaselineOutput.sensitivity &&
+      HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.wordCheck do
     IO.eprintln "baseline output audit failed"
     return .error 2
   unless resumeCases.length == 12 do

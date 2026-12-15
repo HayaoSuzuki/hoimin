@@ -265,8 +265,13 @@ async fn replay(case: &Case, fail_before: Option<usize>, fail_read: bool) {
         assert_eq!(item["level"], "warning");
         let token = &baseline.output.token;
         let message = if i == 0 {
+            let truncated = if retained == u64::MAX {
+                "unknown"
+            } else {
+                "false"
+            };
             format!(
-                "captured baseline stdout/stderr token={token} retained={retained} observed={retained} truncated=false encoding=utf-8-lossy"
+                "captured baseline stdout/stderr token={token} retained={retained} observed={retained} truncated={truncated} encoding=utf-8-lossy"
             )
         } else {
             let expected = &case.events[i - 1];
@@ -284,7 +289,7 @@ async fn replay(case: &Case, fail_before: Option<usize>, fail_read: bool) {
 async fn scheduled_reads_and_delivery_failures_match_lean() {
     let mut failed_writes = 0;
     let mut failed_reads = 0;
-    for case in cases() {
+    for mut case in cases() {
         replay(&case, None, false).await;
         if case.missing == 0 {
             for index in 0..=case.events.len() {
@@ -294,7 +299,14 @@ async fn scheduled_reads_and_delivery_failures_match_lean() {
         } else {
             replay(&case, None, true).await;
             failed_reads += 1;
+
+            // Same short file, maximum declaration. The decoder must still
+            // hold the suffix and request at most one chunk per read.
+            case.missing = u64::MAX - case.reads.iter().map(|b| b.len() as u64).sum::<u64>();
+            replay(&case, None, false).await;
+            replay(&case, None, true).await;
+            failed_reads += 1;
         }
     }
-    assert_eq!((failed_writes, failed_reads), (1075, 170));
+    assert_eq!((failed_writes, failed_reads), (1075, 340));
 }

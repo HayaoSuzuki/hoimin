@@ -975,6 +975,7 @@ jobs:
             HoiminOracle.SpoolReversalCases
             HoiminOracle.BaselineDecoder
             HoiminOracle.BaselineStream
+            HoiminOracle.BaselineLoop
             HoiminOracle.BaselineTerminal
             HoiminOracle.BaselineUtf8
             HoiminOracle.BaselineCases

@@ -43,6 +43,7 @@ structure Entry where
   offset : Nat
   raw : Bytes
   text : Scalars
+  deriving BEq
 
 inductive Aligned : Nat → List Entry → Prop
   | nil (offset : Nat) : Aligned offset []
@@ -54,6 +55,7 @@ inductive Aligned : Nat → List Entry → Prop
 structure Transcript where
   events : List Entry
   pending : Bytes
+  deriving BEq
 
 def prepend (offset : Nat) (raw : Bytes) (text : Scalars) (tail : Transcript) : Transcript :=
   if raw.isEmpty then tail else ⟨⟨offset, raw, text⟩ :: tail.events, tail.pending⟩

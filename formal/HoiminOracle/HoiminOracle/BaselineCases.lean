@@ -1,4 +1,5 @@
 import HoiminOracle.BaselineTerminal
+import HoiminOracle.BaselineLoop
 
 namespace HoiminOracle.BaselineOutput
 
@@ -39,6 +40,20 @@ def inputs : List Input :=
   (examples.flatMap fun bytes => (partitions bytes).flatMap fun reads =>
     [⟨reads, 0⟩, ⟨reads, 2⟩]) ++
   contexts.flatMap fun pre => (List.range 16).map (sweep pre)
+
+-- Run the word loop with the actual declared size. Repeat interrupted
+-- reads with the largest possible declaration, without padding the file.
+def wordCheck (i : Input) : Bool :=
+  let expected := stream (i.missing == 0) 0 [] i.reads
+  let n := i.reads.flatten.length
+  let check := fun (missing : Nat) =>
+    let retained := UInt64.ofNat (n + missing)
+    match Loop.run 0 retained [] i.reads with
+    | none => false
+    | some r =>
+      r.output == expected && r.remaining.toNat == missing &&
+        r.offset.toNat + r.output.pending.length == n
+  check i.missing && (i.missing == 0 || check (2^64 - 1 - n))
 
 def sensitivity : Bool :=
   let split := stream true 0 [] [[65, 0xf0], [0x9f], [0xa6, 0x80, 0xc2], [66]]
