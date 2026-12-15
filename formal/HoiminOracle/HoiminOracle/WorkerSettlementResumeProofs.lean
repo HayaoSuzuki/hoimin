@@ -210,4 +210,59 @@ theorem cancellation (history : Reached s)
   all_goals cases cancel
   all_goals exact ⟨_, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+private theorem ack_flags (ok : acknowledge s = some t) :
+    t.source = s.source ∧ t.lateChecked = s.lateChecked := by
+  unfold acknowledge at ok
+  split at ok
+  · simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at ok
+    obtain ⟨_, _, rfl⟩ := ok
+    exact ⟨rfl, rfl⟩
+  all_goals cases ok <;> exact ⟨rfl, rfl⟩
+
+-- Only an interruption can supply an obsolete callback. Once observed,
+-- it can never be observed again, including after finalization.
+theorem Reached.late_origin (history : Reached s) (late : s.lateChecked = true) :
+    s.source.late ≠ none ∧ transition s .late = none := by
+  refine ⟨?_, by simp [transition, late]⟩
+  induction history with
+  | start => contradiction
+  | @next s t e v before ok ih =>
+    have unclaimed : s.mode = .lookup → s.source.late = none := by
+      have shape := before.fits
+      generalize s.mode = m, s.source = src, s.worker.phase = p at shape ⊢
+      intro pending
+      subst m
+      cases shape
+      · rfl
+      all_goals rename_i recovery; cases recovery
+    unfold transition at ok
+    split at ok
+    · contradiction
+    · cases ok; exact ih late
+    · have impossible := ih (by
+        split at ok <;> cases ok <;> exact late)
+      exact False.elim (impossible (unclaimed (by assumption)))
+    · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at ok
+      obtain ⟨_, ran, rfl, _⟩ := ok
+      obtain ⟨same, flag⟩ := ack_flags ran
+      rw [same]
+      exact ih (flag.symm.trans late)
+    all_goals try cases ok <;> simp [replaceOutput, Source.late]
+    split at ok
+    · contradiction
+    · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at ok
+      obtain ⟨_, found, rfl, _⟩ := ok
+      simp [found]
+
+theorem late_stays (late : s.lateChecked = true)
+    (ok : transition s e = some (t, v)) : t.lateChecked = true := by
+  unfold transition at ok
+  split at ok
+  all_goals try cases ok <;> exact late
+  · split at ok <;> cases ok <;> exact late
+  · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at ok
+    obtain ⟨_, ran, rfl, _⟩ := ok
+    exact (ack_flags ran).2.trans late
+  · simp [late] at ok
+
 end HoiminOracle.WorkerSettlement.Resume
