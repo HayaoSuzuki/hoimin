@@ -714,18 +714,21 @@ impl Driver {
         }
         Verdict::Accepted
     }
-    pub fn drain(&mut self) {
+    pub fn drain(&mut self) -> usize {
+        let mut replies = 0;
         for _ in 0..(8 * self.results.len() + 16) {
             let Some(effect) = self.pending.values().next().cloned() else {
                 break;
             };
             self.commit_success(effect, MutationStatus::Killed);
+            replies += 1;
         }
         assert_eq!(
             self.state.phase(),
             RunPhase::Finished,
             "successful replies eventually finish"
         );
+        replies
     }
     pub fn snapshot(&self) -> Snapshot {
         let mode = self.mode();

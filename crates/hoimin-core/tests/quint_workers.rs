@@ -111,6 +111,7 @@ struct Graph {
 struct Node {
     snapshot: model::Snapshot,
     exit: i32,
+    stop_replies: Option<[usize; 3]>,
     edges: Vec<(usize, usize)>,
 }
 
@@ -123,14 +124,16 @@ impl Node {
 
 // The first incoming path supplies a concrete machine for each Lean state.
 // Check every incoming edge, including loops, before sharing that representative.
-fn replay_graph(graph: &Graph) -> usize {
+fn replay_graph(graph: &Graph) -> (usize, usize) {
     let commands: Vec<_> = graph.commands.iter().map(decode).collect();
     let mut reached = vec![None; graph.nodes.len()];
     reached[0] = Some(model::Driver::new(graph.session, 2));
     let mut checked = 0;
+    let mut stops = 0;
     for (index, node) in graph.nodes.iter().enumerate() {
         let driver = reached[index].take().expect("reachable in discovery order");
         node.check(&driver, index);
+        assert_eq!(node.stop_replies.is_some(), node.snapshot.mode == 0);
         assert_eq!(node.edges.is_empty(), node.snapshot.mode == 6);
         for &(input, target) in &node.edges {
             let (command, expected) = commands[input];
@@ -140,13 +143,23 @@ fn replay_graph(graph: &Graph) -> usize {
                 assert_eq!(next.apply(C::Identity(worker, false)), Verdict::Identity);
             }
             graph.nodes[target].check(&next, target);
+            if let (Some(costs), C::Stop(cause, _)) = (node.stop_replies, command) {
+                let replies = next.clone().drain();
+                assert_eq!(
+                    replies,
+                    costs[usize::from(cause)],
+                    "state {index}, {command:?}"
+                );
+                assert!(replies <= 2 * node.snapshot.started.len() + 6);
+                stops += 1;
+            }
             if target > index && reached[target].is_none() {
                 reached[target] = Some(next);
             }
             checked += 1;
         }
     }
-    checked
+    (checked, stops)
 }
 
 #[test]
@@ -159,5 +172,8 @@ fn lean_worker_settlement_matches_public_protocol() {
             (graph.session, graph.nodes.len(), replay_graph(&graph))
         })
         .collect();
-    assert_eq!(coverage, [(false, 987, 2966), (true, 2151, 5279)]);
+    assert_eq!(
+        coverage,
+        [(false, 987, (2966, 621)), (true, 2151, (5279, 918))]
+    );
 }

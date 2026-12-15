@@ -1,4 +1,5 @@
 import HoiminOracle.WorkerSettlementITF
+import HoiminOracle.WorkerSettlementProgress
 
 namespace HoiminOracle.WorkerSettlement.Team.Audit
 open Lean (Json toJson)
@@ -39,8 +40,10 @@ private def graph (session : Bool) : Except String (Json × Nat × Nat) := do
       edges := edges.push (input, target)
     if edges.isEmpty && s.mode != .done then throw s!"deadlock: {repr s}"
     total := total + edges.size
+    let replies := if s.mode == .active then
+      some ([Cause.cancel, .deadline, .disk].map (stopCost session s)) else none
     nodes := nodes.push (Json.mkObj [("snapshot", snapshot s), ("exit", toJson (exitCode s)),
-      ("edges", toJson edges)])
+      ("stop_replies", toJson replies), ("edges", toJson edges)])
   unless nodes.size == states.size do throw "incomplete worker graph"
   let doc := Json.mkObj [("session", toJson session), ("nodes", .arr nodes),
     ("commands", toJson (ITF.commands.map ITF.dispatch))]
