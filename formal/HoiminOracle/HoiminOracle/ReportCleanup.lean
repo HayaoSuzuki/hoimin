@@ -88,17 +88,69 @@ theorem published_at_cutoff (t : Trial) (late : t.late = true) :
   have h := Receipt.late_install t.waiter late rfl
   exact ⟨h.1, h.2.1, by simp [Trial.errors, late]⟩
 
+def Trial.observation (t : Trial) := (t.waiter.observation, t.errors, t.printed)
+
+def Trial.worker (t : Trial) := (t.waiter.installed, t.plan.failure)
+
+-- Looking at the destination would resolve publication. Even adding
+-- both diagnostic streams to the caller result cannot resolve a cutoff.
+theorem publication_known (t : Trial) :
+    (∀ u : Trial, u.observation = t.observation → u.waiter.installed = t.waiter.installed) ↔
+      t.late = false := by
+  constructor
+  · intro known
+    cases h : t.late with
+    | false => rfl
+    | true =>
+      let u := { t with occupied := !t.occupied }
+      have same : u.observation = t.observation := by
+        simp [Trial.observation, Trial.errors, Trial.printed, u, Receipt.Trial.observation,
+          Trial.waiter, Receipt.Trial.shellExit, Receipt.Trial.closeExpired,
+          Receipt.Trial.stored, Receipt.Trial.returned, h]
+      have eq := known u same
+      simp [u, Trial.waiter, Receipt.Trial.installed] at eq
+  · intro early u eq
+    apply (Receipt.confirmed_iff_known t.waiter).mp _ u.waiter (congrArg Prod.fst eq)
+    simp [Trial.waiter, Receipt.Trial.returned, Receipt.Trial.receipt, early]
+    split <;> first | rfl | split <;> rfl
+
 -- Even observing the cleanup warning and the worker receipt does
 -- not tell a caller whether the retry removed the private name.
 theorem indistinguishable (t : Trial) (bytes : Nat) :
     let a := { t with plan := Plan.retry }
     let b := { t with plan := Plan.retain }
-    a.waiter = b.waiter ∧ a.errors = b.errors ∧ a.printed = b.printed ∧
+    a.observation = b.observation ∧ a.worker = b.worker ∧
     (a.plan.final (!t.occupied) bytes).named = false ∧
     (b.plan.final (!t.occupied) bytes).named = true := by
   cases t with
   | mk p cancel late occupied complete commit =>
-    cases occupied <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+    cases occupied <;> exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem private_name_known (t : Trial) (bytes : Nat) :
+    let named := fun u : Trial => (u.plan.final u.waiter.installed bytes).named
+    (∀ u : Trial, u.observation = t.observation → u.worker = t.worker → named u = named t) ↔
+      t.plan.failure = false := by
+  intro named
+  constructor
+  · intro known
+    cases h : t.plan.failure with
+    | false => rfl
+    | true =>
+      have same (p : Plan) (failed : p.failure = true) :
+          named { t with plan := p } = named t := by
+        apply known
+        · simp [Trial.observation, Trial.errors, Trial.printed, Trial.waiter, failed, h]
+        · simp [Trial.worker, Trial.waiter, failed, h]
+      have eq := (same .retry rfl).trans (same .retain rfl).symm
+      have a := (settlement .retry t.waiter.installed bytes).1
+      have b := (settlement .retain t.waiter.installed bytes).1
+      exact b.symm.trans (eq.symm.trans a)
+  · have removed (u : Trial) (h : u.plan.failure = false) : named u = false := by
+      have k := settlement u.plan u.waiter.installed bytes
+      exact k.1.trans (by simp [h])
+    intro clean u _ worker
+    have same : u.plan.failure = t.plan.failure := congrArg Prod.snd worker
+    exact (removed u (same.trans clean)).trans (removed t clean).symm
 
 -- A failed first unlink preceding a retry leaves the same visible state.
 -- A retained unpublished name is a failed stage awaiting discard.

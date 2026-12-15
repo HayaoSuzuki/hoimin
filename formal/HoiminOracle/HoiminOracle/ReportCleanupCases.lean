@@ -38,14 +38,14 @@ private def expected (t : Trial) (change : Change) : Json :=
     | _ => t.errors
   let exit := if change == .failSave && t.plan.failure then some 2 else w.shellExit
   Json.mkObj [
-    ("worker", toJson (if w.installed then "saved" else "refused")),
+    ("worker", toJson (if t.worker.1 then "saved" else "refused")),
     ("exit_code", toJson exit), ("archive_exit", toJson w.returned.override),
     ("archive_error", toJson errors), ("diagnostic", toJson t.printed),
     ("retained", toJson (if t.late then paused.named else done.named)),
     ("published_at_return", toJson (w.installed && (change != .delayPublication || !t.late))),
     ("published", toJson w.installed), ("complete", toJson w.stored.complete),
     ("finished", toJson w.stored.finished),
-    ("cleanup", Json.mkObj [("failed", toJson t.plan.failure),
+    ("cleanup", Json.mkObj [("failed", toJson t.worker.2),
       ("charged_at_pause", toJson (paused.charged != 0 || change == .doubleCharge)),
       ("named", toJson (if change == .skipRetry then t.plan.failure else done.named)),
       ("charged", toJson (done.charged != 0 && change != .forgetCharge))]),
