@@ -238,6 +238,7 @@ import HoiminOracle.SpoolCounterCases
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.BaselineDecoder
 import HoiminOracle.BaselineStream
+import HoiminOracle.BaselineTerminal
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel

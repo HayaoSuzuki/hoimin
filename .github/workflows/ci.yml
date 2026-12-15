@@ -975,6 +975,7 @@ jobs:
             HoiminOracle.SpoolReversalCases
             HoiminOracle.BaselineDecoder
             HoiminOracle.BaselineStream
+            HoiminOracle.BaselineTerminal
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
