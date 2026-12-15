@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 1d33164912883afcdc831e29b657ae931db5b318
+  revision: 7c764e618210e1eee6ff5feeeef7d3c6f8630c68
   working_tree: clean
-  sha256: 15a8c9ce54c66608efe54deb191f99cf69675399d52a14ff53426e5f61510342
+  sha256: 76aa42d1e9587158a333351e00a5ef59bafd08fd0e045957ca4766d232a89421
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 1d33164912883afcdc831e29b657ae931db5b318
+  revision: 7c764e618210e1eee6ff5feeeef7d3c6f8630c68
   working_tree: clean
-  sha256: 80604e640a9db618065c26cff6322a027b0a03597795218968bdbf5d04dd3f31
+  sha256: 61343ae07f22ee16e3197715333716a1cba46ff180236a8b4ec63c29271fc6e7
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -89,6 +89,14 @@ altered histories and checks the generated graphs for drift. The Rust
 test compares each graph edge with the public machine and measures
 shutdown replies for all three stop causes at each active state. This
 replay covers two workers and three process outcomes.[^ci][^recovery]
+
+The [stream audit](../../../formal/quint/README.md#worker-reuse-and-unread-candidates)
+checks candidate ownership, serialized reads, journal preservation and
+shutdown through unread candidates. The Lean proof allows arbitrary
+worker and candidate counts. The Rust replay uses twelve configurations
+with ordinary selection, lookup misses and fixed process outcomes by
+position. It checks public effects and the predicted number of replies
+from every active stop to completion.[^ci][^recovery]
 
 # Release assembly recovery
 
