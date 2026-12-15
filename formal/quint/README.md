@@ -3155,10 +3155,12 @@ cargo test --locked -p hoimin-cli --lib report::archive::tests
 
 An already admitted installation can complete after the wait cutoff. If the
 command reaches that cutoff without a receipt, it returns exit `2`, or `130`
-on interruption, and reports the installation as unconfirmed. The worker
-retains the staged bytes and ownership while the result is unknown. A
-successful receipt subsequently transfers the bytes to the caller. A
-definite rejection permits staging cleanup. The command never removes a
+on interruption, and reports the installation as unconfirmed. While the
+installation call is still pending, the worker retains the stage charge.
+After a successful hard link the worker releases the charge before it
+tries to unlink the private name. The waiter can still lack a receipt
+[during that unlink](#archive-cleanup-after-a-hard-link-attempt).
+A definite rejection permits staging cleanup. The command never removes a
 destination that may have been installed, and a retry with the same path
 still requires that path to be vacant.
 
@@ -3172,7 +3174,7 @@ that file. In both cases, the worker cleans up the stage and a subsequent
 attempt to open the occupied destination fails.
 
 The replay also requests a new write reservation just below the owned-workspace
-limit. While installation is unconfirmed, admission rejects the request and
+limit. While the installation call is paused, admission rejects the request and
 reports the exact staged file length in the planned total. Once installation
 and cleanup settle, the same reservation is admitted, including when a
 competing file caused installation to fail.
@@ -3197,8 +3199,8 @@ failure. Staging traces cover a full destination filesystem and an interrupted
 partial write. The composed model covers footer refusal, an interruption
 during readback, and installation confirmed after the cutoff. Negative
 controls also substitute the wrong filesystem sample, rewrite the live
-summary with the save error, and release the stage charge before receiving
-an installation receipt.
+summary with the save error, and release the stage charge while installation
+is still pending.
 
 ### Implementation acceptance
 
@@ -4684,8 +4686,8 @@ SQLite at the pause, at return and after settlement, then checks resume.
 It compares the worker's actual save result separately from the result
 returned to the waiter.
 
-Lean proves exactly when the stored session state, shell result and
-internal waiter result determine eventual publication
+Within these 96 histories, Lean proves exactly when the stored session
+state, shell result and internal waiter result determine eventual publication
 (`confirmed_iff_known`). Every unconfirmed result admits two histories
 with identical observations. The direct installation succeeds at a
 vacant destination in one. The stopped retry leaves the same destination
@@ -4740,8 +4742,9 @@ pending and published bytes together stay within the stored limit.
 A reservation needs both the shared ownership allowance and the sampled
 destination reserve. Settlement charges the written prefix. Publication
 requires the checked phase, a vacant destination, the expected file and
-a successful operation. The receipt transfers the staged bytes without
-changing an earlier unconfirmed result. These theorems are about the
+a successful operation. Publication transfers the staged bytes without
+changing an earlier unconfirmed result. A cutoff during private cleanup
+preserves the worker's output, alias and charge. These theorems are about the
 Lean transitions. The staging proofs quantify over arbitrary natural
 byte counts and limits.
 
@@ -4758,12 +4761,12 @@ return. The search depth counts the initial state as level one.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ReportPublication | 1,355 | 1,953 | 1,885 | 11 | 10 |
 | ReportStagingBudget | 176 | 556 | 364 | 8 | 11 |
-| ReportExport | 4,233 | 7,818 | 7,338 | 19 | 19 |
+| ReportExport | 4,233 | 7,866 | 7,386 | 19 | 19 |
 
 Publication uses five report values and 31 action choices per state.
 Staging uses 24 choices with byte counts 1, 2 and 4, five capacity
 samples, decoded and stored limits of 3, an owned limit of 6 and a
-reserve of 2. Export uses 31 choices, two report values, unit writes
+reserve of 2. Export uses 33 choices, two report values, unit writes
 and limits of 2, 2, 5 and 2 respectively. It starts after admission to
 an unoccupied destination. The graph covers the ordinary `step`
 relations. Route admission and deliberately broken variants have
@@ -4788,10 +4791,10 @@ Counting both alternatives accounts for all 480 extra occurrences.
 This changes the comparison count only.
 
 The [history replay](../HoiminOracle/HoiminOracle/ReportExportITF.lean)
-checks 153 complete rows and 132 transitions in 21 committed ITF files.
+checks 178 complete rows and 155 transitions in 23 committed ITF files.
 A transition must have an enabled witness from the computed predecessor.
-Nine named schedules also require their prescribed actions. The checker
-rejects ten modified fields, a skipped first transition in eight named
+Eleven named schedules also require their prescribed actions. The checker
+rejects fourteen modified fields, a skipped first transition in ten named
 schedules, and a full settlement substituted for the named failed
 prefix. The full settlement remains legal in the general machine.
 Likewise, two successive one-byte feeds can reach the same state as
@@ -4851,6 +4854,83 @@ bash formal/quint/check-report-graphs.sh
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::
+```
+
+### Archive cleanup after a hard link attempt
+
+The worker can finish publishing a report before the waiter receives
+its result. The [cleanup model](../HoiminOracle/HoiminOracle/ReportCleanup.lean)
+starts at the first attempt to unlink the private name. In
+[archive.rs](../../crates/hoimin-cli/src/report/archive.rs),
+`ArchiveOutput::finish` records the explicit cleanup result. If that
+unlink fails, `Stage::drop` tries again before the worker sends its reply.
+The reply keeps the first error even when the second unlink succeeds.
+
+Lean proves `accounting` for any frame size and any finite sequence of
+unlink outcomes. The sum of released and charged bytes stays equal to
+the original size. Only an unpublished frame with a surviving private
+name remains charged. For the two actual attempts, `indistinguishable`
+shows that the worker reply, waiter diagnostics and printed diagnostics
+can agree even when the final private names differ. Rows 33 and 65 of
+the [corpus](../HoiminOracle/corpus/worker-cleanup.jsonl) demonstrate
+this with a published file. Row 69 preserves a competing file and
+keeps the entire private frame charged after both unlinks fail.
+
+Two theorems characterize what can be inferred in this domain without
+examining the filesystem. Given the stored session, shell result, waiter
+result and both diagnostic streams, `publication_known` proves that
+publication is determined exactly when the receipt arrived in time.
+Even with the worker's save and cleanup results, `private_name_known`
+proves that the fate of the private name is determined exactly when the
+first unlink succeeded.
+
+| Observation | Mode | Scope |
+| --- | --- | --- |
+| Worker and waiter projection | `model-only` | `Cases.projection` maps the pause, return and final state to enabled export transitions using one unit per frame. A remaining published alias maps to `retained`. A remaining unpublished frame maps to a failed stage still awaiting `discard`. |
+| Files and accounting | `internal-fixture` | The [cleanup replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt/cleanup.rs) forces an unsupported rename on Linux and macOS. It exercises a real hard link or collision, checks device, inode and link count, and compares the external charge to the compressed file length or zero. |
+| Waiter and session | `internal-fixture` | The [shared replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs) checks the worker reply, ordered archive diagnostics, stderr, shell result, SQLite state, decoded frames and resume. |
+
+The [generator](../HoiminOracle/HoiminOracle/ReportCleanupCases.lean)
+crosses five schedules with the same 32 combinations of cancellation,
+cutoff, competition, candidate limit and commit as a direct install.
+Three schedules pause the first unlink and cover success, recovery on
+retry and two failures. Two pause the retry and cover both outcomes.
+In 64 histories the private name survives. Half are aliases of published
+files. The other 32 keep the full charge.
+
+In 80 histories the waiter returns `report.archive.install_unconfirmed`
+while an unlink is paused. In 40 of these the report is already readable
+at the requested path. In the other 40 the competitor is still there.
+As with the earlier receipt trials, exhausted grace can suppress stderr.
+A timely receipt reports `cleanup_failed` after any `save_failed` without
+changing the save result or the exit code.
+
+The export graph distinguishes `stopWaiting` during installation from
+`stopDuringCleanup` after a successful link or a collision. The latter
+adds 48 distinct edges to states that could already be reached by
+stopping the wait before installation settled. Lean checks that the
+same export schedule explains the observed stage and the waiter's
+result for every trial. The shell projection applies SQLite and grace
+rules to that result. The graph collapses a failed unlink followed by
+a retry into one cleanup outcome. The Lean cleanup model distinguishes
+the two attempts and predicts the ordered diagnostics. For the fixed
+[alias](traces/report_export_aliasCutoffStep_0.itf.json) and
+[collision](traces/report_export_collisionCutoffStep_0.itf.json)
+histories, Lean compares the final three complete states against the
+pause, return and settlement projected from the corresponding CLI trial.
+
+The tests assume a valid frame, successful accounting operations and no
+further changes to the directory. They exclude directory removal errors,
+crashes and later reclamation. CI checks the generated corpus and eight
+altered predictions. A guarded local build of the two cleanup modules
+took 4.8 seconds with dependencies built and peaked at 1,361 MiB of
+process-tree RSS.
+
+```sh
+(cd formal/HoiminOracle && lake build generate_worker_settlement)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-cleanup corpus/worker-cleanup.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::receipt::
 ```
 
 ## Session process results
