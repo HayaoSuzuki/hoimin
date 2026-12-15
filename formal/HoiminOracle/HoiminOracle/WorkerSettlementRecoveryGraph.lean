@@ -1,4 +1,4 @@
-import HoiminOracle.WorkerSettlementRecoveryStops
+import HoiminOracle.WorkerSettlementRecoveryInterruptGraph
 import Lean.Data.Json
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Graph
@@ -65,6 +65,7 @@ def table (session : Bool) (capacity : Nat) : Except String Json := do
     nodes := nodes.push (Json.mkObj [("stage", stage m), ("edges", .arr edges),
       ("stops", ← stops session m)])
   unless states.size == nodes.size do throw "incomplete recovery graph"
-  return Json.mkObj [("ordinary", toJson roots), ("delivery", toJson roots.length), ("nodes", .arr nodes)]
+  return Json.mkObj [("interrupt", ← Interrupt.Graph.table capacity),
+    ("ordinary", toJson roots), ("delivery", toJson roots.length), ("nodes", .arr nodes)]
 
 end HoiminOracle.WorkerSettlement.Recovery.Graph

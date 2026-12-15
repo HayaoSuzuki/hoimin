@@ -1,6 +1,9 @@
 //! Replay the Lean recovery control graph on top of a concrete active failure.
 //! The graph chooses the next stage and how far to move in the original
 //! candidate sequence. Keep payloads from the actual events for comparison.
+#[path = "worker_recovery_interrupt.rs"]
+mod interrupt;
+pub(super) use interrupt::InterruptCoverage;
 #[path = "worker_recovery_stops.rs"]
 mod stops;
 
@@ -15,6 +18,7 @@ pub(super) struct Control {
     ordinary: Vec<usize>,
     delivery: usize,
     nodes: Vec<Node>,
+    interrupt: interrupt::Table,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +48,7 @@ enum Reason {
     Original,
     Replacement,
     Delivery,
+    Verification,
 }
 
 #[derive(Debug, Deserialize)]
@@ -67,6 +72,7 @@ pub(super) struct Coverage {
     pub retries: usize,
     pub stops: usize,
     pub stop_replies: usize,
+    pub interrupts: InterruptCoverage,
 }
 
 #[derive(Default)]
@@ -98,10 +104,10 @@ fn diagnostic(effect: &RunEffect, failure: &EffectFailure) {
 }
 
 impl Witness {
-    fn check(&self, stage: &Stage, path: &Recovery, outputs: usize) {
+    fn check(&self, stage: &Stage, path: &Recovery, outputs: usize, exit: i32) {
         let machine = &self.machine;
         let (candidate, counts) = &path.replies[self.cursor];
-        machine.check_recovery_counts(*counts);
+        machine.check_recovery_counts(*counts, exit);
         if matches!(stage, Stage::Done) {
             assert!(machine.pending.is_empty());
             assert_eq!(machine.state.phase(), RunPhase::Finished);
@@ -220,6 +226,10 @@ impl Witness {
                 };
                 self.cause = failure.clone();
             }
+            Request::Verify => {
+                self.reason = Reason::Verification;
+                self.cause = failure.clone();
+            }
             Request::Cleanup => self.cleanup = Some(failure.clone()),
             _ => {}
         }
@@ -274,12 +284,20 @@ pub(super) fn replay(
         cause: failed.failure.clone(),
         cleanup: None,
     };
+    interrupt::replay(
+        graph,
+        &start,
+        path,
+        outputs,
+        delivery,
+        &mut coverage.interrupts,
+    );
     coverage.paths += 1;
     let mut seen = HashSet::new();
     let mut work = vec![(root, start)];
     while let Some((index, witness)) = work.pop() {
         let node = &table.nodes[index];
-        witness.check(&node.stage, path, outputs);
+        witness.check(&node.stage, path, outputs, 2);
         if !node.stops.is_empty() && exercised.stages.insert(index) {
             stops::replay(graph, &witness, path, index, outputs, coverage);
         }

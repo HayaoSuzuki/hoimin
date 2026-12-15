@@ -674,6 +674,7 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterrupt
             HoiminOracle.WorkerSettlementRecoveryInterruptBound
             HoiminOracle.WorkerSettlementRecoveryInterruptJournals
+            HoiminOracle.WorkerSettlementRecoveryInterruptGraph
             HoiminOracle.WorkerSettlementRecoveryGraph
             HoiminOracle.WorkerSettlementHistory
             HoiminOracle.WorkerSettlementPolicy

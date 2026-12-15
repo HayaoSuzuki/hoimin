@@ -336,7 +336,7 @@ struct FailureCoverage {
 }
 
 impl Machine {
-    fn check_recovery_counts(&self, counts: [u64; 4]) {
+    fn check_recovery_counts(&self, counts: [u64; 4], exit: i32) {
         let totals = self.state.summary();
         assert_eq!(
             [
@@ -352,7 +352,7 @@ impl Machine {
             [totals.out_of_memory, totals.process_limit, totals.error],
             [0; 3]
         );
-        assert_eq!(self.state.exit_code(), 2);
+        assert_eq!(self.state.exit_code(), exit);
         assert_eq!(self.state.pending_count(), self.pending.len());
     }
 
@@ -400,7 +400,7 @@ impl Machine {
             );
         }
         for (request, counts) in &path.replies {
-            self.check_recovery_counts(*counts);
+            self.check_recovery_counts(*counts, 2);
             assert_eq!(self.pending.len(), 1);
             let effect = self.pending.values().next().unwrap();
             assert!(self.state.is_effect_pending(effect.id()));
@@ -426,7 +426,7 @@ impl Machine {
             assert_eq!(self.state.phase(), phase);
             self = self.reply(graph, request);
         }
-        self.check_recovery_counts(path.counts);
+        self.check_recovery_counts(path.counts, 2);
         assert!(self.pending.is_empty());
         assert_eq!(self.state.phase(), RunPhase::Finished);
         self.probe_originals(original, edge);
@@ -587,6 +587,15 @@ fn worker_reuse_and_unread_drain_match_lean() {
                 retries: 6_786,
                 stops: 1_827,
                 stop_replies: 3_184,
+                interrupts: recovery::InterruptCoverage {
+                    states: 219_165,
+                    replies: 523_163,
+                    retired: 472_737,
+                    retained: 90_204,
+                    restored: 13_572,
+                    cleanup: 31_518,
+                    tail: 51_432,
+                },
             },
         }
     );

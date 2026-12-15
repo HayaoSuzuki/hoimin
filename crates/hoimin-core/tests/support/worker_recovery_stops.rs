@@ -102,7 +102,7 @@ pub(super) fn replay(
         for (signal, expected) in schedule {
             coverage.stops += 1;
             stopped.machine = stopped.machine.send(signal.event());
-            stopped.check(&node.stage, path, outputs);
+            stopped.check(&node.stage, path, outputs, 2);
             check_observation(&stopped, *expected);
             chosen = *expected;
         }
@@ -116,7 +116,7 @@ pub(super) fn replay(
             ));
             for &(input, target, advance) in &source.edges {
                 let next = current.clone().reply(graph, input, advance, &mut tail);
-                next.check(&nodes[target].stage, path, outputs);
+                next.check(&nodes[target].stage, path, outputs, 2);
                 check_observation(&next, chosen);
                 work.push((target, next));
             }
