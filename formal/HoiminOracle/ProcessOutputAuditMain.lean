@@ -1,6 +1,7 @@
 import HoiminOracle.ProcessOutputCases
 import HoiminOracle.ProcessSpoolFailure
 import HoiminOracle.SpoolAcknowledgement
+import HoiminOracle.SpoolCursor
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -117,8 +118,12 @@ def renderPairCorpus : String :=
       ("admission", Lean.toJson predictions) ]
     row.compress ++ "\n")
 
-private def expectedJson (point : Lean.Json) (e : HoiminOracle.SpoolPartialWrite.Expected) : Lean.Json :=
+private def expectedJson (i : HoiminOracle.SpoolPartialWrite.Input) (accepted : Nat)
+    (point : Lean.Json) (e : HoiminOracle.SpoolPartialWrite.Expected) : Lean.Json :=
+  let r := HoiminOracle.SpoolPartialWrite.build i.capacity i.before
+  let cursor := HoiminOracle.SpoolPartialWrite.Cursor.trace i.capacity r i.data.length accepted
   Lean.Json.mkObj [
+    ("offset", Lean.toJson cursor.offset), ("seeks", Lean.toJson cursor.seeks),
     ("point", point), ("file", Lean.toJson e.file), ("retained", Lean.toJson e.retained),
     ("next", Lean.toJson e.next), ("pending", Lean.toJson e.pendingBytes) ]
 
@@ -128,15 +133,18 @@ private def cutJson (i : HoiminOracle.SpoolPartialWrite.Input)
     | .write n => Lean.Json.mkObj [("write", Lean.toJson n)]
     | .flush => Lean.Json.str "flush"
     | .success => Lean.Json.str "success"
-  expectedJson point (HoiminOracle.SpoolPartialWrite.predict i cut)
+  expectedJson i (HoiminOracle.SpoolPartialWrite.acceptedBytes i cut) point
+    (HoiminOracle.SpoolPartialWrite.predict i cut)
 
 def renderPartialCorpus : String :=
   String.join (HoiminOracle.SpoolPartialWrite.inputs.map fun i =>
     let r := HoiminOracle.SpoolPartialWrite.build i.capacity i.before
     let row := Lean.Json.mkObj [
-      ("schema", Lean.toJson (2 : Nat)), ("capacity", Lean.toJson i.capacity),
+      ("schema", Lean.toJson (3 : Nat)), ("capacity", Lean.toJson i.capacity),
+      ("initial_offset", Lean.toJson (HoiminOracle.SpoolPartialWrite.Cursor.physical i.capacity r)),
       ("detached", if .flush ∈ HoiminOracle.SpoolPartialWrite.cuts i then
-        expectedJson (.str "detached") (HoiminOracle.SpoolPartialWrite.Ack.detached i)
+        expectedJson i (min i.capacity i.data.length) (.str "detached")
+          (HoiminOracle.SpoolPartialWrite.Ack.detached i)
         else .null),
       ("before", Lean.toJson i.before), ("data", Lean.toJson i.data),
       ("initial_file", Lean.toJson r.file), ("position", Lean.toJson r.position),

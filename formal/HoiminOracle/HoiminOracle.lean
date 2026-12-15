@@ -226,6 +226,7 @@ import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel
 import HoiminOracle.SpoolPartialWrite
 import HoiminOracle.SpoolRingRefinement
+import HoiminOracle.SpoolCursor
 import HoiminOracle.SpoolPartialCases
 import HoiminOracle.SpoolAcknowledgement
 import HoiminOracle.SharedSpoolReservationsModel

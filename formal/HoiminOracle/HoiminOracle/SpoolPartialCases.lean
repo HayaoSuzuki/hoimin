@@ -42,12 +42,13 @@ structure Expected where
   pendingBytes : Nat
   deriving DecidableEq
 
+def acceptedBytes (i : Input) : Cut → Nat
+  | .write n => n
+  | _ => min i.capacity i.data.length
+
 def predict (i : Input) (cut : Cut) : Expected :=
   let r := build i.capacity i.before
-  let n := match cut with
-    | .write n => n
-    | _ => min i.capacity i.data.length
-  let file := image i.capacity r i.data n
+  let file := image i.capacity r i.data (acceptedBytes i cut)
   let done := decide (cut = .success)
   ⟨file, if done then file.length else r.file.length,
     if done then some (advance i.capacity r.position i.data.length) else none,

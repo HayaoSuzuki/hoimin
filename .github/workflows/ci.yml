@@ -963,6 +963,7 @@ jobs:
             HoiminOracle.ReduceSpoolWriteBudgetModel
             HoiminOracle.SpoolPartialWrite
             HoiminOracle.SpoolRingRefinement
+            HoiminOracle.SpoolCursor
             HoiminOracle.SpoolPartialCases
             HoiminOracle.SpoolAcknowledgement
             ProcessOutputAuditMain

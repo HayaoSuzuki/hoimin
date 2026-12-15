@@ -23,6 +23,7 @@ struct Case {
     before: Vec<Vec<u8>>,
     data: Vec<u8>,
     initial_file: Vec<u8>,
+    initial_offset: u64,
     position: u64,
     cuts: Vec<Expected>,
     detached: Option<Expected>,
@@ -41,6 +42,8 @@ enum Point {
 #[serde(deny_unknown_fields)]
 struct Expected {
     point: Point,
+    offset: u64,
+    seeks: Vec<u64>,
     file: Vec<u8>,
     next: Option<u64>,
     retained: u64,
@@ -64,6 +67,7 @@ struct InterruptedFile {
     file: File,
     point: Point,
     written: usize,
+    seeks: Vec<u64>,
     pause: Option<oneshot::Sender<()>>,
     gate: Option<Gate>,
 }
@@ -126,12 +130,21 @@ impl AsyncWrite for InterruptedFile {
 
 impl AsyncSeek for InterruptedFile {
     fn start_seek(mut self: Pin<&mut Self>, pos: SeekFrom) -> io::Result<()> {
+        let SeekFrom::Start(offset) = pos else {
+            panic!("expected absolute ring seek, got {pos:?}");
+        };
+        self.seeks.push(offset);
         Pin::new(&mut self.file).start_seek(pos)
     }
 
     fn poll_complete(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<u64>> {
         Pin::new(&mut self.file).poll_complete(cx)
     }
+}
+
+// The destination was cloned from the spool and shares its OS file offset.
+fn descriptor_offset(admission: &SpoolAdmission) -> u64 {
+    std::io::Seek::stream_position(&mut admission.destination.as_ref()).unwrap()
 }
 
 async fn prepare(
@@ -179,6 +192,7 @@ async fn prepare(
     }
     file.flush().await.unwrap();
     assert_eq!(position, case.position);
+    assert_eq!(descriptor_offset(&admission), case.initial_offset);
     assert_eq!(std::fs::read(&path).unwrap(), case.initial_file);
     assert_eq!(
         admission.retained,
@@ -218,6 +232,7 @@ async fn replay(case: &Case, expected: &Expected, mode: Mode) {
             expected.point
         },
         written: 0,
+        seeks: Vec::new(),
         pause,
         gate,
     };
@@ -275,6 +290,12 @@ async fn replay(case: &Case, expected: &Expected, mode: Mode) {
         expected
     };
     check(final_state);
+    assert_eq!(sink.seeks, final_state.seeks, "{case:?} {mode:?}");
+    assert_eq!(
+        descriptor_offset(&admission),
+        final_state.offset,
+        "{case:?} {mode:?}"
+    );
     assert_eq!(admission.retained, final_state.retained);
     assert!(!admission.cancellation.is_cancelled());
     let count = match expected.point {
@@ -300,7 +321,7 @@ async fn replay_all() {
     let mut counts = [0; 4];
     for line in corpus.lines() {
         let case: Case = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 2);
+        assert_eq!(case.schema, 3);
         assert!(inputs.insert((case.capacity, case.before.concat().len(), case.data.len())));
         let capacity = usize::try_from(case.capacity).unwrap();
         let writes = (0..capacity.min(case.data.len())).map(Point::Write);
