@@ -41,11 +41,17 @@ struct Case {
     queued: Queued,
     trigger: Trigger,
     defer_cleanup: bool,
+    #[serde(default)]
+    late_cancel: bool,
+    #[serde(default)]
+    hold: bool,
+    expiry: Option<String>,
     steps: Vec<Step>,
 }
 
 #[derive(Default, Debug)]
 struct History {
+    armed: bool,
     previous: Option<EffectId>,
     steps: Vec<Step>,
 }
@@ -83,7 +89,7 @@ impl Probe {
     fn record(&self, event: &RunEvent, state: &RunState, effects: &[RunEffect]) -> Trigger {
         let mut h = self.history.lock().unwrap();
         let first = h.steps.is_empty();
-        if first && !matches!(event, RunEvent::EffectFailed(_)) {
+        if !h.armed && !matches!(event, RunEvent::EffectFailed(_)) {
             assert!(
                 !matches!(
                     event,
@@ -201,13 +207,16 @@ impl Write for Reject {
 }
 
 async fn queue_stop(
-    queued: Queued,
+    case: &Case,
     observed: &RunControl,
     meter: &AtomicBool,
     timeout: Duration,
     run: &mut (impl Future<Output = Result<i32, String>> + Unpin),
 ) {
-    let gate = match queued {
+    if case.late_cancel {
+        advance_test_clock(timeout + Duration::from_secs(1)).await;
+    }
+    let gate = match case.queued {
         Queued::None => None,
         Queued::Cancel => {
             observed.cancel();
@@ -230,6 +239,28 @@ async fn queue_stop(
             () = coverage_tests::wait_for_finalization_event(observed, gate) => {}
         }
     }
+}
+
+async fn finish(
+    case: &Case,
+    run: impl Future<Output = Result<i32, String>>,
+    grace: Duration,
+    release: std::sync::mpsc::Sender<()>,
+    worker: Option<crate::session::SessionWorkerWitness>,
+) -> Result<i32, String> {
+    if case.hold {
+        advance_test_clock(grace).await;
+    } else {
+        release.send(()).unwrap();
+    }
+    let result = tokio::time::timeout(Duration::from_secs(10), run).await;
+    if case.hold {
+        release.send(()).unwrap();
+        if let Some(worker) = worker {
+            worker.wait_for_close().await;
+        }
+    }
+    result.expect("recovery timed out")
 }
 
 async fn replay(case: Case) {
@@ -284,27 +315,32 @@ async fn replay(case: Case) {
     let mut run = Box::pin(run_loop_with_control(config, writer, Vec::new(), control));
     let ready = async {
         match case.site {
-            Site::Persist => {
-                committing.await.unwrap();
+            Site::Persist => Some(committing.await.unwrap()),
+            Site::Start | Site::Finish => {
+                writing.await.unwrap();
+                None
             }
-            Site::Start | Site::Finish => writing.await.unwrap(),
         }
     };
-    tokio::select! {
+    let worker = tokio::select! {
         result = &mut run => panic!("returned before serial operation: {result:?}"),
         entered = tokio::time::timeout(Duration::from_secs(10), ready) => entered.expect("serial operation did not start")
-    }
+    };
+    probe.history.lock().unwrap().armed = true;
     if case.trigger == Trigger::AfterVerify {
         std::fs::write(project.path().join("target.py"), "pass\n").unwrap();
     }
-    queue_stop(case.queued, &observed, &meter, timeout, &mut run).await;
-    release.send(()).unwrap();
-    let result = tokio::time::timeout(Duration::from_secs(10), run)
-        .await
-        .expect("recovery timed out");
+    queue_stop(&case, &observed, &meter, timeout, &mut run).await;
+    let result = finish(&case, run, observed.shutdown_grace, release, worker).await;
     let history = probe.history.lock().unwrap();
     assert_eq!(history.steps, case.steps, "{case:?} returned {result:?}");
-    if case.defer_cleanup {
+    if let Some(cause) = &case.expiry {
+        let error = result.expect_err("held operation must exhaust shutdown grace");
+        assert!(
+            error.contains(&format!("{cause}: shutdown grace expired")),
+            "{case:?}: {error}"
+        );
+    } else if case.defer_cleanup {
         let error = result.expect_err("deferred cleanup must leave the run incomplete");
         assert!(
             error.contains("workspace.cleanup.deferred"),
@@ -325,5 +361,5 @@ async fn serial_recovery_matches_lean() {
         coverage.1 += case.steps.len();
         replay(case).await;
     }
-    assert_eq!(coverage, (28, 168));
+    assert_eq!(coverage, (43, 183));
 }
