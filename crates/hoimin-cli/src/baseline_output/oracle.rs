@@ -14,6 +14,7 @@ use super::{
 };
 use crate::report::ReportHandler;
 
+mod delivery;
 mod utf8;
 
 #[derive(Debug, Deserialize)]
@@ -259,7 +260,16 @@ async fn replay(case: &Case, fail_before: Option<usize>, fail_read: bool) {
         log.lines.len(),
         fail_before.unwrap_or(case.events.len() + 1)
     );
-    for (i, line) in log.lines.iter().enumerate() {
+    check_lines(case, &baseline, log.lines.iter().map(Vec::as_slice));
+}
+
+fn check_lines<'a>(
+    case: &Case,
+    baseline: &BaselineFinished,
+    lines: impl IntoIterator<Item = &'a [u8]>,
+) {
+    let retained = baseline.output.retained;
+    for (i, line) in lines.into_iter().enumerate() {
         let item: serde_json::Value = serde_json::from_slice(line).unwrap();
         assert_eq!(item["kind"], "diagnostic");
         assert_eq!(item["code"], "baseline.output");
