@@ -14,7 +14,7 @@ def expected (w : Team.Worker) : ResultLifecycle.Status :=
   | _, some h => h.status
   | _, _ => .notRun
 
-private theorem withdraw_evidence (session : Bool) (ws : List Team.Worker) :
+theorem withdraw_evidence (session : Bool) (ws : List Team.Worker) :
     (ws.map (Team.Worker.withdraw session)).map evidence = ws.map evidence := by
   rw [List.map_map]
   apply List.map_congr_left
@@ -61,7 +61,7 @@ private theorem response (inv : Team.Invariant session jobs s) (ok : Team.respon
     cases mode <;> simp only [Team.transition] at ok <;> cases ok <;>
       first | rfl | exact withdraw_evidence _ _
 
-private theorem history (inv : Team.Invariant session jobs s)
+theorem history (inv : Team.Invariant session jobs s)
     (ok : Team.advance session n s = some t) :
     Team.Invariant session jobs t ∧ t.workers.map evidence = s.workers.map evidence := by
   induction n generalizing s with
@@ -74,7 +74,7 @@ private theorem history (inv : Team.Invariant session jobs s)
     exact ⟨last, rest.trans same⟩
 
 
-private theorem effect_advance (session : Bool) (n : Nat) (s : Team.State) :
+theorem effect_advance (session : Bool) (n : Nat) (s : Team.State) :
     advance session n (.effect s) = (Team.advance session n s).map .effect := by
   induction n generalizing s with
   | zero => rfl
