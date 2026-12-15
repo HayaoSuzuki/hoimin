@@ -142,8 +142,8 @@ fn timeout(item: &OracleCase) -> Result<MutantTimeout, String> {
 #[test]
 fn lean_top_budget_projection_corpus_is_valid() {
     let cases = parse_corpus(CORPUS).expect("Lean corpus must satisfy the adapter schema");
-    assert_eq!(cases.len(), 8);
-    assert_eq!(cases.iter().filter(|item| item.mode == "strict").count(), 8);
+    assert_eq!(cases.len(), 12);
+    assert!(cases.iter().all(|item| item.mode == "strict"));
 }
 
 #[test]
@@ -225,7 +225,10 @@ fn public_projection_matches_every_strict_lean_case() {
         );
         compared += 1;
     }
-    assert!(compared >= 7, "too few strict cases were comparable");
+    #[cfg(target_pointer_width = "32")]
+    assert_eq!(compared, 8);
+    #[cfg(not(target_pointer_width = "32"))]
+    assert_eq!(compared, cases.len());
 }
 
 #[rstest::rstest]
