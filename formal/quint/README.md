@@ -5480,6 +5480,47 @@ cargo test --locked -p hoimin-cli --lib truncated_output_fits_in_its_spool_file
 (cd formal/HoiminOracle && lake build '+HoiminOracle.OutputRingFinalizationModel:o')
 ```
 
+### Reversal loop and interruption
+
+[SpoolReversal](../HoiminOracle/HoiminOracle/SpoolReversal.lean) models
+the two reads and two writes in each iteration. The block width is the
+smaller of half the remaining range and half the scratch buffer. For
+any positive block limit, the loop reverses exactly the selected range
+and preserves the surrounding bytes. Every swap stays within the file.
+Interrupting either write can leave duplicate bytes or a partially
+reversed block. Lean proves that the file length stays unchanged even
+then, including during the final marker write. On I/O failure the
+collector propagates the error.
+
+[SpoolFinalization](../HoiminOracle/HoiminOracle/SpoolFinalization.lean)
+connects the three loops to the physical ring built from the input
+chunks. Under successful I/O, the final bytes match the stream rule
+including the strict marker boundary. This holds for any stream when
+the retention capacity is below the counter maximum, and for any
+representable stream otherwise. At a scaled maximum and capacity of
+three, four bytes can leave the counter at three and the unrotated
+file at `[4, 2, 3]`. The model makes no claim that a host can store a
+file of length `u64::MAX`. For budgeted writes the strict owned limit
+rules this case out if the limit fits the counter and the cached bound
+and fresh samples cover the spool's previous extent.
+
+[SpoolReversalCases](../HoiminOracle/HoiminOracle/SpoolReversalCases.lean)
+generates [86 transfer histories](../HoiminOracle/corpus/process-spool-reversal.jsonl).
+The Rust test runs the production loop with a synchronous temporary file
+behind the async interfaces. A single poll reaches the chosen boundary.
+The test compares file contents after errors and dropped futures at
+952 seeks, 626 read positions, 830 write positions and 86 final flushes.
+Together with successful runs this gives 5,074 executions. The injection
+controls which bytes are visible. It does not model kernel scheduling
+or power loss. Another 258 calls use the Tokio finalizer with its usual
+8 KiB blocks, checking each input at its original length and one byte
+shorter or longer. Both mismatches must fail before any rearrangement.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-reversal corpus/process-spool-reversal.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_reversal::
+```
+
 ## Reduce execution-output copy
 
 `reduce_artifact_copy.qnt` models one execution log. The runner admits the
