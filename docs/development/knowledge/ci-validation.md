@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 03448de102d991d5461d4a75eb6bae4f4956d5d1
+  revision: 1b95f15585c70ef1f631d4cc02d8dbc24adcc665
   working_tree: clean
-  sha256: 73228ad0de911d0ce5724266a727d74fe0289c597ce2147c4fa181875248fdbc
+  sha256: 7e3678a378bda2e920889e9811dd642f278eb69f80f9bf989b750a3d60a8226a
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 03448de102d991d5461d4a75eb6bae4f4956d5d1
+  revision: 1b95f15585c70ef1f631d4cc02d8dbc24adcc665
   working_tree: clean
-  sha256: 86f64d0d2510a90d9e68709e52e8b38602be5ff3eb32ef7fbfdcaecfae43475e
+  sha256: 3056c3a0db9e43391401434b1e57e9450ba23a8a35b7b3ee97c9abad56f8ad08
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -94,7 +94,7 @@ The [stream audit](../../../formal/quint/README.md#worker-reuse-and-unread-candi
 checks candidate ownership, serialized reads, journal preservation and
 shutdown through unread candidates. The Lean proof allows arbitrary
 worker and candidate counts. It covers cap precedence and the preservation
-of accepted cache hits. The Rust replay uses 19 configurations with ordinary
+of accepted cache hits. The Rust replay uses 21 configurations with ordinary
 selection, all stored statuses and fixed process outcomes by position. It
 checks public effects and the predicted number of replies from every
 active stop to completion.[^ci][^recovery]
@@ -104,7 +104,10 @@ checks when a reused result counts and how many successful replies remain
 after cancellation or an output failure. CI compares 12 Quint histories
 with Lean, rejects nine altered snapshots and checks the generated corpus
 for drift. Rust replays every enabled state/input pair of this single-worker
-model, including late replies after finalization.[^ci][^recovery]
+model, including late replies after finalization. For cancellation of the
+first candidate, Lean connects this model to the uncapped single-worker
+stream with any number of unread candidates. Rust checks the handoff
+with zero and two unread candidates.[^ci][^recovery]
 
 # Release assembly recovery
 
