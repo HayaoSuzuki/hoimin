@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 7c764e618210e1eee6ff5feeeef7d3c6f8630c68
+  revision: 03448de102d991d5461d4a75eb6bae4f4956d5d1
   working_tree: clean
-  sha256: 76aa42d1e9587158a333351e00a5ef59bafd08fd0e045957ca4766d232a89421
+  sha256: 73228ad0de911d0ce5724266a727d74fe0289c597ce2147c4fa181875248fdbc
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 7c764e618210e1eee6ff5feeeef7d3c6f8630c68
+  revision: 03448de102d991d5461d4a75eb6bae4f4956d5d1
   working_tree: clean
-  sha256: 61343ae07f22ee16e3197715333716a1cba46ff180236a8b4ec63c29271fc6e7
+  sha256: 86f64d0d2510a90d9e68709e52e8b38602be5ff3eb32ef7fbfdcaecfae43475e
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -93,10 +93,18 @@ replay covers two workers and three process outcomes.[^ci][^recovery]
 The [stream audit](../../../formal/quint/README.md#worker-reuse-and-unread-candidates)
 checks candidate ownership, serialized reads, journal preservation and
 shutdown through unread candidates. The Lean proof allows arbitrary
-worker and candidate counts. The Rust replay uses twelve configurations
-with ordinary selection, lookup misses and fixed process outcomes by
-position. It checks public effects and the predicted number of replies
-from every active stop to completion.[^ci][^recovery]
+worker and candidate counts. It covers cap precedence and the preservation
+of accepted cache hits. The Rust replay uses 19 configurations with ordinary
+selection, all stored statuses and fixed process outcomes by position. It
+checks public effects and the predicted number of replies from every
+active stop to completion.[^ci][^recovery]
+
+The [resumed candidate audit](../../../formal/quint/README.md#resumed-candidate-lookup)
+checks when a reused result counts and how many successful replies remain
+after cancellation or an output failure. CI compares 12 Quint histories
+with Lean, rejects nine altered snapshots and checks the generated corpus
+for drift. Rust replays every enabled state/input pair of this single-worker
+model, including late replies after finalization.[^ci][^recovery]
 
 # Release assembly recovery
 
