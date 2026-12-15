@@ -3910,13 +3910,36 @@ write failure and reaches a terminal state after the diagnostic and cleanup,
 with zero committed results and no final report or session finish request.
 Each history injects at most one cancellation or output failure.
 
-The Rust replay reaches lookup via public `transition` calls, compares emitted
-effects and exact errors, and checks counters after every transition. Lookup
-and cancellation histories end at a pending apply or the next sequential read.
-Output failure histories continue to termination. The SQLite models check
-durable lookup content separately.
+The [Lean model](../HoiminOracle/HoiminOracle/WorkerSettlementResume.lean)
+uses the same worker journal and output transitions as the stream model.
+The [proofs](../HoiminOracle/HoiminOracle/WorkerSettlementResumeProofs.lean)
+relate every reachable journal to a single-candidate result lifecycle.
+They also give exact reply counts when all subsequent requests succeed.
+
+| Interruption | Pending lookup | Pending start | Pending finish | Last state |
+| --- | ---: | ---: | ---: | --- |
+| Cancellation | 2 | 2 | 1 | Next sequential read |
+| Generic output failure | — | 6 | 5 | Finished with one count |
+| Report write failure | — | 2 | 2 | Finished with zero counts |
+
+The [trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementResumeITF.lean)
+replays 12 Quint histories with 62 transitions. Nine altered snapshots
+test the checker. A separate corpus covers all 119 enabled state/input
+pairs across 83 reachable Lean states. It keeps different timings of
+the late callback, including after termination. A wrong identity leaves
+the lookup pending, so the generator exercises each such loop once with
+a matching retry. The model allows one late probe per interruption.
+
+The [Rust replay](../../crates/hoimin-core/tests/machine/quint_resume.rs)
+reaches lookup via public `transition` calls. It compares emitted effects,
+exact errors and counters after each transition in the Quint histories and
+the 66 generated histories (392 transitions). This covers one worker and
+one loaded candidate. The SQLite models check durable content separately.
 
 ```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-resume corpus/worker-resume.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
 cargo test --locked -p hoimin-core --test machine quint_resume
 ```
 
@@ -4386,16 +4409,33 @@ sequence order. It then reads the rest on worker zero and reports each as
 adds three replies per unread candidate to the cost for the loaded prefix.
 With successful replies and no further interruptions, completion takes at
 most `3 * total + 6` replies. The proof allows arbitrary worker and candidate
-counts. It assumes ordinary selection, a faithful sequential spool, no
-mutant cap reached and a miss at every session lookup.
+counts. It assumes ordinary selection and a faithful sequential spool.
+
+The [admission proof](../HoiminOracle/HoiminOracle/WorkerSettlementPolicy.lean)
+places the mutant cap before session lookup. Even a reused result takes
+one position. Candidates beyond the cap receive no lookup, execution or
+save and finish as `NotRun`. The graph marks an otherwise successful run
+incomplete when a further candidate arrives beyond the cap. Reaching the
+cap exactly leaves that run complete.
+
+A lookup accepted before a stop can install a killed or survived result.
+Its journal retains the hit through shutdown without execution or a new
+save. An outstanding lookup at the stop contributes no hit. The
+[session proof](../HoiminOracle/HoiminOracle/WorkerSettlementSession.lean)
+assumes a successful lookup matching the plan and an unchanged session
+snapshot. A valid write for the same run and mutant then fails as a
+duplicate exactly for reusable rows. An absent or inconclusive row permits
+the write. The Rust stream tests supply lookup replies directly.
 
 The [stream graph](../HoiminOracle/HoiminOracle/WorkerSettlementStreamGraph.lean)
 covers worker and candidate counts (1, 4), (2, 0), (2, 3), (2, 4), (3, 2)
-and (3, 4), with and without a session. Outcomes cycle through Killed,
-Survived and Timeout by candidate position. The
+and (3, 4), with and without a session. Seven additional configurations
+cover absent rows, all seven stored statuses, mixtures of hits and misses,
+and the cap boundaries. Process outcomes cycle through Killed, Survived
+and Timeout by candidate position. The
 [Rust replay](../../crates/hoimin-core/tests/lean_worker_stream.rs) compares
-public requests, summaries and exit codes for 28,562 replies and 18,948
-active stops across 19,459 states. It uses one incoming history per state
+public requests, summaries and exit codes for 36,842 replies and 22,779
+active stops across 26,479 states. It uses one incoming history per state
 to explore the next replies. Every stopped machine also runs to completion
 and checks the exact predicted reply count. Additional checks reject late
 callbacks, old process completions and stale lookup results after worker
