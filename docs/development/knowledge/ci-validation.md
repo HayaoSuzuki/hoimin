@@ -17,9 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
-  working_tree: modified
-  sha256: 0e41646f9f9eb8ffb26304fecf0429da7afeeb45440411e522a7ddc3932f28cd
+  revision: 9dc6c4cb1e271c75debd0614f1160e6163078faf
+  working_tree: clean
+  sha256: c03866135fc5d93feb033f1b8c89f3866645f86c8aefdaa93a859780f32306b7
+- id: recovery
+  resource: ../../../formal/quint/README.md
+  revision: 9dc6c4cb1e271c75debd0614f1160e6163078faf
+  working_tree: clean
+  sha256: 1eeb3174ecfb3bda2f1bdaac5f7d30593774c1dd5e06185c75593e2751a0f41a
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -53,6 +58,20 @@ distribution checks.
 Changes to production budget arithmetic and Creusot specifications continue to
 select the Creusot proof job, including when a change also touches a Quint
 driver.[^planner][^ci]
+
+# Release assembly recovery
+
+The Lean audit replays committed Quint recovery traces and checks the
+generated state graph and legacy checksum cases for drift. Quint tests
+compare every reachable successor set in the two-writer model and the
+outcome of each modeled legacy cleanup attempt against Lean.[^ci][^recovery]
+
+The progress bounds count state changes. They give no deadline for a
+stalled process. Separate filesystem tests compare Python behavior against
+generated cases, including process exits between removals. Those tests
+cover the selected schedules only.[^recovery]
+
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff).
 
 # Publication and checking operations
 
