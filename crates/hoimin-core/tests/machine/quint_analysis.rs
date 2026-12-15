@@ -1,7 +1,8 @@
 //! Replay the warning queue through the first post-analysis request.
 use super::{
-    complete_analysis_baseline, explicit_selection, fixture_config, ordered_selection, quint,
-    test_resource_control, waiting_for_analysis, waiting_for_baseline_with_targets,
+    explicit_selection, fixture_config, ordered_selection, quint, restore_for_analysis,
+    successful_baseline, test_resource_control, waiting_for_analysis,
+    waiting_for_baseline_with_targets,
 };
 use hoimin_core::{
     AnalysisDiagnostic, AnalysisFinished, CandidateReadTarget, CandidateSpoolRef, EffectFailed,
@@ -89,6 +90,7 @@ struct Replay {
     state: RunState,
     pending: RunEffect,
     analysis: EffectId,
+    delayed: Option<EffectId>,
     warnings: Warnings,
     more: bool,
 }
@@ -99,6 +101,7 @@ impl Replay {
         Self {
             state,
             analysis: pending.id(),
+            delayed: None,
             pending,
             warnings: Warnings::default(),
             more,
@@ -111,6 +114,7 @@ impl Replay {
             pending,
             warnings,
             analysis,
+            delayed,
             more,
         } = self;
         let phase = expected["phase"]["tag"].as_str().unwrap();
@@ -141,8 +145,19 @@ impl Replay {
             _ => panic!("expected {phase}, got {pending:?}"),
         };
         assert_eq!(state.phase(), machine_phase);
-        assert_eq!(state.pending_count(), 1);
-        assert_eq!(state.completion_ledger_entries(), 0);
+        let stopped = matches!(phase, "Cancelled" | "Expired" | "ReportingFailure");
+        let outstanding = delayed.is_some() && !stopped;
+        assert_eq!(state.pending_count(), 1 + usize::from(outstanding));
+        let mut gaps = 0;
+        if let Some(id) = *delayed {
+            assert_eq!(state.is_effect_pending(id), outstanding);
+            assert_eq!(state.is_effect_retired(id), stopped);
+            if outstanding {
+                // All effects between these two live IDs have completed.
+                gaps = usize::try_from(pending.id().0 - id.0 - 1).unwrap();
+            }
+        }
+        assert_eq!(state.completion_ledger_entries(), gaps);
         assert!(state.is_effect_pending(pending.id()));
         assert_eq!(
             u64::try_from(state.exit_code()).unwrap(),
@@ -199,6 +214,7 @@ impl Replay {
             "Accepted" => {
                 let (updated, effects) = outcome.unwrap();
                 [next.pending] = <[_; 1]>::try_from(effects).expect("one post-analysis request");
+                assert_eq!(next.pending.id().0, self.pending.id().0 + 1);
                 next.warnings.check_output(&next.pending, expected);
                 next.state = updated;
             }
@@ -270,27 +286,52 @@ fn replay_graph(input: &Value, nodes: &[Value], selection: RunSelection) -> usiz
         targets.push(target("src/other.py"));
     }
     let (state, effects) = waiting_for_baseline_with_targets(initial, targets);
-    let mut reached = vec![Replay::new(
-        complete_analysis_baseline(state, &effects),
-        more,
-    )];
+    let (state, effects, id) = successful_baseline(state, &effects);
+    let mut initial = Replay::new(restore_for_analysis(state, &effects), more);
+    initial.delayed = Some(id);
+    // Preserve every position of the baseline acknowledgement, including
+    // before Finish and after the first post-analysis request.
+    let mut work = vec![(0, initial)];
+    let mut visited = vec![false; nodes.len()];
     let mut count = 0;
-    for (source, node) in nodes.iter().enumerate() {
-        reached[source].check(node);
+    while let Some((source, current)) = work.pop() {
+        let node = &nodes[source];
+        current.check(node);
+        visited[source] = true;
+        let result = transition(
+            current.state.clone(),
+            RunEvent::OutputEmitted(OutputEmitted { id }),
+        );
+        if current.delayed.is_none() {
+            assert_eq!(result.unwrap_err(), MachineError::DuplicateEffect(id));
+        } else if current.state.is_effect_retired(id) {
+            assert_eq!(result.unwrap_err(), MachineError::RetiredEffect(id));
+        } else {
+            let (state, emitted) = result.unwrap();
+            assert_eq!(emitted, Vec::new());
+            work.push((
+                source,
+                Replay {
+                    state,
+                    delayed: None,
+                    ..current.clone()
+                },
+            ));
+        }
         for edge in node["edges"].as_array().unwrap() {
             let target = usize::try_from(edge["target"].as_u64().unwrap()).unwrap();
             let reply = edge["reply"].as_str().unwrap();
-            let next = reached[source].advance(&edge["dispatch"], input, reply, &nodes[target]);
+            let next = current.advance(&edge["dispatch"], input, reply, &nodes[target]);
             if reply == "Accepted" {
-                assert_eq!(target, reached.len());
-                reached.push(next);
+                assert!(target > source);
+                work.push((target, next));
             } else {
                 assert_eq!(target, source);
             }
             count += 1;
         }
     }
-    assert_eq!(reached.len(), nodes.len());
+    assert!(visited.into_iter().all(|seen| seen));
     count
 }
 
@@ -310,7 +351,7 @@ fn lean_analysis_graphs_match_public_transition() {
         }
     }
     assert_eq!(inputs.len(), 180);
-    assert_eq!(transitions, 10422);
+    assert_eq!(transitions, 43_380);
 }
 
 #[rstest::rstest]

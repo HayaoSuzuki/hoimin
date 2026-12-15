@@ -7152,6 +7152,20 @@ fn complete_analysis_baseline(
     state: RunState,
     effects: &[RunEffect],
 ) -> (RunState, Vec<RunEffect>) {
+    let (state, effects, output_id) = successful_baseline(state, effects);
+    let (state, emitted) = transition(
+        state,
+        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
+    )
+    .unwrap();
+    assert_eq!(emitted, Vec::new());
+    restore_for_analysis(state, &effects)
+}
+
+fn successful_baseline(
+    state: RunState,
+    effects: &[RunEffect],
+) -> (RunState, Vec<RunEffect>, EffectId) {
     let baseline_id = effect_id(find_effect(effects, |effect| {
         matches!(effect, RunEffect::RunBaseline(_))
     }));
@@ -7163,13 +7177,11 @@ fn complete_analysis_baseline(
     let output_id = effect_id(find_effect(&effects, |effect| {
         matches!(effect, RunEffect::EmitOutput(_))
     }));
-    let (state, emitted) = transition(
-        state,
-        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
-    )
-    .unwrap();
-    assert_eq!(emitted, Vec::new());
-    let (state, effects) = complete_baseline_restoration(state, &effects);
+    (state, effects, output_id)
+}
+
+fn restore_for_analysis(state: RunState, effects: &[RunEffect]) -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = complete_baseline_restoration(state, effects);
     if let Some(RunEffect::ObserveRemainingBudget(observe)) = effects
         .iter()
         .find(|effect| matches!(effect, RunEffect::ObserveRemainingBudget(_)))
