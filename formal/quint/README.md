@@ -3159,7 +3159,7 @@ on interruption, and reports the installation as unconfirmed. While the
 installation call is still pending, the worker retains the stage charge.
 After a successful hard link the worker releases the charge before it
 tries to unlink the private name. The waiter can still lack a receipt
-[during that unlink](#archive-cleanup-after-a-hard-link-attempt).
+[during that unlink](#archive-cleanup-after-installation).
 A definite rejection permits staging cleanup. The command never removes a
 destination that may have been installed, and a retry with the same path
 still requires that path to be vacant.
@@ -4761,12 +4761,12 @@ return. The search depth counts the initial state as level one.
 | --- | ---: | ---: | ---: | ---: | ---: |
 | ReportPublication | 1,355 | 1,953 | 1,885 | 11 | 10 |
 | ReportStagingBudget | 176 | 556 | 364 | 8 | 11 |
-| ReportExport | 4,233 | 7,866 | 7,386 | 19 | 19 |
+| ReportExport | 4,233 | 7,902 | 7,422 | 19 | 19 |
 
 Publication uses five report values and 31 action choices per state.
 Staging uses 24 choices with byte counts 1, 2 and 4, five capacity
 samples, decoded and stored limits of 3, an owned limit of 6 and a
-reserve of 2. Export uses 33 choices, two report values, unit writes
+reserve of 2. Export uses 35 choices, two report values, unit writes
 and limits of 2, 2, 5 and 2 respectively. It starts after admission to
 an unoccupied destination. The graph covers the ordinary `step`
 relations. Route admission and deliberately broken variants have
@@ -4791,10 +4791,10 @@ Counting both alternatives accounts for all 480 extra occurrences.
 This changes the comparison count only.
 
 The [history replay](../HoiminOracle/HoiminOracle/ReportExportITF.lean)
-checks 178 complete rows and 155 transitions in 23 committed ITF files.
+checks 194 complete rows and 170 transitions in 24 committed ITF files.
 A transition must have an enabled witness from the computed predecessor.
-Eleven named schedules also require their prescribed actions. The checker
-rejects fourteen modified fields, a skipped first transition in ten named
+Twelve named schedules also require their prescribed actions. The checker
+rejects sixteen modified fields, a skipped first transition in eleven named
 schedules, and a full settlement substituted for the named failed
 prefix. The full settlement remains legal in the general machine.
 Likewise, two successive one-byte feeds can reach the same state as
@@ -4856,11 +4856,11 @@ bash formal/quint/check-report-graphs.sh
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::
 ```
 
-### Archive cleanup after a hard link attempt
+### Archive cleanup after installation
 
 The worker can finish publishing a report before the waiter receives
 its result. The [cleanup model](../HoiminOracle/HoiminOracle/ReportCleanup.lean)
-starts at the first attempt to unlink the private name. In
+starts after a rename or a hard link attempt, including a collision. In
 [archive.rs](../../crates/hoimin-cli/src/report/archive.rs),
 `ArchiveOutput::finish` records the explicit cleanup result. If that
 unlink fails, `Stage::drop` tries again before the worker sends its reply.
@@ -4878,23 +4878,25 @@ keeps the entire private frame charged after both unlinks fail.
 
 Two theorems characterize what can be inferred in this domain without
 examining the filesystem. Given the stored session, shell result, waiter
-result and both diagnostic streams, `publication_known` proves that
+result and both sets of diagnostic codes, `publication_known` proves that
 publication is determined exactly when the receipt arrived in time.
-Even with the worker's save and cleanup results, `private_name_known`
-proves that the fate of the private name is determined exactly when the
-first unlink succeeded.
+If the worker reports only success or failure for each of save and cleanup,
+`private_name_known` proves that the fate of the private name is determined
+exactly when the explicit cleanup succeeded. Distinguishing a directory
+error from an unlink error adds information, as shown below.
 
 | Observation | Mode | Scope |
 | --- | --- | --- |
 | Worker and waiter projection | `model-only` | `Cases.projection` maps the pause, return and final state to enabled export transitions using one unit per frame. A remaining published alias maps to `retained`. A remaining unpublished frame maps to a failed stage still awaiting `discard`. |
-| Files and accounting | `internal-fixture` | The [cleanup replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt/cleanup.rs) forces an unsupported rename on Linux and macOS. It exercises a real hard link or collision, checks device, inode and link count, and compares the external charge to the compressed file length or zero. |
+| Files and accounting | `internal-fixture` | The [cleanup replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt/cleanup.rs) runs a real exclusive rename or forces the hard link fallback on Linux and macOS. It checks competing bytes, device, inode, link count, directory contents and the external charge. |
 | Waiter and session | `internal-fixture` | The [shared replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs) checks the worker reply, ordered archive diagnostics, stderr, shell result, SQLite state, decoded frames and resume. |
 
 The [generator](../HoiminOracle/HoiminOracle/ReportCleanupCases.lean)
-crosses five schedules with the same 32 combinations of cancellation,
+crosses eleven schedules with the same 32 combinations of cancellation,
 cutoff, competition, candidate limit and commit as a direct install.
-Three schedules pause the first unlink and cover success, recovery on
-retry and two failures. Two pause the retry and cover both outcomes.
+The first 160 trials pause a file unlink. Three schedules pause the first
+unlink and cover success, recovery on retry and two failures. Two pause
+the retry and cover both outcomes.
 In 64 histories the private name survives. Half are aliases of published
 files. The other 32 keep the full charge.
 
@@ -4919,12 +4921,59 @@ the two attempts and predicts the ordered diagnostics. For the fixed
 histories, Lean compares the final three complete states against the
 pause, return and settlement projected from the corresponding CLI trial.
 
-The tests assume a valid frame, successful accounting operations and no
-further changes to the directory. They exclude directory removal errors,
-crashes and later reclamation. CI checks the generated corpus and eight
-altered predictions. A guarded local build of the two cleanup modules
-took 4.8 seconds with dependencies built and peaked at 1,361 MiB of
-process-tree RSS.
+#### Directory removal
+
+The remaining 192 trials pause `remove_open_dir`. They use a direct
+rename, a hard link fallback or a fallback followed by a successful
+unlink retry in `Drop`. Each route runs with an empty directory and with
+an unrelated file inserted during the pause. The test checks the exact
+directory contents. The unrelated file makes the OS refuse removal.
+
+The private report name is gone and the charge is zero at the pause,
+including when the destination contained a competing file. The export
+graph records a cutoff at this point with `stopDuringRemoval`. It adds
+36 edges without adding states. Lean checks the final two states in
+the [fixed rename trace](traces/report_export_removalCutoffStep_0.itf.json)
+against the pause and return. Directory removal leaves the exported
+file state unchanged. The separate cleanup model tracks the directory
+and its handle.
+
+| First cleanup result | Directory gone | Directory retained |
+| --- | ---: | ---: |
+| Success | 64 | 0 |
+| Directory removal failed | 0 | 64 |
+| Unlink failed and the retry succeeded | 32 | 32 |
+
+`directory_wait` proves that the worker has taken the handle before
+the removal answers. `spent` proves that after a directory error no
+finite sequence of further cleanup attempts changes the state. A Rust
+test removes the obstructing file before dropping the stage and verifies
+that the empty directory remains.
+
+Across all 352 trials, `possible_iff` characterizes the final contents
+using the stored session, shell result, waiter response and diagnostic
+codes. Without `cleanup_failed` or `install_unconfirmed` in the waiter's
+codes, both names are gone. Otherwise every such observation admits
+all three outcomes. Neither name survives in one, only the directory
+survives in another, and the directory still contains the private report
+in the third. These observations exclude the OS error message and any
+later inspection of the directory. Stderr alone may omit a waiter code.
+
+With access to the worker's error, `residue_known` proves when the failed
+operation determines which names survive. A directory error leaves only the
+directory, and a success leaves neither name. An unlink error allows
+all three outcomes. Rows 33, 65 and 321 illustrate a successful retry,
+two failed unlinks and a successful retry followed by a directory error.
+All three carry the original unlink error. A waiter that stops early
+cannot see that detail. In 96 of the directory trials it returns
+`install_unconfirmed` with the private report already gone.
+
+The tests assume a valid frame and successful accounting operations.
+They exclude crashes, later reclamation and competing filesystem
+changes beyond the modeled entries. CI checks the generated corpus and
+eleven altered predictions. Local guarded builds with dependencies
+ready took 2.4 and 11.3 seconds for the cleanup model and cases, with a
+peak of 868 MiB of process-tree RSS.
 
 ```sh
 (cd formal/HoiminOracle && lake build generate_worker_settlement)
