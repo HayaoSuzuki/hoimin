@@ -16,8 +16,8 @@ def advance (session : Bool) : Nat → State → Option State
 
 def outputCost (w : Worker) : Nat :=
   match w.phase with
-  | .drainStart => 2
-  | .drainFinish _ => 1
+  | .drainStart | .reuseStart .. => 2
+  | .drainFinish _ | .reuseFinish .. => 1
   | _ => 0
 
 def remaining (ws : List Worker) := (ws.map outputCost).sum

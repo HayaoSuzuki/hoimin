@@ -26,63 +26,11 @@ theorem append (xs ys : List Team.Worker) : Extends xs (xs ++ ys) := by
   rw [List.getElem?_append_left bound]
   exact refl _ i w found
 
-theorem withdrawn (session : Bool) (xs : List Team.Worker) :
-    Extends xs (xs.map (Team.Worker.withdraw session)) := by
+theorem of_steps {session : Bool} (ran : Team.Advances session xs ys) : Extends xs ys := by
   intro i w found
-  exact ⟨w.withdraw session, (stop session w.phase).delta, by simp [found], rfl⟩
-
-theorem update {session : Bool} {e : Input} {n : Nat}
-    (ok : Team.update session e xs n = some ys) : Extends xs ys := by
-  induction xs generalizing n ys with
-  | nil => simp [Team.update] at ok
-  | cons first rest ih =>
-    cases n with
-    | zero =>
-      cases ran : step session first.phase e with
-      | none => simp [Team.update, ran] at ok
-      | some c =>
-        simp [Team.update, ran] at ok
-        subst ys
-        intro i w found
-        cases i with
-        | zero =>
-          simp at found
-          subst w
-          exact ⟨_, c.delta, rfl, rfl⟩
-        | succ i => exact refl rest i w found
-    | succ n =>
-      simp only [Team.update, Option.map_eq_some_iff] at ok
-      obtain ⟨tail, ran, rfl⟩ := ok
-      intro i w found
-      cases i with
-      | zero => exact refl (first :: rest) 0 w found
-      | succ i => exact ih ran i w found
-
-theorem team {session : Bool} {a b : Team.State} {cmd : Team.Command}
-    (ok : Team.transition session a cmd = some b) : Extends a.workers b.workers := by
-  rcases a with ⟨workers, mode, exhausted, cause⟩
-  cases mode <;> cases cmd <;> simp only [Team.transition] at ok <;> try contradiction
-  · unfold Team.normal at ok
-    simp only [bind, Option.bind_eq_some_iff] at ok
-    obtain ⟨_, _, _, ran, eq⟩ := ok
-    cases eq
-    exact update ran
-  · split at ok
-    · cases ok
-      exact refl _
-    · cases ok
-      exact withdrawn _ _
-  · simp only [bind, Option.bind_eq_some_iff] at ok
-    obtain ⟨_, _, _, _, eq⟩ := ok
-    cases eq
-    exact refl _
-  · simp only [bind, Option.bind_eq_some_iff] at ok
-    obtain ⟨_, _, _, ran, eq⟩ := ok
-    cases eq
-    exact update ran
-  all_goals
-    repeat' split at ok
-    all_goals cases ok <;> first | exact refl _ | exact withdrawn _ _
+  obtain ⟨v, next, rfl | ⟨_, c, _, rfl⟩⟩ := ran i w found
+  · exact ⟨_, {}, next, by simp [Journal.append]⟩
+  · exact ⟨_, c.delta, next, rfl⟩
 
 end Extends
 
@@ -105,7 +53,7 @@ private theorem reply_extends (ok : reply p s i o = some t) :
   · simp only [work, bind, Option.bind_eq_some_iff] at ok
     obtain ⟨_, ran, _, _, eq⟩ := ok
     cases eq
-    exact Extends.update ran
+    exact Extends.of_steps (Team.Advances.update ran)
   · contradiction
 
 private theorem delegated_extends {cmd : Team.Command} (ok : delegated p s cmd = some t) :
@@ -113,7 +61,7 @@ private theorem delegated_extends {cmd : Team.Command} (ok : delegated p s cmd =
   simp only [delegated, bind, Option.bind_eq_some_iff] at ok
   obtain ⟨_, ran, eq⟩ := ok
   cases eq
-  exact Extends.team ran
+  exact Extends.of_steps (Team.Advances.team ran)
 
 theorem step_extends {e : Input} (ok : transition p s e = some t) :
     Extends s.team.workers t.team.workers := by

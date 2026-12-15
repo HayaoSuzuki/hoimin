@@ -1,4 +1,4 @@
-import HoiminOracle.WorkerSettlementTeam
+import HoiminOracle.WorkerSettlementTeamSteps
 import HoiminOracle.WorkerSettlementLifecycle
 
 namespace HoiminOracle.WorkerSettlement.Team
@@ -140,9 +140,33 @@ theorem final_counts (path : Reached session jobs s) (final : s.mode.finalizing 
     w.log.starts = 1 ∧ w.log.finishes = w.log.counts ∧ w.log.counts.length = 1 :=
   path.invariant.final_counts final w member
 
+-- Team.initial starts without session lookups. No ordinary command
+-- can introduce a stored result into one of those journals.
+theorem Reached.fresh (path : Reached session jobs s) :
+    ∀ w ∈ s.workers, w.log.hits = [] := by
+  induction path with
+  | start =>
+    intro w mem
+    have eq := (List.mem_replicate.mp mem).2
+    subst w
+    rfl
+  | @next prev next cmd before ran ih =>
+    intro v mem
+    obtain ⟨i, bound, rfl⟩ := List.mem_iff_getElem.mp mem
+    have size := (preserved_step before.invariant ran).size.trans before.invariant.size.symm
+    have valid : i < prev.workers.length := size ▸ bound
+    obtain ⟨x, hit, change⟩ := Advances.team ran i prev.workers[i] (List.getElem?_eq_getElem valid)
+    have current := ih _ (List.getElem_mem valid)
+    rw [List.getElem?_eq_getElem bound] at hit
+    rw [Option.some.inj hit]
+    rcases change with rfl | ⟨_, c, localStep, rfl⟩
+    · exact current
+    · simp [Journal.append, current, Lifecycle.no_new_seed localStep]
+
 theorem local_lifecycle (path : Reached session jobs s) (w : Worker) (member : w ∈ s.workers) :
     ∃ es, Lifecycle.replay (ResultLifecycle.State.initial ⟨session, false, [.m0], []⟩) es =
       some (Lifecycle.project session w.phase w.log) :=
-  Lifecycle.reachable (path.invariant.localPaths w member)
+  by simpa [Lifecycle.setup, path.fresh w member] using
+    Lifecycle.reachable (path.invariant.localPaths w member)
 
 end HoiminOracle.WorkerSettlement.Team

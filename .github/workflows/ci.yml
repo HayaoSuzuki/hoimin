@@ -656,6 +656,7 @@ jobs:
             HoiminOracle.WorkerSettlementProofs
             HoiminOracle.WorkerSettlementLifecycle
             HoiminOracle.WorkerSettlementTeam
+            HoiminOracle.WorkerSettlementTeamSteps
             HoiminOracle.WorkerSettlementTeamProofs
             HoiminOracle.WorkerSettlementProgress
             HoiminOracle.WorkerSettlementStream

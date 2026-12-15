@@ -13,7 +13,7 @@ def Worker.withdraw (session : Bool) (w : Worker) : Worker :=
 
 def Worker.closed (w : Worker) : Bool :=
   match w.phase with
-  | .idle _ | .settled _ => true
+  | .idle _ | .settled _ | .reused .. => true
   | _ => false
 
 def Worker.stage (w : Worker) : Nat :=
