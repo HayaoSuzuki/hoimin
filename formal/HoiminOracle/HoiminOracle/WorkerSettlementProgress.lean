@@ -22,12 +22,12 @@ def outputCost (w : Worker) : Nat :=
 
 def remaining (ws : List Worker) := (ws.map outputCost).sum
 
-private def Ready (ws : List Worker) : Prop :=
+def Ready (ws : List Worker) : Prop :=
   ∀ w ∈ ws, w.closed = true ∨ outputCost w > 0
 
 variable {ws : List Worker} {n : Nat} {w : Worker}
 
-private theorem withdrawn_ready (session : Bool) (ws : List Worker) :
+theorem withdrawn_ready (session : Bool) (ws : List Worker) :
     Ready (ws.map (Worker.withdraw session)) := by
   intro _ h
   obtain ⟨x, _, rfl⟩ := List.mem_map.mp h
@@ -62,7 +62,7 @@ private theorem drain_one (session : Bool) (w : Worker) (positive : outputCost w
 
 private theorem update_cost (session : Bool) (ready : Ready ws)
     (found : ws[n]? = some w) (unclosed : w.closed = false) :
-    ∃ next, update session .drain ws n = some next ∧ Ready next ∧
+    ∃ next, update session .drain ws n = some next ∧ Ready next ∧ next.length = ws.length ∧
       remaining ws = remaining next + 1 := by
   induction ws generalizing n with
   | nil => simp at found
@@ -74,7 +74,7 @@ private theorem update_cost (session : Bool) (ready : Ready ws)
       simp at found
       subst x
       obtain ⟨c, ran, valid, less⟩ := drain_one session w (head.resolve_left (by simp [unclosed]))
-      refine ⟨⟨c.phase, w.log.append c.delta⟩ :: xs, by simp [update, ran], ?_, ?_⟩
+      refine ⟨⟨c.phase, w.log.append c.delta⟩ :: xs, by simp [update, ran], ?_, rfl, ?_⟩
       · intro y mem
         rcases List.mem_cons.mp mem with rfl | h
         · exact valid
@@ -82,8 +82,8 @@ private theorem update_cost (session : Bool) (ready : Ready ws)
       · simp only [remaining, List.map_cons, List.sum_cons, less]
         omega
     | succ n =>
-      obtain ⟨ys, ran, valid, less⟩ := ih tail (by simpa using found : xs[n]? = some w)
-      refine ⟨x :: ys, by simp [update, ran], ?_, ?_⟩
+      obtain ⟨ys, ran, valid, size, less⟩ := ih tail (by simpa using found : xs[n]? = some w)
+      refine ⟨x :: ys, by simp [update, ran], ?_, by simp [size], ?_⟩
       · intro y mem
         rcases List.mem_cons.mp mem with rfl | h
         · exact head
@@ -103,17 +103,17 @@ private theorem finish_closed (session : Bool) (s : State)
   cases session <;> cases exhausted <;> simp only [afterDrain, if_pos closed] <;>
     exact ⟨_, rfl, rfl⟩
 
-private theorem respond_drain (session : Bool) (s : State) (ready : Ready ws)
+theorem respond_drain (session : Bool) (s : State) (ready : Ready ws)
     (openWork : ¬ ws.all Worker.closed = true) :
     ∃ ys, respond session (afterDrain s ws) = some (afterDrain s ys) ∧
-      Ready ys ∧ remaining ws = remaining ys + 1 := by
+      Ready ys ∧ ys.length = ws.length ∧ remaining ws = remaining ys + 1 := by
   obtain ⟨n, w, head, found, unclosed⟩ := head_open openWork
-  obtain ⟨ys, ran, valid, less⟩ := update_cost session ready found unclosed
-  refine ⟨ys, ?_, valid, less⟩
+  obtain ⟨ys, ran, valid, size, less⟩ := update_cost session ready found unclosed
+  refine ⟨ys, ?_, valid, size, less⟩
   simp only [respond, afterDrain, if_neg openWork]
   simp [transition, head, guard, ran, afterDrain]
 
-private theorem closed_zero (closed : ws.all Worker.closed = true) : remaining ws = 0 := by
+theorem closed_zero (closed : ws.all Worker.closed = true) : remaining ws = 0 := by
   induction ws with
   | nil => rfl
   | cons x xs ih =>
@@ -131,13 +131,13 @@ private theorem finish_drain (session : Bool) (s : State) (ready : Ready ws) :
   | zero =>
     by_cases closed : ws.all Worker.closed = true
     · exact finish_closed session s closed
-    obtain ⟨_, _, _, less⟩ := respond_drain session s ready closed
+    obtain ⟨_, _, _, _, less⟩ := respond_drain session s ready closed
     omega
   | succ n ih =>
     by_cases closed : ws.all Worker.closed = true
     · have := closed_zero closed
       omega
-    obtain ⟨ys, reply, valid, less⟩ := respond_drain session s ready closed
+    obtain ⟨ys, reply, valid, _, less⟩ := respond_drain session s ready closed
     rw [Nat.add_succ, advance, reply]
     exact ih valid (by omega)
 

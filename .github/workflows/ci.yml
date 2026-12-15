@@ -661,6 +661,7 @@ jobs:
             HoiminOracle.WorkerSettlementStream
             HoiminOracle.WorkerSettlementStreamProofs
             HoiminOracle.WorkerSettlementOwnership
+            HoiminOracle.WorkerSettlementStreamProgress
             HoiminOracle.WorkerSettlementStreamGraph
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
