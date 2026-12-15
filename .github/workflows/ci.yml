@@ -899,6 +899,7 @@ jobs:
             HoiminOracle.BoundedFileReadCases
             TimeoutLimitAuditMain
             AnalysisDiagnosticsAuditMain
+            CandidateDispatchAuditMain
             CompletionAuditMain
             TopBudgetProjectionAuditMain
             WorkspaceAuditMain
@@ -1089,6 +1090,7 @@ jobs:
             'generate_annotation_scope|corpus/annotation-scope-correspondence.jsonl|sensitivity'
             'generate_exception_match_binding|corpus/exception-match-binding-correspondence.jsonl|sensitivity'
             'generate_analysis_diagnostics|corpus/analysis-diagnostics.jsonl|sensitivity'
+            'generate_candidate_dispatch|corpus/candidate-dispatch.jsonl|sensitivity'
             'generate_completion|corpus/completion.jsonl|sensitivity'
             'generate_top_budget_projection|corpus/top-budget-projection.jsonl|sensitivity'
             'generate_progress_decision|corpus/progress-decision.jsonl|sensitivity'
@@ -1218,6 +1220,8 @@ jobs:
           done
           run_guard check-analysis-diagnostics-traces \
             lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces
+          run_guard check-candidate-dispatch-traces \
+            lake exe generate_candidate_dispatch -- --check-quint ../quint/traces
           run_guard check-completion-traces \
             lake exe generate_completion -- --check-quint ../quint/traces
           run_guard check-top-budget-contracts \

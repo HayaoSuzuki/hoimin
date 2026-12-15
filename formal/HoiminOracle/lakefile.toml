@@ -67,6 +67,10 @@ name = "generate_analysis_diagnostics"
 root = "AnalysisDiagnosticsAuditMain"
 
 [[lean_exe]]
+name = "generate_candidate_dispatch"
+root = "CandidateDispatchAuditMain"
+
+[[lean_exe]]
 name = "generate_completion"
 root = "CompletionAuditMain"
 

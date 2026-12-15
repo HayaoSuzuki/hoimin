@@ -107,6 +107,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
         "corpus/exception-match-binding-correspondence.jsonl"
     ),
     "generate_analysis_diagnostics": "corpus/analysis-diagnostics.jsonl",
+    "generate_candidate_dispatch": "corpus/candidate-dispatch.jsonl",
     "generate_completion": "corpus/completion.jsonl",
     "generate_top_budget_projection": "corpus/top-budget-projection.jsonl",
     "generate_progress_decision": "corpus/progress-decision.jsonl",
@@ -1944,7 +1945,11 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         )
     expected_remaining.extend(
         ["lake", "exe", executable, "--", "--check-quint", "../quint/traces"]
-        for executable in ("generate_analysis_diagnostics", "generate_completion")
+        for executable in (
+            "generate_analysis_diagnostics",
+            "generate_candidate_dispatch",
+            "generate_completion",
+        )
     )
     expected_remaining.extend(
         ["lake", "exe", "generate_top_budget_projection", "--", flag, path]
