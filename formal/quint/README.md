@@ -4195,9 +4195,68 @@ output. A report write failure proceeds directly to the diagnostic and
 cleanup, then terminates with delivery suppressed. The negative model
 replaces a classified result with `NotRun`.
 
-Ten ITF histories compare effects, counts, exit status, and exact duplicate
-errors for retries of failed effects. They end at the next read on the
-normal path or after cleanup and reporting on the failure paths.
+The [Lean trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementFailureITF.lean)
+uses the stream model for admission and the same recovery transitions as
+the parallel replay below. It checks 168 transitions in ten Quint histories.
+Eight altered snapshots test the checker, including an idle step that must
+preserve a duplicate verdict. The Rust test checks effects, counts, exit
+status and exact errors on the same histories. Normal paths end at the
+next read. Failure paths reach termination.
+
+### Parallel failure recovery
+
+The [failure model](../HoiminOracle/HoiminOracle/WorkerSettlementFailure.lean)
+starts at any active state of the ordinary candidate stream. The failed
+request has completed, so retrying it gives `DuplicateEffect`. All other
+requests pending at that instant give `RetiredEffect`. The model assumes
+one failure and successful replies to the recovery requests.
+
+* On a generic failure, admission stops immediately. Only loaded candidates
+  drain, in spool order. Each receives exactly one count and matching finish.
+  A completed execution takes precedence even if its save was pending.
+  A previously accepted hit retains its cached status. Other candidates
+  receive `NotRun`. After draining, the machine emits one diagnostic, cleans
+  up and issues an incomplete report, followed by session close if enabled.
+* A report delivery failure leaves all journals unchanged. The only remaining
+  requests are the diagnostic and cleanup. This also leaves a sibling's
+  pending save uncounted if its count had not yet been committed.
+
+The [recovery proofs](../HoiminOracle/HoiminOracle/WorkerSettlementFailureProofs.lean)
+preserve execution, save and reuse records at each delivered position.
+The [capacity proof](../HoiminOracle/HoiminOracle/WorkerSettlementCapacity.lean)
+equates unfinished journals with occupied worker slots. A sequential read
+uses a slot but has no journal yet. Let `k = min(jobs, total)`, with
+`total` the number of candidates in the spool. A generic failure takes
+at most `2 * k + 3` further replies without a session and `2 * k + 4`
+with a session. The [worst-case proof](../HoiminOracle/HoiminOracle/WorkerSettlementPeak.lean)
+attains this bound for every plan with positive worker and candidate counts.
+Deliver the first `k` candidates, delay all their initial responses and fail
+one request. These bounds count replies, with no wall-clock guarantee.
+
+For a resumed first candidate on one worker, the
+[correspondence proof](../HoiminOracle/HoiminOracle/WorkerSettlementResumeFailure.lean)
+maps both kinds of output failure to this model. It checks the journal and
+pending stage after every number of acknowledgements, including attempts
+past termination. No unread candidate changes the recovery length.
+
+The [Rust stream test](../../crates/hoimin-core/tests/lean_worker_stream.rs)
+injects a generic failure at each of 18,722 pending requests across 7,611
+active states. At 5,770 output requests it also injects each of
+`ReportIo`, `ReportSerialization` and `ReportState`. Of the 36,032 runs,
+34,950 have another request outstanding. The test checks 159,105 recovery
+replies and 188,392 late callbacks immediately after failure and after
+termination. All 19 nonempty plans attain the predicted worst case.
+The [stream graph](#worker-reuse-and-unread-candidates) uses one Rust
+history per source state and shares identical recovery sequences. The
+replay uses public machine events and omits actual process and storage I/O.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-core --test machine quint_worker_failure
+cargo test --locked -p hoimin-core --test lean_worker_stream
+```
 
 ## Session process results
 
