@@ -99,7 +99,7 @@ fn private_stage(parent: &Path) -> PathBuf {
     let stage = entries
         .next()
         .expect("private stage exists during final delivery");
-    assert!(stage.join("report.zst").is_file());
+    assert!(stage.is_dir());
     assert!(entries.next().is_none());
     stage
 }
@@ -212,6 +212,7 @@ async fn replay_archive(case: Case, id: &str) {
         ready = tokio::time::timeout(Duration::from_secs(10), ready) => ready.unwrap().unwrap(),
     }
     let stage = private_stage(artifacts.path());
+    assert!(stage.join("report.zst").is_file());
     assert!(!path.try_exists().unwrap());
     if case.occupied {
         std::fs::write(&path, COMPETING).unwrap();

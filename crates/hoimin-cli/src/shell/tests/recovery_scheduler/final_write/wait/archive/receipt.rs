@@ -39,6 +39,9 @@ enum Point {
     Retain,
     DropRetry,
     DropRetain,
+    DirectoryRename,
+    DirectoryLink,
+    DirectoryRetry,
 }
 
 impl Point {
@@ -53,6 +56,7 @@ impl Point {
 struct Schedule {
     schema: u8,
     point: Point,
+    directory_blocked: Option<bool>,
     cancel: bool,
     late: bool,
     occupied: bool,
@@ -135,7 +139,7 @@ async fn wait_for_receipt(
 
 struct Settlement {
     worker: ArchiveWorkerResult,
-    cleanup_failed: bool,
+    cleanup: cleanup::Outcome,
     charged: u64,
 }
 
@@ -181,7 +185,7 @@ fn arm_pause(
             };
             let _ = done.send(Settlement {
                 worker,
-                cleanup_failed: receipt.cleanup.is_err(),
+                cleanup: cleanup::Outcome::observed(&receipt.cleanup),
                 charged: budget.external_staged_for_test(),
             });
         })
@@ -217,16 +221,37 @@ fn check_result(case: &Schedule, observed: &RunControl, result: &Result<i32, Str
     }
 }
 
-fn check_pause(case: &Schedule, path: &Path, stage: &Path, bytes: &[u8], charged: u64) -> u64 {
+fn check_pause(
+    case: &Schedule,
+    path: &Path,
+    stage: &Path,
+    bytes: &[u8],
+    charged: u64,
+) -> Option<u64> {
     let expected = &case.expected;
+    assert_eq!(case.point.cleanup(), expected.cleanup.is_some());
+    let cleanup = expected.cleanup.as_ref();
+    let directory = cleanup.and_then(|c| c.directory.as_ref());
+    assert_eq!(case.directory_blocked.is_some(), directory.is_some());
+    if let Some(dir) = directory {
+        let blocked = case.directory_blocked.unwrap();
+        assert_eq!(
+            stage.join("report.zst").try_exists().unwrap(),
+            dir.named_at_pause
+        );
+        assert!(!cleanup.unwrap().charged_at_pause);
+        assert_eq!(charged, 0);
+        check_file(path, expected.published, case.occupied, bytes);
+        cleanup::check_links(path, stage, expected.published, dir.named_at_pause);
+        cleanup::prepare_directory(stage, blocked);
+        return None;
+    }
     assert_eq!(
         crate::test_report::read_saved(stage.join("report.zst")),
         bytes
     );
     let size = stage.join("report.zst").metadata().unwrap().len();
     assert!(size > 0);
-    assert_eq!(case.point.cleanup(), expected.cleanup.is_some());
-    let cleanup = expected.cleanup.as_ref();
     let before = cleanup.is_none_or(|c| c.charged_at_pause);
     assert_eq!(charged, if before { size } else { 0 }, "{case:?}");
     if case.point.cleanup() {
@@ -235,7 +260,7 @@ fn check_pause(case: &Schedule, path: &Path, stage: &Path, bytes: &[u8], charged
     } else {
         assert!(!path.try_exists().unwrap());
     }
-    size
+    Some(size)
 }
 
 fn check_settlement(
@@ -243,21 +268,38 @@ fn check_settlement(
     path: &Path,
     stage: &Path,
     bytes: &[u8],
-    size: u64,
+    size: Option<u64>,
     worker: &Settlement,
 ) {
     let expected = &case.expected;
     let cleanup = expected.cleanup.as_ref();
     assert_eq!(worker.worker, expected.worker, "{case:?}");
     assert_eq!(
-        worker.cleanup_failed,
+        worker.cleanup != cleanup::Outcome::Ok,
         cleanup.is_some_and(|c| c.failed),
         "{case:?}"
     );
     let named = cleanup.is_some_and(|c| c.named);
-    assert_eq!(stage.try_exists().unwrap(), named, "{case:?}");
+    let directory = cleanup.and_then(|c| c.directory.as_ref());
+    let retained = directory.map_or(named, |dir| dir.retained);
+    assert_eq!(stage.try_exists().unwrap(), retained, "{case:?}");
+    assert_eq!(
+        stage.join("report.zst").try_exists().unwrap(),
+        named,
+        "{case:?}"
+    );
+    if let Some(dir) = directory {
+        assert_eq!(worker.cleanup, dir.error, "{case:?}");
+        if retained {
+            cleanup::check_directory(stage, case.directory_blocked.unwrap());
+        }
+    }
     let charged = cleanup.is_some_and(|c| c.charged);
-    assert_eq!(worker.charged, if charged { size } else { 0 }, "{case:?}");
+    assert_eq!(
+        worker.charged,
+        if charged { size.unwrap() } else { 0 },
+        "{case:?}"
+    );
     if named {
         assert_eq!(
             crate::test_report::read_saved(stage.join("report.zst")),
@@ -338,10 +380,14 @@ async fn replay(case: Schedule, id: &str) {
     let read = || read_delivery_run(&open_delivery_database(&session), prior.run_id.clone());
     assert_eq!(read(), prior);
     if case.late {
-        assert_eq!(
-            crate::test_report::read_saved(stage.join("report.zst")),
-            bytes
-        );
+        if let Some(blocked) = case.directory_blocked {
+            cleanup::check_directory(&stage, blocked);
+        } else {
+            assert_eq!(
+                crate::test_report::read_saved(stage.join("report.zst")),
+                bytes
+            );
+        }
         if case.occupied && !case.point.cleanup() {
             std::fs::write(&path, COMPETING).unwrap();
         }

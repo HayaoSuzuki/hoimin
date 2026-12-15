@@ -450,7 +450,10 @@ impl Stage {
         }
         self.release_charge()?;
         if let Some(directory) = self.directory.take() {
-            directory.remove_open_dir()?;
+            crate::io_faults::checked_io!(
+                "report.archive.remove_stage",
+                directory.remove_open_dir()
+            )?;
         }
         Ok(())
     }
@@ -830,6 +833,28 @@ mod tests {
         assert!(!staged.exists());
         drop(probe_write().unwrap());
         assert!(output.is_file());
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn failed_directory_removal_consumes_the_handle_before_drop() {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let directory = archive.staging_path().to_owned();
+        archive.feed(include_bytes!(
+            "../../tests/golden/events/schema-v10-current.jsonl"
+        ));
+        let marker = directory.join("other");
+        std::fs::write(&marker, b"keep").unwrap();
+        let stage = archive.encoder.as_mut().unwrap().get_mut();
+        let error = stage.discard().unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::DirectoryNotEmpty);
+        assert!(!directory.join(STAGED_FILE).try_exists().unwrap());
+        assert_eq!(archive.budget.external_staged_for_test(), 0);
+        // A second attempt could now remove the empty directory.
+        std::fs::remove_file(marker).unwrap();
+        drop(archive);
+        assert!(directory.is_dir());
     }
 
     #[rstest::rstest]

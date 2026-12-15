@@ -1,4 +1,4 @@
-//! Hold a real hard-link installation at the first or second unlink.
+//! Hold archive cleanup at an unlink or the final directory removal.
 use super::*;
 use std::io;
 
@@ -10,6 +10,60 @@ pub(super) struct Expected {
     pub(super) charged_at_pause: bool,
     pub(super) named: bool,
     pub(super) charged: bool,
+    pub(super) directory: Option<Directory>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Directory {
+    pub(super) retained: bool,
+    pub(super) error: Outcome,
+    pub(super) named_at_pause: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Outcome {
+    Ok,
+    File,
+    Directory,
+}
+
+impl Outcome {
+    pub(super) fn observed(result: &io::Result<()>) -> Self {
+        match result {
+            Ok(()) => Self::Ok,
+            Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => Self::Directory,
+            Err(error) => {
+                assert_eq!(error.to_string(), UNLINK_ERROR);
+                Self::File
+            }
+        }
+    }
+}
+
+const UNLINK_ERROR: &str = "injected stage unlink failure";
+const MARKER: &str = "unrelated";
+const PAYLOAD: &[u8] = b"keep this file";
+
+pub(super) fn check_directory(stage: &Path, blocked: bool) {
+    let entries = std::fs::read_dir(stage)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect::<Vec<_>>();
+    if blocked {
+        assert_eq!(entries, [MARKER]);
+        assert_eq!(std::fs::read(stage.join(MARKER)).unwrap(), PAYLOAD);
+    } else {
+        assert_eq!(entries, [] as [std::ffi::OsString; 0]);
+    }
+}
+
+pub(super) fn prepare_directory(stage: &Path, blocked: bool) {
+    check_directory(stage, false);
+    if blocked {
+        std::fs::write(stage.join(MARKER), PAYLOAD).unwrap();
+    }
 }
 
 pub(super) fn unsupported() -> io::Result<()> {
@@ -20,7 +74,7 @@ pub(super) fn unsupported() -> io::Result<()> {
 }
 
 fn fail() -> io::Result<()> {
-    Err(io::Error::other("injected stage unlink failure"))
+    Err(io::Error::other(UNLINK_ERROR))
 }
 
 pub(super) fn arm(
@@ -29,13 +83,27 @@ pub(super) fn arm(
     pause: impl FnOnce() -> io::Result<()> + 'static,
 ) -> crate::io_faults::Guard {
     const UNLINK: &str = "report.archive.unlink_stage";
+    let occupied = competitor.is_some();
     let guard = crate::io_faults::arm_action("report.archive.rename", 0, move || {
         if let Some(path) = competitor {
             std::fs::write(path, COMPETING).unwrap();
         }
-        unsupported()
+        if point == Point::DirectoryRename {
+            Ok(())
+        } else {
+            unsupported()
+        }
     });
     match point {
+        Point::DirectoryRename | Point::DirectoryLink | Point::DirectoryRetry => {
+            if point == Point::DirectoryRetry {
+                guard.then_after(UNLINK, 0, fail);
+            }
+            if point != Point::DirectoryRename || occupied {
+                guard.then_after(UNLINK, 0, || Ok(()));
+            }
+            guard.then_after("report.archive.remove_stage", 0, pause);
+        }
         Point::Clean => guard.then_after(UNLINK, 0, pause),
         Point::Retry | Point::Retain => {
             guard.then_after(UNLINK, 0, move || {
@@ -95,19 +163,28 @@ async fn cleanup_matches_lean() {
     let corpus = include_str!(
         "../../../../../../../../../../formal/HoiminOracle/corpus/worker-cleanup.jsonl"
     );
-    let points = [
-        Point::Clean,
-        Point::Retry,
-        Point::Retain,
-        Point::DropRetry,
-        Point::DropRetain,
+    let plans = [
+        (Point::Clean, None),
+        (Point::Retry, None),
+        (Point::Retain, None),
+        (Point::DropRetry, None),
+        (Point::DropRetain, None),
+        (Point::DirectoryRename, Some(false)),
+        (Point::DirectoryRename, Some(true)),
+        (Point::DirectoryLink, Some(false)),
+        (Point::DirectoryLink, Some(true)),
+        (Point::DirectoryRetry, Some(false)),
+        (Point::DirectoryRetry, Some(true)),
     ];
-    let mut counts = [0; 5];
+    let mut counts = [0; 11];
     for (index, line) in corpus.lines().enumerate() {
         let case: Schedule = serde_json::from_str(line).unwrap();
-        let plan = points.iter().position(|p| *p == case.point).unwrap();
+        let plan = plans
+            .iter()
+            .position(|p| *p == (case.point, case.directory_blocked))
+            .unwrap();
         counts[plan] += 1;
         replay(case, &format!("worker-cleanup.jsonl:{}", index + 1)).await;
     }
-    assert_eq!(counts, [32; 5]);
+    assert_eq!(counts, [32; 11]);
 }
