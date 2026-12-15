@@ -5651,6 +5651,50 @@ cargo test --locked -p hoimin-cli --lib baseline_output::oracle
 cargo test --locked -p hoimin-cli --test baseline_output
 ```
 
+#### Baseline delivery and cancellation
+
+[BaselinePlan](../HoiminOracle/HoiminOracle/BaselinePlan.lean)
+records the header, reads and body diagnostics from the 64-bit loop.
+At any cut, the bytes covered by acknowledged bodies followed by the
+pending buffer equal the bytes read. The buffer holds at most 16,387
+bytes, and at most three when another read can begin.
+
+[BaselineDelivery](../HoiminOracle/HoiminOracle/BaselineDelivery.lean)
+distinguishes a queued operation, an active write, a partial JSONL line,
+a line awaiting flush, and a worker that has returned before the driver
+joins it. A line is visible once the writer has accepted its newline.
+This definition gives no durability guarantee.
+
+[BaselineCancellation](../HoiminOracle/HoiminOracle/BaselineCancellation.lean)
+proves that for any finite action sequence the acknowledged bodies are
+a prefix of the visible bodies, which are a prefix of the baseline
+transcript. Cancelling the stream freezes its accepted reads and
+acknowledgements. At most one more complete line can become visible.
+Adding a pending poll has no effect. A successful schedule exists for
+every complete legal input. No fairness assumption guarantees that a
+blocked worker will return.
+
+The [generator](../HoiminOracle/HoiminOracle/BaselineDeliveryCases.lean)
+uses eight inputs from the byte corpus and the existing report admission
+and recovery rules. The [Rust test](../../crates/hoimin-cli/src/baseline_output/oracle/delivery.rs)
+replays [728 schedules](../HoiminOracle/corpus/baseline-delivery.jsonl)
+with one blocking worker and controlled reads, writes and flushes.
+It checks the JSONL messages, any one-byte fragment, read count, ownership
+and final flush result. The four modes resume the wait, cancel the wait,
+expire admission after cancellation, or drop the driver. In 134 of the
+546 cancellation cases a further line arrives. These counts describe
+the selected schedules and have no probabilistic interpretation.
+
+The model starts after the file opens and ends at the return or
+cancellation of `stream_reader`. It abstracts partial records by their
+stage. It excludes OS read-ahead, the later read-error warning and
+subsequent shell output.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-delivery corpus/baseline-delivery.jsonl)
+cargo test --locked -p hoimin-cli --lib baseline_output::oracle::delivery
+```
+
 ## Reduce execution-output copy
 
 `reduce_artifact_copy.qnt` models one execution log. The runner admits the
