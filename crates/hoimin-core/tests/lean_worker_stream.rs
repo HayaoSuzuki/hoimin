@@ -595,7 +595,7 @@ fn worker_reuse_and_unread_drain_match_lean() {
                     restored: 13_572,
                     cleanup: 31_518,
                     tail: 51_432,
-                    peaks: 832,
+                    peaks: 1_070,
                 },
             },
         }
