@@ -1,4 +1,4 @@
-import HoiminOracle.WorkerSettlementStreamProofs
+import HoiminOracle.WorkerSettlementHistory
 import HoiminOracle.WorkerSettlementProgress
 
 namespace HoiminOracle.WorkerSettlement.Stream
@@ -119,14 +119,18 @@ theorem finish_stop (path : Reached p s) (active : s.team.mode = .active)
   cases active
   cases cause <;> exact ⟨_, last, rfl, run, done⟩
 
-theorem advance_reached (path : Reached p s) (ran : advance p n s = some t) :
-    Reached p t := by
+theorem advance_continuation {first : State} (path : Continuation p first s)
+    (ran : advance p n s = some t) : Continuation p first t := by
   induction n generalizing s with
   | zero => cases ran; exact path
   | succ n ih =>
     cases step : transition p s .global with
     | none => simp [advance, step] at ran
     | some next => exact ih (path.next step) (by simpa [advance, step] using ran)
+
+theorem advance_reached (path : Reached p s) (ran : advance p n s = some t) :
+    Reached p t :=
+  ((advance_continuation .here ran).history path).1
 
 theorem bounded_shutdown (path : Reached p s) (active : s.team.mode = .active)
     (cause : Team.Cause) :
@@ -142,5 +146,17 @@ theorem bounded_shutdown (path : Reached p s) (active : s.team.mode = .active)
   have limit := Team.cost_bound p.session s.team cause
   unfold stopCost
   omega
+
+theorem stop_preserves_results (path : Reached p s) (active : s.team.mode = .active)
+    (cause : Team.Cause) :
+    ∃ first last, transition p s (.stop cause) = some first ∧
+      advance p (stopCost p s cause) first = some last ∧ last.team.mode = .done ∧
+      ∀ (i : Nat) (w : Team.Worker) (o : Outcome), s.team.workers[i]? = some w →
+        o ∈ w.log.executions → ∃ v : Team.Worker, last.team.workers[i]? = some v ∧
+          v.log.counts = [o.status] ∧ v.log.finishes = [o.status] := by
+  obtain ⟨first, last, stop, run, done⟩ := finish_stop path active cause
+  have steps := advance_continuation (Continuation.here.next stop) run
+  exact ⟨first, last, stop, run, done, fun _ _ _ found accepted =>
+    result_survives_reuse path found accepted steps done⟩
 
 end HoiminOracle.WorkerSettlement.Stream
