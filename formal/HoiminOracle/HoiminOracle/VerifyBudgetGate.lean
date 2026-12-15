@@ -43,6 +43,15 @@ def step (i : Input) (s : State) (e : Event) : Option (State × Reply) :=
   | _, .observe _ | .analyzing _ true, .ack => some (s, .duplicate)
   | _, _ => none
 
+-- Use the capacity from an existing projection even when the observed
+-- remainder differs from the one that produced that projection.
+theorem observation_boundary (i : Input) (n : Nat) :
+    step i .observing (.observe n) =
+      some (if n < (project i).projectedCapacity then .warning n else .analyzing n false,
+        .accepted) := by
+  have stable : shortfall i n = decide (n < (project i).projectedCapacity) := rfl
+  simp [step, stable]
+
 def State.valid (i : Input) : State → Prop
   | .observing | .stopped _ none => True
   | .warning n | .stopped _ (some n) => shortfall i n = true

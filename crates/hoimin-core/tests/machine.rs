@@ -17,6 +17,8 @@ use hoimin_core::{
 };
 use proptest::prelude::*;
 
+#[path = "machine/lean_budget.rs"]
+mod lean_budget;
 #[path = "support/quint.rs"]
 #[allow(dead_code)] // These public transition adapters read records and lists.
 mod quint;
@@ -52,6 +54,8 @@ mod quint_verify_budget;
 mod quint_worker_failure;
 #[path = "machine/quint_worker_grant.rs"]
 mod quint_worker_grant;
+#[path = "support/top_budget.rs"]
+mod top_budget;
 
 #[test]
 fn baseline_success_requires_owned_restoration_before_dispatch() {
@@ -7101,7 +7105,7 @@ fn waiting_for_ordered_analysis_with_jobs(
     waiting_for_selected_analysis(initial_state, jobs)
 }
 
-fn waiting_for_selected_analysis(
+fn waiting_for_selected_baseline(
     initial_state: RunState,
     requested_workers: u32,
 ) -> (RunState, Vec<RunEffect>) {
@@ -7150,7 +7154,14 @@ fn waiting_for_selected_analysis(
         )
         .unwrap();
     }
-    let (state, effects) = complete_materialization_verification(state, &effects);
+    complete_materialization_verification(state, &effects)
+}
+
+fn waiting_for_selected_analysis(
+    initial_state: RunState,
+    requested_workers: u32,
+) -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = waiting_for_selected_baseline(initial_state, requested_workers);
     let baseline_id = effect_id(find_effect(&effects, |effect| {
         matches!(effect, RunEffect::RunBaseline(_))
     }));
