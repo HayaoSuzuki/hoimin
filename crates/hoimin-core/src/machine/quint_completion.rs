@@ -1,10 +1,11 @@
 //! Internal-fixture correspondence for the actual compressed completion ledger.
 //! This does not claim to execute the surrounding public transition protocol.
-use super::{CompletionKind, MachineError, RunState, quint};
+use super::{CompletionKind, MachineError, OutputContinuation, RunState, quint};
 use crate::{
-    Cleanup, CleanupFinished, CommandArg, EffectFailed, EffectId, ObserveRemainingBudget,
-    OutputConfig, RawRunConfig, RawRunLimits, RemainingBudgetObserved, ReservationId, ResetWorker,
-    ResourceControl, ResourceMode, RunConfig, RunEffect, RunEvent, WorkerReset,
+    Cleanup, CleanupFinished, CommandArg, Diagnostic, EffectFailed, EffectId, EmitOutput,
+    ObserveRemainingBudget, OutputConfig, OutputEmitted, OutputEvent, RawRunConfig, RawRunLimits,
+    RemainingBudgetObserved, ReservationId, ResetWorker, ResourceControl, ResourceMode, RunConfig,
+    RunEffect, RunEvent, WorkerReset,
 };
 use proptest::prelude::*;
 use rstest::rstest;
@@ -15,6 +16,7 @@ use std::time::Duration;
 enum Work {
     Budget,
     Reset,
+    Output,
     Cleanup(Vec<ReservationId>),
 }
 
@@ -71,10 +73,23 @@ fn fixture() -> RunState {
 fn apply(state: &mut RunState, command: &Command) -> &'static str {
     match command {
         Command::Issue(work) => {
-            let id = state.allocate_id().unwrap();
+            let id = match state.allocate_id() {
+                Ok(id) => id,
+                Err(MachineError::EffectIdOverflow) => return "overflow",
+                Err(other) => panic!("unexpected allocation error: {other:?}"),
+            };
             let request = match work {
                 Work::Budget => RunEffect::ObserveRemainingBudget(ObserveRemainingBudget { id }),
                 Work::Reset => RunEffect::ResetWorker(ResetWorker { id, worker: 0 }),
+                Work::Output => state.register_output(
+                    EmitOutput {
+                        id,
+                        event: OutputEvent::Diagnostic(Diagnostic::new(
+                            "quint", 1, "warning", "fixture", "fixture",
+                        )),
+                    },
+                    OutputContinuation::Diagnostic,
+                ),
                 Work::Cleanup(reservations) => RunEffect::Cleanup(Cleanup {
                     id,
                     reservations: reservations.clone(),
@@ -93,6 +108,7 @@ fn apply(state: &mut RunState, command: &Command) -> &'static str {
                     })
                 }
                 Reply::Success(Work::Reset) => RunEvent::WorkerReset(WorkerReset { id, worker: 0 }),
+                Reply::Success(Work::Output) => RunEvent::OutputEmitted(OutputEmitted { id }),
                 Reply::Success(Work::Cleanup(reservations)) => {
                     RunEvent::CleanupFinished(CleanupFinished {
                         id,
@@ -150,6 +166,13 @@ fn actual(state: &RunState) -> Snapshot {
                     match pending.kind() {
                         CompletionKind::RemainingBudgetObserved => Work::Budget,
                         CompletionKind::WorkerReset => Work::Reset,
+                        CompletionKind::OutputEmitted => {
+                            assert_eq!(
+                                pending.output_continuation(),
+                                Some(OutputContinuation::Diagnostic)
+                            );
+                            Work::Output
+                        }
                         CompletionKind::CleanupFinished => {
                             Work::Cleanup(pending.cleanup_reservations.as_ref().unwrap().clone())
                         }
@@ -215,6 +238,7 @@ fn journal(slots: &mut Vec<Slot>, command: &Command) -> &'static str {
                     let result = match (&*wanted, reply) {
                         (_, Reply::Failure)
                         | (Work::Budget, Reply::Success(Work::Budget))
+                        | (Work::Output, Reply::Success(Work::Output))
                         | (Work::Reset, Reply::Success(Work::Reset)) => "ok",
                         (Work::Cleanup(expected), Reply::Success(Work::Cleanup(received))) => {
                             // Require one copy of each expected item without canonicalizing sets.
@@ -275,6 +299,7 @@ fn work_from_model(kind: u64, reservations: Vec<ReservationId>) -> Work {
         0 => Work::Budget,
         1 => Work::Reset,
         3 => Work::Cleanup(reservations),
+        4 => Work::Output,
         _ => panic!("unknown model request kind {kind}"),
     }
 }
@@ -302,20 +327,25 @@ fn model_snapshot(state: &serde_json::Value) -> Snapshot {
             .collect(),
     }
 }
-fn replay(trace: &str) -> Result<(), String> {
-    let states = quint::states(trace);
+fn replay_rows(first: u64, states: &[serde_json::Value]) -> Result<(), String> {
     assert!(states.len() > 1, "nonempty oracle");
+    assert_eq!(states[0]["op"], "init");
     let mut state = fixture();
-    for row in &states {
+    state.next_effect_id = first;
+    state.completed_floor = first.checked_sub(1).expect("positive first ID");
+    for row in states {
         let id = quint::number(&row["id"]);
         let kind = quint::number(&row["kind"]);
         let reservations = reservations_from_model(row);
         let got = match row["op"].as_str().unwrap() {
             "init" => "init",
-            "issue" => apply(
-                &mut state,
-                &Command::Issue(work_from_model(kind, reservations)),
-            ),
+            "issue" => {
+                assert_eq!(state.next_effect_id, id);
+                apply(
+                    &mut state,
+                    &Command::Issue(work_from_model(kind, reservations)),
+                )
+            }
             "complete" => {
                 let reply = if kind == 2 {
                     Reply::Failure
@@ -327,6 +357,14 @@ fn replay(trace: &str) -> Result<(), String> {
             "retire" => apply(&mut state, &Command::Retire),
             other => return Err(format!("unknown action {other}")),
         };
+        // Probe completed and retired IDs through the real classifier, even
+        // when the same compressed floor covers both. Keep the run intact.
+        for (field, expected) in [("completed", "duplicate"), ("retired", "retired")] {
+            for value in quint::set(&row[field]) {
+                let cmd = Command::Complete(quint::number(value), Reply::Failure);
+                assert_eq!(apply(&mut state.clone(), &cmd), expected, "{row}");
+            }
+        }
         if got != row["result"].as_str().unwrap() || actual(&state) != model_snapshot(row) {
             return Err(format!("{row}: got {got}, {:?}", actual(&state)));
         }
@@ -370,6 +408,7 @@ fn work() -> impl Strategy<Value = Work> {
     prop_oneof![
         Just(Budget),
         Just(Reset),
+        Just(Work::Output),
         prop::collection::vec(prop_oneof![0..6u64, Just(u64::MAX)], 0..5)
             .prop_map(|ids| cleanup(&ids)),
     ]
@@ -406,7 +445,24 @@ fn generated_model_matches_internal_completion_ledger(#[case] trace: &str) {
     // Arrange.
     let oracle = trace;
     // Act.
-    let outcome = replay(oracle);
+    let outcome = replay_rows(1, &quint::states(oracle));
     // Assert.
     assert_eq!(outcome, Ok(()));
+}
+
+#[test]
+fn lean_completion_histories_match_internal_ledger() {
+    let corpus = include_str!("../../../../formal/HoiminOracle/corpus/completion.jsonl");
+    let mut names = BTreeSet::new();
+    let mut transitions = 0;
+    for line in corpus.lines() {
+        let case: serde_json::Value = serde_json::from_str(line).unwrap();
+        let name = case["name"].as_str().unwrap();
+        assert!(names.insert(name.to_owned()));
+        let first = quint::number(&case["first"]);
+        let rows = case["rows"].as_array().unwrap();
+        replay_rows(first, rows).unwrap_or_else(|problem| panic!("{name}: {problem}"));
+        transitions += rows.len() - 1;
+    }
+    assert_eq!((names.len(), transitions), (11, 126));
 }
