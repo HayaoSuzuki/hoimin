@@ -41,9 +41,9 @@ sources:
   sha256: 48df52afb12d409652db8d26129baf5818552eec2d2931708d8d9d140f8f6e21
 - id: gate-itf
   resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: 511164ca2adf0bc994994ae6aec397fcddaffacc8c2517907f2975d6de822d0a
+  sha256: dd20e149194d3dbb2e0e041b91c44ec0ae5f2f66ebf0777bd85e3a49bc084162
 - id: gate-rust
   resource: ../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs
   revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
@@ -56,19 +56,19 @@ sources:
   sha256: d5b38a8df4b13a7f78e8ad36c429b9b812813b809273c6bb0e84f746a745c561
 - id: restoration-itf
   resource: ../../../formal/HoiminOracle/HoiminOracle/BaselineRestorationITF.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: f2acbe2678d76326de890b5c9f4b6b54554e5330c5377e7206be818663acfb86
+  sha256: 82d7d887a6bd2c02c2502e1d360fcaea1a7ca89a3a5cc96d54e0369853ed25ad
 - id: restoration-rust
   resource: ../../../crates/hoimin-core/tests/machine/quint_baseline.rs
   revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
   sha256: 969a4b4b393afc6a8902c89d54705b4e81e3747a5b4b1786c5ca298b17a85100
 - id: trace
-  resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetTrace.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  resource: ../../../formal/HoiminOracle/HoiminOracle/TransitionTrace.lean
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: ed659274e7e63830f51a9ba637694e3ec235deb08b7f66bd63851a444add9099
+  sha256: f238b1107b34446c9eeb2189efa2971b1c939236c75006911d7cc3ad6c26f34a
 - id: overlap
   resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean
   revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
@@ -76,9 +76,9 @@ sources:
   sha256: 4e44ba141d2e019d38d4514201b53cc7dab74b77a0fab083dc538faab1217d24
 - id: graph
   resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean
-  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: f0f8d9bb3acdd3b0c85084f34e15354070a793e160a137e2f4e818af28e6db0a
+  sha256: da157ebfad939ff3b5f25399cbff691e68016d691bf6507e4c07bafcbd004d7d
 - id: boundary
   resource: ../../../crates/hoimin-core/tests/machine/lean_budget.rs
   revision: 3e86390571533262ca7246c436fc6af729e13409
@@ -276,7 +276,7 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^restoration]: [Reset and output order](../../../formal/HoiminOracle/HoiminOracle/BaselineRestoration.lean).
 [^restoration-itf]: [Restoration schedules](../../../formal/HoiminOracle/HoiminOracle/BaselineRestorationITF.lean).
 [^restoration-rust]: [Four selection modes in Rust](../../../crates/hoimin-core/tests/machine/quint_baseline.rs).
-[^trace]: [Shared snapshot and coverage checks](../../../formal/HoiminOracle/HoiminOracle/BudgetTrace.lean).
+[^trace]: [Shared snapshot and coverage checks](../../../formal/HoiminOracle/HoiminOracle/TransitionTrace.lean).
 [^overlap]: [Combined order and progress proofs](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean).
 [^graph]: [Transition graph generator](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean).
 [^boundary]: [Projection boundaries through the run machine](../../../crates/hoimin-core/tests/machine/lean_budget.rs).

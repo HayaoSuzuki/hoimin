@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: 408cd1b1a794439f45b56899ba5eddd43926888024c9dc29e3e8d903b04f6161
+  sha256: 663acb52381a38568998566058f6a933efc18dbf99f5ce8d950a9453071d4382
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  revision: bc937f4b8f24d17aa924120137656af278e848d6
   working_tree: clean
-  sha256: c99d99e52d98bf9dc59a4ea7261486950875412eb160ea62f9ae51fc0e7e4eec
+  sha256: 854fd1ff45279eecb1bbadb9542f77f2ced8a455017fbfaf7bb1cf7eeafe7b58
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -59,6 +59,15 @@ Changes to production budget arithmetic and Creusot specifications continue to
 select the Creusot proof job, including when a change also touches a Quint
 driver.[^planner][^ci]
 
+# Analysis diagnostics
+
+The Lean audit checks the warning queue, its correspondence with the
+completion ledger, the committed Quint histories and the generated
+analysis graphs. Five deliberately corrupted histories test whether
+the trace checker rejects invalid transitions. The Rust machine tests
+replay the graphs with different selection modes and delayed baseline
+acknowledgements. These tests cover finite schedules on one worker.[^ci][^recovery]
+
 # Release assembly recovery
 
 The Lean audit replays committed Quint recovery traces and checks the
@@ -71,7 +80,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration), [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget) and [analysis diagnostics](../../../formal/quint/README.md#analysis-diagnostics).
 
 # Publication and checking operations
 
