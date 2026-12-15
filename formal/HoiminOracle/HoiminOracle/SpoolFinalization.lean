@@ -43,11 +43,15 @@ theorem rotate_view (block : Nat) (positive : 0 < block) (r : Ring)
   rw [List.take_append_drop, List.length_take, Nat.min_eq_left fits] at h
   exact h
 
-def finish (block c observed : Nat) (marker : Chunk) (r : Ring) : Option Chunk :=
-  if observed ≤ c then some r.file
+def finishByFlag (block c : Nat) (truncated : Bool) (marker : Chunk) (r : Ring) : Option Chunk :=
+  if truncated = false then some r.file
   else if c = 0 then some []
   else if r.file.length ≠ c then none
   else some (overlay marker (execute r.file (rotation block c r.position)))
+
+-- Keep the count-only decision to compare it with the sticky flag.
+def finish (block c observed : Nat) (marker : Chunk) (r : Ring) : Option Chunk :=
+  finishByFlag block c (decide (c < observed)) marker r
 
 private theorem build_length (c : Nat) (chunks : List Chunk) :
     (build c chunks).file.length = min c chunks.flatten.length := by
@@ -73,7 +77,8 @@ theorem finish_refines_stream (block maximum c : Nat) (positive : 0 < block)
     (detects : c < maximum ∨ chunks.flatten.length ≤ maximum) :
     let observed := (run maximum c initial chunks).observed
     finish block c observed marker (build c chunks) = some (finalBytes marker c chunks.flatten) := by
-  simp only [successful_observed_saturates, finish, finalBytes]
+  simp only [successful_observed_saturates, finish, finishByFlag, decide_eq_false_iff_not,
+    Nat.not_lt, finalBytes]
   by_cases small : chunks.flatten.length ≤ c
   · rw [if_pos (by omega : min maximum chunks.flatten.length ≤ c), if_pos small,
       before_wrap _ _ small]
