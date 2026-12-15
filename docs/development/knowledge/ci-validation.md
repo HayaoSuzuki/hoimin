@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 0b41c528ea8e5a531d480587cd695c9c24d543d7
+  revision: 197c08fc5d0d8712b244ccdebd96a8cd922d45b3
   working_tree: clean
-  sha256: 46c507f800849de9bd8e40b36ee4792a565c2e3be1fce863e7db31126ff46eb6
+  sha256: 17ad27b173653b8d39c464f4511ff6b168d958ee8aff09f0de2954ad77f18a1a
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 0b41c528ea8e5a531d480587cd695c9c24d543d7
+  revision: 197c08fc5d0d8712b244ccdebd96a8cd922d45b3
   working_tree: clean
-  sha256: d9f33ad8637f09496af31be0c33e5e7da76c88674669adf8bbdbbcc4f7e16074
+  sha256: 09b5045f6d8be53735e59d48f5824cec334670bac7bf10a01cf9156bda706977
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -206,6 +206,14 @@ from any list of completed drains to the final disk sample and checks
 admission against the disk lifecycle. It also rules out destructive
 cleanup outcomes in every accepted continuation after a missed
 collector deadline.[^ci][^recovery]
+
+The [published spool failure audit](../../../formal/quint/README.md#published-spool-failures-and-cleanup)
+adds 162 first-write histories and a table of 441 diagnostic pairs.
+CI checks both generated files. Rust reads the first failure at the
+cancellation wake, checks both pending charges and compares the
+possible cleanup decisions for each pair. Lean proves the decision
+sets for arbitrary finite sequences under the same failure model.
+A null prediction requires witnesses for both decisions.[^ci][^recovery]
 
 # Release assembly recovery
 
