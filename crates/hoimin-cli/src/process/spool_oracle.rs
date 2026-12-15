@@ -123,15 +123,16 @@ fn diagnostics(error: &EffectFailed, first: &EffectFailed) -> Vec<&'static str> 
     tags
 }
 
-// A request at the strict limit must fail after a fresh scan. With
-// zero visible bytes, the excess is exactly the outstanding charge.
-fn check_charges(
+// The strict limit forces a fresh scan. Subtract the visible extent
+// from the reported excess to isolate the unconfirmed charge.
+pub(super) fn check_charges(
     root: &camino::Utf8Path,
     budget: &Arc<DiskWriteBudget>,
     key: FilesystemKey,
-    case: &Case,
+    limit: u64,
+    visible: u64,
+    pending: u64,
 ) {
-    let limit = case.limit;
     let result = budget.reserve_with(root, limit, key, true, || {
         panic!("the owned limit must reject before the filesystem check")
     });
@@ -143,13 +144,13 @@ fn check_charges(
         panic!("expected an owned limit refusal");
     };
     assert_eq!(observed, limit);
-    assert_eq!(planned - limit, case.pending, "{case:?}");
+    assert_eq!(planned - limit, visible + pending);
     // Force the destination check to fail so its diagnostic exposes all pending bytes.
     let refusal = budget.reserve_with(root, 1, key, true, || Ok(0));
     let Err(WorkspaceError::CopyFilesystemReserve { additional, .. }) = refusal else {
-        panic!("expected a filesystem reserve refusal for {case:?}");
+        panic!("expected a filesystem reserve refusal with {pending} bytes pending");
     };
-    assert_eq!(additional - 1, case.pending, "{case:?}");
+    assert_eq!(additional - 1, pending);
 }
 
 // Read the published failure in the notification itself. Polling the
@@ -230,7 +231,7 @@ async fn replay(case: &Case) -> (Vec<&'static str>, OutputDrainOutcome) {
     published.record(&std::io::Error::other("later failure"));
     assert_eq!(published.observed().as_ref(), Some(&first));
     assert!(!collector.is_finished());
-    check_charges(root, &budget, key, case);
+    check_charges(root, &budget, key, case.limit, 0, case.pending);
     let mut eof = Some(sender);
     match case.finish.as_str() {
         "returned" => drop(eof.take()),
@@ -256,7 +257,7 @@ async fn replay(case: &Case) -> (Vec<&'static str>, OutputDrainOutcome) {
     )
     .await;
     drop(eof);
-    check_charges(root, &budget, key, case);
+    check_charges(root, &budget, key, case.limit, 0, case.pending);
     assert_eq!(outcome.quiescent, case.joined, "{case:?}");
     assert_eq!(
         diagnostics(outcome.result.as_ref().unwrap_err(), &first),

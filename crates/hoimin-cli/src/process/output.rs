@@ -121,9 +121,9 @@ fn retained_growth(capacity: u64, retained: u64, chunk: u64) -> u64 {
 }
 
 impl SpoolAdmission {
-    async fn write_ring(
+    async fn write_ring<F: AsyncSeek + AsyncWrite + Unpin>(
         &mut self,
-        file: &mut File,
+        file: &mut F,
         capacity: u64,
         position: u64,
         chunk: &[u8],
@@ -1267,6 +1267,10 @@ mod tests {
         assert_eq!(retained_chunk_len(u64::MAX, 16), 16);
     }
 }
+
+#[cfg(test)]
+#[path = "spool_partial.rs"]
+mod spool_partial;
 
 #[cfg(test)]
 #[path = "spool_oracle.rs"]
