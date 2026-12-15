@@ -60,6 +60,29 @@ def replay (rows : Array Json) : Except String (History S E) := do
     state := next
   return ⟨state, events.toList, accepted.toList⟩
 
+def encode (events : List E) : Except String (Array Json) := do
+  let mut rows := #[p.initial]
+  let mut s := p.start
+  for e in events do
+    let some (t, v) := p.step s e | throw s!"disabled {repr e} in {repr s}"
+    rows := rows.push (p.row rows.size (p.dispatch e) t v)
+    s := t
+  return rows
+
+-- Replay a valid control, then change exactly one existing observation
+-- in its final snapshot. A misspelt key cannot count as a detection.
+def detect (name : String) (events : List E) (field : String) (value : Json) : IO Unit := do
+  let control ← IO.ofExcept (p.encode events)
+  let _ ← IO.ofExcept (p.replay control)
+  let key := p.variableName "s"
+  let state ← IO.ofExcept (control.back!.getObjVal? key)
+  let original ← IO.ofExcept (state.getObjVal? field)
+  if original == value then throw (IO.userError s!"unchanged control: {name}")
+  let changed := control.back!.setObjVal! key (state.setObjVal! field value)
+  if (p.replay (control.set! (control.size - 1) changed)).isOk then
+    throw (IO.userError s!"accepted mutation: {name}")
+  IO.println s!"{name}_detected=true"
+
 variable [BEq E] [BEq S]
 
 def fixedSchedule (required : List E) (history : History S E) : Bool :=

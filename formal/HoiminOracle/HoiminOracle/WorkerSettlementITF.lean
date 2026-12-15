@@ -115,36 +115,19 @@ def check (dir : System.FilePath) : IO UInt32 := do
     IO.println s!"checked {histories.length} {p.name} histories, {count} transitions"
   return 0
 
--- Replay the control first, then change only one field in its final row.
-private def detect (name : String) (events : List Command) (field : String) (value : Json) :
-    IO Unit := do
-  let p := protocol true
-  let mut rows := #[p.initial]
-  let mut s := p.start
-  for e in events do
-    let some t := transition true s e | throw (IO.userError s!"disabled control: {name}")
-    rows := rows.push (p.row rows.size (dispatch e) t ())
-    s := t
-  let _ ← IO.ofExcept (p.replay rows)
-  let key := "WorkersSession::WorkersModel::s"
-  let last := rows.back!.setObjVal! key ((snapshot s ()).setObjVal! field value)
-  if (p.replay (rows.set! (rows.size - 1) last)).isOk then
-    throw (IO.userError s!"accepted mutation: {name}")
-  IO.println s!"{name}_detected=true"
-
 def sensitivity : IO UInt32 := do
   let pendingSave := List.replicate 3 (Command.ack 1 .timeout)
   let stopped := pendingSave ++ [.stop .cancel]
   let counts := fun n => toJson [number 0, number n]
-  detect "count_before_save" pendingSave "counted" (counts 1)
-  detect "lose_pending_count" stopped "counted" (counts 0)
-  detect "lose_timeout" stopped "timedOut" (Json.mkObj [("#set", .arr #[])])
-  detect "reverse_queue" stopped "queue" (toJson [number 1, number 0])
-  detect "skip_synthetic_start" stopped "drainStart" (.bool false)
-  detect "double_count" (stopped ++ [.drain 0, .drain 0, .drain 1])
+  (protocol true).detect "count_before_save" pendingSave "counted" (counts 1)
+  (protocol true).detect "lose_pending_count" stopped "counted" (counts 0)
+  (protocol true).detect "lose_timeout" stopped "timedOut" (Json.mkObj [("#set", .arr #[])])
+  (protocol true).detect "reverse_queue" stopped "queue" (toJson [number 1, number 0])
+  (protocol true).detect "skip_synthetic_start" stopped "drainStart" (.bool false)
+  (protocol true).detect "double_count" (stopped ++ [.drain 0, .drain 0, .drain 1])
     "counted" (toJson [number 1, number 2])
-  detect "early_disk_drain" (pendingSave ++ [.stop .disk]) "counted" (counts 1)
-  detect "lose_cancellation" (stopped ++ [.drain 0, .drain 0, .drain 1, .global, .global,
+  (protocol true).detect "early_disk_drain" (pendingSave ++ [.stop .disk]) "counted" (counts 1)
+  (protocol true).detect "lose_cancellation" (stopped ++ [.drain 0, .drain 0, .drain 1, .global, .global,
     .stop .disk]) "cause" (number 2)
   return 0
 

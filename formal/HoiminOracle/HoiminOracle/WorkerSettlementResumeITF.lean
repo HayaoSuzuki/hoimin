@@ -100,36 +100,16 @@ def check (dir : System.FilePath) : IO UInt32 := do
   return 0
 
 
-private def rows (events : List Command) : Except String (Array Json) := do
-  let mut history := #[protocol.initial]
-  let mut state := protocol.start
-  for e in events do
-    let some (t, v) := transition state e | throw s!"disabled {repr e} in {repr state}"
-    history := history.push (protocol.row history.size (dispatch e) t v)
-    state := t
-  return history
-
-private def detect (name : String) (events : List Command) (field : String) (value : Json) :
-    IO Unit := do
-  let control ← IO.ofExcept (rows events)
-  let _ ← IO.ofExcept (protocol.replay control)
-  let key := "ResumeCandidate::ResumeCandidateModel::s"
-  let state ← IO.ofExcept (control.back!.getObjVal? key)
-  let changed := control.back!.setObjVal! key (state.setObjVal! field value)
-  if (protocol.replay (control.set! (control.size - 1) changed)).isOk then
-    throw (IO.userError s!"accepted mutation: {name}")
-  IO.println s!"{name}_detected=true"
-
 def sensitivity : IO UInt32 := do
-  detect "accept_wrong_mutant" [.reply (some .killed) false] "result" (.str "accepted")
-  detect "rerun_cache_hit" [hit] "stage" (tag "ApplyPending")
-  detect "count_on_start" [hit, .ack] "count" (number 1)
-  detect "drop_cancelled_hit" [hit, .cancel] "outcome" (tag "NotRun")
-  detect "late_cancel_duplicate" [.cancel, .late] "result" (.str "duplicate")
-  detect "late_failure_retired" [hit, .fail false, .late] "result" (.str "retired")
-  detect "lose_replacement_count" [hit, .ack, .fail false, .ack] "count" (number 0)
-  detect "count_abandoned_finish" [hit, .ack, .fail true] "count" (number 1)
-  detect "report_after_io" [hit, .fail true, .ack, .ack] "stage" (tag "ReportPending")
+  protocol.detect "accept_wrong_mutant" [.reply (some .killed) false] "result" (.str "accepted")
+  protocol.detect "rerun_cache_hit" [hit] "stage" (tag "ApplyPending")
+  protocol.detect "count_on_start" [hit, .ack] "count" (number 1)
+  protocol.detect "drop_cancelled_hit" [hit, .cancel] "outcome" (tag "NotRun")
+  protocol.detect "late_cancel_duplicate" [.cancel, .late] "result" (.str "duplicate")
+  protocol.detect "late_failure_retired" [hit, .fail false, .late] "result" (.str "retired")
+  protocol.detect "lose_replacement_count" [hit, .ack, .fail false, .ack] "count" (number 0)
+  protocol.detect "count_abandoned_finish" [hit, .ack, .fail true] "count" (number 1)
+  protocol.detect "report_after_io" [hit, .fail true, .ack, .ack] "stage" (tag "ReportPending")
   return 0
 
 -- Keep distinct histories even when their replacement effects have the
@@ -164,7 +144,7 @@ def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   let mut output := ""
   let mut histories := []
   for events in paths ++ statuses.map retry do
-    let trace ← IO.ofExcept (rows events)
+    let trace ← IO.ofExcept (protocol.encode events)
     histories := (← IO.ofExcept (protocol.replay trace)) :: histories
     let publicRows ← IO.ofExcept (trace.mapM publicRow)
     output := output ++ (Json.arr publicRows).compress ++ "\n"
