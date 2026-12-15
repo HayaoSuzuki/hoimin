@@ -3821,15 +3821,22 @@ cargo test --locked -p hoimin-core --test machine quint_resume
 ## Baseline restoration
 
 `BaselineRestoration` starts after a successful baseline with both the
-baseline output and worker reset pending. The two acknowledgements may arrive
-in either order. Only the reset releases one analysis request. The model
-also checks wrong worker and completion kinds, duplicate acknowledgements,
-and cancellation or effect failure before restoration. The negative model
-releases analysis on output acknowledgement and violates `Safety`.
+baseline output and worker reset pending. The acknowledgements may arrive in
+either order. A successful reset starts analysis for ordinary and explicit
+ID selection. For top and sample selection it requests the remaining
+budget. Both continuations are recorded in each snapshot. The negative
+control incorrectly starts work on output acknowledgement.
 
-Nine ITF histories replay the public transition with two workers and one
-target. They compare phase, pending and retired effect IDs, exact callback
-errors, exit status, and the initial analysis or finalization effect.
+The [restoration proof](../HoiminOracle/HoiminOracle/BaselineRestoration.lean)
+establishes that reaching either continuation requires exactly one accepted
+reset. Both acknowledgement orders reach the same state. The
+[Lean checker](../HoiminOracle/HoiminOracle/BaselineRestorationITF.lean)
+checks 14 histories with 216 transitions covering all 51 enabled state and
+input pairs in 11 states. The
+[Rust replay](../../crates/hoimin-core/tests/machine/quint_baseline.rs)
+runs each history with all four selections. It checks worker and completion
+mismatches, duplicate and retired IDs, cancellation, deadline and failure of
+either request before reset. This model ends at handoff or finalization.
 
 ## Ordered verification budget
 
@@ -3868,8 +3875,36 @@ from the state. Coverage applies to the four readings and this fixture.
 Rust checks the public effects, phase, warning fields, exit status and
 callback errors. The replay does not prove the full Rust state machine.
 
+### Baseline output pending during verification
+
+The [combined model](../HoiminOracle/HoiminOracle/BudgetOverlap.lean)
+starts with an ordered reset and keeps the baseline output ID separate
+from the warning ID. A baseline acknowledgement preserves the budget
+state. Failure of that output while waiting for a budget observation or
+warning retires the outstanding budget request. Failure of the budget
+request itself completes its own ID and retires any pending baseline output.
+
+For arbitrary finite interleavings, `Overlap.analysis_order` proves that
+the original warning rule still holds after projecting away baseline
+acknowledgements. Each accepted input increases the rank by one. There
+are at most three after reset, including the independent output. Rejected
+inputs preserve the whole modeled state.
+
+The [graph generator](../HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean)
+enumerates the same four durations from a reset-first start. Its 35 states
+have 218 enabled transitions. Rust follows every order of accepted inputs,
+including paths that converge on one state. It checks rejected callbacks
+once per prefix for a total of 306 transitions per selection (top and
+sample). Analysis and finalization are boundaries for new work. The graph
+still checks outstanding acknowledgements and retries there.
+
+To regenerate the graph, replace `--check-overlap` with `--output-overlap`.
+Run the following from the repository root.
+
 ```sh
 (cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-overlap corpus/budget-overlap.jsonl)
+cargo test --locked -p hoimin-core --test machine quint_baseline
 cargo test --locked -p hoimin-core --test machine quint_verify_budget
 ```
 
