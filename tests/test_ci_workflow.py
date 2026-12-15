@@ -1962,7 +1962,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             f"--check-{scenario}",
             f"corpus/worker-{scenario}.jsonl",
         ]
-        for scenario in ("stream", "resume", "scheduler", "final-write")
+        for scenario in ("stream", "resume", "scheduler", "final-write", "delivery-wait")
     )
     expected_remaining.extend(
         ["lake", "exe", "generate_top_budget_projection", "--", flag, path]
@@ -2316,6 +2316,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "corpus/worker-resume.jsonl",
             "corpus/worker-scheduler.jsonl",
             "corpus/worker-final-write.jsonl",
+            "corpus/worker-delivery-wait.jsonl",
         }
         | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())

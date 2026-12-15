@@ -47,7 +47,7 @@ theorem coverage (t : Trial) : t ∈ trials ↔ t.commit = true ∨ t.ack = true
           exact False.elim (no (ready.resolve_left (by simp)))
       · split <;> simp
 
-private def action : Action → String
+def action : Action → String
   | .body => "body"
   | .newline => "newline"
   | .recordFlush => "record_flush"

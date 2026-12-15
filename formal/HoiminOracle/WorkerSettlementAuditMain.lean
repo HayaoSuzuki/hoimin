@@ -1,5 +1,5 @@
 import HoiminOracle.WorkerSettlementITF
-import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWriteCases
+import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWaitCases
 import HoiminOracle.WorkerSettlementFailureITF
 import HoiminOracle.WorkerSettlementResumeITF
 import HoiminOracle.WorkerSettlementProgress
@@ -79,6 +79,10 @@ def main (args : List String) : IO UInt32 := do
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.FinalWriteCases.corpus path true
   | ["--check-final-write", path] =>
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.FinalWriteCases.corpus path false
+  | ["--output-delivery-wait", path] =>
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.DeliveryWaitCases.corpus path true
+  | ["--check-delivery-wait", path] =>
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.DeliveryWaitCases.corpus path false
   | ["--sensitivity"] =>
     let status ← ITF.sensitivity
     if status != 0 then return status
@@ -88,7 +92,9 @@ def main (args : List String) : IO UInt32 := do
     if failures != 0 then return failures
     let scheduler ← HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.Cases.sensitivity
     if scheduler != 0 then return scheduler
-    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.FinalWriteCases.sensitivity
+    let finalWrite ← HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.FinalWriteCases.sensitivity
+    if finalWrite != 0 then return finalWrite
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.DeliveryWaitCases.sensitivity
   | ["--check-quint", dir] =>
     let status ← ITF.check dir
     if status != 0 then return status
@@ -96,5 +102,5 @@ def main (args : List String) : IO UInt32 := do
     if resumed != 0 then return resumed
     HoiminOracle.WorkerSettlement.Failure.ITF.check dir
   | _ =>
-    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH"
+    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH | --output-delivery-wait PATH | --check-delivery-wait PATH"
     return 2
