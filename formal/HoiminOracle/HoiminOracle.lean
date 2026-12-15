@@ -238,13 +238,13 @@ import HoiminOracle.SpoolCounterCases
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.BaselineDecoder
 import HoiminOracle.BaselineStream
-import HoiminOracle.BaselineLoop
 import HoiminOracle.BaselineTerminal
 import HoiminOracle.BaselineUtf8
 import HoiminOracle.BaselineProbe
 import HoiminOracle.BaselineValidate
 import HoiminOracle.BaselinePrefix
 import HoiminOracle.BaselineLossy
+import HoiminOracle.BaselineLoop
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.BaselineCases
 import HoiminOracle.SharedSpoolReservationsModel

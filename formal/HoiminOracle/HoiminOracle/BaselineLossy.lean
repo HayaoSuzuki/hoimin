@@ -102,12 +102,12 @@ theorem lossy (bytes : Bytes) :
   rw [decodePrefix_exact]
   rfl
 
-theorem retains_suffix (bytes : Bytes) :
-    bytes.drop (decodePrefix false bytes).consumed = (scan .empty bytes).pending.raw := by
+theorem retains_suffix (eof : Bool) (bytes : Bytes) :
+    bytes.drop (decodePrefix eof bytes).consumed = (part eof bytes).pending.raw := by
   rw [decodePrefix_exact]
-  obtain ⟨_, raw, eq, _⟩ := part_covers false bytes
-  change bytes.drop (bytes.length - (part false bytes).pending.raw.length) =
-    (part false bytes).pending.raw
+  obtain ⟨_, raw, eq, _⟩ := part_covers eof bytes
+  change bytes.drop (bytes.length - (part eof bytes).pending.raw.length) =
+    (part eof bytes).pending.raw
   have len := congrArg List.length eq
   rw [List.length_append] at len
   rw [len, Nat.add_sub_cancel]

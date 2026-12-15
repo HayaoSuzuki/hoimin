@@ -1,4 +1,4 @@
-import HoiminOracle.BaselineStream
+import HoiminOracle.BaselineLossy
 
 namespace HoiminOracle.BaselineOutput
 
@@ -20,11 +20,11 @@ def run (offset remaining : UInt64) (carry : Bytes) : List Bytes → Option Resu
     if 0 < chunk.length ∧ chunk.length ≤ min remaining.toNat 16384 then
       let left := remaining - UInt64.ofNat chunk.length
       let input := carry ++ chunk
-      let batch := part (left == 0) input
-      let used := input.length - batch.pending.raw.length
-      let after := offset + UInt64.ofNat used
-      (run after left batch.pending.raw rest).map fun tail =>
-        { tail with output := prepend offset.toNat (input.take used) batch.text tail.output }
+      let decoded := Utf8.decodePrefix (left == 0) input
+      let after := offset + UInt64.ofNat decoded.consumed
+      (run after left (input.drop decoded.consumed) rest).map fun tail =>
+        { tail with
+          output := prepend offset.toNat (input.take decoded.consumed) decoded.text tail.output }
     else none
 
 private theorem subtract_read (remaining : UInt64) (n : Nat) (fits : n ≤ remaining.toNat) :
@@ -90,6 +90,7 @@ theorem run_exact (reads : List Bytes) (missing : Nat) (offset remaining : UInt6
       ih after left batch.pending.raw tail rem (by omega)
     rw [run, if_pos ok]
     dsimp only
+    rw [Utf8.retains_suffix, Utf8.decodePrefix_exact, Utf8.expected]
     rw [called, Option.map_some]
     refine ⟨_, rfl, ?_, missing_eq, ?_⟩
     · rw [same, add, stream]
