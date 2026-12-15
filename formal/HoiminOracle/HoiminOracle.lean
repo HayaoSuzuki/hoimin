@@ -233,6 +233,7 @@ import HoiminOracle.SpoolReversal
 import HoiminOracle.SpoolFinalization
 import HoiminOracle.SpoolCounter
 import HoiminOracle.SpoolWords
+import HoiminOracle.SpoolPartitions
 import HoiminOracle.SpoolCounterCases
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.SharedSpoolReservationsModel

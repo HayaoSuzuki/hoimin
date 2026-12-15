@@ -970,6 +970,7 @@ jobs:
             HoiminOracle.SpoolFinalization
             HoiminOracle.SpoolCounter
             HoiminOracle.SpoolWords
+            HoiminOracle.SpoolPartitions
             HoiminOracle.SpoolCounterCases
             HoiminOracle.SpoolReversalCases
             ProcessOutputAuditMain
