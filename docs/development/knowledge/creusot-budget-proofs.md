@@ -26,9 +26,9 @@ sources:
   sha256: e1858224487348ab01e22c72fbda09106892ceb7760d0b9d92ba5acb81d34342
 - id: comparison
   resource: ../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: ac87050b222fdc959cd450a5ba317ee0fa72ae06ce070cc349a857866048f9a1
+  sha256: 87e92e6277c3a7d22deb7070b0a5e5c7e02afec112257d90c64dad42d69f3940
 - id: replay
   resource: ../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs
   revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
@@ -36,19 +36,49 @@ sources:
   sha256: 2bb567e79e20e565be8de405e32092266d0f5b43f53bb2cb0a103cc2069f42a0
 - id: gate
   resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: 94cffa09d873beb1d23c17db317848ecc7f63512a6f5fa541c5358a794ccfdd1
+  sha256: 315c50c5ad3cfbb536c40f5ec4c515b673be69559a317ad08070eb8aeb298a76
 - id: gate-itf
   resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: 4d3a5b22bcea8324a2739199a6ccbd8f41393e7421d83b31784b2f0a67117806
+  sha256: 511164ca2adf0bc994994ae6aec397fcddaffacc8c2517907f2975d6de822d0a
 - id: gate-rust
   resource: ../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: 87cca4731f8a6a20cacbb9c459ff30b8b6b8ab8bed18fb00d5e9405b0e6979bb
+  sha256: 62fcfa7ca649008c870ec15ed1094f9928fae9b002bdc5e5bc01d63c3650d90f
+- id: restoration
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BaselineRestoration.lean
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: d5b38a8df4b13a7f78e8ad36c429b9b812813b809273c6bb0e84f746a745c561
+- id: restoration-itf
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BaselineRestorationITF.lean
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: f2acbe2678d76326de890b5c9f4b6b54554e5330c5377e7206be818663acfb86
+- id: restoration-rust
+  resource: ../../../crates/hoimin-core/tests/machine/quint_baseline.rs
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: 969a4b4b393afc6a8902c89d54705b4e81e3747a5b4b1786c5ca298b17a85100
+- id: trace
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetTrace.lean
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: ed659274e7e63830f51a9ba637694e3ec235deb08b7f66bd63851a444add9099
+- id: overlap
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: 4998aef27243028a9f37bd14da97dc413e957241d9dbaad3363ea9e978f3ce47
+- id: graph
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  working_tree: clean
+  sha256: 77c386255104967784fbbb362df208482b213ef31357d9bf7c01fb5120e7e181
 - id: record
   resource: ../work/reports/2026-10-19-issue-999-creusot-adoption.md
   revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
@@ -91,6 +121,12 @@ fixtures. A 32-bit host skips inputs whose selection count does not fit
 
 # When analysis can start
 
+After a successful baseline, worker reset and output acknowledgement
+may arrive in either order. Exactly one successful reset releases the
+next request. Ordinary and explicit ID runs start analysis. Top and sample
+runs request a budget observation. The restoration traces exercise both
+orders, rejection, interruption and failure in all four modes.[^restoration][^restoration-itf][^restoration-rust]
+
 The Lean theorem `Gate.analysis_order` applies the translated contracts to
 the observed remaining budget. On any finite path reaching analysis, the
 only accepted input is the observation if the budget suffices. A shortfall
@@ -101,9 +137,19 @@ the gate, no callback can reopen it.[^gate][^refinement]
 The Lean and Rust replays use the same Quint traces. The Lean checker
 requires coverage of every enabled input from every reachable gate state
 for the fixture with 30 selections, one worker, a 17-second baseline and
-four remaining durations. Rust exercises the public transition function.
-This gives evidence for those histories only. The gate theorem neither
-proves the Rust event loop nor guarantees that a callback will arrive.[^gate-itf][^gate-rust]
+four remaining durations.[^gate-itf][^trace]
+
+`Overlap.analysis_order` preserves the warning rule when the baseline
+output is still pending. Acknowledging it leaves any warning pending.
+Each accepted input increases a rank bounded by three. Rejected inputs
+preserve both the budget state and baseline output status.[^overlap]
+
+For the same four durations, Lean generates 35 states and 218 transitions.
+Rust checks every accepted order and retries rejected callbacks at each
+prefix for top and sample selection. The graph includes failure of the
+baseline output while waiting for an observation or a warning. The proof
+covers the model. Replay checks the public Rust transition on this finite
+fixture. Eventual callback delivery remains an assumption.[^graph][^gate-rust]
 
 # Proof execution and trust
 
@@ -159,4 +205,10 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^gate]: [Budget observation and acknowledgement order](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean).
 [^gate-itf]: [Trace comparison and coverage](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean).
 [^gate-rust]: [Public transition replay](../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs).
+[^restoration]: [Reset and output order](../../../formal/HoiminOracle/HoiminOracle/BaselineRestoration.lean).
+[^restoration-itf]: [Restoration schedules](../../../formal/HoiminOracle/HoiminOracle/BaselineRestorationITF.lean).
+[^restoration-rust]: [Four selection modes in Rust](../../../crates/hoimin-core/tests/machine/quint_baseline.rs).
+[^trace]: [Shared snapshot and coverage checks](../../../formal/HoiminOracle/HoiminOracle/BudgetTrace.lean).
+[^overlap]: [Combined order and progress proofs](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean).
+[^graph]: [Transition graph generator](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean).
 [^record]: [Adoption evidence and review record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).

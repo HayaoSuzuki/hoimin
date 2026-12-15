@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: e35c6644c4b81e1ccab230efb37f29a9cec69cd05b4f4a60686a6b938ac275a1
+  sha256: 1cbcd413f62517ba500e2e98f92dcad9cb4d00bee66d7ac28ad9be90326db442
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
-  sha256: c7cb2053faaf07a25d3977e3cb97f1cd0cd528e0c6305ecb487fd8fdd4e20435
+  sha256: ccea660637215c8a2c0323fa64d9fee264a109a4b9de37868bcd8817aad0ca3a
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -71,7 +71,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [baseline restoration](../../../formal/quint/README.md#baseline-restoration) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
 
 # Publication and checking operations
 
@@ -121,8 +121,9 @@ all three release targets using no-cache strategy replay. Its 30-minute budget
 includes image setup; tool-image caching cannot substitute for a new proof.
 Missing or stale source contracts/goals and final unproved goals fail the job.
 The Lean audit separately checks the projection contract text against
-the Creusot manifest. It replays the ordered verification budget traces
-and rejects missing state and input pairs for the finite fixture. See
+the Creusot manifest. It replays restoration and ordered verification
+budget traces, rejects missing state and input pairs, and checks the
+generated graph for pending baseline output against the Lean model. See
 the [proof contract and evidence](creusot-budget-proofs.md) for the
 scope of the arithmetic and warning order theorems.[^ci][^recovery]
 
