@@ -1,4 +1,5 @@
 import HoiminOracle.WorkerSettlementITF
+import HoiminOracle.WorkerSettlementResumeITF
 import HoiminOracle.WorkerSettlementProgress
 import HoiminOracle.WorkerSettlementStreamGraph
 
@@ -66,8 +67,16 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] => Audit.corpus path false
   | ["--output-stream", path] => HoiminOracle.WorkerSettlement.Stream.Graph.corpus path true
   | ["--check-stream", path] => HoiminOracle.WorkerSettlement.Stream.Graph.corpus path false
-  | ["--sensitivity"] => ITF.sensitivity
-  | ["--check-quint", dir] => ITF.check dir
+  | ["--output-resume", path] => HoiminOracle.WorkerSettlement.Resume.ITF.corpus path true
+  | ["--check-resume", path] => HoiminOracle.WorkerSettlement.Resume.ITF.corpus path false
+  | ["--sensitivity"] =>
+    let status ← ITF.sensitivity
+    if status != 0 then return status
+    HoiminOracle.WorkerSettlement.Resume.ITF.sensitivity
+  | ["--check-quint", dir] =>
+    let status ← ITF.check dir
+    if status != 0 then return status
+    HoiminOracle.WorkerSettlement.Resume.ITF.check dir
   | _ =>
-    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH"
+    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH"
     return 2

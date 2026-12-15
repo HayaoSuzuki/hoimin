@@ -14,6 +14,7 @@ structure Protocol (S E R : Type) where
   modelName : Option String := none
   start : S
   accepted : R
+  initialReply : R := accepted
   commands : List E
   dispatch : E → Json
   snapshot : S → R → Json
@@ -33,7 +34,7 @@ def row (index : Nat) (command : Json) (s : S) (reply : R) : Json :=
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]),
     (p.variableName "dispatch", command), (p.variableName "s", p.snapshot s reply)]
 
-def initial := p.row 0 (tag "Init") p.start p.accepted
+def initial := p.row 0 (tag "Init") p.start p.initialReply
 
 variable [Repr S] [Repr E] [BEq R]
 

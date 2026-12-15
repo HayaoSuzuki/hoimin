@@ -698,6 +698,7 @@ jobs:
             HoiminOracle.WorkerSettlementITF
             HoiminOracle.WorkerSettlementResume
             HoiminOracle.WorkerSettlementResumeProofs
+            HoiminOracle.WorkerSettlementResumeITF
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion
@@ -1250,6 +1251,8 @@ jobs:
             lake exe generate_completion -- --check-quint ../quint/traces
           run_guard check-worker-stream \
             lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl
+          run_guard check-worker-resume \
+            lake exe generate_worker_settlement -- --check-resume corpus/worker-resume.jsonl
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \
