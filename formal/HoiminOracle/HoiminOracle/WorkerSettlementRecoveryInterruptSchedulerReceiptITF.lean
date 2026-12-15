@@ -1,4 +1,5 @@
 import HoiminOracle.ReportExportITF
+import HoiminOracle.ReportExportReceipts
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptITF
 
@@ -24,6 +25,7 @@ private def compareLate (suffix : String) (states : Array ReportExport.State) : 
 
 def check (dir : System.FilePath) : IO UInt32 := do
   HoiminOracle.ReportExport.ITF.check dir compareLate
+  ReportExport.Receipts.audit
   return 0
 
 end HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptITF
