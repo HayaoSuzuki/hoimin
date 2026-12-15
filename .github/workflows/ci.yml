@@ -967,6 +967,7 @@ jobs:
             HoiminOracle.SpoolPartialCases
             HoiminOracle.SpoolAcknowledgement
             HoiminOracle.SpoolReversal
+            HoiminOracle.SpoolFinalization
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases

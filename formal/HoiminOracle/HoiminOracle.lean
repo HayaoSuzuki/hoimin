@@ -230,6 +230,7 @@ import HoiminOracle.SpoolCursor
 import HoiminOracle.SpoolPartialCases
 import HoiminOracle.SpoolAcknowledgement
 import HoiminOracle.SpoolReversal
+import HoiminOracle.SpoolFinalization
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel
