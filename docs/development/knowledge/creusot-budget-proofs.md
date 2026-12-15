@@ -31,14 +31,14 @@ sources:
   sha256: 87e92e6277c3a7d22deb7070b0a5e5c7e02afec112257d90c64dad42d69f3940
 - id: replay
   resource: ../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs
-  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  revision: 3e86390571533262ca7246c436fc6af729e13409
   working_tree: clean
-  sha256: 2bb567e79e20e565be8de405e32092266d0f5b43f53bb2cb0a103cc2069f42a0
+  sha256: e4e0272af7b15a06f63269f6d5dea0f6a76c65262e42d61ed006403bbeda0105
 - id: gate
   resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: 3e86390571533262ca7246c436fc6af729e13409
   working_tree: clean
-  sha256: 315c50c5ad3cfbb536c40f5ec4c515b673be69559a317ad08070eb8aeb298a76
+  sha256: 48df52afb12d409652db8d26129baf5818552eec2d2931708d8d9d140f8f6e21
 - id: gate-itf
   resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean
   revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
@@ -79,6 +79,16 @@ sources:
   revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
   working_tree: clean
   sha256: 77c386255104967784fbbb362df208482b213ef31357d9bf7c01fb5120e7e181
+- id: boundary
+  resource: ../../../crates/hoimin-core/tests/machine/lean_budget.rs
+  revision: 3e86390571533262ca7246c436fc6af729e13409
+  working_tree: clean
+  sha256: 619104329e715645fce2e0b85a69e8fe416d4c9625397148b371d6b9cc41b0cb
+- id: schema
+  resource: ../../../crates/hoimin-core/tests/support/top_budget.rs
+  revision: 3e86390571533262ca7246c436fc6af729e13409
+  working_tree: clean
+  sha256: c71c9ae84df52bd18d9158438d88176925ca62f5041d10a2a884af688e582b45
 - id: record
   resource: ../work/reports/2026-10-19-issue-999-creusot-adoption.md
   revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
@@ -117,7 +127,17 @@ clauses.[^comparison][^runner][^refinement]
 
 The Rust replay compares every field and the warning on the selected
 fixtures. A 32-bit host skips inputs whose selection count does not fit
-`usize`.[^replay]
+`usize`.[^replay][^schema]
+
+`Gate.observation_boundary` relates the first observation to a previously
+computed capacity for any new remaining duration. Rust exercises eight top
+and seven sample configurations through the public run machine. Each uses
+the fixture reading, equality and each representable adjacent nanosecond.
+The requested count exceeds the selected count, and nonempty ranked inputs
+repeat an ID. Cases include one and four workers, fixed and automatic
+timeouts, and adjacent values at saturation. These are synthetic events.
+Four large-count cases remain arithmetic-only because they would require
+billions of IDs. Empty selection is valid for top only.[^gate][^boundary]
 
 # When analysis can start
 
@@ -211,4 +231,6 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^trace]: [Shared snapshot and coverage checks](../../../formal/HoiminOracle/HoiminOracle/BudgetTrace.lean).
 [^overlap]: [Combined order and progress proofs](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean).
 [^graph]: [Transition graph generator](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean).
+[^boundary]: [Projection boundaries through the run machine](../../../crates/hoimin-core/tests/machine/lean_budget.rs).
+[^schema]: [Shared corpus validation](../../../crates/hoimin-core/tests/support/top_budget.rs).
 [^record]: [Adoption evidence and review record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).
