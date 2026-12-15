@@ -6734,24 +6734,7 @@ fn waiting_for_analysis() -> (RunState, Vec<RunEffect>) {
 
 fn waiting_for_analysis_with(config: RunConfig) -> (RunState, Vec<RunEffect>) {
     let (state, effects) = waiting_for_baseline_with(config);
-    let baseline_id = effect_id(find_effect(&effects, |effect| {
-        matches!(effect, RunEffect::RunBaseline(_))
-    }));
-    let (state, effects) = transition(
-        state,
-        RunEvent::BaselineFinished(process_finished(baseline_id, ProcessTermination::Exit(0))),
-    )
-    .unwrap();
-    let output_id = effect_id(find_effect(&effects, |effect| {
-        matches!(effect, RunEffect::EmitOutput(_))
-    }));
-    let (state, emitted) = transition(
-        state,
-        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
-    )
-    .unwrap();
-    assert_eq!(emitted, Vec::new());
-    complete_baseline_restoration(state, &effects)
+    complete_analysis_baseline(state, &effects)
 }
 
 fn waiting_for_baseline_with(config: RunConfig) -> (RunState, Vec<RunEffect>) {
@@ -7162,7 +7145,14 @@ fn waiting_for_selected_analysis(
     requested_workers: u32,
 ) -> (RunState, Vec<RunEffect>) {
     let (state, effects) = waiting_for_selected_baseline(initial_state, requested_workers);
-    let baseline_id = effect_id(find_effect(&effects, |effect| {
+    complete_analysis_baseline(state, &effects)
+}
+
+fn complete_analysis_baseline(
+    state: RunState,
+    effects: &[RunEffect],
+) -> (RunState, Vec<RunEffect>) {
+    let baseline_id = effect_id(find_effect(effects, |effect| {
         matches!(effect, RunEffect::RunBaseline(_))
     }));
     let (state, effects) = transition(
