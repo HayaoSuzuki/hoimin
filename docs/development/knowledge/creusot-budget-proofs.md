@@ -6,8 +6,8 @@ status: draft
 sources:
 - id: guide
   resource: ../../../formal/creusot/README.md
-  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
-  working_tree: modified
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  working_tree: clean
   sha256: 1ad31b64114c64cb126eebd6f01bad11c056aead5e5fbf845a8b2edbe3662590
 - id: manifest
   resource: ../../../formal/creusot/obligations.json
@@ -21,19 +21,34 @@ sources:
   sha256: cd6a9179bd5df1ab00817f364e57fcb86e1a0fc97f241ab1bb29e6e5b188b2b5
 - id: refinement
   resource: ../../../formal/HoiminOracle/HoiminOracle/TopBudgetRefinement.lean
-  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
   working_tree: clean
   sha256: e1858224487348ab01e22c72fbda09106892ceb7760d0b9d92ba5acb81d34342
 - id: comparison
   resource: ../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean
-  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
   working_tree: clean
-  sha256: f44e2ce4d280899d6292e6f66bda7844454fb03adfc2aff9c36e0e4c99843c83
+  sha256: ac87050b222fdc959cd450a5ba317ee0fa72ae06ce070cc349a857866048f9a1
 - id: replay
   resource: ../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs
   revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
   working_tree: clean
   sha256: 2bb567e79e20e565be8de405e32092266d0f5b43f53bb2cb0a103cc2069f42a0
+- id: gate
+  resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  working_tree: clean
+  sha256: 94cffa09d873beb1d23c17db317848ecc7f63512a6f5fa541c5358a794ccfdd1
+- id: gate-itf
+  resource: ../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  working_tree: clean
+  sha256: 4d3a5b22bcea8324a2739199a6ccbd8f41393e7421d83b31784b2f0a67117806
+- id: gate-rust
+  resource: ../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
+  working_tree: clean
+  sha256: 87cca4731f8a6a20cacbb9c459ff30b8b6b8ab8bed18fb00d5e9405b0e6979bb
 - id: record
   resource: ../work/reports/2026-10-19-issue-999-creusot-adoption.md
   revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
@@ -73,6 +88,22 @@ clauses.[^comparison][^runner][^refinement]
 The Rust replay compares every field and the warning on the selected
 fixtures. A 32-bit host skips inputs whose selection count does not fit
 `usize`.[^replay]
+
+# When analysis can start
+
+The Lean theorem `Gate.analysis_order` applies the translated contracts to
+the observed remaining budget. On any finite path reaching analysis, the
+only accepted input is the observation if the budget suffices. A shortfall
+also requires a subsequent warning acknowledgement. Duplicate and retired
+callbacks preserve the state. Once cancellation, deadline or failure closes
+the gate, no callback can reopen it.[^gate][^refinement]
+
+The Lean and Rust replays use the same Quint traces. The Lean checker
+requires coverage of every enabled input from every reachable gate state
+for the fixture with 30 selections, one worker, a 17-second baseline and
+four remaining durations. Rust exercises the public transition function.
+This gives evidence for those histories only. The gate theorem neither
+proves the Rust event loop nor guarantees that a callback will arrive.[^gate-itf][^gate-rust]
 
 # Proof execution and trust
 
@@ -125,4 +156,7 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^refinement]: [Contract translation and equivalence proof](../../../formal/HoiminOracle/HoiminOracle/TopBudgetRefinement.lean).
 [^comparison]: [Lean manifest and corpus checks](../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean).
 [^replay]: [Public Rust projection replay](../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs).
+[^gate]: [Budget observation and acknowledgement order](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean).
+[^gate-itf]: [Trace comparison and coverage](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean).
+[^gate-rust]: [Public transition replay](../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs).
 [^record]: [Adoption evidence and review record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).

@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 15b34d1f647df1f6b8a7310ef6108209e77148cd
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
   working_tree: clean
-  sha256: 8544585b75082c62f3d7d5446a282c1676ed04f5d66e8f4a32d5fc74a9c0dfb8
+  sha256: e35c6644c4b81e1ccab230efb37f29a9cec69cd05b4f4a60686a6b938ac275a1
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 9dc6c4cb1e271c75debd0614f1160e6163078faf
+  revision: 391401cc10ca341175563553091b3f70e2150ff0
   working_tree: clean
-  sha256: 1eeb3174ecfb3bda2f1bdaac5f7d30593774c1dd5e06185c75593e2751a0f41a
+  sha256: c7cb2053faaf07a25d3977e3cb97f1cd0cd528e0c6305ecb487fd8fdd4e20435
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -71,7 +71,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
 
 # Publication and checking operations
 
@@ -121,8 +121,10 @@ all three release targets using no-cache strategy replay. Its 30-minute budget
 includes image setup; tool-image caching cannot substitute for a new proof.
 Missing or stale source contracts/goals and final unproved goals fail the job.
 The Lean audit separately checks the projection contract text against
-the Creusot manifest. See the [proof contract and evidence](creusot-budget-proofs.md)
-for the scope of the equivalence theorem.[^ci]
+the Creusot manifest. It replays the ordered verification budget traces
+and rejects missing state and input pairs for the finite fixture. See
+the [proof contract and evidence](creusot-budget-proofs.md) for the
+scope of the arithmetic and warning order theorems.[^ci][^recovery]
 
 # Python runtime coverage
 
