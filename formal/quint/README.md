@@ -4516,6 +4516,66 @@ Run the scheduler commands above and the
 [parallel failure recovery commands](#parallel-failure-recovery) to
 repeat both comparisons.
 
+### Final JSONL write after a rejected save
+
+A single worker executes a candidate in a fresh session. SQLite rejects
+the candidate transaction at commit. The CLI reports the result and
+attempts to write the final summary. The [Lean model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalWrite.lean)
+tracks what a collecting writer has accepted and whether the report
+handler returned successfully.
+
+| First failure on the final record | Bytes accepted | Handler succeeded |
+| --- | --- | --- |
+| Body after the event tag | JSON fragment | No |
+| Newline | Complete JSON document without a newline | No |
+| Record flush | Complete JSONL line | No |
+| None | Complete JSONL line | Yes |
+
+The shell then tries to flush stdout and stderr, even if the record
+failed. When both explicit flushes fail, the returned error identifies
+stdout. The comparison checks the order of errors from deferred execution
+cleanup, the final capacity query, the record, the explicit flushes and
+delivery cleanup. Later attempts to flush a diagnostic after cleanup
+fall outside this sequence.
+
+The earlier delivery model uses handler success for its report flag.
+Lean proves that when the record flush fails, a reader can see a complete
+line even though that flag is absent. Mapping the detailed errors back
+to capacity, write, flush and cleanup preserves their order in the
+earlier model. Both models agree on the session flags when execution
+cleanup is clean or has a confirmed failure.
+Deferred execution cleanup also blocks acknowledgement.
+
+The [generator](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalWriteCases.lean)
+covers every combination of the three execution cleanup results, capacity
+query, four record outcomes, both explicit flushes and delivery cleanup.
+It adds a rejected session commit only when the shell requests one.
+Lean proves this coverage condition. The [388 histories](../HoiminOracle/corpus/worker-final-write.jsonl)
+run each combination with and without a cancellation queued during
+the candidate commit. Eight altered predictions check sensitivity.
+
+The [CLI replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write.rs)
+checks 2,020 submitted transitions. In 380 histories it supplies two
+withheld replies to a separate machine copy. Of the eight histories
+that acknowledge output, four commit the incomplete run and four roll
+back the close. The CLI retains exit code 2 or 130 in both cases.
+No history saves the candidate. On resume, the test checks that the same
+run executes that candidate again and that SQLite stores its result.
+
+The close failure fixture temporarily installs a deferred foreign key
+and trigger. Keeping a read-only connection open while removing them
+caused the resume preflight to report `session.open` on macOS. The test
+closes the reader first so the writer can checkpoint the restored schema.
+The model assumes a compatible database on resume, successful diagnostics
+and no timeout during delivery. The byte observations apply to this
+writer and give no guarantee about data reaching a remote reader.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-final-write corpus/worker-final-write.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::
+```
+
 ## Session process results
 
 `ProcessResult` starts with one running session candidate. It models
