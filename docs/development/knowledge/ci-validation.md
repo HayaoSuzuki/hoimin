@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 021a4e92f6ce465f1e681c1e41d93d1b8db0fb98
+  revision: 9c65d5d827c86b3c6613c185ca640d1902183f38
   working_tree: clean
-  sha256: 5b8f51239c90f8d9d0177b8e976fa2e9d7d89216e6afea82038760f498f19232
+  sha256: bacc79b51f64003b9e75d792c8fa25e03fa29b615f085df8c934395b86899a73
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 021a4e92f6ce465f1e681c1e41d93d1b8db0fb98
+  revision: 9c65d5d827c86b3c6613c185ca640d1902183f38
   working_tree: clean
-  sha256: 5150eb0f0371f145b6a8bfef511488521c3b48a8ec665a3a7341c46f5cd41e4b
+  sha256: 9efc73df8c183d8724ab2d21357ba3f68bfb8f44c127ddfc2509acab56a2a1d5
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -69,6 +69,15 @@ and spool handoff. The Rust tests vary selection modes and baseline
 acknowledgement timing. They also replay two-target histories with and
 without repeated warnings. These tests cover finite schedules on one worker.[^ci][^recovery]
 
+# Candidate selection
+
+The Lean audit replays the explicit stream, ordered discovery and ordered
+drain schedules. It checks the generated graphs for drift and rejects
+eleven altered histories. The Rust replay compares public dispatch and
+report effects across the generated graphs. Interrupted runs begin
+before the first apply. The ordered tests reserve enough workers for
+every selected candidate.[^ci][^recovery]
+
 # Release assembly recovery
 
 The Lean audit replays committed Quint recovery traces and checks the
@@ -81,7 +90,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration), [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget), [analysis diagnostics](../../../formal/quint/README.md#analysis-diagnostics) and [analysis spool handoff](../../../formal/quint/README.md#analysis-spool-handoff).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration), [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget), [analysis diagnostics](../../../formal/quint/README.md#analysis-diagnostics), [analysis spool handoff](../../../formal/quint/README.md#analysis-spool-handoff) and [candidate dispatch](../../../formal/quint/README.md#candidate-dispatch-proofs-and-rust-replay).
 
 # Publication and checking operations
 
