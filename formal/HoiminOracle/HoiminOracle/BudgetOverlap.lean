@@ -50,7 +50,7 @@ theorem output_preserves_gate {i : Input} {s t : State} {reply : Reply}
 
 private theorem project_budget {i : Input} {s t : State} {reply : Reply} {e : Gate.Event}
     (ran : step i s (.budget e) = some (t, reply)) :
-    Gate.step i s.gate e = some (t.gate, reply) := by
+    Gate.step i s.gate e = some (t.gate, reply) ∧ t.emitted = s.emitted := by
   simp only [step] at ran
   split at ran
   · contradiction
@@ -60,7 +60,7 @@ private theorem project_budget {i : Input} {s t : State} {reply : Reply} {e : Ga
     obtain ⟨g, r⟩ := pair
     simp [h] at ran
     obtain ⟨rfl, rfl⟩ := ran
-    rfl
+    exact ⟨rfl, rfl⟩
 
 theorem Reached.project {i : Input} {s : State} {before : List Restoration.Event}
     {events : List Gate.Event} (path : Reached i before s events) :
@@ -73,7 +73,51 @@ theorem Reached.project {i : Input} {s : State} {before : List Restoration.Event
     | output =>
       rw [output_preserves_gate ran]
       exact ih.2
-    | budget _ => exact .next ih.2 (project_budget ran)
+    | budget _ => exact .next ih.2 (project_budget ran).1
+
+-- There are at most two accepted budget inputs and one independent
+-- baseline acknowledgement. Rejected callbacks need no further unfolding.
+def State.rank (s : State) : Nat := s.gate.accepted.length + s.emitted.toNat
+
+theorem rank_bound (s : State) : s.rank ≤ 3 := by
+  have bound : s.gate.accepted.length ≤ 2 := by
+    cases h : s.gate with
+    | analyzing _ b => cases b <;> simp [Gate.State.accepted]
+    | stopped _ n => cases n <;> simp [Gate.State.accepted]
+    | _ => simp [Gate.State.accepted]
+  unfold State.rank
+  cases s.emitted <;> simp <;> omega
+
+theorem progress {i : Input} {before : List Restoration.Event} {events : List Gate.Event}
+    {s t : State} {e : Event} {reply : Reply} (path : Reached i before s events)
+    (ran : step i s e = some (t, reply)) :
+    if reply = .accepted then t.rank = s.rank + 1 else t = s := by
+  cases e with
+  | output =>
+    simp only [step, Option.some.injEq, Prod.mk.injEq] at ran
+    rw [← ran.1, ← ran.2]
+    by_cases h : s.outputReply = .accepted
+    · have b : s.emitted = false := by
+        cases eq : s.emitted
+        · rfl
+        · simp [State.outputReply, eq] at h
+      simp [h, State.rank, b]
+    · simp [h]
+  | budget input =>
+    obtain ⟨projected, emitted⟩ := project_budget ran
+    split
+    · rename_i h
+      subst reply
+      have src := path.project.2.invariant.2
+      have dst := (Reached.next path ran).project.2.invariant.2
+      simp only [recordBudget, record] at dst
+      rw [src] at dst
+      simp [State.rank, ← dst, emitted, Nat.add_right_comm]
+    · rename_i h
+      have unchanged := Gate.rejected_unchanged projected h
+      cases t
+      cases s
+      simp_all only
 
 theorem analysis_order {i : Input} {n : Nat} {warned emitted : Bool}
     {before : List Restoration.Event} {events : List Gate.Event}
