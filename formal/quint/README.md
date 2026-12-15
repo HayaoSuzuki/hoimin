@@ -4373,6 +4373,70 @@ cargo test --locked -p hoimin-cli --test report_handler
 cargo test --locked -p hoimin-cli --lib report::delivery::tests
 ```
 
+### Stops queued during serial recovery
+
+A stop can arrive while the [CLI](../../crates/hoimin-cli/src/shell.rs)
+waits for a serial session save or candidate write. If the operation
+fails within shutdown grace, the CLI submits the failure first. It puts
+the stop in `priority_event` for the next iteration. The restricted proof
+above assumes an empty queue. A failed save with one finish output left
+and a queued deadline already violates that assumption.
+
+The [scheduler model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptScheduler.lean)
+consumes one queued stop before polling the disk monitor. Once recovery
+starts, `stop_signalled` masks fresh cancellation and deadline requests.
+The monitor can still supply one disk stop if none has been delivered.
+A queued disk stop consumes that allowance. The remaining events satisfy
+the restricted policy.
+
+The [proofs](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerProofs.lean)
+cover finite schedules that reach cleanup. For a generic failure on a
+nonempty plan with workers, the reply bound remains `B` plus two if a disk
+stop precedes cleanup. An intact drain still counts and finishes each
+loaded candidate exactly once. For an initial delivery failure the bound
+is three, plus one for a queued cancellation or deadline, plus two for a
+disk stop before cleanup. Count replies after the initial failure and
+exclude stop events. The following sequence attains six.
+
+1. A queued cancellation starts verification. Verification fails.
+2. A disk stop retires the pending diagnostic. Its own diagnostic succeeds.
+3. Verification fails again and its diagnostic succeeds.
+4. Cleanup is deferred and the cleanup diagnostic succeeds.
+
+The [grace model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerGrace.lean)
+requires a completion strictly before the cutoff. For cancellation this
+cutoff is the earlier of the first request time and the run deadline,
+plus grace. When cancellation and the deadline are both ready, cancellation
+wins selection. A cancellation requested at or after the deadline keeps
+the total timeout budget. A disk stop starts its grace at observation.
+If the wait expires, the scheduler submits neither the failed completion
+nor the queued stop to the machine.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler.rs)
+compares 43 [Lean histories](../HoiminOracle/corpus/worker-scheduler.jsonl)
+and 183 transitions with the dispatch loop. It pauses a SQLite commit
+or a candidate start or finish write, then controls cancellation, the
+clock and disk measurements. It compares accepted events, subsequent
+requests, ID retirement, machine exit codes and disk stop presence.
+The longest cases edit a temporary input file to make both verifications
+fail. The machine retains code 130 for cancellation or 2 for deadline,
+and the outer CLI returns a deferred cleanup error. Twelve waits expire
+with no recovery transitions. The test checks the reason returned while
+the operation was still blocked. Five altered scheduler decisions test
+whether the generated histories distinguish changes in behavior.
+
+These examples use one worker, a fresh session and no disk stop recorded
+by the initial failure. The proofs assume representable clock arithmetic.
+The exact cutoff equality is checked in Lean. The CLI runs exercise both
+sides of the cutoff. They do not exhaust asynchronous interleavings or
+prove that shutdown finishes on time.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-scheduler corpus/worker-scheduler.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::
+```
+
 ## Session process results
 
 `ProcessResult` starts with one running session candidate. It models
