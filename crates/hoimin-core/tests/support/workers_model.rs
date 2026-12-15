@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-fn candidate(index: usize) -> MutationCandidate {
+pub fn candidate(index: usize) -> MutationCandidate {
     MutationCandidate {
         id: format!("m{index}"),
         sequence: u64::try_from(index).unwrap(),
@@ -22,10 +22,10 @@ fn candidate(index: usize) -> MutationCandidate {
         file_hash: "hash".into(),
     }
 }
-fn index(id: &str) -> usize {
+pub fn index(id: &str) -> usize {
     id.strip_prefix('m').unwrap().parse().unwrap()
 }
-fn process(id: EffectId, worker: u32, status: MutationStatus) -> ProcessFinished {
+pub fn process(id: EffectId, worker: u32, status: MutationStatus) -> ProcessFinished {
     let termination = match status {
         MutationStatus::Killed => ProcessTermination::Exit(1),
         MutationStatus::Survived => ProcessTermination::Exit(0),
@@ -76,8 +76,12 @@ fn insert(
         assert!(pending.insert(effect.id(), effect).is_none());
     }
 }
-/// Complete only setup work; leave one `ApplyMutation` pending per worker.
-fn bootstrap(session: bool, jobs: usize) -> (RunState, BTreeMap<EffectId, RunEffect>, u64) {
+/// Stop at the spool boundary or preload one pending apply per worker.
+pub fn bootstrap(
+    session: bool,
+    jobs: usize,
+    spool_records: Option<usize>,
+) -> (RunState, BTreeMap<EffectId, RunEffect>, u64) {
     let state = RunState::new(
         "worker-run",
         config(session, jobs),
@@ -92,7 +96,8 @@ fn bootstrap(session: bool, jobs: usize) -> (RunState, BTreeMap<EffectId, RunEff
     let mut loaded = 0;
     insert(&mut pending, effects, &mut sequence);
     for _ in 0..128 {
-        if pending.len() == jobs
+        if spool_records.is_none()
+            && pending.len() == jobs
             && pending
                 .values()
                 .all(|e| matches!(e, RunEffect::ApplyMutation(_)))
@@ -148,7 +153,7 @@ fn bootstrap(session: bool, jobs: usize) -> (RunState, BTreeMap<EffectId, RunEff
                 id: r.id,
                 spool: Some(CandidateSpoolRef {
                     token: "candidates".into(),
-                    records: u64::try_from(jobs).unwrap(),
+                    records: u64::try_from(spool_records.unwrap_or(jobs)).unwrap(),
                 }),
                 truncated: false,
                 diagnostics: vec![],
@@ -162,16 +167,16 @@ fn bootstrap(session: bool, jobs: usize) -> (RunState, BTreeMap<EffectId, RunEff
                     candidate: body,
                 })
             }
-            RunEffect::LookupStoredResult(r) => RunEvent::StoredResultLoaded(StoredResultLoaded {
-                id: r.id,
-                worker: r.worker,
-                result: None,
-            }),
+            RunEffect::LookupStoredResult(_) => success(&effect, MutationStatus::Killed),
             effect => panic!("unexpected bootstrap effect {effect:?}"),
         };
+        let at_spool = spool_records.is_some() && matches!(event, RunEvent::AnalysisFinished(_));
         let (next, effects) = transition(state, event).unwrap();
         state = next;
         insert(&mut pending, effects, &mut sequence);
+        if at_spool {
+            return (state, pending, sequence);
+        }
     }
     panic!("bootstrap did not reach parallel apply requests")
 }
@@ -191,7 +196,7 @@ fn slot(effect: &RunEffect) -> Option<(usize, u8)> {
         _ => None,
     }
 }
-fn success(effect: &RunEffect, status: MutationStatus) -> RunEvent {
+pub fn success(effect: &RunEffect, status: MutationStatus) -> RunEvent {
     match effect {
         RunEffect::ApplyMutation(r) => RunEvent::MutationApplied(MutationApplied {
             id: r.id,
@@ -229,7 +234,28 @@ fn success(effect: &RunEffect, status: MutationStatus) -> RunEvent {
             run_id: r.run_id.clone(),
             complete: r.complete,
         }),
+        RunEffect::LookupStoredResult(r) => RunEvent::StoredResultLoaded(StoredResultLoaded {
+            id: r.id,
+            worker: r.worker,
+            result: None,
+        }),
         effect => panic!("unexpected active effect {effect:?}"),
+    }
+}
+pub fn stop_event(cause: u8, available: u64) -> RunEvent {
+    match cause {
+        0 => RunEvent::CancellationRequested,
+        1 => RunEvent::DeadlineReached,
+        _ => RunEvent::DiskStopRequested(DiskStopRequested {
+            failure: DiskFailure {
+                reason: DiskFailureReason::FilesystemReserveReached(DiskObservation {
+                    owned_bytes: 4096,
+                    available_bytes: available,
+                    measured_in: Duration::from_millis(1),
+                }),
+                secondary: vec![],
+            },
+        }),
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -292,7 +318,7 @@ pub struct Driver {
 impl Driver {
     pub fn new(session: bool, jobs: usize) -> Self {
         assert!((1..=4).contains(&jobs));
-        let (state, pending, sequence) = bootstrap(session, jobs);
+        let (state, pending, sequence) = bootstrap(session, jobs, None);
         let issued = pending.keys().copied().collect();
         Self {
             state,
@@ -694,20 +720,7 @@ impl Driver {
                         }
                     }
                 }
-                let event = match cause {
-                    0 => RunEvent::CancellationRequested,
-                    1 => RunEvent::DeadlineReached,
-                    _ => RunEvent::DiskStopRequested(DiskStopRequested {
-                        failure: DiskFailure {
-                            reason: DiskFailureReason::FilesystemReserveReached(DiskObservation {
-                                owned_bytes: 4096,
-                                available_bytes: available,
-                                measured_in: Duration::from_millis(1),
-                            }),
-                            secondary: vec![],
-                        },
-                    }),
-                };
+                let event = stop_event(cause, available);
                 self.commit(event, None, true);
             }
             other => return self.invalid(other),
