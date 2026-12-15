@@ -97,6 +97,21 @@ theorem retained (c : Clock) (poll : Nat) (s : ReportAdmissionState) (active : s
     (reportAdmissionStep { detached with task := .queued } .start).task = .refused := by
   simp [abandon, reportOwnerHeld, reportAdmissionStep, reportMayStart, active] <;> decide
 
+-- The CLI relinquishes its own handle at return. Before expiry both
+-- tasks have joined. At expiry the task held at the barrier remains active.
+def ownership (c : Clock) (poll : Nat) (s : ReportAdmissionState) : Bool × Bool :=
+  let current := if expired c poll then s else reportAdmissionStep s .finish
+  let detached := abandon c poll current
+  (reportOwnerHeld detached, reportOwnerHeld (reportAdmissionStep detached .finish))
+
+theorem lifetime (c : Clock) (poll : Nat) (s : ReportAdmissionState) (active : s.task = .active) :
+    ownership c poll s = (expired c poll, false) := by
+  unfold ownership
+  cases expiry : expired c poll
+  · simp [abandon, reportAdmissionStep, reportOwnerHeld, active] <;> decide
+  · have h := retained c poll s active
+    exact Prod.ext h.1 h.2.1
+
 -- A fresh session with all executed outcomes durable, successful capacity
 -- and execution cleanup, and no other errors or timeouts during close.
 def session (a : Action) (fail timeout complete : Bool) : SessionDelivery :=
