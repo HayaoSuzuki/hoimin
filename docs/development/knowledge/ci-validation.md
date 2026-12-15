@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: ef9eae119dc7d493ef0ee27548086312460fdbf8
+  revision: 167d6bf88808a745bfd43a5e43517490b6095829
   working_tree: clean
-  sha256: 0b23acae01ebf03231ac2b3bdfc3d497f928c35cceb7bcf9c80ecfc814e69379
+  sha256: 480c73c5b58b2f23a4e35c775cf5d08a22dba3ed3d9dc0b008ab71178d4f58b8
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: ef9eae119dc7d493ef0ee27548086312460fdbf8
+  revision: 167d6bf88808a745bfd43a5e43517490b6095829
   working_tree: clean
-  sha256: 02a384b5e48a1081fce775cd604b2dc7ab470aeec7432ff7e0059afd66c1b346
+  sha256: ba256e7be18b70804d6a3de10cccbf3e972bfba34cb16edd1b0425062ba9801e
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -169,9 +169,18 @@ adds 96 histories, including 32 for an unsupported exclusive rename on
 Linux and macOS. It checks the worker result, the waiter's response and
 the shell result after resource close. Lean proves that a stopped gate
 cannot grant a new hard link attempt after the rename fails. CI checks
-20 altered predictions across both corpora and rejects five corrupted
-Quint snapshots. The trace comparison covers selected fields in 15
-publication and export histories.[^ci][^recovery]
+20 altered predictions across both corpora. The combined model
+accounts for 32 cases where the shell result differs from the
+standalone export result.[^ci][^recovery]
+
+The [report graph comparison](../../../formal/quint/README.md#report-graphs-and-cli-observations)
+checks all 5,764 states and 9,587 distinct edges in the three finite
+publication, staging and export models. The Lean audit compares fresh
+TLC dumps, including repeated edges, and rejects a target swap in
+each graph. It also replays all 132 transitions of 21 committed Quint
+histories from their initial states. The kernel checks the receipt
+projection on the 96 modeled schedules. Rust tests separately exercise
+those schedules with controlled timing and filesystem errors.[^ci][^recovery]
 
 # Release assembly recovery
 
