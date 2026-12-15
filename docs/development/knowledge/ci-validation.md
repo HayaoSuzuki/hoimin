@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 0061e15860872d5c94a74fc46a7b16da90f70b20
+  revision: ef9eae119dc7d493ef0ee27548086312460fdbf8
   working_tree: clean
-  sha256: 66cf053f0e1ffec0360c3affde82aadc59607efcfd3bbb742de9ff896a043e05
+  sha256: 0b23acae01ebf03231ac2b3bdfc3d497f928c35cceb7bcf9c80ecfc814e69379
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 0061e15860872d5c94a74fc46a7b16da90f70b20
+  revision: ef9eae119dc7d493ef0ee27548086312460fdbf8
   working_tree: clean
-  sha256: a5de36d39a1d640c1aa05127abdc2c08129f65e8d107af4e91d3b7a50fae0799
+  sha256: 02a384b5e48a1081fce775cd604b2dc7ab470aeec7432ff7e0059afd66c1b346
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -161,6 +161,17 @@ operation still holds the delivery child. The test records the bytes
 and the child lifetime at three points, verifies the SQLite results
 and resumes each session. Lean proves when the final frame can change
 after return. CI checks eight altered predictions.[^ci][^recovery]
+
+The [named archive comparison](../../../formal/quint/README.md#named-archives-and-session-completion)
+checks publication, session closure and resume in 264 CLI histories.
+The [receipt comparison](../../../formal/quint/README.md#archive-receipts-after-session-close)
+adds 96 histories, including 32 for an unsupported exclusive rename on
+Linux and macOS. It checks the worker result, the waiter's response and
+the shell result after resource close. Lean proves that a stopped gate
+cannot grant a new hard link attempt after the rename fails. CI checks
+20 altered predictions across both corpora and rejects five corrupted
+Quint snapshots. The trace comparison covers selected fields in 15
+publication and export histories.[^ci][^recovery]
 
 # Release assembly recovery
 
