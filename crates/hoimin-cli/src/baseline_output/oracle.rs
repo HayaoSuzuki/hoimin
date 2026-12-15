@@ -14,6 +14,8 @@ use super::{
 };
 use crate::report::ReportHandler;
 
+mod utf8;
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
