@@ -5563,6 +5563,59 @@ cargo test --locked -p hoimin-cli --lib spool_counter::
 cargo test --locked -p hoimin-cli --test baseline_output --test process_handler
 ```
 
+### Baseline output decoding
+
+The CLI reports the offset of the first **raw byte** in each diagnostic.
+A replacement character may stand for several bytes. Escaping a control
+character may add several visible characters. Neither changes the offset.
+
+[BaselineDecoder](../HoiminOracle/HoiminOracle/BaselineDecoder.lean)
+models lossy UTF-8 decoding. At most three bytes wait for a continuation.
+A bad continuation ends the previous sequence and starts a new attempt
+with that same byte. [BaselineStream](../HoiminOracle/HoiminOracle/BaselineStream.lean)
+proves that complete reads cover the retained bytes exactly once and
+produce the same text for every partition. An incomplete final sequence
+produces one replacement character when the declared length is reached.
+An earlier file end signals a read error. The emitted prefix stays valid
+for every extension of the pending bytes.
+
+[BaselineLoop](../HoiminOracle/HoiminOracle/BaselineLoop.lean) proves
+that the 64-bit offset and remaining count implement that stream model
+for nonempty reads of at most 16 KiB within the declared length. The
+offset, pending length and unread count always sum to the retained length.
+[BaselineUtf8](../HoiminOracle/HoiminOracle/BaselineUtf8.lean) proves that
+every string encoded by Lean's `String.toUTF8` decodes to its original
+scalars across arbitrary read boundaries.
+
+[BaselineTerminal](../HoiminOracle/HoiminOracle/BaselineTerminal.lean)
+connects successful spool finalization, including marker replacement,
+to the concatenated diagnostic bodies. Of the C0 and C1 controls and
+DEL, only LF and TAB pass through. Each body contains at most
+`6 × (16384 + 3)` Unicode scalars. The bound excludes the header and
+JSON serialization.
+
+The [corpus](../HoiminOracle/corpus/baseline-output.jsonl) contains 548
+schedules. It covers all 170 partitions of 27 short inputs with both
+complete and premature endings, plus 208 groups probing every next byte
+after 13 prefixes. The generator compares both Lean models. The Rust
+[replay](../../crates/hoimin-cli/src/baseline_output/oracle.rs) checks
+994 events, 12,345 two-part splits of complete inputs and the JSONL
+delivered by the report handler. Both models and the Rust replay also
+exercise premature endings with the maximum declared length. Rust
+injects 340 read errors and 1,075 diagnostic write failures.
+
+Rust checks every Unicode scalar and each proper nonempty prefix of
+its encoding. A CLI regression spans the marker and a 16 KiB read
+boundary. These checks sample malformed streams and delivery failures.
+They do not prove equivalence to Rust's UTF-8 library for every invalid
+input or cover every asynchronous I/O schedule.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline corpus/baseline-output.jsonl)
+cargo test --locked -p hoimin-cli --lib baseline_output::oracle
+cargo test --locked -p hoimin-cli --test baseline_output
+```
+
 ## Reduce execution-output copy
 
 `reduce_artifact_copy.qnt` models one execution log. The runner admits the
