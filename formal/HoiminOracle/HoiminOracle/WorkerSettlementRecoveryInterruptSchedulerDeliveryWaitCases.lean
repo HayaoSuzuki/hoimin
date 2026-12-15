@@ -65,12 +65,12 @@ theorem schedule (t : Trial) (valid : t ∈ trials) :
   rw [coverage] at valid
   cases stop <;> cases hold <;> first | rfl | simp at valid
 
-private def frameLabel : Frame → String
+def frameLabel : Frame → String
   | .fragment => "fragment"
   | .document => "document"
   | .line => "line"
 
-private def label : Stop → String
+def label : Stop → String
   | .quiet => "quiet"
   | .cancel => "cancel"
   | .deadline => "deadline"

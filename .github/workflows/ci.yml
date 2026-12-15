@@ -688,6 +688,7 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWait
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWaitCases
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchive
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchiveCases
             HoiminOracle.ProjectedDiskStopModel
             HoiminOracle.CleanupDiskStopModel
             HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
@@ -1291,6 +1292,8 @@ jobs:
             lake exe generate_worker_settlement -- --check-final-write corpus/worker-final-write.jsonl
           run_guard check-worker-delivery-wait \
             lake exe generate_worker_settlement -- --check-delivery-wait corpus/worker-delivery-wait.jsonl
+          run_guard check-worker-archive \
+            lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \
