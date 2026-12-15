@@ -44,6 +44,14 @@ async fn stream(
     let mut file = tokio::fs::File::open(path)
         .await
         .map_err(|error| ExportError::Read(error.to_string()))?;
+    stream_reader(&mut file, report, baseline).await
+}
+
+async fn stream_reader(
+    file: &mut (impl tokio::io::AsyncRead + Unpin),
+    report: &mut ReportDelivery,
+    baseline: &BaselineFinished,
+) -> Result<(), ExportError> {
     diagnostic(report, baseline, "baseline.output", format!(
         "captured baseline stdout/stderr token={} retained={} observed={} truncated={} encoding=utf-8-lossy",
         baseline.output.token, baseline.output.retained, baseline.output.observed,
@@ -150,3 +158,6 @@ async fn diagnostic(
         .map(|_| ())
         .map_err(|_| ExportError::Write)
 }
+
+#[cfg(test)]
+mod oracle;
