@@ -6691,11 +6691,11 @@ fn waiting_for_baseline_with_targets(
     complete_materialization_verification(state, &effects)
 }
 
-fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
+fn baseline_restoration_for(selection: RunSelection) -> (RunState, Vec<RunEffect>) {
     let initial_state = RunState::with_selection(
         "run-1",
         fixture_config(),
-        ordered_selection((1..=30).map(|id| format!("m{id}")).collect()),
+        selection,
         test_resource_control(),
     );
     let (state, effects) = waiting_for_baseline_from(initial_state);
@@ -6704,7 +6704,13 @@ fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
     }));
     let mut baseline = process_finished(baseline_id, ProcessTermination::Exit(0));
     baseline.elapsed = Duration::from_secs(17);
-    let (state, effects) = transition(state, RunEvent::BaselineFinished(baseline)).unwrap();
+    transition(state, RunEvent::BaselineFinished(baseline)).unwrap()
+}
+
+fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = baseline_restoration_for(ordered_selection(
+        (1..=30).map(|id| format!("m{id}")).collect(),
+    ));
     let output_id = find_effect(&effects, |effect| {
         matches!(effect, RunEffect::EmitOutput(_))
     })

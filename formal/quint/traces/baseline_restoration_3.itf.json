@@ -15,11 +15,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Pending",
@@ -32,6 +35,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Pending",
@@ -52,20 +58,23 @@
         "index": 1
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "FailReset",
+        "tag": "FailOutput",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -76,8 +85,11 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
@@ -101,14 +113,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -119,14 +134,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -144,14 +162,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -162,14 +183,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -187,14 +211,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -205,14 +232,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -230,14 +260,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -248,14 +281,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -273,14 +309,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -291,14 +330,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -316,14 +358,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -334,14 +379,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -359,14 +407,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -377,14 +428,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -402,14 +456,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -420,14 +477,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -445,14 +505,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -463,14 +526,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -488,14 +554,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -506,14 +575,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -531,14 +603,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -549,14 +624,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -574,14 +652,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -592,14 +673,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -617,14 +701,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -635,14 +722,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -660,14 +750,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -678,14 +771,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -703,14 +799,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -721,14 +820,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -746,14 +848,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -764,14 +869,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -789,14 +897,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -807,14 +918,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }
@@ -832,14 +946,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -850,14 +967,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -875,14 +995,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -893,14 +1016,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -918,14 +1044,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -936,14 +1065,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -961,14 +1093,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -979,14 +1114,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -1004,14 +1142,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -1022,14 +1163,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Late",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -1047,14 +1191,17 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "2"
         },
+        "orderedPhase": {
+          "tag": "ReportingFailure",
+          "value": {
+            "#tup": []
+          }
+        },
         "output": {
-          "tag": "Retired",
+          "tag": "Completed",
           "value": {
             "#tup": []
           }
@@ -1065,14 +1212,17 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Retired",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Late",
           "value": {
             "#tup": []
           }

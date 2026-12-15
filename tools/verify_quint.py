@@ -369,6 +369,11 @@ MODELS = (
             "rejectionsStep",
             "failureStep",
             "stopStep",
+            "deadlineStep",
+            "failOutputStep",
+            "outputFailureStep",
+            "outputStopStep",
+            "outputDeadlineStep",
         ),
     ),
     Model(
