@@ -973,6 +973,7 @@ jobs:
             HoiminOracle.SpoolPartitions
             HoiminOracle.SpoolCounterCases
             HoiminOracle.SpoolReversalCases
+            HoiminOracle.BaselineDecoder
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
