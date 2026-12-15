@@ -15,6 +15,38 @@ def trials : List Trial :=
   -- Only an acknowledged summary can reach the deferred FK check.
   if t.ack then [t, { t with commit := false }] else [t]
 
+-- A rejected commit is relevant only when close is requested. The
+-- default success value covers every trial where close is unreachable.
+theorem coverage (t : Trial) : t ∈ trials ↔ t.commit = true ∨ t.ack = true := by
+  unfold trials
+  simp only [List.mem_flatMap]
+  constructor
+  · rintro ⟨issue, _, capacity, _, record, _, out, _, err, _, cleanup, _, h⟩
+    split at h
+    · rename_i ok
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr ok
+    · simp only [List.mem_singleton] at h
+      subst t
+      exact Or.inl rfl
+  · rintro ready
+    rcases t with ⟨issue, capacity, record, out, err, cleanup, commit⟩
+    refine ⟨issue, ?_, capacity, ?_, record, ?_, out, ?_, err, ?_, cleanup, ?_, ?_⟩
+    · rcases issue with _ | (_ | _) <;> simp
+    · cases capacity <;> simp
+    · cases record <;> simp
+    · cases out <;> simp
+    · cases err <;> simp
+    · cases cleanup <;> simp
+    · cases commit
+      · split
+        · simp
+        · rename_i no
+          exact False.elim (no (ready.resolve_left (by simp)))
+      · split <;> simp
+
 private def action : Action → String
   | .body => "body"
   | .newline => "newline"

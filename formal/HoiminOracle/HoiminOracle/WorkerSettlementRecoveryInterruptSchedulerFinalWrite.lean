@@ -62,6 +62,29 @@ def faults (t : Trial) : List Fault :=
   (if t.capacity then [] else [.capacity]) ++ recordErrors t.record ++
   flushErrors t.stdout t.stderr ++ (if t.cleanup then [] else [.cleanup])
 
+-- Project the detailed errors onto the four stages of the earlier
+-- delivery model. Execution cleanup precedes those stages.
+def Fault.stage : Fault → Option HoiminOracle.DiskGuard.DeliveryError
+  | .deferred => none
+  | .capacity => some .capacity
+  | .body | .newline | .recordFlush => some .write
+  | .stdout | .stderr => some .flush
+  | .cleanup => some .cleanup
+
+theorem error_order (t : Trial) :
+  (faults t).filterMap Fault.stage = HoiminOracle.DiskGuard.deliveryErrors t.delivery := by
+  have recStage (r : Record) : (recordErrors r).filterMap Fault.stage =
+      if r == .ok then [] else [HoiminOracle.DiskGuard.DeliveryError.write] := by cases r <;> rfl
+  have flushStage (a b : Bool) : (flushErrors a b).filterMap Fault.stage =
+      if a && b then [] else [HoiminOracle.DiskGuard.DeliveryError.flush] := by cases a <;> cases b <;> rfl
+  have skip : (if t.issue == some Issue.deferred then [Fault.deferred] else []).filterMap
+      Fault.stage = [] := by split <;> rfl
+  simp only [faults, List.filterMap_append, skip, recStage, flushStage, List.nil_append]
+  simp only [HoiminOracle.DiskGuard.deliveryErrors, HoiminOracle.DiskGuard.deliveryErrorOrder,
+    Trial.delivery]
+  cases t.capacity <;> cases t.cleanup <;> cases (t.record == Record.ok) <;>
+    cases (t.stdout && t.stderr) <;> rfl
+
 -- Start after the session rejected a candidate save. The result was
 -- counted and reported, but this fresh run has no durable candidate row.
 -- The error exit is inherited from the machine even on a failed close.
