@@ -685,6 +685,7 @@ jobs:
             HoiminOracle.AnalysisScanITF
             HoiminOracle.CandidateDispatchITF
             HoiminOracle.CandidateDispatchDrainITF
+            HoiminOracle.WorkerSettlementITF
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion
@@ -907,6 +908,7 @@ jobs:
             TimeoutLimitAuditMain
             AnalysisDiagnosticsAuditMain
             CandidateDispatchAuditMain
+            WorkerSettlementAuditMain
             CompletionAuditMain
             TopBudgetProjectionAuditMain
             WorkspaceAuditMain
@@ -1098,6 +1100,7 @@ jobs:
             'generate_exception_match_binding|corpus/exception-match-binding-correspondence.jsonl|sensitivity'
             'generate_analysis_diagnostics|corpus/analysis-diagnostics.jsonl|sensitivity'
             'generate_candidate_dispatch|corpus/candidate-dispatch.jsonl|sensitivity'
+            'generate_worker_settlement|corpus/worker-settlement.jsonl|sensitivity'
             'generate_completion|corpus/completion.jsonl|sensitivity'
             'generate_top_budget_projection|corpus/top-budget-projection.jsonl|sensitivity'
             'generate_progress_decision|corpus/progress-decision.jsonl|sensitivity'
@@ -1229,6 +1232,8 @@ jobs:
             lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces
           run_guard check-candidate-dispatch-traces \
             lake exe generate_candidate_dispatch -- --check-quint ../quint/traces
+          run_guard check-worker-settlement-traces \
+            lake exe generate_worker_settlement -- --check-quint ../quint/traces
           run_guard check-completion-traces \
             lake exe generate_completion -- --check-quint ../quint/traces
           run_guard check-top-budget-contracts \

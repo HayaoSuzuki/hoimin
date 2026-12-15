@@ -11,6 +11,7 @@ def tag (name : String) (value : Json := Json.mkObj [("#tup", .arr #[])]) : Json
 structure Protocol (S E R : Type) where
   name : String
   stem : String
+  modelName : Option String := none
   start : S
   accepted : R
   commands : List E
@@ -26,7 +27,7 @@ structure History (S E : Type) where
 namespace Protocol
 variable {S E R : Type} (p : Protocol S E R)
 
-private def variableName (field : String) := p.name ++ "::" ++ p.name ++ "Model::" ++ field
+private def variableName (field : String) := p.name ++ "::" ++ p.modelName.getD p.name ++ "Model::" ++ field
 
 def row (index : Nat) (command : Json) (s : S) (reply : R) : Json :=
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]),
@@ -89,7 +90,8 @@ def checkCoverage (histories : List (History S E)) : Except String (Nat × Nat) 
   return (states.length, inputs.length)
 
 def checkFiles (dir : System.FilePath) (scenarios : List (String × List E))
-    (schedule : List E → History S E → Bool := fixedSchedule) :
+    (schedule : List E → History S E → Bool := fixedSchedule)
+    (siblingStems : List String := []) :
     IO (Except String (List (History S E))) := do
   let random : List (String × List E) := (List.range 4).map fun n => (toString n, [])
   let files := (random ++ scenarios).map fun (name, required) =>
@@ -97,6 +99,7 @@ def checkFiles (dir : System.FilePath) (scenarios : List (String × List E))
   for entry in ← dir.readDir do
     let name := entry.fileName
     if name.startsWith (p.stem ++ "_") && name.endsWith ".itf.json" &&
+        !(siblingStems.any fun stem => name.startsWith (stem ++ "_")) &&
         !(files.map Prod.fst).contains name then
       return .error s!"unregistered {p.name} trace: {name}"
   let mut histories := []

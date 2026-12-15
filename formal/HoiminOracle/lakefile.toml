@@ -71,6 +71,10 @@ name = "generate_candidate_dispatch"
 root = "CandidateDispatchAuditMain"
 
 [[lean_exe]]
+name = "generate_worker_settlement"
+root = "WorkerSettlementAuditMain"
+
+[[lean_exe]]
 name = "generate_completion"
 root = "CompletionAuditMain"
 
