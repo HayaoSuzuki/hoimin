@@ -26,7 +26,7 @@ private theorem close (p : Plan) (a : Team.State)
       some last ∧ last.team.mode = .done := by
   have eof := Nat.not_lt.mpr endRead
   rcases a with ⟨_, _, exhausted, _⟩
-  rcases p with ⟨session, jobs, total⟩
+  rcases p with ⟨session, jobs, total, _, _⟩
   change ¬ ws.length < total at eof
   cases session <;> cases exhausted <;>
     simp [Team.afterDrain, closed, Team.finalCost, advance, transition, follow, pack,

@@ -17,6 +17,8 @@ structure Plan where
   session : Bool
   jobs : Nat
   total : Nat
+  maxMutants : Option Nat := none
+  stored : List (Option ResultLifecycle.Status) := []
   deriving Repr, DecidableEq
 
 inductive Input
@@ -40,13 +42,27 @@ def resume (s : State) (slots : List Slot) (ws : List Team.Worker) (exhausted : 
     team := { s.team with
       workers := ws, exhausted, mode := if exhausted && ws.all Team.Worker.closed then .verify else .active } }
 
+-- Ordinary selection delivers candidates in spool order. Admission
+-- consumes a position before any lookup, including on a later hit.
+def Plan.admitted (p : Plan) (id : Nat) : Bool :=
+  p.maxMutants.all (fun limit => id < limit)
+
+def Plan.lookup (p : Plan) (id : Nat) : Bool :=
+  p.session && p.admitted id
+
+def Plan.cached (p : Plan) (id : Nat) : Option Hit :=
+  if p.lookup id then reuse (p.stored[id]?.join) else none
+
+def Plan.fresh (p : Plan) (id : Nat) : Team.Worker :=
+  if p.admitted id then { phase := .applying } else { phase := .drainStart }
+
 -- A read owns its worker until the reply. The first free worker can be
 -- different from the one that requested the read.
 def load (p : Plan) (s : State) (i : Nat) : State :=
   let ws := s.team.workers
   if ws.length < p.total then
-    let next := if p.session then Slot.lookup ws.length else .busy ws.length
-    resume s (s.slots.set i next) (ws ++ [{ phase := .applying }]) false
+    let next := if p.lookup ws.length then Slot.lookup ws.length else .busy ws.length
+    resume s (s.slots.set i next) (ws ++ [p.fresh ws.length]) false
   else resume s (s.slots.set i .idle) ws true
 
 def work (p : Plan) (s : State) (i id : Nat) (o : Outcome) : Option State := do
@@ -55,12 +71,24 @@ def work (p : Plan) (s : State) (i id : Nat) (o : Outcome) : Option State := do
   let slots := if w.closed then s.slots.set i .idle else s.slots
   return resume s slots ws s.team.exhausted
 
--- A session lookup miss precedes apply. Saved-result hits have a
--- different synthetic output lifecycle and are outside this transition.
+def seed (h : Hit) : Team.Worker :=
+  { phase := .reuseStart h false, log := { hits := [h] } }
+
+-- Only the response to an outstanding lookup installs a durable row.
+-- Stopping before the response leaves an unexecuted candidate.
+def resolve (p : Plan) (s : State) (i id : Nat) : Option State :=
+  let slots := s.slots.set i (.busy id)
+  match p.cached id with
+  | none => some { s with slots }
+  | some h =>
+    if s.team.workers[id]? = some { phase := .applying } then
+      some (resume s slots (s.team.workers.set id (seed h)) s.team.exhausted)
+    else none
+
 def reply (p : Plan) (s : State) (i : Nat) (o : Outcome) : Option State :=
   match s.slots[i]? with
   | some .reading => some (load p s i)
-  | some (.lookup id) => some { s with slots := s.slots.set i (.busy id) }
+  | some (.lookup id) => resolve p s i id
   | some (.busy id) => work p s i id o
   | _ => none
 

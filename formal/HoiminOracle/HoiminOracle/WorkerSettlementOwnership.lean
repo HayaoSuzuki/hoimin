@@ -99,10 +99,19 @@ private theorem reply_owned (path : Reached p s) (h : Owned p s) {o : Outcome}
     dsimp only
     split
     · simp only [resume, List.length_append, List.length_cons, List.length_nil]
-      exact (h.assign i p.session).schedule false
+      exact (h.assign i (p.lookup s.team.workers.length)).schedule false
     · exact (h.release i).schedule true
-  · cases ok
-    exact h.miss (by assumption)
+  · rename_i id found
+    unfold resolve at ok
+    dsimp only at ok
+    split at ok
+    · cases ok
+      exact h.miss found
+    · split at ok
+      · cases ok
+        simp only [resume, List.length_set]
+        exact (h.miss found).schedule _
+      · contradiction
   · rename_i id _
     cases ran : Team.update p.session (.ack o false) s.team.workers id with
     | none => simp [work, ran] at ok

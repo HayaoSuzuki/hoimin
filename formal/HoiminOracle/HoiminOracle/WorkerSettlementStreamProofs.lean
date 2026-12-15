@@ -36,12 +36,25 @@ private theorem resumed (s : State) (slots : List Slot) (ws : List Team.Worker) 
   · intro more
     simp [resume, OpenCursor, unread more]
 
+theorem cached_iff (p : Plan) (id : Nat) (hit : Hit) :
+    p.cached id = some hit ↔
+      p.session = true ∧ p.admitted id = true ∧ p.stored[id]?.join = some hit.status := by
+  unfold Plan.cached
+  split <;> simp_all [Plan.lookup, reuse_iff] <;> grind
+
+theorem fresh_path (p : Plan) (id : Nat) :
+    Path p.session (p.fresh id).phase (p.fresh id).log := by
+  unfold Plan.fresh
+  split
+  · exact Path.start
+  · exact Path.start.next (e := .stop) (c := { phase := .drainStart }) rfl
+
 private theorem load_valid (h : Accounting p s) (i : Nat) : Accounting p (load p s i) := by
   unfold load
   dsimp only
   split
   · apply resumed
-    · exact extend (p := p) h.journals.localPaths Path.start
+    · exact extend (p := p) h.journals.localPaths (fresh_path p _)
     · simp only [List.length_append, List.length_cons, List.length_nil]
       omega
     · exact fun _ => rfl
@@ -62,14 +75,35 @@ private theorem work_valid (h : Accounting p s) (ok : work p s i id o = some t) 
       · exact size ▸ h.bound
       · exact fun more => (h.unread (size ▸ more)).1
 
+private theorem resolve_valid (h : Accounting p s) (ok : resolve p s i id = some t) :
+    Accounting p t := by
+  unfold resolve at ok
+  dsimp only at ok
+  split at ok
+  · cases ok
+    exact ⟨h.journals, h.bound, h.unread⟩
+  · rename_i hit cached
+    split at ok
+    · cases ok
+      apply resumed
+      · intro w member
+        obtain ⟨k, found⟩ := List.mem_iff_getElem?.mp member
+        rw [List.getElem?_set] at found
+        split at found
+        · split at found <;> cases found
+          exact Path.seeded hit ((cached_iff p id hit).mp cached).1
+        · exact h.journals.localPaths w (List.mem_of_getElem? found)
+      · simpa using h.bound
+      · exact fun more => (h.unread (by simpa using more)).1
+    · contradiction
+
 private theorem reply_valid (h : Accounting p s) (ok : reply p s i o = some t) :
     Accounting p t := by
   unfold reply at ok
   split at ok
   · cases ok
     exact load_valid h i
-  · cases ok
-    exact ⟨h.journals, h.bound, h.unread⟩
+  · exact resolve_valid h ok
   · exact work_valid h ok
   · contradiction
 

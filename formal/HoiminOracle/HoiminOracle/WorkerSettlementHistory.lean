@@ -48,8 +48,25 @@ private theorem reply_extends (ok : reply p s i o = some t) :
     split
     · exact Extends.append _ _
     · exact Extends.refl _
-  · cases ok
-    exact Extends.refl _
+  · rename_i id _
+    unfold resolve at ok
+    dsimp only at ok
+    split at ok
+    · cases ok
+      exact Extends.refl _
+    · rename_i hit _
+      split at ok
+      · rename_i fresh
+        cases ok
+        intro k w found
+        by_cases same : id = k
+        · subst k
+          rw [fresh] at found
+          cases found
+          have bound := (List.getElem?_eq_some_iff.mp fresh).choose
+          exact ⟨seed hit, (seed hit).log, List.getElem?_set_self bound, rfl⟩
+        · exact ⟨w, {}, (List.getElem?_set_ne same).trans found, by simp [Journal.append]⟩
+      · contradiction
   · simp only [work, bind, Option.bind_eq_some_iff] at ok
     obtain ⟨_, ran, _, _, eq⟩ := ok
     cases eq

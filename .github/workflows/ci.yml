@@ -663,6 +663,7 @@ jobs:
             HoiminOracle.WorkerSettlementStreamProofs
             HoiminOracle.WorkerSettlementOwnership
             HoiminOracle.WorkerSettlementHistory
+            HoiminOracle.WorkerSettlementPolicy
             HoiminOracle.WorkerSettlementStreamProgress
             HoiminOracle.WorkerSettlementStreamGraph
             HoiminOracle.CompoundPatternGuardModel

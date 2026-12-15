@@ -135,7 +135,7 @@ def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   let mut output := ""
   for (jobs, total) in [(2,0), (1,4), (2,3), (2,4), (3,2), (3,4)] do
     for session in [false, true] do
-      let (doc, n, replies, stops) ← IO.ofExcept (graph ⟨session, jobs, total⟩)
+      let (doc, n, replies, stops) ← IO.ofExcept (graph { session, jobs, total })
       output := output ++ doc.compress ++ "\n"
       IO.println s!"{jobs} workers, {total} candidates, session={session}: {n} states, {replies} replies, {stops} stops"
   if write then IO.FS.writeFile path output
