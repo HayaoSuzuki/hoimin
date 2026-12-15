@@ -127,6 +127,68 @@ async fn baseline_output_retains_tail_and_decodes_split_unicode_and_invalid_byte
 }
 
 #[tokio::test]
+async fn truncated_baseline_reports_raw_offsets_across_lossy_and_split_scalars() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("case.py"), "value = 1 + 2\n").unwrap();
+    let marker = "\n[... hoimin output truncated ...]\n";
+    let filler = 16 * 1024 - 3 - marker.len() - 2;
+    // The marker overwrites the lead of a valid two-byte scalar. The crab
+    // straddles the normal 16 KiB read boundary and EOF ends mid-scalar.
+    let script = format!(
+        r"import sys; sys.stdout.buffer.write(b'DISCARD' + b'!'*{} + b'\xc2\x80\x1b' + b'x'*{filler} + b'\xf0\x9f\xa6\x80TAIL\xe2\x82'); raise SystemExit(1)",
+        marker.len() - 1
+    );
+    let output = run(root.path(), &script, &["--max-output", "16391B"]).await;
+    assert_eq!(output.status.code(), Some(3));
+    let report: serde_json::Value = jsonl_report::from_slice(&output.stdout).unwrap();
+    let spool = &report["baseline"]["output"];
+    assert_eq!(spool["observed"], 16398);
+    assert_eq!(spool["retained"], 16391);
+    let token = spool["token"].as_str().unwrap();
+    let mut messages = Vec::new();
+    for line in std::str::from_utf8(&output.stderr).unwrap().lines() {
+        let item: serde_json::Value = serde_json::from_str(line).unwrap();
+        if item["code"] == "baseline.output" {
+            messages.push(item["message"].as_str().unwrap().to_owned());
+        }
+    }
+    assert!(messages[0].contains("retained=16391 observed=16398 truncated=true"));
+    assert!(messages.len() >= 3);
+    // Short reads may move record boundaries. Each displayed unit is
+    // charged its width in the retained file, including both replacements.
+    let mut units = marker
+        .as_bytes()
+        .chunks(1)
+        .map(|byte| (std::str::from_utf8(byte).unwrap(), 1))
+        .chain([("\u{fffd}", 1), ("\\u{1b}", 1)])
+        .chain(std::iter::repeat_n(("x", 1), filler))
+        .chain([
+            ("🦀", 4),
+            ("T", 1),
+            ("A", 1),
+            ("I", 1),
+            ("L", 1),
+            ("\u{fffd}", 2),
+        ]);
+    let mut offset = 0;
+    for message in &messages[1..] {
+        let mut body = message
+            .strip_prefix(&format!("baseline token={token} offset={offset}:\n"))
+            .unwrap();
+        assert_ne!(body, "");
+        while !body.is_empty() {
+            let (unit, width) = units.next().unwrap();
+            body = body
+                .strip_prefix(unit)
+                .unwrap_or_else(|| panic!("unexpected byte at {offset}"));
+            offset += width;
+        }
+    }
+    assert_eq!(offset, 16391);
+    assert_eq!(units.next(), None);
+}
+
+#[tokio::test]
 async fn timed_out_baseline_exports_logs_and_success_is_quiet() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("case.py"), "value = 1 + 2\n").unwrap();
