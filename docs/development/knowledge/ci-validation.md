@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 167d6bf88808a745bfd43a5e43517490b6095829
+  revision: 405978ba23bd1232a3566878eb6f8a336f36351b
   working_tree: clean
-  sha256: 480c73c5b58b2f23a4e35c775cf5d08a22dba3ed3d9dc0b008ab71178d4f58b8
+  sha256: 96d6eb6642801a48c12ba7f610b533476fc78f15fb41b0d02bfa12e4e7da8c09
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 167d6bf88808a745bfd43a5e43517490b6095829
+  revision: 405978ba23bd1232a3566878eb6f8a336f36351b
   working_tree: clean
-  sha256: ba256e7be18b70804d6a3de10cccbf3e972bfba34cb16edd1b0425062ba9801e
+  sha256: 8817c8b49bd15af1ed52d7d2491221040781fc2774bd76d14a4c36649a955573
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -174,13 +174,23 @@ accounts for 32 cases where the shell result differs from the
 standalone export result.[^ci][^recovery]
 
 The [report graph comparison](../../../formal/quint/README.md#report-graphs-and-cli-observations)
-checks all 5,764 states and 9,587 distinct edges in the three finite
+checks all 5,764 states and 9,635 distinct edges in the three finite
 publication, staging and export models. The Lean audit compares fresh
 TLC dumps, including repeated edges, and rejects a target swap in
-each graph. It also replays all 132 transitions of 21 committed Quint
+each graph. It also replays all 155 transitions of 23 committed Quint
 histories from their initial states. The kernel checks the receipt
 projection on the 96 modeled schedules. Rust tests separately exercise
 those schedules with controlled timing and filesystem errors.[^ci][^recovery]
+
+The [archive cleanup comparison](../../../formal/quint/README.md#archive-cleanup-after-a-hard-link-attempt)
+adds 160 histories on Linux and macOS. They pause either the first
+unlink or its retry after a hard link attempt. The Rust tests compare
+inode identity, link count, the charge for compressed bytes, diagnostics,
+session state and resume. Lean checks the joint projection at pause,
+return and settlement. It proves what the caller can infer about
+publication and the surviving private name. CI checks eight altered
+predictions and replays two fixed cutoff histories against the projected
+worker and waiter states.[^ci][^recovery]
 
 # Release assembly recovery
 
