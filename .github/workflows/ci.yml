@@ -704,6 +704,7 @@ jobs:
             HoiminOracle.WorkerSettlementResume
             HoiminOracle.WorkerSettlementResumeProofs
             HoiminOracle.WorkerSettlementResumeStream
+            HoiminOracle.WorkerSettlementResumeFailure
             HoiminOracle.WorkerSettlementResumeITF
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
