@@ -4361,6 +4361,54 @@ outside the graph check.
 cargo test --locked -p hoimin-core --test quint_workers lean_worker_settlement
 ```
 
+### Worker reuse and unread candidates
+
+The [stream model](../HoiminOracle/HoiminOracle/WorkerSettlementStream.lean)
+starts when analysis supplies a spool with a known record count. An empty
+spool goes directly to verification. Otherwise, each successful read adds
+one permanent journal at the candidate's position in the spool. Resetting
+a worker frees its physical slot for another read. A read already in flight
+keeps its slot even if a lower-numbered worker becomes available.
+
+The [ownership proof](../HoiminOracle/HoiminOracle/WorkerSettlementOwnership.lean)
+allows at most one outstanding sequential read and one owner of each
+candidate. [Stream accounting](../HoiminOracle/HoiminOracle/WorkerSettlementStreamProofs.lean)
+requires a journal for every candidate in a completed run. Each journal
+records one acknowledged start, one count and one matching finish.
+The [history proof](../HoiminOracle/HoiminOracle/WorkerSettlementHistory.lean)
+shows that each transition only appends to the existing journals. In every
+completed continuation, a previously accepted process result appears in
+the count and finish for its original candidate.
+
+After a stop, the machine reports the unfinished loaded candidates in
+sequence order. It then reads the rest on worker zero and reports each as
+`NotRun`. The [shutdown proof](../HoiminOracle/HoiminOracle/WorkerSettlementStreamProgress.lean)
+adds three replies per unread candidate to the cost for the loaded prefix.
+With successful replies and no further interruptions, completion takes at
+most `3 * total + 6` replies. The proof allows arbitrary worker and candidate
+counts. It assumes ordinary selection, a faithful sequential spool, no
+mutant cap reached and a miss at every session lookup.
+
+The [stream graph](../HoiminOracle/HoiminOracle/WorkerSettlementStreamGraph.lean)
+covers worker and candidate counts (1, 4), (2, 0), (2, 3), (2, 4), (3, 2)
+and (3, 4), with and without a session. Outcomes cycle through Killed,
+Survived and Timeout by candidate position. The
+[Rust replay](../../crates/hoimin-core/tests/lean_worker_stream.rs) compares
+public requests, summaries and exit codes for 28,562 replies and 18,948
+active stops across 19,459 states. It uses one incoming history per state
+to explore the next replies. Every stopped machine also runs to completion
+and checks the exact predicted reply count. Additional checks reject late
+callbacks, old process completions and stale lookup results after worker
+reuse. The stream graphs extend the Lean and Rust checks beyond the
+two-worker Quint histories.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl)
+cargo test --locked -p hoimin-core --test lean_worker_stream
+```
+
+### Live worker checks
+
 The public driver journals requests, typed callbacks, completed results and
 acknowledged outputs. Counts are derived from that history rather than updating
 a mirror of production counters. Retired and duplicate probes replay real typed
