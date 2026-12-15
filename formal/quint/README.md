@@ -3822,6 +3822,67 @@ model tries to drain an undiscovered candidate.
 cargo test --locked -p hoimin-core --test machine quint_ordered
 ```
 
+### Candidate dispatch proofs and Rust replay
+
+The [Lean dispatch model](../HoiminOracle/HoiminOracle/CandidateDispatch.lean)
+uses the same discovery transitions for ordered selection and
+[explicit streaming](#explicit-candidate-streaming). IDs are ranks in
+the lexical order of their strings. Explicit selection reports the
+lexically first missing ID. Top and sample report the first missing ID
+in request order. Repeated requests keep their first position. The Rust
+sample constructor requires nonempty, distinct IDs and matching provenance.
+
+The [proofs](../HoiminOracle/HoiminOracle/CandidateDispatchProofs.lean)
+cover arbitrary finite requests and input lists. Explicit dispatch follows
+the first occurrence of each selected ID in the stream. Ordered dispatch
+waits for EOF and complete discovery, then follows the requested order.
+An absent or mismatched indexed body cannot advance the queue. In either
+mode an ID is dispatched at most once. A complete schedule exists exactly
+when all requested IDs occur in the input. The witness supplies matching
+bodies, allows each explicit worker cycle to finish and assumes a free
+worker for every indexed read. The model ends at ordered handoff.
+
+The [interruption proofs](../HoiminOracle/HoiminOracle/CandidateDispatchDrain.lean)
+start during discovery or at the first indexed read, before any apply.
+Reported IDs followed by pending IDs are exactly the requested IDs seen
+so far, in request order, excluding failed indexed loads. Failure of a
+sequential read preserves every known candidate. A repeated stop can
+replace the read request while preserving the queue. Each other modeled
+step decreases the remaining work. Successful reporting needs a body
+and acknowledgements of both start and finish. This argument does not
+bound waiting time or the number of stops.
+
+The Lean audit checks all 21 committed histories across the three models
+(240 transitions), including scripted rejections. Eleven altered histories
+test the checker against incorrect ordering, identity, admission and
+reporting. The [generator](../HoiminOracle/CandidateDispatchAuditMain.lean)
+also enumerates 14 plans with 232 states and 788 enabled edges. The
+[Rust adapter](../../crates/hoimin-core/tests/machine/lean_dispatch.rs)
+visits every state and edge with strings `m1`, `m10` and `m2`. It follows
+every stream through four records for explicit and top selection, and
+uses each valid nonempty duplicate-free ordered input for sample as well.
+
+The public replay checks 12,701 dispatch transitions. From the eligible
+prefixes it also checks 12,458 [interrupted schedules](../../crates/hoimin-core/tests/machine/lean_dispatch_drain.rs)
+with a deadline or read failure and every combination of indexed body
+failures. It compares the requests, callback errors, acknowledged
+`NotRun` reports, summary counts and finalization effects. The tests
+use one explicit worker and up to three ordered workers. They provide
+finite evidence about Rust, and exclude the stop path after an apply
+has begun. Each error probe uses its own copy of the source state.
+
+Run the following from the repository root. Replace `--check` with
+`--output` to regenerate the corpus.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --check corpus/candidate-dispatch.jsonl)
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --sensitivity)
+cargo test --locked -p hoimin-core --test machine lean_dispatch
+cargo test --locked -p hoimin-core --test machine quint_explicit
+cargo test --locked -p hoimin-core --test machine quint_ordered
+```
+
 ## Resumed candidate lookup
 
 `ResumeCandidate` starts with one pending lookup in a resumed session. The
@@ -4061,7 +4122,8 @@ Seven ITF histories compare effects, dispatch order, counts, and exact
 errors through public transitions. The `Complete` action groups one
 successful apply, killed execution, report acknowledgements, and reset.
 `partialStep` supplies a corrected reply to the same read after premature
-end of spool.
+end of spool. See [candidate dispatch proofs and Rust replay](#candidate-dispatch-proofs-and-rust-replay)
+for the connection to the ordered model and the generated cases.
 
 ## Mutant admission at the run limit
 

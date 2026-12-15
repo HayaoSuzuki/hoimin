@@ -122,7 +122,10 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--output", path] => Audit.corpus path true
   | ["--check", path] => Audit.corpus path false
-  | ["--sensitivity"] => ITF.sensitivity
+  | ["--sensitivity"] => do
+    let status ← ITF.sensitivity
+    if status != 0 then return status
+    Drain.ITF.sensitivity
   | ["--check-quint", dir] => do
     let status ← ITF.check dir
     if status != 0 then return status
