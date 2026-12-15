@@ -1,3 +1,4 @@
+import HoiminOracle.BudgetOverlapGraph
 import HoiminOracle.TopBudgetProjectionCases
 import HoiminOracle.BaselineRestorationITF
 import HoiminOracle.VerifyBudgetITF
@@ -159,12 +160,15 @@ def main (args : List String) : IO UInt32 := do
       let status ← Restoration.ITF.check dir
       if status != 0 then return status
       Gate.ITF.check dir
+  | ["--check-overlap", path] => Gate.Overlap.Graph.audit path false
+  | ["--output-overlap", path] => Gate.Overlap.Graph.audit path true
   | ["--stats"] => printStats
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ => do
       IO.eprintln ("usage: generate_top_budget_projection --output PATH | --check PATH | " ++
-        "--check-creusot PATH | --check-quint DIR | --stats | --sensitivity | --cases")
+        "--check-creusot PATH | --check-quint DIR | --check-overlap PATH | " ++
+        "--output-overlap PATH | --stats | --sensitivity | --cases")
       return 2
 
 end HoiminOracle.TopBudgetProjection.Executable

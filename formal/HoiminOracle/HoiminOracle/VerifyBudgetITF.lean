@@ -27,7 +27,7 @@ def dispatch : Event → Json
   | .stop .failure => tag "FailRequest"
   | .stop .baselineFailure => tag "FailOutput"
 
-def snapshot (s : State) (reply : Reply) : Json :=
+def fields (s : State) : List (String × Json) :=
   let (phase, observation, warning, remaining, code) := match s with
     | .observing => ("Observing", "Pending", "Absent", 0, 0)
     | .warning n => ("Warning", "Completed", "Pending", n, 0)
@@ -41,10 +41,14 @@ def snapshot (s : State) (reply : Reply) : Json :=
       let closed := if reason == Stop.failure then "Completed" else "Retired"
       (phase, if seen.isSome then "Completed" else closed,
         if seen.isSome then closed else "Absent", seen.getD 0, code)
-  let result := match reply with
-    | .accepted => "Accepted" | .late => "Late" | .duplicate => "Duplicate"
-  Json.mkObj [("phase", tag phase), ("observation", tag observation), ("warning", tag warning),
-    ("remaining", number remaining), ("exit", number code), ("result", tag result)]
+  [("phase", tag phase), ("observation", tag observation), ("warning", tag warning),
+    ("remaining", number remaining), ("exit", number code)]
+
+def result : Reply → Json
+  | .accepted => tag "Accepted" | .late => tag "Late" | .duplicate => tag "Duplicate"
+
+private def snapshot (s : State) (reply : Reply) : Json :=
+  Json.mkObj (("result", result reply) :: fields s)
 
 private def gate : Protocol State Event Reply :=
   { name := "VerifyBudgetGate", stem := "verify_budget_gate", start := .observing,

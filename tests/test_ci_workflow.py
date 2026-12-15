@@ -1945,6 +1945,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         for flag, path in (
             ("--check-creusot", "../creusot/obligations.json"),
             ("--check-quint", "../quint/traces"),
+            ("--check-overlap", "corpus/budget-overlap.jsonl"),
         )
     )
     expected_remaining.extend(
@@ -2285,6 +2286,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     assert guarded_commands[module_count:] == expected_remaining
     assert (
         set(LEAN_CORPUS_BY_EXECUTABLE.values())
+        | {"corpus/budget-overlap.jsonl"}
         | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())
         | set(disk_companions.values())
