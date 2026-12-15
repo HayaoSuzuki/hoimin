@@ -89,4 +89,63 @@ theorem detects_missing_exchange_and_marker : sensitivity = true := by
   simp only [sensitivity, exampleInput, program, List.length_map, List.length_range, steps]
   decide +kernel
 
+def Within (limit : Nat) (t : Transfer) : Prop :=
+  t.offset + t.bytes.length ≤ limit
+
+theorem transfer_bounds (file : Chunk) (block limit : Nat) (steps : List Swap)
+    (safe : ∀ s ∈ steps, Safe block limit s) :
+    ∀ t ∈ transfers file steps, Within limit t := by
+  induction steps generalizing file with
+  | nil => simp [transfers]
+  | cons s rest ih =>
+    have tail := ih (swap file s) (fun b h => safe b (List.mem_cons_of_mem _ h))
+    obtain ⟨_, _, disjoint, inside⟩ := safe s (by simp)
+    intro t mem
+    simp only [transfers, List.mem_cons] at mem
+    rcases mem with rfl | rfl | rfl | rfl | h
+    all_goals first
+      | exact tail _ h
+      | simp only [Within, read, List.length_take, List.length_drop, List.length_reverse]; omega
+
+theorem program_bounds (block : Nat) (r : Ring) (fits : r.position ≤ r.file.length)
+    (marker : Chunk) : ∀ t ∈ program block r marker, Within r.file.length t := by
+  intro t mem
+  rcases List.mem_append.mp mem with h | h
+  · exact transfer_bounds _ _ _ _ (rotation_safe block _ _ fits) t h
+  · split at h
+    · have eq := List.mem_singleton.mp h
+      subst t
+      simp only [Within]; omega
+    · contradiction
+
+theorem partial_transfer_length (file : Chunk) (t : Transfer) (n : Nat)
+    (safe : Within file.length t) : (t.apply file n).length = file.length := by
+  unfold Within at safe
+  unfold Transfer.apply
+  split
+  · rw [overwrite_extent, List.length_take]
+    split <;> omega
+  · rfl
+
+private theorem applied_length (file : Chunk) (actions : List Transfer)
+    (safe : ∀ t ∈ actions, Within file.length t) : (applyAll file actions).length = file.length := by
+  induction actions generalizing file with
+  | nil => rfl
+  | cons t rest ih =>
+    have same := partial_transfer_length file t t.bytes.length (safe t (by simp))
+    rw [applyAll, ih, same]
+    rw [same]
+    exact fun u h => safe u (List.mem_cons_of_mem _ h)
+
+theorem program_cut_length (block : Nat) (r : Ring) (fits : r.position ≤ r.file.length)
+    (marker : Chunk) (before after : List Transfer) (t : Transfer) (n : Nat)
+    (cut : program block r marker = before ++ t :: after) :
+    (t.apply (applyAll r.file before) n).length = r.file.length := by
+  have safe := program_bounds block r fits marker
+  rw [cut] at safe
+  have same := applied_length r.file before (fun u h => safe u (List.mem_append_left _ h))
+  rw [partial_transfer_length, same]
+  rw [same]
+  exact safe t (by simp)
+
 end HoiminOracle.SpoolReversal
