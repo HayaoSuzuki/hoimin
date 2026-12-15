@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: af6f457244feb3e46b972aa41b50878640d588b0
+  revision: ec90305263c2ff96ce8e02d60c5992fb97d44a5d
   working_tree: clean
-  sha256: ae97250820dadb742cc0146919647988468f1959bb97f93b537ba3cb9eb10655
+  sha256: 428c8d1f8eb6398102a568ca2212964d057c095a7f915bf4c7d951974d485ec7
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: af6f457244feb3e46b972aa41b50878640d588b0
+  revision: ec90305263c2ff96ce8e02d60c5992fb97d44a5d
   working_tree: clean
-  sha256: c1debe82d8c678f8c70ca4c1f6ae7b7336bdc5a51d9b7118aa7a3811d9538a67
+  sha256: 25075d4413b9ddd2766830706849a5325cf99ede44c4009c2c7589c7cd2b6559
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -242,6 +242,13 @@ large increments can be split into reads of at most 8 KiB. CI compares
 432 states through the collector's arithmetic and finalization call,
 plus the diagnostic label inferred from the stored counts. The test
 uses a recording sink without creating large files.[^ci][^recovery]
+
+The [baseline output audit](../../../formal/quint/README.md#baseline-output-decoding)
+checks 548 read schedules. Lean proves that the 64-bit loop preserves
+byte offsets and that every UTF-8 encoded string survives arbitrary
+read splits. Rust checks every Unicode scalar, replays the diagnostic
+events and injects read and write errors. Agreement on malformed bytes
+and delivery failures is limited to the tested cases.[^ci][^recovery]
 
 # Release assembly recovery
 
