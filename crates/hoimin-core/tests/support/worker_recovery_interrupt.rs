@@ -3,7 +3,11 @@
 use super::{
     Coverage, Graph, Input, Reason, Recovery, Request, Stage, Witness, diagnostic, success,
 };
+#[path = "worker_recovery_admission.rs"]
+mod admission;
 use crate::model::stop_event;
+pub(crate) use admission::AdmissionCoverage;
+pub(crate) use admission::replay as replay_admission;
 use hoimin_core::*;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -16,6 +20,9 @@ pub(super) struct Table {
     nodes: Vec<Node>,
     peaks: Vec<Peak>,
     delivery_peak: Peak,
+    admission: Vec<usize>,
+    admission_peak: Peak,
+    refusals: [admission::Refusal; 2],
 }
 
 #[derive(Deserialize)]
@@ -63,28 +70,38 @@ pub(crate) struct InterruptCoverage {
 }
 
 #[derive(Clone)]
-struct Trace {
+struct Trace<'a> {
+    admission: Option<&'a admission::Refusal>,
     witness: Witness,
     saved: Option<(Reason, EffectFailure)>,
     first_disk: Option<u64>,
     disk_events: u64,
 }
 
-impl Trace {
+impl Trace<'_> {
     fn check(&self, node: &Node, path: &Recovery, outputs: usize) {
         let w = &self.witness;
         let m = &w.machine;
         assert_eq!(node.broken, w.broken);
-        assert_eq!(node.disk, self.first_disk.is_some());
-        assert_eq!(
-            m.state.disk_summary().stop.as_ref().map(|s| (
-                &*s.code,
-                s.owned_bytes,
-                s.available_bytes
-            )),
-            self.first_disk
-                .map(|n| (FILESYSTEM_RESERVE_REACHED, Some(4096), Some(n)))
-        );
+        if let Some(refusal) = self.admission {
+            assert!(node.disk);
+            assert!(!matches!(
+                node.stage,
+                Pending::DiskDrain | Pending::DiskFinal
+            ));
+            refusal.check_primary(&m.state);
+        } else {
+            assert_eq!(node.disk, self.first_disk.is_some());
+            assert_eq!(
+                m.state.disk_summary().stop.as_ref().map(|s| (
+                    &*s.code,
+                    s.owned_bytes,
+                    s.available_bytes
+                )),
+                self.first_disk
+                    .map(|n| (FILESYSTEM_RESERVE_REACHED, Some(4096), Some(n)))
+            );
+        }
         m.check_recovery_counts(path.replies[w.cursor].1, node.exit);
         assert_eq!(m.pending.len(), 1);
         let effect = m.pending.values().next().unwrap();
@@ -244,9 +261,11 @@ struct Peak {
 impl Peak {
     // Follow the constructive bound witness as one uninterrupted Rust
     // history, including repeated visits to the same abstract state.
-    fn replay(&self, graph: &Graph, path: &Recovery, outputs: usize, mut trace: Trace) {
+    fn replay(&self, graph: &Graph, path: &Recovery, outputs: usize, mut trace: Trace<'_>) {
         let table = &graph.control.interrupt;
-        let mut at = if trace.witness.broken {
+        let mut at = if trace.admission.is_some() {
+            table.admission[outputs]
+        } else if trace.witness.broken {
             table.delivery
         } else {
             table.ordinary[outputs]
@@ -297,6 +316,7 @@ pub(super) fn replay(
         table.ordinary[outputs]
     };
     let trace = Trace {
+        admission: None,
         witness: start.clone(),
         saved: None,
         first_disk: None,
@@ -313,6 +333,18 @@ pub(super) fn replay(
             counts.peaks += 1;
         }
     }
+    explore(graph, path, outputs, root, trace, counts);
+}
+
+fn explore(
+    graph: &Graph,
+    path: &Recovery,
+    outputs: usize,
+    root: usize,
+    trace: Trace<'_>,
+    counts: &mut InterruptCoverage,
+) {
+    let table = &graph.control.interrupt;
     let mut work = vec![(root, trace)];
     let mut seen = HashSet::new();
     while let Some((at, trace)) = work.pop() {

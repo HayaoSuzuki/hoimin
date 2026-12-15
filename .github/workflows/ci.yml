@@ -682,6 +682,9 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerCases
             HoiminOracle.WorkerSettlementRecoveryInterruptAdmission
             HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionBound
+            HoiminOracle.ProjectedDiskStopModel
+            HoiminOracle.CleanupDiskStopModel
+            HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
             HoiminOracle.WorkerSettlementRecoveryInterruptGraph
             HoiminOracle.WorkerSettlementRecoveryGraph
             HoiminOracle.WorkerSettlementHistory
@@ -898,8 +901,6 @@ jobs:
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
             HoiminOracle.ShellWorkerWriteCapacityModel
-            HoiminOracle.ProjectedDiskStopModel
-            HoiminOracle.CleanupDiskStopModel
             HoiminOracle.FinalDiskSampleModel
             HoiminOracle.SessionWorkerCloseModel
             HoiminOracle.CleanupMeasurementEvidenceModel

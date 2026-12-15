@@ -1,5 +1,7 @@
 import HoiminOracle.WorkerSettlementRecoveryInterruptPolicy
 import HoiminOracle.WorkerSettlementRecoveryInterruptPeak
+import HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionBound
+import HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
 import Lean.Data.Json
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Interrupt.Graph
@@ -57,11 +59,49 @@ private def peaks (session : Bool) (capacity : Nat) : Except String Json := do
       (Policy.suffixEvents session) (base + 2))
   return .arr rows
 
+private def identity : Admission.Error → String × String
+  | .ownedProjection text => ("workspace.size.exceeded", text)
+  | .reserveProjection text => ("filesystem.reserve.reached", text)
+  | .ordinary text => ("recovery.fixture", text)
+
+-- Repeated monitor stops interrupt the pending notice. Each verification
+-- can then fail with a fresh or a repeated (code, message) pair.
+private def refusal (owned : Bool) : Except String Json := do
+  let primary : Admission.Error := if owned then .ownedProjection "refused"
+    else .reserveProjection "refused"
+  let mut current := HoiminOracle.ProjectedDiskStop.record primary none
+  let mut checks := #[]
+  let mut control := Admission.start 0
+  for failure in [primary, .ownedProjection "changed", .reserveProjection "changed",
+      .ordinary "changed", .ownedProjection "changed", primary, .ordinary "later"] do
+    let some verified := step control (.stop .disk) | throw "missing verification"
+    unless verified.stage == .verify false none do throw "unexpected disk diagnostic"
+    let some diagnostic := step verified (.reply .fail) | throw "missing diagnostic"
+    unless diagnostic.stage == .notice .verification false none do throw "wrong diagnostic"
+    control := diagnostic
+    current := Admission.collect current [.monitor (.measured 4096 1), .failure failure]
+    let some report := current | throw "missing admission primary"
+    unless report.primary == .projected primary do throw "replaced admission primary"
+    checks := checks.push (Json.arr #[toJson (identity failure),
+      toJson (report.secondary.map identity)])
+  return Json.mkObj [("primary", toJson (identity primary)), ("checks", .arr checks)]
+
+private def admissionPeak (session : Bool) (capacity : Nat) : Except String Json := do
+  let start := Admission.start capacity
+  let peak := Admission.worst capacity
+  unless Admission.dispatch none false start (Admission.polls capacity) ==
+      some ({ stage := .cleanup false, disk := true }, peak) do
+    throw "invalid admission dispatch"
+  row session true false start peak (Policy.suffixEvents session)
+    (capacity + (if session then 5 else 4) + 1)
+
 -- Keep the entire state as the graph key. Equal visible diagnostics
 -- can resume differently when one still has a saved failure.
 def table (session : Bool) (capacity : Nat) : Except String Json := do
   let roots := List.range (capacity+1)
   let mut states := (roots.map (initial .effect)).toArray.push (initial .delivery 0)
+  let admission := roots.map (fun n => states.size + n)
+  states := states ++ (roots.map Admission.start).toArray
   let mut nodes := #[]
   -- At most 4 flag combinations for each constructor payload.
   for i in [:4 * (4 * capacity + 38)] do
@@ -80,6 +120,8 @@ def table (session : Bool) (capacity : Nat) : Except String Json := do
   unless states.size == nodes.size do throw "incomplete interrupt graph"
   let deliveryPeak ← row session true true (initial .delivery 0) (Policy.worst 0) Policy.deliveryTail 5
   return Json.mkObj [("peaks", ← peaks session capacity), ("delivery_peak", deliveryPeak),
+    ("admission", toJson admission), ("admission_peak", ← admissionPeak session capacity),
+    ("refusals", Json.arr #[← refusal true, ← refusal false]),
     ("ordinary", toJson roots), ("delivery", toJson roots.length), ("nodes", .arr nodes)]
 
 end HoiminOracle.WorkerSettlement.Recovery.Interrupt.Graph

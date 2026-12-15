@@ -3,7 +3,7 @@
 //! candidate sequence. Keep payloads from the actual events for comparison.
 #[path = "worker_recovery_interrupt.rs"]
 mod interrupt;
-pub(super) use interrupt::InterruptCoverage;
+pub(super) use interrupt::{AdmissionCoverage, InterruptCoverage, replay_admission};
 #[path = "worker_recovery_stops.rs"]
 mod stops;
 
@@ -73,6 +73,7 @@ pub(super) struct Coverage {
     pub stops: usize,
     pub stop_replies: usize,
     pub interrupts: InterruptCoverage,
+    pub admissions: AdmissionCoverage,
 }
 
 #[derive(Default)]

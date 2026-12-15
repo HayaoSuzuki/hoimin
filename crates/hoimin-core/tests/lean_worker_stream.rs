@@ -463,10 +463,18 @@ impl Machine {
                     id: effect.id(),
                     failure,
                 };
-                let cascade = exercised
-                    .paths
-                    .insert(path)
-                    .then_some((&mut coverage.cascades, &mut *exercised));
+                let fresh = exercised.paths.insert(path);
+                if fresh && path == edge.ordinary {
+                    recovery::replay_admission(
+                        graph,
+                        self,
+                        effect.id(),
+                        &original,
+                        edge,
+                        &mut coverage.cascades.admissions,
+                    );
+                }
+                let cascade = fresh.then_some((&mut coverage.cascades, &mut *exercised));
                 self.clone()
                     .fail(graph, &failed, &original, edge, path, cascade);
                 coverage.replies += recovery.replies.len();
@@ -587,6 +595,20 @@ fn worker_reuse_and_unread_drain_match_lean() {
                 retries: 6_786,
                 stops: 1_827,
                 stop_replies: 3_184,
+                admissions: recovery::AdmissionCoverage {
+                    paths: 2_656,
+                    evidence: 18_592,
+                    interrupts: recovery::InterruptCoverage {
+                        states: 153_510,
+                        replies: 355_486,
+                        retired: 387_942,
+                        retained: 0,
+                        restored: 0,
+                        cleanup: 24_196,
+                        tail: 32_908,
+                        peaks: 208,
+                    },
+                },
                 interrupts: recovery::InterruptCoverage {
                     states: 219_165,
                     replies: 523_163,
