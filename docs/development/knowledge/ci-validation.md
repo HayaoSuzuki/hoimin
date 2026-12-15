@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: ed2fa941fc99983f1e8fb30acbde2a570989c654
+  revision: fbf624b1fac7ca851cd799f257d3ec1dbf920f97
   working_tree: clean
-  sha256: 62e9853cc631a6b6b2924fc62aa5d806448566237a38816962e2c68aa77430c6
+  sha256: 1466b31975790d0487e38bae7381d8a74be475c5d05029627e28ce168620328f
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: ed2fa941fc99983f1e8fb30acbde2a570989c654
+  revision: fbf624b1fac7ca851cd799f257d3ec1dbf920f97
   working_tree: clean
-  sha256: c9a22d7dcbff7cb582fb8f7b117668f5bfd85888dcad7ac7d4cd74a8ddc22a3f
+  sha256: 3bd2a7cd65223bd26fc43e5afbbe037d8094193cd0f7e65c19e9ca3e6e1d7667
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -224,6 +224,15 @@ the prefix bound and the successful ring contents for arbitrary chunk
 sequences. The replay
 forces a stable prefix before interruption and assumes the accounting
 worker can complete.[^ci][^recovery]
+
+The [reversal audit](../../../formal/quint/README.md#reversal-loop-and-interruption)
+checks 86 transfer histories against Lean. Rust runs the reversal loop
+5,074 times under controlled I/O and checks the Tokio file length guard
+in 258 calls. Lean proves that the complete loop restores logical order
+and that interruption preserves the file length. The stream proof
+covers counter saturation when capacity is below the counter maximum.
+For a budgeted spool the proof uses the strict owned limit and assumes
+the accounting bounds include the old extent.[^ci][^recovery]
 
 # Release assembly recovery
 
