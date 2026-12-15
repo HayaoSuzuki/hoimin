@@ -4,8 +4,8 @@ namespace HoiminOracle.ReportCleanup
 
 open WorkerSettlement.Recovery.Interrupt.Scheduler
 
--- Measure the external charge just after transfer of ownership, at
--- entry to unlink. A failed link leaves the staged bytes with us.
+-- Measure the external charge before private cleanup. A failed
+-- installation leaves the staged bytes with us.
 structure Stage where
   named : Bool
   charged : Nat
@@ -35,30 +35,143 @@ theorem accounting (published : Bool) (bytes : Nat) (attempts : List Bool) :
     · simpa [unlink] using ih
     · cases published <;> simp [before, unlink, gone]
 
--- The first discard reports its result. Drop retries a remaining
--- name before the worker sends that receipt to the waiter.
-inductive Plan | clean | retry | retain | dropRetry | dropRetain
+-- A directory removal consumes the handle before the call. Drop can
+-- retry a failed unlink, but cannot repeat a failed directory removal.
+inductive Fault | ok | file | directory
   deriving Repr, DecidableEq
 
-def Plan.atDrop (p : Plan) := p == .dropRetry || p == .dropRetain
-def Plan.failure (p : Plan) := p != .clean
-def Plan.retryOK (p : Plan) := p == .retry || p == .dropRetry
-def Plan.paused (p : Plan) (published : Bool) (bytes : Nat) :=
-  let s := before published bytes
-  if p.atDrop then unlink s (!p.failure) else s
-def Plan.final (p : Plan) (published : Bool) (bytes : Nat) :=
-  unlink (unlink (before published bytes) (!p.failure)) p.retryOK
+structure Workspace where
+  stage : Stage
+  directory : Bool := true
+  handle : Bool := true
+  calls : Nat := 0
+  deriving Repr, DecidableEq
 
-theorem at_pause (p : Plan) (published : Bool) (bytes : Nat) :
-    p.paused published bytes = before published bytes := by cases p <;> cases published <;> rfl
+def Workspace.afterFile (w : Workspace) (ok : Bool) : Workspace :=
+  { w with stage := unlink w.stage ok }
+
+def Workspace.takeHandle (w : Workspace) : Workspace :=
+  { w with handle := false, calls := w.calls + 1 }
+
+def Workspace.discard (w : Workspace) (unlinkOK empty : Bool) : Workspace × Fault :=
+  let next := w.afterFile unlinkOK
+  if next.stage.named then (next, .file)
+  else if next.handle then
+    ({ next.takeHandle with directory := !empty },
+      if empty then .ok else .directory)
+  else (next, .ok)
+
+theorem spent (w : Workspace) (ok : Bool) (failed : (w.discard ok false).2 = .directory)
+    (later : List (Bool × Bool)) :
+    let left := (w.discard ok false).1
+    left.directory = true ∧ left.stage.named = false ∧ left.calls = w.calls + 1 ∧
+      later.foldl (fun s attempt => (s.discard attempt.1 attempt.2).1) left = left := by
+  have stable (s : Workspace) (gone : s.stage.named = false) (closed : s.handle = false) :
+      later.foldl (fun t a => (t.discard a.1 a.2).1) s = s := by
+    induction later with
+    | nil => rfl
+    | cons a xs ih =>
+      have id : (s.discard a.1 a.2).1 = s := by
+        rcases s with ⟨stage, dir, handle, calls⟩
+        simp_all [Workspace.discard, Workspace.afterFile, Workspace.takeHandle, unlink]
+      rw [List.foldl_cons, id]
+      exact ih
+  let left := (w.discard ok false).1
+  have facts : left.directory = true ∧ left.stage.named = false ∧
+      left.calls = w.calls + 1 ∧ left.handle = false := by
+    simp only [left, Workspace.discard, Workspace.afterFile, Workspace.takeHandle] at failed ⊢
+    split at failed <;> simp_all
+    split at failed <;> simp_all
+  exact ⟨facts.1, facts.2.1, facts.2.2.1, stable left facts.2.1 facts.2.2.2⟩
+
+inductive Route | rename | link | retry
+  deriving Repr, DecidableEq
+
+inductive Plan | clean | retry | retain | dropRetry | dropRetain
+  | directory (route : Route) (blocked : Bool)
+  deriving Repr, DecidableEq
+
+def Plan.removing : Plan → Bool
+  | .directory .. => true
+  | _ => false
+
+def Plan.blocked : Plan → Bool
+  | .directory _ b => b
+  | _ => false
+
+def Plan.direct : Plan → Bool
+  | .directory .rename _ => true
+  | _ => false
+
+def Plan.unlinkFails : Plan → Bool
+  | .directory .retry _ => true
+  | .directory .. | .clean => false
+  | _ => true
+
+def Plan.retryOK : Plan → Bool
+  | .retry | .dropRetry | .directory .retry _ => true
+  | _ => false
+
+def Plan.start (p : Plan) (published : Bool) (bytes : Nat) : Workspace :=
+  { stage := { before published bytes with named := !(p.direct && published) } }
+
+def Plan.first (p : Plan) (published : Bool) (bytes : Nat) :=
+  (p.start published bytes).discard (!p.unlinkFails) (!p.blocked)
+
+def Plan.finish (p : Plan) (published : Bool) (bytes : Nat) :=
+  ((p.first published bytes).1.discard p.retryOK (!p.blocked)).1
+
+def Plan.error (p : Plan) : Fault :=
+  if p.unlinkFails then .file else if p.blocked then .directory else .ok
+def Plan.failure (p : Plan) := p.error != .ok
+
+def Plan.final (p : Plan) (published : Bool) (bytes : Nat) :=
+  (p.finish published bytes).stage
+
+-- Observe the worker after the handle has been taken but before the
+-- directory operation answers. At this point its result is unknown.
+def Plan.pendingRemoval (p : Plan) (published : Bool) (bytes : Nat) :=
+  let w := if p.unlinkFails then (p.first published bytes).1 else p.start published bytes
+  (w.afterFile true).takeHandle
+
+theorem directory_wait (route : Route) (blocked published : Bool) (bytes : Nat) :
+    let p := Plan.directory route blocked
+    let pending := p.pendingRemoval published bytes
+    pending = ⟨⟨false, 0, bytes⟩, true, false, 1⟩ ∧
+    p.finish published bytes = { pending with directory := blocked } := by
+  cases route <;> cases published <;> cases blocked <;>
+    simp [Plan.pendingRemoval, Plan.start, Plan.first, Plan.finish, Plan.blocked,
+      Plan.unlinkFails, Plan.direct, Plan.retryOK, Workspace.discard, Workspace.afterFile,
+      Workspace.takeHandle, before, unlink]
+
+def Plan.paused (p : Plan) (published : Bool) (bytes : Nat) :=
+  if p.removing then (p.pendingRemoval published bytes).stage
+  else if p == .dropRetry || p == .dropRetain then (p.first published bytes).1.stage
+  else (p.start published bytes).stage
 
 theorem settlement (p : Plan) (published : Bool) (bytes : Nat) :
     let s := p.final published bytes
-    s.named = (p.failure && !p.retryOK) ∧
+    s.named = (p.unlinkFails && !p.retryOK) ∧
     s.charged = (if s.named && !published then bytes else 0) ∧
     s.charged + s.released = bytes := by
-  cases p <;> cases published <;>
-    simp [Plan.final, Plan.failure, Plan.retryOK, before, unlink]
+  cases p <;> cases published <;> (try rename_i route blocked; cases route <;> cases blocked)
+  all_goals simp [Plan.final, Plan.finish, Plan.first, Plan.start, Workspace.discard,
+    Workspace.afterFile, Workspace.takeHandle, Plan.direct, Plan.unlinkFails,
+    Plan.retryOK, Plan.blocked, before, unlink]
+
+theorem cleanup (p : Plan) (published : Bool) (bytes : Nat) :
+    let w := p.finish published bytes
+    (p.first published bytes).2 = p.error ∧
+    (p.error == .file) = p.unlinkFails ∧
+    w.directory = (w.stage.named || p.blocked) ∧
+    w.calls = (if w.stage.named then 0 else 1) ∧
+    p.paused published bytes =
+      (if p.removing then ⟨false, 0, bytes⟩ else before published bytes) := by
+  cases p <;> cases published <;> (try rename_i route blocked; cases route <;> cases blocked)
+  all_goals simp [Plan.finish, Plan.first, Plan.start, Plan.error, Plan.paused,
+    Plan.removing, Plan.pendingRemoval, Workspace.discard, Workspace.afterFile,
+    Workspace.takeHandle, Plan.direct, Plan.unlinkFails, Plan.retryOK,
+    Plan.blocked, before, unlink]
 
 structure Trial where
   plan : Plan
@@ -69,7 +182,7 @@ structure Trial where
   commit : Bool
   deriving Repr, DecidableEq
 
--- The hard link has already been attempted. The caller sees the
+-- A rename or hard link has already been attempted. The caller sees the
 -- same receipt protocol as a direct install that passed admission.
 def Trial.waiter (t : Trial) : Receipt.Trial :=
   ⟨.install, t.cancel, t.late, t.occupied, t.complete, t.commit⟩
@@ -147,23 +260,63 @@ theorem private_name_known (t : Trial) (bytes : Nat) :
       exact b.symm.trans (eq.symm.trans a)
   · have removed (u : Trial) (h : u.plan.failure = false) : named u = false := by
       have k := settlement u.plan u.waiter.installed bytes
-      exact k.1.trans (by simp [h])
+      have noFault : u.plan.error = .ok := by simpa [Plan.failure] using h
+      have file := (cleanup u.plan u.waiter.installed bytes).2.1
+      exact k.1.trans (by simp [← file, noFault])
     intro clean u _ worker
     have same : u.plan.failure = t.plan.failure := congrArg Prod.snd worker
     exact (removed u (same.trans clean)).trans (removed t clean).symm
 
+def Plan.residue (p : Plan) (published : Bool) (bytes : Nat) :=
+  let w := p.finish published bytes
+  (w.stage.named, w.directory)
+
+-- Even a worker receipt that distinguishes the failed operation cannot
+-- report the result of Drop after the explicit unlink failed.
+theorem residue_known (p : Plan) (published : Bool) (bytes : Nat) :
+    (∀ q : Plan, q.error = p.error → q.residue published bytes = p.residue published bytes) ↔
+      p.error ≠ .file := by
+  have resolved (q : Plan) (ok : q.error ≠ .file) :
+      q.residue published bytes = (false, q.error == .directory) := by
+    have unlinked : q.unlinkFails = false := by
+      rw [← (cleanup q published bytes).2.1]
+      simp [ok]
+    have gone : (q.finish published bytes).stage.named = false :=
+      (settlement q published bytes).1.trans (by simp [unlinked])
+    have dir := (cleanup q published bytes).2.2.1
+    simp [Plan.residue, gone, dir, Plan.error, unlinked]
+    cases q.blocked <;> rfl
+  constructor
+  · intro known failed
+    have eq := (known .retry failed.symm).trans (known (.directory .retry true) failed.symm).symm
+    have left := (cleanup .retry published bytes).2.2.1
+    have gone := (settlement .retry published bytes).1
+    have right := (cleanup (.directory .retry true) published bytes).2.2.1
+    have same := congrArg Prod.snd eq
+    unfold Plan.final at gone
+    simp [Plan.residue, left, right, gone, Plan.blocked, Plan.unlinkFails, Plan.retryOK] at same
+  · intro ok q same
+    exact (resolved q (same.symm ▸ ok)).trans (by rw [same, resolved p ok])
+
 -- A failed first unlink preceding a retry leaves the same visible state.
 -- A retained unpublished name is a failed stage awaiting discard.
 open ReportExport in
-def project (complete occupied retained late cancel : Bool) : Option Receipts.Run := do
+def project (plan : Plan) (complete occupied late cancel : Bool) : Option Receipts.Run := do
   let ready ← Receipts.advance {} [.start (!complete), .finishRun, .reserve false, .settle true,
     .close, .beginSync, .finishSync true, .beginRead, .finishRead true, .beginInstall]
   let s ← if occupied then Receipts.advance ready [.compete] else some ready
-  let linked ← Receipts.advance s [.finishInstall true true]
-  let paused ← if occupied then Receipts.advance linked [.cancel] else some linked
-  let waiting ← if late then Receipts.advance paused [.stopDuringCleanup cancel] else some paused
-  let settled ← if !occupied then Receipts.advance waiting [.settleAlias (!retained)]
-    else if retained then some waiting else Receipts.advance waiting [.discard]
+  let installed ← Receipts.advance s [.finishInstall true (!plan.direct)]
+  let after ← if occupied then Receipts.advance installed [.cancel] else some installed
+  let settle := fun (a : State) => do
+    if occupied then
+      if (plan.final false 1).named then return a
+      else Receipts.advance a [.discard]
+    else if plan.direct then return a
+    else Receipts.advance a [.settleAlias (!(plan.final true 1).named)]
+  let paused ← if plan.removing then settle after else some after
+  let cutoff := if plan.removing then Action.stopDuringRemoval cancel else .stopDuringCleanup cancel
+  let waiting ← if late then Receipts.advance paused [cutoff] else some paused
+  let settled ← if plan.removing then some waiting else settle waiting
   if late then return ⟨paused, waiting, settled⟩
   let done ← Receipts.advance settled [.finishCommand]
   return ⟨paused, done, done⟩
@@ -179,7 +332,7 @@ def agrees (t : Trial) : Bool :=
   let published := t.waiter.installed
   let pause := t.plan.paused published 1
   let done := t.plan.final published 1
-  (project t.complete t.occupied done.named t.late t.cancel).any fun run =>
+  (project t.plan t.complete t.occupied t.late t.cancel).any fun run =>
     let a := run.paused
     let b := run.returned
     let c := run.settled

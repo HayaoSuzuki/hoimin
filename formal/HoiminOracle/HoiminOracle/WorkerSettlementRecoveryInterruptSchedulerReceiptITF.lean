@@ -24,12 +24,17 @@ private def compareLate (suffix : String) (states : Array ReportExport.State) : 
         throw s!"wrong install handoff at {i}"
 
 private def compare (suffix : String) (states : Array ReportExport.State) : Except String Unit := do
+  if suffix == "removalCutoffStep_0" then
+    let some run := ReportCleanup.project (.directory .rename true) false false true false
+      | throw "directory removal projection failed"
+    unless states.toList.drop (states.size - 2) == [run.paused, run.returned] &&
+        run.returned == run.settled do throw "directory cutoff changed the archive"
+    return
   let collision := suffix == "collisionCutoffStep_0"
   unless collision || suffix == "aliasCutoffStep_0" do return ← compareLate suffix states
   let trial : ReportCleanup.Trial :=
     ⟨if collision then .dropRetry else .retain, collision, true, collision, false, true⟩
-  let retained := (trial.plan.final trial.waiter.installed 1).named
-  let some run := ReportCleanup.project trial.complete trial.occupied retained trial.late trial.cancel
+  let some run := ReportCleanup.project trial.plan trial.complete trial.occupied trial.late trial.cancel
     | throw "cleanup projection failed"
   unless states.toList.drop (states.size - 3) == [run.paused, run.returned, run.settled] do
     throw s!"cleanup handoff disagrees with {repr trial}"
