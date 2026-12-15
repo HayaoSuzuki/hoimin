@@ -335,6 +335,8 @@ MODELS = (
             "cancelWarningStep",
             "deadlineObservationStep",
             "failWarningStep",
+            "deadlineWarningStep",
+            "failObservationStep",
         ),
     ),
     Model(

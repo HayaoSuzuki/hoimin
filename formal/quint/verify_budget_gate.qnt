@@ -1,4 +1,4 @@
-// One worker, 30 selected candidates, and 35 seconds per candidate.
+// All observed and projected durations are in nanoseconds.
 module VerifyBudgetGateModel {
   const WARN_AT_EQUALITY: bool
   type Phase = Observing | Warning | Analyzing | Verifying | ReportingFailure
@@ -9,7 +9,8 @@ module VerifyBudgetGateModel {
   var s:Snapshot
   var dispatch:Command
 
-  pure val projected = 30 * 35 * 1000
+  // One worker, 30 selections, automatic timeout from a 17-second baseline.
+  pure val projected = 30 * (2 * 17 + 1) * 1000000000
 
   action init = all {
     s' = {phase:Observing, observation:Pending, warning:Absent,
@@ -61,9 +62,9 @@ module VerifyBudgetGateModel {
 
   action belowStep =
     if (s.phase == Observing) observe(projected-1)
-    else if (dispatch == Observe(projected-1) and s.result == Accepted) observe(projected-1)
+    else if (dispatch == Observe(projected-1) and s.result == Accepted) observe(projected+1)
     else acknowledge
-  action equalStep = observe(projected)
+  action equalStep = if (s.phase == Observing) observe(projected) else observe(projected-1)
   action aboveStep = observe(projected+1)
   action cancelWarningStep =
     if (s.phase == Observing) observe(0) else if (s.phase == Warning) stop(Cancel) else acknowledge
@@ -72,12 +73,23 @@ module VerifyBudgetGateModel {
   action failWarningStep =
     if (s.phase == Observing) observe(0)
     else if (s.phase == Warning) stop(FailRequest) else acknowledge
+  action deadlineWarningStep =
+    if (s.phase == Observing) observe(projected-1)
+    else if (s.phase == Warning) stop(Deadline)
+    else if (dispatch == Deadline) observe(projected) else acknowledge
+  action failObservationStep =
+    if (s.phase == Observing) stop(FailRequest) else observe(0)
 
   val Safety = all {
+    (s.phase == Observing) iff (s.observation == Pending),
+    (s.phase == Warning) iff (s.warning == Pending),
+    (s.phase == Verifying) iff s.exit.in(Set(4, 130)),
+    (s.phase == ReportingFailure) iff s.exit == 2,
+    s.warning != Absent implies (s.observation == Completed and s.remaining < projected),
     s.phase == Warning implies
       s.warning == Pending and s.observation == Completed and s.remaining < projected,
-    s.phase == Analyzing implies s.exit == 0 and s.observation == Completed and
-      (if (s.remaining < projected) s.warning == Completed else s.warning == Absent),
+    s.phase == Analyzing implies (s.exit == 0 and s.observation == Completed and
+      (if (s.remaining < projected) s.warning == Completed else s.warning == Absent)),
     s.exit != 0 implies s.observation != Pending and s.warning != Pending,
   }
 }

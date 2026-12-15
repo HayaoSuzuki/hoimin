@@ -3834,16 +3834,20 @@ errors, exit status, and the initial analysis or finalization effect.
 ## Ordered verification budget
 
 `VerifyBudgetGate` starts after restoration with one pending budget
-observation. For 30 selections on one worker and a 35-second effective
-timeout, the threshold is 1050 seconds. The model compares zero remaining
-time and the threshold at and within one millisecond on either side.
+observation. For 30 selections on one worker and a 17-second baseline,
+the automatic timeout is 35 seconds and the threshold is 1050 seconds.
+The model compares zero remaining time, exact equality and one nanosecond
+on either side of the threshold.
 A shortfall emits a warning and waits for its acknowledgement before
 analysis. The warning preserves the successful exit status. Cancellation,
 deadline, or failure while waiting sends the run to finalization. The
 negative control warns at the exact threshold.
 
-Ten ITF histories compare the public phase, effects, warning fields,
-exit status, and duplicate or retired acknowledgement errors.
+Twelve ITF histories compare the public phase, effects, warning fields,
+exit status, and duplicate or retired callback errors. A second observation
+can cross the threshold in either direction without changing the original
+decision. A failed request is complete, while cancellation and deadline
+retire the pending request.
 
 ## Analysis diagnostics
 

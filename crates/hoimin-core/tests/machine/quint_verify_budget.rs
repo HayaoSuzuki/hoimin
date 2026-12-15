@@ -36,7 +36,7 @@ fn check(
                 "effective_mutant_timeout=35s".to_owned(),
                 format!(
                     "remaining={}s",
-                    quint::number(&expected["remaining"]) / 1000
+                    Duration::from_nanos(quint::number(&expected["remaining"])).as_secs()
                 ),
                 "projected_capacity=1050s".to_owned(),
             ] {
@@ -102,7 +102,7 @@ fn replay(history: &[Value]) {
             "Observe" => (
                 RunEvent::RemainingBudgetObserved(RemainingBudgetObserved {
                     id: observation_id,
-                    remaining: Duration::from_millis(quint::number(&input["value"])),
+                    remaining: Duration::from_nanos(quint::number(&input["value"])),
                 }),
                 Some(observation_id),
             ),
@@ -157,6 +157,8 @@ fn replay(history: &[Value]) {
 #[case::cancel_warning(include_str!("../../../../formal/quint/traces/verify_budget_gate_cancelWarningStep_0.itf.json"))]
 #[case::deadline_observation(include_str!("../../../../formal/quint/traces/verify_budget_gate_deadlineObservationStep_0.itf.json"))]
 #[case::fail_warning(include_str!("../../../../formal/quint/traces/verify_budget_gate_failWarningStep_0.itf.json"))]
+#[case::deadline_warning(include_str!("../../../../formal/quint/traces/verify_budget_gate_deadlineWarningStep_0.itf.json"))]
+#[case::fail_observation(include_str!("../../../../formal/quint/traces/verify_budget_gate_failObservationStep_0.itf.json"))]
 fn budget_history_matches_public_transition(#[case] trace: &str) {
     let history = quint::states(trace);
     assert!(history.len() > 1);
