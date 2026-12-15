@@ -1,7 +1,7 @@
 //! Exercise real reservation and ring writes at each modeled I/O boundary.
 use std::io::{self, SeekFrom};
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 use std::task::{Context, Poll, ready};
 use std::time::Duration;
 
@@ -25,6 +25,7 @@ struct Case {
     initial_file: Vec<u8>,
     position: u64,
     cuts: Vec<Expected>,
+    detached: Option<Expected>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize)]
@@ -33,6 +34,7 @@ enum Point {
     Write(usize),
     Flush,
     Success,
+    Detached,
 }
 
 #[derive(Debug, Deserialize)]
@@ -45,11 +47,25 @@ struct Expected {
     pending: u64,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Mode {
+    Run,
+    Suspend,
+    DropQueued,
+    DropReleased,
+}
+
+struct Gate {
+    entered: oneshot::Sender<()>,
+    release: mpsc::Receiver<()>,
+}
+
 struct InterruptedFile {
     file: File,
     point: Point,
     written: usize,
     pause: Option<oneshot::Sender<()>>,
+    gate: Option<Gate>,
 }
 
 const FAILURE: &str = "injected partial spool write failure";
@@ -91,7 +107,16 @@ impl AsyncWrite for InterruptedFile {
         if self.point == Point::Flush {
             return self.stop(cx);
         }
-        Pin::new(&mut self.file).poll_flush(cx)
+        ready!(Pin::new(&mut self.file).poll_flush(cx))?;
+        if let Some(gate) = self.gate.take() {
+            // Queue a barrier on the only blocking thread just before
+            // write_ring submits claim.complete() in this same poll.
+            tokio::task::spawn_blocking(move || {
+                gate.entered.send(()).unwrap();
+                gate.release.recv_timeout(Duration::from_secs(5)).unwrap();
+            });
+        }
+        Poll::Ready(Ok(()))
     }
 
     fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
@@ -109,7 +134,15 @@ impl AsyncSeek for InterruptedFile {
     }
 }
 
-async fn replay(case: &Case, expected: &Expected, suspend: bool) {
+async fn prepare(
+    case: &Case,
+    limit: u64,
+) -> (
+    tempfile::TempDir,
+    SpoolAdmission,
+    File,
+    crate::workspace::FilesystemKey,
+) {
     let directory = tempfile::tempdir().unwrap();
     let root = Utf8Path::from_path(directory.path()).unwrap();
     let path = root.join("spool");
@@ -121,9 +154,6 @@ async fn replay(case: &Case, expected: &Expected, suspend: bool) {
     );
     let reading = meter.measure().unwrap();
     let (&key, _) = reading.available_by_filesystem.first_key_value().unwrap();
-    // The second refusal probe must fit even with a full visible file
-    // and an entire ring still charged as pending.
-    let limit = case.capacity * 2 + 3;
     let budget = Arc::new(DiskWriteBudget::new(
         hoimin_core::DiskPolicy {
             max_owned_bytes: limit.try_into().unwrap(),
@@ -156,14 +186,42 @@ async fn replay(case: &Case, expected: &Expected, suspend: bool) {
     );
     check_charges(root, &budget, key, limit, admission.retained, 0);
 
+    (directory, admission, file, key)
+}
+
+async fn replay(case: &Case, expected: &Expected, mode: Mode) {
+    // Allow the second probe even for a full file plus a full pending ring.
+    let limit = case.capacity * 2 + 3;
+    let (directory, mut admission, file, key) = prepare(case, limit).await;
+    let root = Utf8Path::from_path(directory.path()).unwrap();
+    let path = root.join("spool");
+    let budget = Arc::clone(&admission.budget);
     let (tx, rx) = oneshot::channel();
+    let (release, wait) = mpsc::channel();
+    let detached = matches!(mode, Mode::DropQueued | Mode::DropReleased);
+    let (pause, gate) = if detached {
+        (
+            None,
+            Some(Gate {
+                entered: tx,
+                release: wait,
+            }),
+        )
+    } else {
+        ((mode == Mode::Suspend).then_some(tx), None)
+    };
     let mut sink = InterruptedFile {
         file,
-        point: expected.point,
+        point: if detached {
+            Point::Detached
+        } else {
+            expected.point
+        },
         written: 0,
-        pause: suspend.then_some(tx),
+        pause,
+        gate,
     };
-    let check = || {
+    let check = |expected: &Expected| {
         assert_eq!(
             std::fs::read(&path).unwrap(),
             expected.file,
@@ -179,26 +237,45 @@ async fn replay(case: &Case, expected: &Expected, suspend: bool) {
         );
     };
     let mut operation =
-        Box::pin(admission.write_ring(&mut sink, case.capacity, position, &case.data));
-    if suspend {
-        tokio::select! {
-            biased;
-            signal = rx => signal.unwrap(),
-            result = &mut operation => panic!("expected suspension at {expected:?}, got {result:?}"),
-        }
-        check();
-        drop(operation);
-    } else {
+        Box::pin(admission.write_ring(&mut sink, case.capacity, case.position, &case.data));
+    if mode == Mode::Run {
         let result = operation.await;
         if expected.point == Point::Success {
             assert_eq!(Some(result.unwrap()), expected.next);
         } else {
             assert_eq!(result.unwrap_err().to_string(), FAILURE);
         }
+    } else {
+        tokio::select! {
+            biased;
+            signal = rx => signal.unwrap(),
+            result = &mut operation => panic!("expected suspension at {expected:?}, got {result:?}"),
+        }
+        check(expected);
+        if mode == Mode::DropReleased {
+            release.send(()).unwrap();
+            // The single worker must finish the claim before this fence.
+            // Keep the future alive without polling its ready join handle.
+            tokio::task::spawn_blocking(|| ()).await.unwrap();
+            check(case.detached.as_ref().unwrap());
+            drop(operation);
+        } else {
+            drop(operation);
+            if mode == Mode::DropQueued {
+                check(expected);
+                release.send(()).unwrap();
+                tokio::task::spawn_blocking(|| ()).await.unwrap();
+            }
+        }
     }
     sink.file.flush().await.unwrap();
-    check();
-    assert_eq!(admission.retained, expected.retained);
+    let final_state = if detached {
+        case.detached.as_ref().unwrap()
+    } else {
+        expected
+    };
+    check(final_state);
+    assert_eq!(admission.retained, final_state.retained);
     assert!(!admission.cancellation.is_cancelled());
     let count = match expected.point {
         Point::Write(n) => n,
@@ -207,14 +284,23 @@ async fn replay(case: &Case, expected: &Expected, suspend: bool) {
     assert_eq!(sink.written, count);
 }
 
-#[tokio::test]
-async fn interrupted_ring_writes_match_lean() {
+#[test]
+fn interrupted_ring_writes_match_lean() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap()
+        .block_on(replay_all());
+}
+
+async fn replay_all() {
     let corpus = include_str!("../../../../formal/HoiminOracle/corpus/process-spool-partial.jsonl");
     let mut inputs = std::collections::BTreeSet::new();
-    let mut counts = [0; 3];
+    let mut counts = [0; 4];
     for line in corpus.lines() {
         let case: Case = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 1);
+        assert_eq!(case.schema, 2);
         assert!(inputs.insert((case.capacity, case.before.concat().len(), case.data.len())));
         let capacity = usize::try_from(case.capacity).unwrap();
         let writes = (0..capacity.min(case.data.len())).map(Point::Write);
@@ -226,23 +312,37 @@ async fn interrupted_ring_writes_match_lean() {
                 .map(|cut| cut.point)
                 .eq(writes.chain(flush).chain([Point::Success]))
         );
+        assert_eq!(case.detached.is_some(), flush.is_some());
+        if let Some(released) = &case.detached {
+            assert_eq!(released.point, Point::Detached);
+            assert!(released.next.is_none());
+        }
         for expected in &case.cuts {
-            match expected.point {
-                Point::Write(_) => counts[0] += 1,
-                Point::Flush => counts[1] += 1,
-                Point::Success => counts[2] += 1,
-            }
-            assert_eq!(expected.next.is_some(), expected.point == Point::Success);
-            for suspend in [false, true] {
-                if suspend && expected.point == Point::Success {
-                    continue;
+            use Mode::{DropQueued, DropReleased, Run, Suspend};
+            let modes: &[Mode] = match expected.point {
+                Point::Write(_) => {
+                    counts[0] += 1;
+                    &[Run, Suspend]
                 }
-                tokio::time::timeout(Duration::from_secs(5), replay(&case, expected, suspend))
+                Point::Flush => {
+                    counts[1] += 1;
+                    &[Run, Suspend, DropQueued, DropReleased]
+                }
+                Point::Success => {
+                    counts[2] += 1;
+                    &[Run]
+                }
+                Point::Detached => panic!("detached observation requires a flush"),
+            };
+            assert_eq!(expected.next.is_some(), expected.point == Point::Success);
+            for &mode in modes {
+                counts[3] += 1;
+                tokio::time::timeout(Duration::from_secs(5), replay(&case, expected, mode))
                     .await
-                    .unwrap_or_else(|_| panic!("stalled at {case:?} {expected:?}"));
+                    .unwrap_or_else(|_| panic!("stalled at {case:?} {expected:?} {mode:?}"));
             }
         }
     }
     assert_eq!(inputs.len(), 88);
-    assert_eq!(counts, [206, 38, 88]);
+    assert_eq!(counts, [206, 38, 88, 652]);
 }

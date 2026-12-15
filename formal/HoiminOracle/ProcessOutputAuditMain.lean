@@ -1,6 +1,6 @@
 import HoiminOracle.ProcessOutputCases
 import HoiminOracle.ProcessSpoolFailure
-import HoiminOracle.SpoolPartialCases
+import HoiminOracle.SpoolAcknowledgement
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -117,22 +117,27 @@ def renderPairCorpus : String :=
       ("admission", Lean.toJson predictions) ]
     row.compress ++ "\n")
 
+private def expectedJson (point : Lean.Json) (e : HoiminOracle.SpoolPartialWrite.Expected) : Lean.Json :=
+  Lean.Json.mkObj [
+    ("point", point), ("file", Lean.toJson e.file), ("retained", Lean.toJson e.retained),
+    ("next", Lean.toJson e.next), ("pending", Lean.toJson e.pendingBytes) ]
+
 private def cutJson (i : HoiminOracle.SpoolPartialWrite.Input)
     (cut : HoiminOracle.SpoolPartialWrite.Cut) : Lean.Json :=
-  let e := HoiminOracle.SpoolPartialWrite.predict i cut
   let point := match cut with
     | .write n => Lean.Json.mkObj [("write", Lean.toJson n)]
     | .flush => Lean.Json.str "flush"
     | .success => Lean.Json.str "success"
-  Lean.Json.mkObj [
-    ("point", point), ("file", Lean.toJson e.file), ("retained", Lean.toJson e.retained),
-    ("next", Lean.toJson e.next), ("pending", Lean.toJson e.pendingBytes) ]
+  expectedJson point (HoiminOracle.SpoolPartialWrite.predict i cut)
 
 def renderPartialCorpus : String :=
   String.join (HoiminOracle.SpoolPartialWrite.inputs.map fun i =>
     let r := HoiminOracle.SpoolPartialWrite.build i.capacity i.before
     let row := Lean.Json.mkObj [
-      ("schema", Lean.toJson (1 : Nat)), ("capacity", Lean.toJson i.capacity),
+      ("schema", Lean.toJson (2 : Nat)), ("capacity", Lean.toJson i.capacity),
+      ("detached", if .flush ∈ HoiminOracle.SpoolPartialWrite.cuts i then
+        expectedJson (.str "detached") (HoiminOracle.SpoolPartialWrite.Ack.detached i)
+        else .null),
       ("before", Lean.toJson i.before), ("data", Lean.toJson i.data),
       ("initial_file", Lean.toJson r.file), ("position", Lean.toJson r.position),
       ("cuts", .arr (((HoiminOracle.SpoolPartialWrite.cuts i).map (cutJson i)).toArray)) ]
