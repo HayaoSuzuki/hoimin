@@ -10131,14 +10131,20 @@ mod tests {
         let metrics_path = session.with_file_name("resume-metrics.json");
         config.output.metrics = Some(metrics_path.clone());
         let stdout = CollectingWriter::default();
+        let control = delivery_test_control(true);
         let result = run_loop_with_control(
             RunConfig::try_from(config).unwrap(),
             stdout.clone(),
             Vec::new(),
-            delivery_test_control(true),
+            control.clone(),
         )
         .await;
-        assert_eq!(result, Ok(0), "{id}: resume run");
+        assert_eq!(
+            result,
+            Ok(0),
+            "{id}: resume finalization {:?}",
+            control.finalization_events()
+        );
         let bytes = stdout.snapshot();
         let Some(OutputEvent::RunStarted(header)) = complete_delivery_events(&bytes).next() else {
             panic!("{id}: expected resume run header");

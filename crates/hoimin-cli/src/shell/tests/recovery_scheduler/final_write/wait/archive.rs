@@ -176,6 +176,7 @@ fn check_live(case: &Case, run: &str, bytes: &[u8], expected: &str) {
 }
 
 async fn replay_archive(case: Case, id: &str) {
+    let _permit = DELIVERY_REPLAYS.acquire().await.unwrap();
     assert_eq!(case.schema, 1);
     let project = tempfile::tempdir().unwrap();
     let artifacts = tempfile::tempdir().unwrap();

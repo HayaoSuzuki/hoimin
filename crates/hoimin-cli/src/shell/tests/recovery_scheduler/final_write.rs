@@ -5,6 +5,11 @@ use std::io;
 
 mod wait;
 
+// Independent histories each run two CLI sessions with real child
+// processes. Limit contention between histories before starting their
+// clocks. The schedule and deadlines inside each history stay unchanged.
+static DELIVERY_REPLAYS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Record {
@@ -190,7 +195,12 @@ fn check_frame(
     match serde_json::from_slice::<OutputEvent>(last) {
         Ok(OutputEvent::RunFinished(summary)) => {
             assert_eq!(summary.run_id, run_id);
-            assert_eq!(summary.exit_code, code);
+            assert_eq!(
+                summary.exit_code,
+                code,
+                "{}",
+                String::from_utf8_lossy(bytes)
+            );
             assert_eq!(summary.complete, complete);
             let cleanup = summary
                 .disk
@@ -271,18 +281,20 @@ async fn check_resume(
 ) {
     let stdout = CollectingWriter::default();
     let stderr = CollectingWriter::default();
+    let control = delivery_test_control(true);
     let exit = run_loop_with_control(
         persist_resume_config(config, session, 100),
         stdout.clone(),
         stderr.clone(),
-        delivery_test_control(true),
+        control.clone(),
     )
     .await;
     let bytes = stdout.snapshot();
     assert_eq!(
         exit,
         Ok(0),
-        "{expected:?}: {}",
+        "{expected:?}: resume finalization {:?}: {}",
+        control.finalization_events(),
         String::from_utf8_lossy(&stderr.snapshot())
     );
     let Some(OutputEvent::RunStarted(header)) = complete_delivery_events(&bytes).next() else {
@@ -306,6 +318,7 @@ async fn check_resume(
 }
 
 async fn replay_trial(trial: Trial) {
+    let _permit = DELIVERY_REPLAYS.acquire().await.unwrap();
     assert_eq!((trial.schema, trial.recovery.schema), (1, 2));
     assert_eq!(trial.recovery.site, Site::Persist);
     let project = tempfile::tempdir().unwrap();

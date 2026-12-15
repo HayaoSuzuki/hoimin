@@ -269,6 +269,7 @@ fn barrier(control: &RunControl, point: &str, hold: bool) -> Barrier {
 }
 
 async fn replay_wait(case: Wait, id: &str) {
+    let _permit = DELIVERY_REPLAYS.acquire().await.unwrap();
     assert_eq!(case.schema, 1);
     let project = tempfile::tempdir().unwrap();
     let artifacts = tempfile::tempdir().unwrap();

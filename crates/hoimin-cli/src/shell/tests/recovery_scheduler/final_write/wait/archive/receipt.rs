@@ -313,6 +313,7 @@ fn check_settlement(
 }
 
 async fn replay(case: Schedule, id: &str) {
+    let _permit = DELIVERY_REPLAYS.acquire().await.unwrap();
     assert_eq!(case.schema, 1);
     let project = tempfile::tempdir().unwrap();
     let artifacts = tempfile::tempdir().unwrap();
