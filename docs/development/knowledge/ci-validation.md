@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 5717fd7053e349547a9087359b837d3f46c4319d
+  revision: 0061e15860872d5c94a74fc46a7b16da90f70b20
   working_tree: clean
-  sha256: e6a8335d9a885a4996e64195f2cae9e0b431a51d1b65be2eba98ed233d139999
+  sha256: 66cf053f0e1ffec0360c3affde82aadc59607efcfd3bbb742de9ff896a043e05
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 5717fd7053e349547a9087359b837d3f46c4319d
+  revision: 0061e15860872d5c94a74fc46a7b16da90f70b20
   working_tree: clean
-  sha256: 749d935d83b20a7f84f88665bc07fe18b52a6f004367bf9118aec26c5acca6a3
+  sha256: a5de36d39a1d640c1aa05127abdc2c08129f65e8d107af4e91d3b7a50fae0799
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -154,6 +154,13 @@ Lean proves coverage of the modeled combinations and preserves the order
 of errors when mapped to the earlier delivery stages. CI checks eight
 altered predictions. The CLI tests compare 2,020 submitted transitions
 and verify that resume executes the missing candidate again.[^ci][^recovery]
+
+The [final delivery wait](../../../formal/quint/README.md#waiting-for-the-final-jsonl-record)
+comparison covers 140 histories. In 60 the CLI returns while a blocking
+operation still holds the delivery child. The test records the bytes
+and the child lifetime at three points, verifies the SQLite results
+and resumes each session. Lean proves when the final frame can change
+after return. CI checks eight altered predictions.[^ci][^recovery]
 
 # Release assembly recovery
 
