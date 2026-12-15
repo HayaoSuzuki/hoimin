@@ -663,6 +663,8 @@ jobs:
             HoiminOracle.TopBudgetRefinement
             HoiminOracle.BaselineRestoration
             HoiminOracle.VerifyBudgetGate
+            HoiminOracle.BudgetTrace
+            HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs

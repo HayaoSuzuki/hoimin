@@ -1,4 +1,5 @@
 import HoiminOracle.TopBudgetProjectionCases
+import HoiminOracle.BaselineRestorationITF
 import HoiminOracle.VerifyBudgetITF
 import Lean.Data.Json
 
@@ -138,6 +139,8 @@ private def printSensitivity : IO UInt32 := do
   IO.println s!"u32_capacity_detected={u32CapacitySensitivity}"
   IO.println s!"auto_timeout_detected={autoSensitivity}"
   unless sensitivityPasses do return 2
+  let status ← Restoration.ITF.sensitivity
+  if status != 0 then return status
   Gate.ITF.sensitivity
 
 private def printCases : IO UInt32 := do
@@ -152,7 +155,10 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => writeCorpus path
   | ["--check", path] => checkCorpus path
   | ["--check-creusot", path] => checkCreusot path
-  | ["--check-quint", dir] => Gate.ITF.check dir
+  | ["--check-quint", dir] => do
+      let status ← Restoration.ITF.check dir
+      if status != 0 then return status
+      Gate.ITF.check dir
   | ["--stats"] => printStats
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
