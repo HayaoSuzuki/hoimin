@@ -226,6 +226,7 @@ import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel
 import HoiminOracle.SpoolPartialWrite
 import HoiminOracle.SpoolRingRefinement
+import HoiminOracle.SpoolPartialCases
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel

@@ -1,5 +1,6 @@
 import HoiminOracle.ProcessOutputCases
 import HoiminOracle.ProcessSpoolFailure
+import HoiminOracle.SpoolPartialCases
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -116,6 +117,27 @@ def renderPairCorpus : String :=
       ("admission", Lean.toJson predictions) ]
     row.compress ++ "\n")
 
+private def cutJson (i : HoiminOracle.SpoolPartialWrite.Input)
+    (cut : HoiminOracle.SpoolPartialWrite.Cut) : Lean.Json :=
+  let e := HoiminOracle.SpoolPartialWrite.predict i cut
+  let point := match cut with
+    | .write n => Lean.Json.mkObj [("write", Lean.toJson n)]
+    | .flush => Lean.Json.str "flush"
+    | .success => Lean.Json.str "success"
+  Lean.Json.mkObj [
+    ("point", point), ("file", Lean.toJson e.file), ("retained", Lean.toJson e.retained),
+    ("next", Lean.toJson e.next), ("pending", Lean.toJson e.pendingBytes) ]
+
+def renderPartialCorpus : String :=
+  String.join (HoiminOracle.SpoolPartialWrite.inputs.map fun i =>
+    let r := HoiminOracle.SpoolPartialWrite.build i.capacity i.before
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("capacity", Lean.toJson i.capacity),
+      ("before", Lean.toJson i.before), ("data", Lean.toJson i.data),
+      ("initial_file", Lean.toJson r.file), ("position", Lean.toJson r.position),
+      ("cuts", .arr (((HoiminOracle.SpoolPartialWrite.cuts i).map (cutJson i)).toArray)) ]
+    row.compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -149,6 +171,10 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless Spool.histories.length == 162 && observations.length == 21 do
     IO.eprintln "process spool failure cases do not cover the closed table"
     return .error 2
+  unless HoiminOracle.SpoolPartialWrite.inputs.length == 88 &&
+      HoiminOracle.SpoolPartialWrite.sensitivity do
+    IO.eprintln "process spool partial write audit failed"
+    return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
     return .error 2
@@ -180,8 +206,10 @@ private def printSensitivity : IO UInt32 := do
   IO.println s!"drain_error_detected={drainErrorSensitivity}"
   IO.println s!"drain_join_detected={drainJoinSensitivity}"
   IO.println s!"spool_error_detected={Spool.sensitivity}"
+  IO.println s!"partial_write_detected={HoiminOracle.SpoolPartialWrite.sensitivity}"
   IO.println s!"resume_error_detected={resumeSensitivity}"
-  return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && Spool.sensitivity && resumeSensitivity then 0 else 2
+  return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity &&
+    Spool.sensitivity && HoiminOracle.SpoolPartialWrite.sensitivity && resumeSensitivity then 0 else 2
 
 private def printCases : IO UInt32 := do
   for item in cases do IO.println s!"{item.id}={caseSafe item}"
@@ -198,12 +226,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-spool", path] => checkCorpus path renderSpoolCorpus
   | ["--output-spool-pairs", path] => writeCorpus path renderPairCorpus
   | ["--check-spool-pairs", path] => checkCorpus path renderPairCorpus
+  | ["--output-spool-partial", path] => writeCorpus path renderPartialCorpus
+  | ["--check-spool-partial", path] => checkCorpus path renderPartialCorpus
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
   | ["--check-resume", path] => checkCorpus path renderResumeCorpus
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

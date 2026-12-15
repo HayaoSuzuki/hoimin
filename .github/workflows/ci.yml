@@ -887,7 +887,6 @@ jobs:
             MutationScoreExitPolicyAuditMain
             OutputRetentionAuditMain
             HoiminOracle.FinalDiskSampleModel
-            ProcessOutputAuditMain
             ProgressDecisionAuditMain
             HoiminOracle.ProgressInputModel
             HoiminOracle.ProgressInputProofs
@@ -964,6 +963,8 @@ jobs:
             HoiminOracle.ReduceSpoolWriteBudgetModel
             HoiminOracle.SpoolPartialWrite
             HoiminOracle.SpoolRingRefinement
+            HoiminOracle.SpoolPartialCases
+            ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
@@ -1341,6 +1342,8 @@ jobs:
             lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl
           run_guard check-process-spool-pairs \
             lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl
+          run_guard check-process-spool-partial \
+            lake exe generate_process_output -- --check-spool-partial corpus/process-spool-partial.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
           run_guard check-session-load-recheck \
