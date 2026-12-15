@@ -53,7 +53,7 @@ private theorem after_valid (s : State) (size : ws.length = jobs) (paths : Local
   · exact fun _ => closed
   · simp [afterDrain, closed, Mode.finalizing]
 
-private theorem withdraw_valid (s : State) (size : s.workers.length = jobs)
+theorem withdraw_valid (s : State) (size : s.workers.length = jobs)
     (paths : Local session s.workers) : Invariant session jobs (withdraw session s) := by
   apply after_valid s (by simpa using size)
   intro w hw

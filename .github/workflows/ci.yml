@@ -661,6 +661,8 @@ jobs:
             HoiminOracle.WorkerSettlementProgress
             HoiminOracle.WorkerSettlementStream
             HoiminOracle.WorkerSettlementStreamProofs
+            HoiminOracle.WorkerSettlementFailure
+            HoiminOracle.WorkerSettlementFailureProofs
             HoiminOracle.WorkerSettlementOwnership
             HoiminOracle.WorkerSettlementHistory
             HoiminOracle.WorkerSettlementPolicy

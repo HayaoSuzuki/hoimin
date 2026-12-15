@@ -123,7 +123,7 @@ theorem closed_zero (closed : ws.all Worker.closed = true) : remaining ws = 0 :=
     change outputCost x + remaining xs = 0
     rw [zero, ih rest]
 
-private theorem finish_drain (session : Bool) (s : State) (ready : Ready ws) :
+theorem finish_drain (session : Bool) (s : State) (ready : Ready ws) :
     ∃ t, advance session (finalCost session s.exhausted + remaining ws) (afterDrain s ws) =
       some t ∧ t.mode = .done := by
   generalize cost : remaining ws = n
@@ -145,7 +145,7 @@ def stopCost (session : Bool) (s : State) (cause : Cause) : Nat :=
   finalCost session s.exhausted + remaining (s.workers.map (Worker.withdraw session)) +
     (if cause == .disk then 1 else 0)
 
-private theorem remaining_bound (xs : List Worker) : remaining xs ≤ 2 * xs.length := by
+theorem remaining_bound (xs : List Worker) : remaining xs ≤ 2 * xs.length := by
   induction xs with
   | nil => exact Nat.le_refl 0
   | cons x xs ih =>
