@@ -2,6 +2,7 @@ import HoiminOracle.ProcessOutputCases
 import HoiminOracle.ProcessSpoolFailure
 import HoiminOracle.SpoolAcknowledgement
 import HoiminOracle.SpoolCursor
+import HoiminOracle.SpoolReversalCases
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -151,6 +152,28 @@ def renderPartialCorpus : String :=
       ("cuts", .arr (((HoiminOracle.SpoolPartialWrite.cuts i).map (cutJson i)).toArray)) ]
     row.compress ++ "\n")
 
+private def transferJson (file : List Nat) :
+    List HoiminOracle.SpoolReversal.Transfer → List Lean.Json
+  | [] => []
+  | t :: rest =>
+    let images := (List.range t.bytes.length).map (t.apply file)
+    Lean.Json.mkObj [
+      ("writing", Lean.toJson t.writing), ("offset", Lean.toJson t.offset),
+      ("bytes", Lean.toJson t.bytes), ("prefixes", Lean.toJson images) ] ::
+      transferJson (t.apply file t.bytes.length) rest
+
+def renderReversalCorpus : String :=
+  String.join (HoiminOracle.SpoolReversal.inputs.map fun i =>
+    let r := i.ring
+    let actions := HoiminOracle.SpoolReversal.program i.block r i.marker
+    let expected := HoiminOracle.SpoolReversal.finish i.block r.file.length (r.file.length + 1) i.marker r
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("block", Lean.toJson i.block),
+      ("file", Lean.toJson r.file), ("position", Lean.toJson r.position),
+      ("marker", Lean.toJson i.marker), ("expected", Lean.toJson expected),
+      ("actions", .arr ((transferJson r.file actions).toArray)) ]
+    row.compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -188,6 +211,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
       HoiminOracle.SpoolPartialWrite.sensitivity do
     IO.eprintln "process spool partial write audit failed"
     return .error 2
+  unless HoiminOracle.SpoolReversal.inputs.length == 86 && HoiminOracle.SpoolReversal.sensitivity do
+    IO.eprintln "process spool reversal audit failed"
+    return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
     return .error 2
@@ -220,9 +246,11 @@ private def printSensitivity : IO UInt32 := do
   IO.println s!"drain_join_detected={drainJoinSensitivity}"
   IO.println s!"spool_error_detected={Spool.sensitivity}"
   IO.println s!"partial_write_detected={HoiminOracle.SpoolPartialWrite.sensitivity}"
+  IO.println s!"reversal_error_detected={HoiminOracle.SpoolReversal.sensitivity}"
   IO.println s!"resume_error_detected={resumeSensitivity}"
   return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity &&
-    Spool.sensitivity && HoiminOracle.SpoolPartialWrite.sensitivity && resumeSensitivity then 0 else 2
+    Spool.sensitivity && HoiminOracle.SpoolPartialWrite.sensitivity &&
+    HoiminOracle.SpoolReversal.sensitivity && resumeSensitivity then 0 else 2
 
 private def printCases : IO UInt32 := do
   for item in cases do IO.println s!"{item.id}={caseSafe item}"
@@ -241,12 +269,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-spool-pairs", path] => checkCorpus path renderPairCorpus
   | ["--output-spool-partial", path] => writeCorpus path renderPartialCorpus
   | ["--check-spool-partial", path] => checkCorpus path renderPartialCorpus
+  | ["--output-spool-reversal", path] => writeCorpus path renderReversalCorpus
+  | ["--check-spool-reversal", path] => checkCorpus path renderReversalCorpus
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
   | ["--check-resume", path] => checkCorpus path renderResumeCorpus
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

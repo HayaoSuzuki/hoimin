@@ -968,6 +968,7 @@ jobs:
             HoiminOracle.SpoolAcknowledgement
             HoiminOracle.SpoolReversal
             HoiminOracle.SpoolFinalization
+            HoiminOracle.SpoolReversalCases
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
@@ -1348,6 +1349,8 @@ jobs:
             lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl
           run_guard check-process-spool-partial \
             lake exe generate_process_output -- --check-spool-partial corpus/process-spool-partial.jsonl
+          run_guard check-process-spool-reversal \
+            lake exe generate_process_output -- --check-spool-reversal corpus/process-spool-reversal.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
           run_guard check-session-load-recheck \

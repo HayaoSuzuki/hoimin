@@ -2033,6 +2033,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         "--check-spool": "corpus/process-spool-failure.jsonl",
         "--check-spool-pairs": "corpus/process-spool-pairs.jsonl",
         "--check-spool-partial": "corpus/process-spool-partial.jsonl",
+        "--check-spool-reversal": "corpus/process-spool-reversal.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
     }
     expected_remaining.extend(
