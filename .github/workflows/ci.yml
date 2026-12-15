@@ -649,6 +649,8 @@ jobs:
             HoiminOracle.AnalysisDiagnosticProofs
             HoiminOracle.AnalysisDiagnosticCompletion
             HoiminOracle.AnalysisScan
+            HoiminOracle.CandidateDispatch
+            HoiminOracle.CandidateDispatchProofs
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
