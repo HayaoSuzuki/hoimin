@@ -666,6 +666,9 @@ jobs:
             HoiminOracle.WorkerSettlementOwnership
             HoiminOracle.WorkerSettlementCapacity
             HoiminOracle.WorkerSettlementPeak
+            HoiminOracle.WorkerSettlementRecovery
+            HoiminOracle.WorkerSettlementRecoveryProofs
+            HoiminOracle.WorkerSettlementRecoveryLimit
             HoiminOracle.WorkerSettlementHistory
             HoiminOracle.WorkerSettlementPolicy
             HoiminOracle.WorkerSettlementSession
