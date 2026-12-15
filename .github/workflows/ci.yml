@@ -988,6 +988,8 @@ jobs:
             HoiminOracle.BaselineTransitions
             HoiminOracle.BaselineCases
             HoiminOracle.BaselineDeliveryCases
+            HoiminOracle.BaselineHandoff
+            HoiminOracle.BaselineHandoffProofs
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
