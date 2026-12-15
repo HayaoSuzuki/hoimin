@@ -6438,12 +6438,11 @@ fn combine_close_results(
 }
 
 #[cfg(test)]
-pub(crate) fn check_drain_cleanup(
+pub(crate) fn drain_cleanup_admitted(
     report: &crate::process::ProcessDrainReport,
     scan_joined: bool,
     monitor_joined: bool,
-    requests: u8,
-) {
+) -> bool {
     let mut state = ExecutionFinalization::new().unwrap();
     let measurement = if scan_joined {
         Ok(Ok(0))
@@ -6458,11 +6457,6 @@ pub(crate) fn check_drain_cleanup(
             monitor_joined,
         })
         .unwrap();
-    assert_eq!(
-        u8::from(admitted),
-        requests,
-        "{report:?}, scan joined {scan_joined}, monitor joined {monitor_joined}"
-    );
     if admitted {
         assert!(state.request_cleanup());
         assert!(!state.request_cleanup());
@@ -6482,6 +6476,7 @@ pub(crate) fn check_drain_cleanup(
         assert_eq!(errors, Vec::<String>::new());
         assert!(!state.request_cleanup());
     }
+    admitted
 }
 
 #[cfg(test)]

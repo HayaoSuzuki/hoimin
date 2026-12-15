@@ -405,6 +405,7 @@ struct CompletionGuard<'a> {
     completed: bool,
 }
 
+#[cfg_attr(test, derive(Clone))]
 struct OutputDrainOutcome {
     result: Result<OutputSpoolRef, EffectFailed>,
     quiescent: bool,
@@ -2199,7 +2200,8 @@ mod tests {
             "{case:?}"
         );
         for row in case.cleanup.iter().filter(|row| row.reaped == reaped) {
-            crate::shell::check_drain_cleanup(&report, row.scan, row.monitor, row.requests);
+            let admitted = crate::shell::drain_cleanup_admitted(&report, row.scan, row.monitor);
+            assert_eq!(u8::from(admitted), row.requests, "{case:?} {row:?}");
         }
     }
 

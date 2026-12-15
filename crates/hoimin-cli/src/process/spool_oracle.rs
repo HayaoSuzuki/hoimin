@@ -8,13 +8,15 @@ use serde::Deserialize;
 
 use super::super::tests::{drain_task, execution_context, output_ref};
 use super::super::{
-    POST_TERMINATION_GRACE, await_output, combine_process_and_output, failure_message,
+    CompletionGuard, OutputDrainOutcome, POST_TERMINATION_GRACE, ProcessHandler, await_output,
+    combine_process_and_output, failure_message,
 };
 use super::{
     FileOutputSink, PIPE_CHANNEL_CHUNKS, ProcessCancellation, SpoolAdmission, SpoolFailure,
     collect_output_with_sink, pipe_channel,
 };
 
+use crate::resource::{PortableBackend, ResourceBackend};
 use crate::workspace::{
     DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace, WorkspaceError,
 };
@@ -194,7 +196,7 @@ fn wake_observation_detects_reversed_publication() {
     assert_eq!(wake.first.get(), Some(&None));
 }
 
-async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
+async fn replay(case: &Case) -> (Vec<&'static str>, OutputDrainOutcome) {
     let id = EffectId(48);
     let published = SpoolFailure::new(id);
     let directory = tempfile::tempdir().unwrap();
@@ -272,7 +274,7 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     };
     let error = combine_process_and_output(
         process,
-        outcome.result,
+        outcome.result.clone(),
         &execution_context("mutant"),
         output_ref(),
     )
@@ -281,7 +283,65 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     let observed = diagnostics(&error, &first);
     assert_eq!(std::fs::metadata(root.join("spool")).unwrap().len(), 0);
     assert_eq!(observed, case.diagnostics, "{case:?}");
-    (observed, outcome.quiescent)
+    (observed, outcome)
+}
+
+// The completion guard consumes only the quiescence flag. Retain one
+// real outcome per diagnostic sequence and flag for the pair replay.
+type Samples = BTreeMap<Vec<String>, BTreeMap<bool, OutputDrainOutcome>>;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PairRow {
+    schema: u8,
+    first: Vec<String>,
+    admission: [Option<bool>; 21],
+}
+
+async fn check_pairs(samples: &Samples) {
+    let rows = include_str!("../../../../formal/HoiminOracle/corpus/process-spool-pairs.jsonl")
+        .lines()
+        .map(|line| serde_json::from_str::<PairRow>(line).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(rows.len(), 21);
+    assert_eq!(
+        rows.iter().map(|row| &row.first).collect::<BTreeSet<_>>(),
+        samples.keys().collect::<BTreeSet<_>>()
+    );
+    let root = tempfile::tempdir().unwrap();
+    let path = camino::Utf8Path::from_path(root.path()).unwrap();
+    for row in &rows {
+        assert_eq!(row.schema, 1);
+        for (column, prediction) in rows.iter().zip(row.admission) {
+            let mut admissions = BTreeSet::new();
+            for left in samples[&row.first].values() {
+                for right in samples[&column.first].values() {
+                    let handler = ProcessHandler::new(
+                        ResourceBackend::Portable(PortableBackend::for_tests()),
+                        path.to_owned(),
+                    );
+                    for drain in [left, right] {
+                        let guard = CompletionGuard::enter(
+                            &handler.active_output_drains,
+                            &handler.output_drain_failed,
+                        );
+                        drain.clone().finish(guard).unwrap_err();
+                    }
+                    let report = handler.drain_for_shutdown(POST_TERMINATION_GRACE).await;
+                    assert!(report.all_reaped);
+                    let admitted = crate::shell::drain_cleanup_admitted(&report, true, true);
+                    admissions.insert(admitted);
+                }
+            }
+            let expected =
+                prediction.map_or_else(|| BTreeSet::from([false, true]), |b| BTreeSet::from([b]));
+            assert_eq!(
+                admissions, expected,
+                "{:?} then {:?}",
+                row.first, column.first
+            );
+        }
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -291,6 +351,7 @@ async fn published_spool_failure_matches_lean() {
         .map(|line| serde_json::from_str::<Case>(line).unwrap())
         .collect::<Vec<_>>();
     let mut inputs = BTreeSet::new();
+    let mut samples = Samples::new();
     let mut joins = BTreeMap::<_, BTreeSet<bool>>::new();
     for case in &cases {
         assert_eq!(case.schema, 2);
@@ -302,10 +363,23 @@ async fn published_spool_failure_matches_lean() {
             &case.finish,
             case.process_failed
         )));
-        let (observed, joined) = replay(case).await;
-        joins.entry(observed).or_default().insert(joined);
+        let (observed, outcome) = replay(case).await;
+        let projection = observed
+            .iter()
+            .map(|tag| match *tag {
+                "stdout" | "stderr" => "pipe".to_owned(),
+                other => other.to_owned(),
+            })
+            .collect();
+        joins.entry(observed).or_default().insert(outcome.quiescent);
+        samples
+            .entry(projection)
+            .or_default()
+            .insert(outcome.quiescent, outcome);
     }
     assert_eq!(inputs.len(), 162);
+    assert_eq!(samples.values().map(BTreeMap::len).sum::<usize>(), 27);
+    check_pairs(&samples).await;
     for case in &cases {
         let key = case
             .diagnostics
