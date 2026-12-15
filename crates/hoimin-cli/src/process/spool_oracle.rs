@@ -1,6 +1,7 @@
 //! Compare first-write failures before EOF with the Lean drain and process decisions.
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+use std::task::{Context, Wake, Waker};
 
 use hoimin_core::{EffectFailed, EffectId, ProcessTermination};
 use serde::Deserialize;
@@ -149,12 +150,58 @@ fn check_charges(
     assert_eq!(additional - 1, case.pending, "{case:?}");
 }
 
+// Read the published failure in the notification itself. Polling the
+// waiter again after the collector returns would miss a reversed order.
+struct AtWake {
+    published: SpoolFailure,
+    first: OnceLock<Option<EffectFailed>>,
+}
+
+impl Wake for AtWake {
+    fn wake(self: Arc<Self>) {
+        self.first.get_or_init(|| self.published.observed());
+    }
+}
+
+fn watch(
+    published: &SpoolFailure,
+    waiter: std::pin::Pin<&mut impl Future<Output = ()>>,
+) -> Arc<AtWake> {
+    let observation = Arc::new(AtWake {
+        published: published.clone(),
+        first: OnceLock::new(),
+    });
+    let waker = Waker::from(Arc::clone(&observation));
+    assert!(waiter.poll(&mut Context::from_waker(&waker)).is_pending());
+    observation
+}
+
+#[test]
+fn wake_observation_detects_reversed_publication() {
+    let published = SpoolFailure::new(EffectId(48));
+    let cancellation = ProcessCancellation::new();
+    let mut waiter = std::pin::pin!(cancellation.cancelled());
+    let wake = watch(&published, waiter.as_mut());
+    cancellation.cancel();
+    published.record(&std::io::Error::other(
+        WorkspaceError::OwnedWorkspaceLimit {
+            planned: 2,
+            limit: 2,
+        },
+    ));
+    assert_eq!(publication_tag(&published.observed().unwrap()), "owned");
+    assert!(cancellation.is_cancelled());
+    assert_eq!(wake.first.get(), Some(&None));
+}
+
 async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     let id = EffectId(48);
     let published = SpoolFailure::new(id);
     let directory = tempfile::tempdir().unwrap();
     let root = camino::Utf8Path::from_path(directory.path()).unwrap();
     let cancellation = ProcessCancellation::new();
+    let mut waiter = std::pin::pin!(cancellation.cancelled());
+    let wake = watch(&published, waiter.as_mut());
     let (file, key) = sink(root, case, cancellation.clone(), published.clone()).await;
     let budget = Arc::clone(&file.admission.as_ref().unwrap().budget);
     let (sender, receiver) = pipe_channel();
@@ -173,6 +220,11 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
     let first = published.observed().unwrap();
     assert_eq!(publication_tag(&first), case.published);
     assert_eq!(cancellation.is_cancelled(), case.cancelled);
+    assert_eq!(
+        wake.first.get().map(Option::as_ref),
+        case.cancelled.then_some(Some(&first)),
+        "{case:?}"
+    );
     published.record(&std::io::Error::other("later failure"));
     assert_eq!(published.observed().as_ref(), Some(&first));
     assert!(!collector.is_finished());
@@ -225,6 +277,7 @@ async fn replay(case: &Case) -> (Vec<&'static str>, bool) {
         output_ref(),
     )
     .expect_err("a published failure is fatal");
+    assert_eq!(cancellation.is_cancelled(), case.cancelled);
     let observed = diagnostics(&error, &first);
     assert_eq!(std::fs::metadata(root.join("spool")).unwrap().len(), 0);
     assert_eq!(observed, case.diagnostics, "{case:?}");

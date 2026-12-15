@@ -254,6 +254,64 @@ theorem charge_from_diagnostics (h : History) (g : Growth) (s : Accounting)
   | write => cases h.processFailed <;> cases h.pipeFailed <;> cases h.finish <;> rfl
   | refused reason => cases h.processFailed <;> rfl
 
+-- The admission hook sees the refusal before the outer collector
+-- handles the same error. Record the value available at the first wake.
+inductive Action
+  | record (p : Published)
+  | cancel
+
+structure Notice where
+  first : Option Published := none
+  wake : Option (Option Published) := none
+  deriving DecidableEq
+
+def Notice.step (s : Notice) : Action → Notice
+  | .record p => { s with first := s.first.or (some p) }
+  | .cancel => { s with wake := s.wake.or (some s.first) }
+
+def publication : Published → List Action
+  | .write => [.record .write]
+  | .refused r => [.record (.refused r), .cancel, .record (.refused r)]
+
+def notice (p : Published) := (publication p).foldl Notice.step {}
+
+theorem at_notification (p : Published) :
+    notice p = ⟨some p, if p = .write then none else some (some p)⟩ := by
+  cases p <;> rfl
+
+theorem first_record_persists (events : List Action) (p : Published) (s : Notice)
+    (first : s.first = some p) :
+    (events.foldl Notice.step s).first = some p := by
+  induction events generalizing s with
+  | nil => exact first
+  | cons a rest ih =>
+    apply ih
+    cases a <;> simp [Notice.step, first]
+
+theorem refusal_notice_persists (r : AdmissionRefusal) (later : List Action) :
+    later.foldl Notice.step (notice (.refused r)) = notice (.refused r) := by
+  induction later with
+  | nil => rfl
+  | cons a rest ih => cases a <;> exact ih
+
+-- Both orders leave the same final error. Waking first loses it at
+-- the instant the cancellation waiter can observe the failure.
+def reversedNotice (r : AdmissionRefusal) :=
+  [Action.cancel, .record (.refused r), .record (.refused r)].foldl Notice.step {}
+
+theorem reversal_visible_only_at_wake (r : AdmissionRefusal) :
+    (reversedNotice r).first = (notice (.refused r)).first ∧
+    (reversedNotice r).wake.isSome = (notice (.refused r)).wake.isSome ∧
+    (reversedNotice r).wake ≠ (notice (.refused r)).wake := by
+  exact ⟨rfl, rfl, by intro eq; cases eq⟩
+
+theorem wake_after_capacity_refusal (g : Growth) (s : Accounting) :
+    let result := g.fail s
+    (notice result.published).wake =
+      if result.cancelled then some (some result.published) else none := by
+  simp only [at_notification, (charge_and_cancel g s).1]
+  split <;> simp_all
+
 def histories : List History :=
   [Published.write, .refused .ownedLimit, .refused .filesystemReserve].flatMap fun p =>
     outputOutcomes.flatMap fun a => outputOutcomes.flatMap fun b =>
@@ -274,7 +332,8 @@ def sensitivity : Bool :=
   decide (write.merged ≠ lost) && decide (limit.final ≠ reversed) &&
     decide (duplicate.merged ≠ repeated) && decide (masked.final ≠ leaked) &&
     decide (decode limit.final ≠ guessed) &&
-    decide (cleared ≠ chargeFromFinal duplicate.final 2)
+    decide (cleared ≠ chargeFromFinal duplicate.final 2) &&
+    decide ((reversedNotice .ownedLimit).wake ≠ (notice limit.published).wake)
 
 theorem sensitivity_passes : sensitivity = true := by decide +kernel
 
