@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 1b95f15585c70ef1f631d4cc02d8dbc24adcc665
+  revision: a828da9c787abaca9127f2ead0aa9a93bacbe418
   working_tree: clean
-  sha256: 7e3678a378bda2e920889e9811dd642f278eb69f80f9bf989b750a3d60a8226a
+  sha256: a6188d6e94d889ae86f3fd1edef90957ae017f69425518b9bb4ba03009d46862
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 1b95f15585c70ef1f631d4cc02d8dbc24adcc665
+  revision: a828da9c787abaca9127f2ead0aa9a93bacbe418
   working_tree: clean
-  sha256: 3056c3a0db9e43391401434b1e57e9450ba23a8a35b7b3ee97c9abad56f8ad08
+  sha256: 2299688a9e1c3866a3d094879441b58cfd548321461d8a7ea2591091f946c18f
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -108,6 +108,15 @@ model, including late replies after finalization. For cancellation of the
 first candidate, Lean connects this model to the uncapped single-worker
 stream with any number of unread candidates. Rust checks the handoff
 with zero and two unread candidates.[^ci][^recovery]
+
+The [parallel failure audit](../../../formal/quint/README.md#parallel-failure-recovery)
+checks ten Quint histories and rejects eight altered snapshots. Lean proves
+a tight bound on successful replies after one generic failure and relates
+resumed output recovery to that same model. Rust replays 36,032 failures
+across the active stream states. It checks sibling retirement, duplicate
+replies, output order, counts and termination. Delivery failures stop after
+the diagnostic and cleanup. These checks assume that recovery requests
+succeed.[^ci][^recovery]
 
 # Release assembly recovery
 

@@ -66,9 +66,9 @@ sources:
   sha256: 969a4b4b393afc6a8902c89d54705b4e81e3747a5b4b1786c5ca298b17a85100
 - id: trace
   resource: ../../../formal/HoiminOracle/HoiminOracle/TransitionTrace.lean
-  revision: 03448de102d991d5461d4a75eb6bae4f4956d5d1
+  revision: a828da9c787abaca9127f2ead0aa9a93bacbe418
   working_tree: clean
-  sha256: ea72a357da88600d03853d7f4ba307685e43d195dafe1d6622bb13fb5e9afa12
+  sha256: c545600f5f15797c2f23d5b8b9832091965b5ddcebc8bf35e1324d0242751c2c
 - id: overlap
   resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean
   revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
