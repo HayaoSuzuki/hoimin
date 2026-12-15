@@ -1269,5 +1269,9 @@ mod tests {
 }
 
 #[cfg(test)]
+#[path = "spool_oracle.rs"]
+mod spool_oracle;
+
+#[cfg(test)]
 #[path = "output_io_tests.rs"]
 mod io_tests;

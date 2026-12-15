@@ -2100,13 +2100,14 @@ mod tests {
         }
     }
 
-    fn drain_task<T: Send + 'static>(
+    pub(super) fn drain_task<T: Send + 'static>(
+        source: &'static str,
         kind: &str,
         value: T,
     ) -> tokio::task::JoinHandle<std::io::Result<T>> {
         match kind {
             "complete" => tokio::spawn(ready(Ok(value))),
-            "failed" => tokio::spawn(ready(Err(std::io::Error::other("drain fixture")))),
+            "failed" => tokio::spawn(ready(Err(std::io::Error::other(source)))),
             "close_timed_out" => tokio::spawn(pending()),
             other => panic!("unknown drain outcome {other}"),
         }
@@ -2137,9 +2138,9 @@ mod tests {
         let enter =
             || CompletionGuard::enter(&handler.active_output_drains, &handler.output_drain_failed);
         let guard = enter();
-        let stdout = drain_task(&case.stdout, ());
-        let stderr = drain_task(&case.stderr, ());
-        let collector = drain_task(&case.collector, output_ref());
+        let stdout = drain_task("stdout", &case.stdout, ());
+        let stderr = drain_task("stderr", &case.stderr, ());
+        let collector = drain_task("collector", &case.collector, output_ref());
         // Each task is already finished or pending for the full shared grace period.
         while (case.stdout != "close_timed_out" && !stdout.is_finished())
             || (case.stderr != "close_timed_out" && !stderr.is_finished())
@@ -2469,7 +2470,7 @@ mod tests {
         );
     }
 
-    fn output_ref() -> OutputSpoolRef {
+    pub(super) fn output_ref() -> OutputSpoolRef {
         OutputSpoolRef {
             token: "output".to_owned(),
             retained: 0,
@@ -2555,7 +2556,7 @@ mod tests {
         cases
     }
 
-    fn execution_context(purpose: &str) -> ExecutionContext {
+    pub(super) fn execution_context(purpose: &str) -> ExecutionContext {
         match purpose {
             "probe" => ExecutionContext::Probe(hoimin_core::ProbeContext),
             "baseline" => ExecutionContext::Baseline(hoimin_core::BaselineContext {
