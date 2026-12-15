@@ -42,7 +42,9 @@ private def owned (s : State) (i id : Nat) : Except String Json := do
   let some w := s.team.workers[id]? | throw "missing worker journal"
   match w.phase with
   | .applying => return request "apply" (toJson (i,id))
-  | .starting => return request "start" (toJson id)
+  | .starting | .reuseStart .. | .drainStart => return request "start" (toJson id)
+  | .reuseFinish h _ => return request "reuse" (toJson (id, status h.status))
+  | .drainFinish .notRun => return request "finish" (toJson (id, status .notRun))
   | .running => return request "run" (toJson (i,id))
   | .persisting o => return request "save" (.arr #[toJson i, toJson id, status o.status])
   | .finishing o => return request "finish" (toJson (id, status o.status))
@@ -53,7 +55,8 @@ private def draining (s : State) : Except String Json := do
   let some id := (Team.queue s.team.workers).head? | throw "empty drain"
   let some w := s.team.workers[id]? | throw "missing drain journal"
   match w.phase with
-  | .drainStart => return request "start" (toJson id)
+  | .drainStart | .reuseStart .. => return request "start" (toJson id)
+  | .reuseFinish h _ => return request "reuse" (toJson (id, status h.status))
   | .drainFinish r => return request "finish" (toJson (id, status r.status))
   | _ => throw s!"invalid drain phase {repr w.phase}"
 
@@ -121,23 +124,47 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
         let (next, target) ← edge p states s (.stop cause)
         states := next
         interrupted := interrupted.push (target, stopCost p s cause)
+    -- Reaching the cap only marks the run incomplete when a further
+    -- candidate is delivered. A stop keeps its own exit precedence.
+    let exit := if s.team.cause.isNone && p.maxMutants.any (· < s.team.workers.length)
+      then 4 else s.team.exitCode
     nodes := nodes.push (Json.mkObj [("pending", toJson pending), ("stops", toJson interrupted),
-      ("counts", toJson s.team.counts), ("exit", toJson s.team.exitCode)])
+      ("counts", toJson s.team.counts), ("exit", toJson exit)])
     replies := replies + pending.size
     stops := stops + interrupted.size
   unless nodes.size == states.states.size do throw "incomplete stream graph"
-  let doc := Json.mkObj [("session", toJson p.session), ("jobs", toJson p.jobs),
+  let options := p.maxMutants.toList.map (fun limit => ("max_mutants", toJson limit)) ++
+    (if p.stored.isEmpty then [] else [("stored", toJson (p.stored.map (·.map status)))])
+  let doc := Json.mkObj (options ++ [("session", toJson p.session), ("jobs", toJson p.jobs),
     ("outcomes", toJson ((List.range p.total).map fun id => status (outcome id).status)),
-    ("requests", .arr table), ("nodes", .arr nodes)]
+    ("requests", .arr table), ("nodes", .arr nodes)])
   return (doc, nodes.size, replies, stops)
+
+private def plans : List Plan :=
+  let ordinary := [(2,0), (1,4), (2,3), (2,4), (3,2), (3,4)].flatMap fun (jobs, total) =>
+    [false, true].map fun session => ({ session, jobs, total } : Plan)
+  ordinary ++ [
+    { session := true, jobs := 1, total := 8, stored := [
+      none, some .killed, some .survived, some .timeout, some .outOfMemory,
+      some .processLimit, some .error, some .notRun] },
+    { session := true, jobs := 2, total := 3,
+      stored := [some .killed, some .survived, some .killed] },
+    { session := true, jobs := 2, total := 4,
+      stored := [none, some .survived, some .timeout, some .killed] },
+    { session := false, jobs := 2, total := 4, maxMutants := some 2 },
+    { session := true, jobs := 2, total := 3, maxMutants := some 1,
+      stored := [some .survived, some .killed, some .timeout] },
+    { session := true, jobs := 3, total := 4, maxMutants := some 3,
+      stored := [some .error, some .killed, some .survived, some .killed] },
+    { session := true, jobs := 2, total := 2, maxMutants := some 2,
+      stored := [some .killed, none] }]
 
 def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   let mut output := ""
-  for (jobs, total) in [(2,0), (1,4), (2,3), (2,4), (3,2), (3,4)] do
-    for session in [false, true] do
-      let (doc, n, replies, stops) ← IO.ofExcept (graph { session, jobs, total })
-      output := output ++ doc.compress ++ "\n"
-      IO.println s!"{jobs} workers, {total} candidates, session={session}: {n} states, {replies} replies, {stops} stops"
+  for p in plans do
+    let (doc, n, replies, stops) ← IO.ofExcept (graph p)
+    output := output ++ doc.compress ++ "\n"
+    IO.println s!"jobs={p.jobs}, total={p.total}, session={p.session}, cap={p.maxMutants}: {n} states, {replies} replies, {stops} stops"
   if write then IO.FS.writeFile path output
   else if (← IO.FS.readFile path) != output then
     IO.eprintln s!"stale worker stream corpus: {path}"

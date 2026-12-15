@@ -19,6 +19,7 @@ enum Request {
     Run(u32, usize),
     Save(u32, usize, MutationStatus),
     Finish(usize, MutationStatus),
+    Reuse(usize, MutationStatus),
     Reset(u32),
     Diagnostic,
     Verify,
@@ -33,6 +34,9 @@ struct Graph {
     jobs: usize,
     session: bool,
     outcomes: Vec<MutationStatus>,
+    max_mutants: Option<usize>,
+    #[serde(default)]
+    stored: Vec<Option<MutationStatus>>,
     requests: Vec<Request>,
     nodes: Vec<Node>,
 }
@@ -63,8 +67,12 @@ fn body(c: &MutationCandidate) -> usize {
 
 impl Machine {
     fn start(graph: &Graph) -> Self {
-        let (state, pending, sequence) =
-            model::bootstrap(graph.session, graph.jobs, Some(graph.outcomes.len()));
+        let (state, pending, sequence) = model::bootstrap(
+            graph.session,
+            graph.jobs,
+            Some(graph.outcomes.len()),
+            graph.max_mutants,
+        );
         Self {
             state,
             pending,
@@ -102,7 +110,16 @@ impl Machine {
                     Request::Start(id)
                 }
                 OutputEvent::MutantFinished(v) => {
-                    Request::Finish(body(&v.candidate), v.outcome.status())
+                    let id = body(&v.candidate);
+                    match &v.outcome {
+                        MutationOutcome::Reused { .. } => {
+                            assert!(v.outcome.elapsed().is_zero());
+                            assert!(v.outcome.output().is_none());
+                            Request::Reuse(id, v.outcome.status())
+                        }
+                        MutationOutcome::Executed { .. } => Request::Finish(id, v.outcome.status()),
+                        MutationOutcome::NotRun => Request::Finish(id, MutationStatus::NotRun),
+                    }
                 }
                 OutputEvent::Diagnostic(_) => Request::Diagnostic,
                 OutputEvent::RunFinished(v) => {
@@ -231,6 +248,17 @@ impl Machine {
                     candidate: next,
                 })
             }
+            RunEffect::LookupStoredResult(r) => {
+                let stored = graph.stored.get(index(&r.mutant_id)).copied().flatten();
+                RunEvent::StoredResultLoaded(StoredResultLoaded {
+                    id,
+                    worker: r.worker,
+                    result: stored.map(|status| StoredResult {
+                        mutant_id: r.mutant_id.clone(),
+                        status,
+                    }),
+                })
+            }
             RunEffect::RunMutant(r) => {
                 let status = graph.outcomes[index(&r.context.mutant_id)];
                 self.previous
@@ -301,7 +329,7 @@ fn replay(graph: &Graph) -> (usize, usize, usize) {
             stops += 1;
         }
     }
-    if graph.outcomes.len() > graph.jobs {
+    if graph.outcomes.len() > graph.jobs && graph.stored.is_empty() && graph.max_mutants.is_none() {
         assert!(probes > 0, "missing callback from an earlier candidate");
     }
     (graph.nodes.len(), replies, stops)
@@ -319,5 +347,5 @@ fn worker_reuse_and_unread_drain_match_lean() {
         coverage.2 += replies;
         coverage.3 += stops;
     }
-    assert_eq!(coverage, (12, 19_459, 28_562, 18_948));
+    assert_eq!(coverage, (19, 26_479, 36_842, 22_779));
 }

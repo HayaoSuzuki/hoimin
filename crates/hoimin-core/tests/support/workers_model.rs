@@ -46,14 +46,16 @@ pub fn process(id: EffectId, worker: u32, status: MutationStatus) -> ProcessFini
         resource_mode: ResourceMode::Hard,
     }
 }
-fn config(session: bool, jobs: usize) -> RunConfig {
+fn config(session: bool, jobs: usize, max_mutants: Option<usize>) -> RunConfig {
+    let defaults = RawRunLimits::default();
     RunConfig::try_from(RawRunConfig {
         root: ".".into(),
         sources: vec!["src".into()],
         test_argv: vec![CommandArg::Unix(b"python".to_vec())],
         limits: RawRunLimits {
             jobs,
-            ..RawRunLimits::default()
+            max_mutants: max_mutants.unwrap_or(defaults.max_mutants),
+            ..defaults
         },
         session: session.then(|| SessionConfig {
             path: "session.sqlite3".into(),
@@ -81,10 +83,11 @@ pub fn bootstrap(
     session: bool,
     jobs: usize,
     spool_records: Option<usize>,
+    max_mutants: Option<usize>,
 ) -> (RunState, BTreeMap<EffectId, RunEffect>, u64) {
     let state = RunState::new(
         "worker-run",
-        config(session, jobs),
+        config(session, jobs, max_mutants),
         ResourceControl {
             mode: ResourceMode::Hard,
             mechanism: "fixture".into(),
@@ -318,7 +321,7 @@ pub struct Driver {
 impl Driver {
     pub fn new(session: bool, jobs: usize) -> Self {
         assert!((1..=4).contains(&jobs));
-        let (state, pending, sequence) = bootstrap(session, jobs, None);
+        let (state, pending, sequence) = bootstrap(session, jobs, None, None);
         let issued = pending.keys().copied().collect();
         Self {
             state,
