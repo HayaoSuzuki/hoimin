@@ -4319,6 +4319,48 @@ The 24-transition scenario bound lets each schedule reach session completion;
 fixture tests require that terminal state. Other models retain their existing
 scenario bounds.
 
+Lean's [worker model](../HoiminOracle/HoiminOracle/WorkerSettlement.lean)
+separates execution, successful persistence, summary counts and output
+acknowledgements. A stop while a save is pending counts the completed process
+once and leaves the save unacknowledged. The
+[lifecycle proof](../HoiminOracle/HoiminOracle/WorkerSettlementLifecycle.lean)
+replays each worker's transitions in an isolated `ResultLifecycle` instance
+with one fresh candidate. It covers all six execution outcomes, including
+out-of-memory, process-limit and error results.
+
+The [team proof](../HoiminOracle/HoiminOracle/WorkerSettlementTeamProofs.lean)
+allows arbitrary interleavings and worker counts with one already-loaded
+candidate per worker. At finalization each candidate has exactly one start,
+one count and one matching finish. After a stop in active mode,
+[`bounded_shutdown`](../HoiminOracle/HoiminOracle/WorkerSettlementProgress.lean)
+proves that successful replies to the pending requests reach completion in
+at most `2 * jobs + 6` replies. Each worker needs at most two output
+acknowledgements. The remaining six cover a disk diagnostic, EOF, verification,
+cleanup, final reporting and session close. The bound assumes no further
+interrupts or failures and gives no wall-clock guarantee.
+
+The [Lean trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementITF.lean)
+recomputes all states in 22 committed Quint histories (286 transitions).
+Eight corrupted controls exercise counting, timeouts, queue order, synthetic
+starts, diagnostic timing and cancellation precedence. The
+[graph generator](../HoiminOracle/WorkerSettlementAuditMain.lean) explores
+both session settings with two workers, ordinary dispatch, three process
+outcomes and EOF on the next read. Its command table also includes completion
+probes and disk measurements during cleanup. The Rust test compares 8,245
+edges across 3,138 states, including public pending effects, summary counts,
+output acknowledgements, rejection classes and exit codes. It checks the
+exact reply count for each of the 1,539 active stops. Each Lean state has
+one representative Rust history for outgoing edges. This leaves other
+histories reaching the same state and runs with additional candidates
+outside the graph check.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check corpus/worker-settlement.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-core --test quint_workers lean_worker_settlement
+```
+
 The public driver journals requests, typed callbacks, completed results and
 acknowledged outputs. Counts are derived from that history rather than updating
 a mirror of production counters. Retired and duplicate probes replay real typed
