@@ -729,6 +729,9 @@ jobs:
             HoiminOracle.VerifyBudgetGate
             HoiminOracle.BudgetOverlap
             HoiminOracle.TransitionTrace
+            HoiminOracle.ReportExportAudit
+            HoiminOracle.ReportExportWire
+            HoiminOracle.ReportExportTLC
             HoiminOracle.AnalysisDiagnosticITF
             HoiminOracle.AnalysisScanITF
             HoiminOracle.CandidateDispatchITF
@@ -1464,6 +1467,22 @@ jobs:
             --stats "$RUNNER_TEMP/lean-audit/release-sbom.json" \
             -- lake env lean --run ReleaseSbom.lean > "$RUNNER_TEMP/release-sbom-gate.csv"
           diff -u ../../tests/fixtures/release-sbom-gate.csv "$RUNNER_TEMP/release-sbom-gate.csv"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/formal/quint/_build/toolchain/apalache-dist-0.62.4
+          key: quint-apalache-0.62.4-8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2
+      - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+      - name: Compare report graphs from Lean and TLC
+        env:
+          QUINT_HOME: ${{ github.workspace }}/formal/quint/_build/toolchain
+        run: bash formal/quint/check-report-graphs.sh "$RUNNER_TEMP/lean-audit"
       - name: Upload Lean resource statistics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

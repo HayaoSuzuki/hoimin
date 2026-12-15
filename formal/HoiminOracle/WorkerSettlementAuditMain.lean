@@ -1,5 +1,6 @@
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptCases
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptITF
+import HoiminOracle.ReportExportTLC
 import HoiminOracle.WorkerSettlementITF
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchiveCases
 import HoiminOracle.WorkerSettlementFailureITF
@@ -109,7 +110,9 @@ def main (args : List String) : IO UInt32 := do
     let archive ← HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ArchiveCases.sensitivity
     if archive != 0 then return archive
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptCases.sensitivity
+  | ["--check-report-graphs", dir] => HoiminOracle.ReportExport.TLC.check dir
   | ["--check-quint", dir] =>
+    HoiminOracle.ReportExport.Audit.check
     let status ← ITF.check dir
     if status != 0 then return status
     let resumed ← HoiminOracle.WorkerSettlement.Resume.ITF.check dir
@@ -118,5 +121,5 @@ def main (args : List String) : IO UInt32 := do
     if failures != 0 then return failures
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptITF.check dir
   | _ =>
-    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH | --output-delivery-wait PATH | --check-delivery-wait PATH | --output-archive PATH | --check-archive PATH | --output-receipt PATH | --check-receipt PATH"
+    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --check-report-graphs DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH | --output-delivery-wait PATH | --check-delivery-wait PATH | --output-archive PATH | --check-archive PATH | --output-receipt PATH | --check-receipt PATH"
     return 2

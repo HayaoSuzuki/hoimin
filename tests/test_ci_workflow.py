@@ -1891,6 +1891,23 @@ def test_job_uses_pinned_tools_repository_toolchain_and_cache() -> None:
     }
 
 
+def test_report_graph_comparison_runs_after_lean_build() -> None:
+    workflow = workflow_jobs(workflow_contract(CI_WORKFLOW.read_text(encoding="utf-8")))
+    job = workflow["lean-audit"]
+    steps = job_steps(job)
+    comparison = named_step(job, "Compare report graphs from Lean and TLC")
+    assert steps.index(comparison) > steps.index(
+        named_step(job, "Run bounded Lean audit")
+    )
+    assert comparison["run"] == (
+        'bash formal/quint/check-report-graphs.sh "$RUNNER_TEMP/lean-audit"'
+    )
+    assert (
+        mapping(comparison["env"])["QUINT_HOME"]
+        == mapping(workflow["quint"]["env"])["QUINT_HOME"]
+    )
+
+
 def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None:
     workflow = workflow_document(CI_WORKFLOW.read_text(encoding="utf-8"))
     step = named_step(workflow_jobs(workflow)["lean-audit"], "Run bounded Lean audit")
