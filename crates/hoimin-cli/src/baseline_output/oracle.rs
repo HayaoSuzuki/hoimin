@@ -102,6 +102,26 @@ fn decoder_matches_each_lean_event_and_every_two_part_split() {
     );
 }
 
+#[test]
+fn every_unicode_scalar_round_trips_and_only_flushes_incomplete_bytes_at_eof() {
+    let mut buffer = [0; 4];
+    for scalar in char::MIN..=char::MAX {
+        let encoded: &str = scalar.encode_utf8(&mut buffer);
+        let bytes = encoded.as_bytes();
+        let (decoded, used) = decode_prefix(bytes, false);
+        assert_eq!(decoded, encoded);
+        assert_eq!(used, bytes.len());
+        for cut in 1..bytes.len() {
+            let (pending, used) = decode_prefix(&bytes[..cut], false);
+            assert_eq!(pending, "");
+            assert_eq!(used, 0);
+            let (flushed, used) = decode_prefix(&bytes[..cut], true);
+            assert_eq!(flushed, "\u{fffd}");
+            assert_eq!(used, cut);
+        }
+    }
+}
+
 #[derive(Default)]
 struct Log {
     lines: Vec<Vec<u8>>,
