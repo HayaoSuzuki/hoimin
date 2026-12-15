@@ -2147,7 +2147,7 @@ MODELS = (
         "Completion",
         "completion",
         "CompletionResurrectRetired",
-        ("gapStep", "wrongKindStep", "cleanupStep"),
+        ("gapStep", "wrongKindStep", "cleanupStep", "retireGapStep"),
     ),
     Model(
         "disk.qnt",

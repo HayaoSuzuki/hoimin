@@ -399,6 +399,7 @@ proptest! {
 #[case::trace_2(include_str!("../../../../formal/quint/traces/completion_2.itf.json"))]
 #[case::trace_3(include_str!("../../../../formal/quint/traces/completion_3.itf.json"))]
 #[case::gap_compaction(include_str!("../../../../formal/quint/traces/completion_gapStep_0.itf.json"))]
+#[case::retire_gap(include_str!("../../../../formal/quint/traces/completion_retireGapStep_0.itf.json"))]
 #[case::wrong_kind_and_failure(include_str!("../../../../formal/quint/traces/completion_wrongKindStep_0.itf.json"))]
 #[case::cleanup_retry(include_str!("../../../../formal/quint/traces/completion_cleanupStep_0.itf.json"))]
 fn generated_model_matches_internal_completion_ledger(#[case] trace: &str) {

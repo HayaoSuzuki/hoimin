@@ -93,6 +93,17 @@ module CompletionModel {
       val largest = pending.map(r => r.id).fold(0, (best, i) => if (i > best) i else best)
       completeWith(largest, 0, List())
     } else completeWith(4, 0, List())
+  // Retire the missing first ID, then open and close another gap. The
+  // first callback stays retired even after the new floor passes it.
+  action retireGapStep =
+    if (nextId <= 2) issueKind(0)
+    else if (nextId == 3 and completed.size() == 0) completeWith(2, 0, List())
+    else if (nextId == 3 and pending.size() > 0) retire
+    else if (nextId <= 4) issueKind(1)
+    else if (not(completed.contains(4))) completeWith(4, 2, List())
+    else if (pending.size() > 0) completeWith(3, 1, List())
+    else if (id == 1) completeWith(2, 2, List())
+    else completeWith(1, 2, List())
   action wrongKindStep =
     if (nextId == 1) issueKind(0)
     else if (op == "issue") completeWith(1, 1, List())
