@@ -982,6 +982,7 @@ jobs:
             HoiminOracle.BaselineValidate
             HoiminOracle.BaselinePrefix
             HoiminOracle.BaselineLossy
+            HoiminOracle.BaselineTransitions
             HoiminOracle.BaselineCases
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
@@ -1369,6 +1370,8 @@ jobs:
             lake exe generate_process_output -- --check-spool-counter corpus/process-spool-counter.jsonl
           run_guard check-baseline-output \
             lake exe generate_process_output -- --check-baseline corpus/baseline-output.jsonl
+          run_guard check-baseline-utf8 \
+            lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
           run_guard check-session-load-recheck \

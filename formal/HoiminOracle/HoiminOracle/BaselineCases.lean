@@ -1,5 +1,6 @@
 import HoiminOracle.BaselineTerminal
 import HoiminOracle.BaselineLoop
+import HoiminOracle.BaselineLossy
 
 namespace HoiminOracle.BaselineOutput
 
@@ -54,6 +55,22 @@ def wordCheck (i : Input) : Bool :=
       r.output == expected && r.remaining.toNat == missing &&
         r.offset.toNat + r.output.pending.length == n
   check i.missing && (i.missing == 0 || check (2^64 - 1 - n))
+
+-- Execute both algorithms on the same buffer for each read, including
+-- the carried bytes and the revalidation performed before copying text.
+private def retryReads (completeFile : Bool) (carry : Bytes) : List Bytes → Bool
+  | [] => true
+  | chunk :: rest =>
+    let bytes := carry ++ chunk
+    let eof := completeFile && rest.isEmpty
+    let r := Utf8.validate bytes
+    let actual := Utf8.decodePrefix eof bytes
+    let pending := bytes.drop actual.consumed
+    decide (Utf8.validate (bytes.take r.validUpTo) = ⟨r.validUpTo, r.text, .complete⟩) &&
+      decide (actual = Utf8.expected eof bytes) &&
+      pending == (part eof bytes).pending.raw && retryReads completeFile pending rest
+
+def retryCheck (i : Input) : Bool := retryReads (i.missing == 0) [] i.reads
 
 def sensitivity : Bool :=
   let split := stream true 0 [] [[65, 0xf0], [0x9f], [0xa6, 0x80, 0xc2], [66]]

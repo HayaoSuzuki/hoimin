@@ -245,6 +245,7 @@ import HoiminOracle.BaselineProbe
 import HoiminOracle.BaselineValidate
 import HoiminOracle.BaselinePrefix
 import HoiminOracle.BaselineLossy
+import HoiminOracle.BaselineTransitions
 import HoiminOracle.BaselineCases
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel

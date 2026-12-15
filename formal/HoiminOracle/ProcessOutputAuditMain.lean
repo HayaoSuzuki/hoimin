@@ -5,6 +5,7 @@ import HoiminOracle.SpoolCursor
 import HoiminOracle.SpoolReversalCases
 import HoiminOracle.SpoolCounterCases
 import HoiminOracle.BaselineCases
+import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -254,7 +255,8 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     IO.eprintln "process spool counter audit failed"
     return .error 2
   unless HoiminOracle.BaselineOutput.inputs.length == 548 && HoiminOracle.BaselineOutput.sensitivity &&
-      HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.wordCheck do
+      HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.wordCheck &&
+      HoiminOracle.BaselineOutput.inputs.all HoiminOracle.BaselineOutput.retryCheck do
     IO.eprintln "baseline output audit failed"
     return .error 2
   unless resumeCases.length == 12 do
@@ -282,6 +284,18 @@ private def checkCorpus (path : System.FilePath) (content : String) : IO UInt32 
       catch error =>
         IO.eprintln s!"cannot check process output corpus {path}: {error}"
         return 1
+
+private def utf8Corpus (action : System.FilePath → String → IO UInt32)
+    (path : System.FilePath) : IO UInt32 := do
+  match HoiminOracle.BaselineOutput.Utf8.transitions 4 with
+  | .error message =>
+    IO.eprintln message
+    return 2
+  | .ok table =>
+    let obj := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("tested", Lean.toJson table.tested),
+      ("rows", Lean.toJson table.rows) ]
+    action path (obj.compress ++ "\n")
 
 private def printSensitivity : IO UInt32 := do
   IO.println s!"broken_families_detected={sensitivityPasses}"
@@ -321,12 +335,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-spool-counter", path] => checkCorpus path renderCounterCorpus
   | ["--output-baseline", path] => writeCorpus path renderBaselineCorpus
   | ["--check-baseline", path] => checkCorpus path renderBaselineCorpus
+  | ["--output-utf8", path] => utf8Corpus writeCorpus path
+  | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
   | ["--check-resume", path] => checkCorpus path renderResumeCorpus
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
