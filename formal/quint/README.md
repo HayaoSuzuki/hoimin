@@ -5407,6 +5407,58 @@ cargo test --locked -p hoimin-cli --lib output_growth_stops_before_exceeding_wor
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSpoolWriteBudgetModel:o')
 ```
 
+## Partial writes to process output
+
+[SpoolPartialWrite](../HoiminOracle/HoiminOracle/SpoolPartialWrite.lean)
+models the seeks and writes around the ring. An oversized chunk
+can skip its oldest bytes, seek beyond the end of the file and leave
+a zero-filled gap. For example, with an empty three-byte ring and four
+input bytes, the first accepted byte lands at offset one. The file
+then measures two bytes and the reservation still covers three.
+For any accepted prefix, Lean bounds the increase in file length by
+the reserved growth. This preserves both strict limits under the
+owned-byte and free-space assumptions used for admission.
+
+[SpoolRingRefinement](../HoiminOracle/HoiminOracle/SpoolRingRefinement.lean)
+proves that reading the physical ring from its logical cursor after
+any sequence of successful chunks yields the newest retained bytes.
+After a write error the logical model keeps the last confirmed bytes
+and drains the remaining chunks. The file may already contain part
+of the failed write.
+
+[SpoolCursor](../HoiminOracle/HoiminOracle/SpoolCursor.lean) proves
+that omitting a seek when the nonzero cursor is already aligned leaves
+the next write at the required offset. A successful exact fill ends at
+physical EOF with logical position zero. A write that wraps and fails
+just before the second segment has already sought to zero. Rust records
+every absolute seek and checks the shared descriptor offset after flushing.
+
+The [generated table](../HoiminOracle/corpus/process-spool-partial.jsonl)
+covers 88 inputs. For capacities zero through three it includes every
+fill level and full-ring cursor, with next chunks up to twice capacity
+plus one byte. Six larger cases exercise capacities eight and sixteen.
+Rust runs each input to success and injects both an error and a dropped
+future at each of 206 write boundaries and 38 flushes. The test flushes
+previously accepted bytes before injecting the interruption, reads back
+the real file and probes both budget limits for pending charges.
+
+[SpoolAcknowledgement](../HoiminOracle/HoiminOracle/SpoolAcknowledgement.lean)
+separates completion of the disk charge from delivery of the new cursor.
+Dropping the waiter while the flush is pending leaves the charge in place.
+After submission, a successful completion releases the charge even if
+the waiter has gone away. The caller only updates its retained count
+when it consumes the result. For each write that grows the file, Rust drops the waiter
+in two more schedules, with completion queued or already finished. A
+single blocking worker and a barrier enforce the order. These 76 schedules
+bring the total to 652 executions. The replay assumes a stable visible
+prefix and a working accounting lock. It does not check crash durability
+or arbitrary kernel write ordering.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-partial corpus/process-spool-partial.jsonl)
+cargo test --locked -p hoimin-cli --lib interrupted_ring_writes_match_lean
+```
+
 ## Process output ring finalization
 
 `output_ring_finalization.qnt` models the two ranges separated by the ring
