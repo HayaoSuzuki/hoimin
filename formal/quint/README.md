@@ -37,6 +37,8 @@ normally generate 12-transition histories (24 for active worker schedules):
 `Completion.gapStep` completes four requests in reverse order;
 `Completion.wrongKindStep` attempts a wrong kind before a generic failure;
 `Completion.cleanupStep` retries a cleanup while a completion gap is open.
+`Completion.retireGapStep` retires the missing request, opens a second
+gap, closes it and retries both kinds of consumed IDs.
 These schedules constrain inputs and reuse the same model transitions to compute
 expectations. They avoid depending on chance to cover these paths.
 
@@ -2425,6 +2427,8 @@ detect hidden state changes. Default builds also exercise rejected `observe` cal
 With contracts enabled, invalid consumer input goes through `validate`, because
 `observe` intentionally asserts on invalid producer events.
 
+### Completion ledger
+
 Completion replay compares the internal ledger directly. `cleanupStep` delivers
 a later completion first, rejects duplicate, missing and unexpected reservation
 IDs while retaining the earlier cleanup request, then accepts the same IDs in
@@ -2435,10 +2439,43 @@ empty lists and full-width IDs. The fixture covers request registration and
 acknowledgement in the ledger. Public phase transitions and actual resource
 release have separate tests.
 
-The reservation/request counts bound workloads; they do not replace production
-u64 ID exhaustion with small-number exhaustion. Unbounded histories, fairness,
-liveness and OS process effects are outside these models. TLC success alone does
-not establish Rust correspondence; ITF replay remains a separate required check.
+The [Lean cursor](../HoiminOracle/HoiminOracle/CompletionCursor.lean) advances
+through consecutive out-of-order completions. The
+[refinement proof](../HoiminOracle/HoiminOracle/CompletionRefinement.lean)
+compares it with a journal that retains every slot. For any finite command
+list, `history` proves equal replies and preservation of the representation.
+`floor_exact` identifies the largest consumed prefix. `gap_exact` identifies
+precisely the consumed IDs above it. Retirement advances the floor over
+pending work while preserving a distinct retired response. The zero sentinel
+is a duplicate. The [ledger model](../HoiminOracle/HoiminOracle/CompletionLedger.lean)
+also proves that cleanup accepts exactly permutations of a duplicate-free
+request. Generic failure consumes the request without a successful cleanup.
+
+The model combines fresh allocation and registration in one step and
+models budget, reset, output and cleanup requests. It assumes no callback
+between allocation and registration. The floor compresses a consecutive
+prefix. A single delayed response can hold back the prefix while many later
+responses accumulate in the gap set.
+
+The [Lean checker](../HoiminOracle/HoiminOracle/CompletionTrace.lean)
+replays 144 transitions across the eight Quint histories. The
+[Rust adapter](../../crates/hoimin-core/src/machine/quint_completion.rs)
+also replays 11 Lean histories with 126 transitions. A synthetic prefix
+places the next ID three allocations below `u64::MAX`. All six completion
+orders exercise the final three IDs. Attempts to allocate `u64::MAX`
+itself must fail without changing the ledger. Other cases cover retirement,
+malformed reservations and multiple gaps. These finite checks exercise
+the internal Rust methods. Scheduling, fairness and OS effects remain
+outside this proof.
+
+To regenerate the Lean corpus, replace `--check` with `--output`.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_completion -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_completion -- --check corpus/completion.jsonl)
+(cd formal/HoiminOracle && lake exe generate_completion -- --sensitivity)
+cargo test --locked -p hoimin-core --lib machine::quint_completion
+```
 
 ## Zstandard execution report migration
 
@@ -3897,6 +3934,15 @@ including paths that converge on one state. It checks rejected callbacks
 once per prefix for a total of 306 transitions per selection (top and
 sample). Analysis and finalization are boundaries for new work. The graph
 still checks outstanding acknowledgements and retries there.
+
+The graph also runs the [completion translation](../HoiminOracle/HoiminOracle/BudgetCompletionProofs.lean).
+With a positive baseline output ID and room for four allocations, the
+reset-first handoff establishes the ledger correspondence. Each subsequent
+enabled input preserves it and produces the expected completion replies.
+The four tracked IDs belong to the report, reset, observation and optional
+warning. Terminal analysis and finalization requests use the next free ID.
+Rust checks that offset and the number of out-of-order completions, and
+retries the completed reset at every accepted prefix.
 
 To regenerate the graph, replace `--check-overlap` with `--output-overlap`.
 Run the following from the repository root.
