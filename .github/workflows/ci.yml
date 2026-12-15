@@ -691,6 +691,10 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchiveCases
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceipt
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptCases
+            HoiminOracle.ReportPublication
+            HoiminOracle.ReportStaging
+            HoiminOracle.ReportExport
+            HoiminOracle.ReportExportProofs
             HoiminOracle.ProjectedDiskStopModel
             HoiminOracle.CleanupDiskStopModel
             HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
