@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: d5eac2d9a30f85e4ff41ea9bc8365f7b60b434fc
+  revision: 52164ad5381240f22ed23ba6b50a937ff7bc062b
   working_tree: clean
-  sha256: d482676a0bac474fc4b0ea9f5ef8c47cf4f62d5233da195082f74f068beb5e07
+  sha256: 72eaa541fcd1b22c4a4d9dbaea510156cccd01a25de555e0caa244770f14c6bb
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: d5eac2d9a30f85e4ff41ea9bc8365f7b60b434fc
+  revision: 52164ad5381240f22ed23ba6b50a937ff7bc062b
   working_tree: clean
-  sha256: cc8d14cb1d1740ff616bce65b7933e83ca332f0bab17d7927ebd879a5da41d33
+  sha256: 7da58a8985e8aa67397473bb008d0fa1d969e340609f45fe74b1311b34695baf
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -129,8 +129,15 @@ The [interrupt audit](../../../formal/quint/README.md#interruptions-before-clean
 covers earlier stops, retirement and the first disk diagnostic. It checks
 a tight bound with repeated stops and a separate bound under assumptions
 on scheduler events and output errors. The Rust replay compares 1,086,104
-public machine transitions and 1,070 worst-case histories. The scheduler
-assumptions remain outside the proof.[^ci][^recovery]
+public machine transitions and 1,070 worst-case histories.[^ci][^recovery]
+
+The [serial recovery audit](../../../formal/quint/README.md#stops-queued-during-serial-recovery)
+covers the stop queued behind a failed commit or write. Lean proves the
+reply bounds with this stop and models the shutdown cutoff. CI checks
+the generated histories and five altered decisions. The CLI test compares
+43 histories and 183 transitions, including twelve waits that expire
+before recovery starts. This comparison samples the asynchronous
+scheduler with a single worker.[^ci][^recovery]
 
 # Release assembly recovery
 
