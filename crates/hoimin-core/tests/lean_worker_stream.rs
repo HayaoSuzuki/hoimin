@@ -458,6 +458,7 @@ impl Machine {
                 matches!(effect, RunEffect::EmitOutput(_))
             );
             if let Some(path) = edge.delivery {
+                assert_eq!(graph.recoveries[path].replies.len(), 2);
                 for failure in [
                     EffectFailure::ReportIo {
                         operation: "write".into(),
@@ -513,6 +514,16 @@ fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize
     if graph.outcomes.len() > graph.jobs && graph.stored.is_empty() && graph.max_mutants.is_none() {
         assert!(probes > 0, "missing callback from an earlier candidate");
     }
+    // Every path above was replayed through termination. The longest
+    // ordinary failure needs both acknowledgements per occupied slot.
+    let longest = graph
+        .nodes
+        .iter()
+        .flat_map(|node| &node.failures)
+        .map(|edge| graph.recoveries[edge.ordinary].replies.len())
+        .max();
+    let bound = 2 * graph.jobs.min(graph.outcomes.len()) + 3 + usize::from(graph.session);
+    assert_eq!(longest, (!graph.outcomes.is_empty()).then_some(bound));
     (graph.nodes.len(), replies, stops)
 }
 
