@@ -1,3 +1,5 @@
+import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptCases
+import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptITF
 import HoiminOracle.WorkerSettlementITF
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchiveCases
 import HoiminOracle.WorkerSettlementFailureITF
@@ -87,6 +89,10 @@ def main (args : List String) : IO UInt32 := do
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ArchiveCases.corpus path true
   | ["--check-archive", path] =>
     HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ArchiveCases.corpus path false
+  | ["--output-receipt", path] =>
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptCases.corpus path true
+  | ["--check-receipt", path] =>
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptCases.corpus path false
   | ["--sensitivity"] =>
     let status ← ITF.sensitivity
     if status != 0 then return status
@@ -100,13 +106,17 @@ def main (args : List String) : IO UInt32 := do
     if finalWrite != 0 then return finalWrite
     let delivery ← HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.DeliveryWaitCases.sensitivity
     if delivery != 0 then return delivery
-    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ArchiveCases.sensitivity
+    let archive ← HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ArchiveCases.sensitivity
+    if archive != 0 then return archive
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptCases.sensitivity
   | ["--check-quint", dir] =>
     let status ← ITF.check dir
     if status != 0 then return status
     let resumed ← HoiminOracle.WorkerSettlement.Resume.ITF.check dir
     if resumed != 0 then return resumed
-    HoiminOracle.WorkerSettlement.Failure.ITF.check dir
+    let failures ← HoiminOracle.WorkerSettlement.Failure.ITF.check dir
+    if failures != 0 then return failures
+    HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.ReceiptITF.check dir
   | _ =>
-    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH | --output-delivery-wait PATH | --check-delivery-wait PATH | --output-archive PATH | --check-archive PATH"
+    IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH | --output-scheduler PATH | --check-scheduler PATH | --output-final-write PATH | --check-final-write PATH | --output-delivery-wait PATH | --check-delivery-wait PATH | --output-archive PATH | --check-archive PATH | --output-receipt PATH | --check-receipt PATH"
     return 2
