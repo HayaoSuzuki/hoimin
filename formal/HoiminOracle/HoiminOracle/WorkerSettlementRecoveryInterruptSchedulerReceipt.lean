@@ -154,6 +154,43 @@ theorem cutoff_projection (w : Timing) (early : w.failedAt + w.grace ≤ w.deadl
 def Trial.shellExit (t : Trial) :=
   combine (if t.closeExpired then none else t.stored.exitCode) t.returned.override
 
+-- The caller can see the session and the waiter result before the
+-- worker returns. Can these observations determine eventual publication?
+def Trial.observation (t : Trial) := (t.stored, t.shellExit, t.returned)
+
+def Result.confirmed : Result → Bool
+  | .unconfirmed _ => false
+  | _ => true
+
+theorem confirmed_iff_known (t : Trial) :
+    t.returned.confirmed = true ↔
+      ∀ u : Trial, u.observation = t.observation → u.installed = t.installed := by
+  have saved (s : Trial) (h : s.returned.confirmed = true) :
+      s.installed = (s.returned == .saved) := by
+    rcases s with ⟨point, cancel, late, occupied, _, _⟩
+    cases point <;> cases cancel <;> cases late <;> cases occupied <;>
+      first | rfl | contradiction
+  constructor
+  · intro h u eq
+    have same : u.returned = t.returned := congrArg (fun x => x.2.2) eq
+    rw [saved u (same.symm ▸ h), saved t h, same]
+  · intro known
+    by_cases unknown : t.returned.confirmed = true
+    · exact unknown
+    exfalso
+    have pending : t.returned = .unconfirmed t.cancel ∧ t.late = true := by
+      clear known
+      rcases t with ⟨point, cancel, late, occupied, _, _⟩
+      cases point <;> cases cancel <;> cases late <;> cases occupied <;>
+        first | exact ⟨rfl, rfl⟩ | exact absurd rfl unknown
+    let direct : Trial := ⟨.install, t.cancel, true, false, t.complete, t.commit⟩
+    let retry : Trial := { direct with point := .fallback }
+    have obs : direct.observation = t.observation := by
+      simp only [Trial.observation, Trial.shellExit, Trial.closeExpired, pending.1, pending.2]
+      rfl
+    have both := (known direct obs).trans (known retry obs).symm
+    simp [Trial.installed, direct, retry] at both
+
 theorem in_time (t : Trial) (openWindow : t.closeExpired = false) :
     t.shellExit = t.exitCode := by simp [Trial.shellExit, openWindow, Trial.exitCode]
 

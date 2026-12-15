@@ -4684,6 +4684,15 @@ SQLite at the pause, at return and after settlement, then checks resume.
 It compares the worker's actual save result separately from the result
 returned to the waiter.
 
+Lean proves exactly when the stored session state, shell result and
+internal waiter result determine eventual publication
+(`confirmed_iff_known`). Every unconfirmed result admits two histories
+with identical observations. The direct installation succeeds at a
+vacant destination in one. The stopped retry leaves the same destination
+vacant in the other. This holds for either commit outcome, either
+candidate limit and either cancellation setting. The internal waiter
+result can carry more information than stderr when grace expires.
+
 In 32 histories the wait expires with installation unconfirmed.
 
 | Admitted operation | Later publication | Destination collision | Retry denied |
