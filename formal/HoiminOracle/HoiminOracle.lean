@@ -48,6 +48,7 @@ import HoiminOracle.SchemaMigrationCases
 import HoiminOracle.TopBudgetProjectionModel
 import HoiminOracle.TopBudgetProjectionProofs
 import HoiminOracle.TopBudgetRefinement
+import HoiminOracle.VerifyBudgetGate
 import HoiminOracle.TopBudgetProjectionCases
 import HoiminOracle.ProgressDecisionModel
 import HoiminOracle.ProgressDecisionProofs

@@ -661,6 +661,7 @@ jobs:
             HoiminOracle.TimeoutLimitProofs
             HoiminOracle.TopBudgetProjectionProofs
             HoiminOracle.TopBudgetRefinement
+            HoiminOracle.VerifyBudgetGate
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs
             HoiminOracle.BindingFlowCases
