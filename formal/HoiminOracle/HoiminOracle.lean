@@ -224,6 +224,8 @@ import HoiminOracle.ExecutionDiskSampleModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel
+import HoiminOracle.SpoolPartialWrite
+import HoiminOracle.SpoolRingRefinement
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel
