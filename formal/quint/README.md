@@ -4413,7 +4413,7 @@ If the wait expires, the scheduler submits neither the failed completion
 nor the queued stop to the machine.
 
 The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler.rs)
-compares 43 [Lean histories](../HoiminOracle/corpus/worker-scheduler.jsonl)
+compares 43 serial [Lean histories](../HoiminOracle/corpus/worker-scheduler.jsonl)
 and 183 transitions with the dispatch loop. It pauses a SQLite commit
 or a candidate start or finish write, then controls cancellation, the
 clock and disk measurements. It compares accepted events, subsequent
@@ -4436,6 +4436,85 @@ prove that shutdown finishes on time.
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::
 ```
+
+### Recovery after disk admission refusal
+
+A write can fail because its projected size reaches the workspace limit
+or would leave too little free space. The machine records the refusal
+with a code and message. There is no measured byte count. The monitor
+may still publish an observation. Treating the presence of a primary
+error as proof of monitor delivery misses this transition.
+
+The [admission proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmission.lean)
+shows that a subsequent disk stop has the same effect on recovery as a
+deadline. It retires the current ID, reissues a pending candidate output
+or switches a pending notice to verification. It cannot add a separate
+disk diagnostic. Even with arbitrary stops and generic output retries,
+every loaded candidate has exactly one count and matching finish at
+cleanup if delivery remains intact.
+
+The [scheduler proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmissionBound.lean)
+tracks monitor delivery separately. Under the same restrictions on
+replies and queued stops as above, recovery takes at most `B + 1`
+replies on a nonempty plan with workers. In a history attaining this
+bound, the monitor interrupts the last diagnostic after all candidate
+outputs succeed. Verification fails, its diagnostic succeeds and cleanup
+reports a problem. The construction assumes the initial active request
+can return an admission failure. It does not establish that every CLI
+handler can return this error.
+
+The [evidence proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmissionEvidence.lean)
+uses the existing projected stop and cleanup models. A later sample leaves
+the primary unchanged. Subsequent accepted errors extend the secondary
+list in order, omitting the primary and duplicates. The fixtures compare
+both code and message and use one code for ordinary failures.
+
+The [public machine replay](../../crates/hoimin-core/tests/support/worker_recovery_admission.rs)
+injects both refusal codes into 1,328 distinct ordinary recovery paths.
+It compares 355,486 replies and 387,942 stops across 153,510 states,
+checks 208 worst-case histories and follows 24,196 cleanup states to
+termination. For each refusal it also interrupts seven diagnostics with
+disk stops and fails each verification. It checks 18,592 secondary lists
+and the final report. These repeated stops exercise the public machine.
+The CLI monitor supplies at most one stop in this phase.
+
+### Report acknowledgement after cleanup
+
+The [CLI comparison](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler.rs)
+adds four histories to the 43 serial histories above. They use a real
+child process that writes up to 512 KiB only during mutant execution.
+A 128 KiB workspace limit causes the output spool to refuse a write.
+A test meter controls when the monitor reports a separate reserve breach.
+The report keeps the original refusal with no measured byte counts.
+
+The first comparison predicted that acknowledging the cleanup diagnostic
+would lead to two more replies after a deferred cleanup. The CLI wrote
+the report and returned an error before either reply. The
+[finalization proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalization.lean)
+now relates the submitted replies to the full machine history. It assumes
+successful diagnostic output, no unrelated finalization errors and a
+successful session commit when requested.
+
+| Execution cleanup | Report written | Output acknowledged | SQLite run |
+| --- | --- | --- | --- |
+| Clean | Yes | Yes | Finished, incomplete |
+| Failed with a known remaining root | Yes | Yes | Finished, incomplete |
+| Deferred | Yes | No | Unfinished, incomplete |
+
+The table assumes successful final capacity, write, flush and delivery
+cleanup checks. The execution root and delivery root have separate
+cleanup results. The two cases with a cleanup problem also change the
+original file before verification. A confirmed cleanup failure reaches
+the seven-reply bound for one pending finish with a session. A deferral
+ends after five replies. The CLI comparison checks all 212 submitted
+transitions in the 47 histories, including SQLite readback in the four
+spool cases. It supplies the two withheld replies only to a copy of the
+public machine. The sensitivity check covers seven changes, including
+masking the monitor and acknowledging a report after deferral.
+
+Run the scheduler commands above and the
+[parallel failure recovery commands](#parallel-failure-recovery) to
+repeat both comparisons.
 
 ## Session process results
 
