@@ -298,6 +298,62 @@ theorem residue_known (p : Plan) (published : Bool) (bytes : Nat) :
   · intro ok q same
     exact (resolved q (same.symm ▸ ok)).trans (by rw [same, resolved p ok])
 
+theorem residue_shape (p : Plan) (published : Bool) (bytes : Nat) :
+    let file := p.unlinkFails && !p.retryOK
+    p.residue published bytes = (file, file || p.blocked) := by
+  have gone := (settlement p published bytes).1
+  unfold Plan.final at gone
+  simp [Plan.residue, (cleanup p published bytes).2.2.1, gone]
+
+-- Enumerate what can remain after the worker exits, using just the
+-- original caller's observations. These observations omit the worker's
+-- typed cleanup error and any later inspection of the filesystem.
+def Trial.possible (t : Trial) (bytes : Nat) (r : Bool × Bool) : Prop :=
+  ∃ u : Trial, u.observation = t.observation ∧ u.plan.residue u.waiter.installed bytes = r
+
+def Trial.clear (t : Trial) :=
+  !(t.errors.contains "report.archive.install_unconfirmed" ||
+    t.errors.contains "report.archive.cleanup_failed")
+
+theorem clear_iff (t : Trial) :
+    t.clear = true ↔ t.late = false ∧ t.plan.failure = false := by
+  unfold Trial.clear Trial.errors
+  cases t.late <;> cases t.occupied <;> cases t.plan.failure <;> decide
+
+theorem possible_iff (t : Trial) (bytes : Nat) (r : Bool × Bool) :
+    t.possible bytes r ↔ (r.1 = true → r.2 = true) ∧ (t.clear = true → r = (false, false)) := by
+  have clean (u : Trial) (ok : u.clear = true) :
+      u.plan.residue u.waiter.installed bytes = (false, false) := by
+    have h := ((clear_iff u).mp ok).2
+    have e : u.plan.error = .ok := by simpa [Plan.failure] using h
+    have f : u.plan.unlinkFails = false := by
+      rw [← (cleanup u.plan false 0).2.1]
+      simp [e]
+    have d : u.plan.blocked = false := by simpa [Plan.error, f] using e
+    simp [residue_shape, f, d]
+  constructor
+  · rintro ⟨u, eq, rfl⟩
+    constructor
+    · simp [residue_shape] <;> grind
+    · have same : u.errors = t.errors := congrArg (fun x => x.2.1) eq
+      exact fun ok => clean u (by simpa only [Trial.clear, same] using ok)
+  · rintro ⟨valid, known⟩
+    by_cases ok : t.clear = true
+    · exact ⟨t, rfl, (clean t ok).trans (known ok).symm⟩
+    have witness (p : Plan) (failed : p.failure = true)
+        (shape : p.residue t.waiter.installed bytes = r) : t.possible bytes r := by
+      refine ⟨{ t with plan := p }, ?_, shape⟩
+      have h := mt (clear_iff t).mpr ok
+      cases late : t.late
+      · have failure : t.plan.failure = true := by simp_all
+        simp [Trial.observation, Trial.errors, Trial.printed, Trial.waiter, late, failure, failed]
+      · simp [Trial.observation, Trial.errors, Trial.printed, Trial.waiter, late]
+    rcases r with ⟨(_ | _), (_ | _)⟩
+    · exact witness .retry rfl (residue_shape _ _ _)
+    · exact witness (.directory .retry true) rfl (residue_shape _ _ _)
+    · exact absurd (valid rfl) Bool.false_ne_true
+    · exact witness .retain rfl (residue_shape _ _ _)
+
 -- A failed first unlink preceding a retry leaves the same visible state.
 -- A retained unpublished name is a failed stage awaiting discard.
 open ReportExport in
