@@ -1,4 +1,4 @@
-import HoiminOracle.WorkerSettlementRecoveryJournals
+import HoiminOracle.WorkerSettlementRecoveryStops
 import Lean.Data.Json
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Graph
@@ -24,6 +24,28 @@ private def command : Input → String
   | .delivery => "delivery"
   | .defer => "defer"
 
+private def signal : Late.Signal → Json
+  | .cancel => .str "cancel"
+  | .deadline => .str "deadline"
+  | .disk observations => Json.mkObj [("disk", toJson observations)]
+
+-- Start each schedule with no prior disk stop. The first measurement
+-- can be primary, or promoted from behind a measurement error.
+private def stops (session : Bool) (m : Mode) : Except String Json := do
+  let mut schedules := #[]
+  if m.ordinal ≤ 4 then
+    for history in [[Late.Signal.cancel, .deadline, .disk [], .disk [1, 2], .disk [2]],
+                    [.disk [2], .disk [1, 2], .cancel, .deadline]] do
+      let mut seen := none
+      let mut rows := #[]
+      for s in history do
+        let some (t, chosen) := Late.execute session m seen [.stop s] | throw "invalid late stop"
+        unless t == m do throw "late stop changed mode"
+        rows := rows.push (signal s, chosen)
+        seen := chosen
+      schedules := schedules.push rows
+  return toJson schedules
+
 -- Share the control graph across the plan's recovery paths. The third
 -- edge field advances the journal cursor on that path (see simulation).
 def table (session : Bool) (capacity : Nat) : Except String Json := do
@@ -40,7 +62,8 @@ def table (session : Bool) (capacity : Nat) : Except String Json := do
       if target == states.size then states := states.push t
       edges := edges.push (Json.arr #[.str (command e), toJson target, toJson (consumed m e)])
     unless edges.isEmpty == (m == .done) do throw "invalid recovery termination"
-    nodes := nodes.push (Json.mkObj [("stage", stage m), ("edges", .arr edges)])
+    nodes := nodes.push (Json.mkObj [("stage", stage m), ("edges", .arr edges),
+      ("stops", ← stops session m)])
   unless states.size == nodes.size do throw "incomplete recovery graph"
   return Json.mkObj [("ordinary", toJson roots), ("delivery", toJson roots.length), ("nodes", .arr nodes)]
 

@@ -382,13 +382,13 @@ impl Machine {
         original: &[&RunEffect],
         edge: &FailureEdge,
         path_index: usize,
-        cascade: Option<&mut recovery::Coverage>,
+        cascade: Option<(&mut recovery::Coverage, &mut recovery::Seen)>,
     ) {
         self.pending.clear();
         self = self.send(RunEvent::EffectFailed(failed.clone()));
         self.probe_originals(original, edge);
         let path = &graph.recoveries[path_index];
-        if let Some(coverage) = cascade {
+        if let Some((coverage, seen)) = cascade {
             recovery::replay(
                 graph,
                 &self,
@@ -396,6 +396,7 @@ impl Machine {
                 failed,
                 edge.delivery == Some(path_index),
                 coverage,
+                seen,
             );
         }
         for (request, counts) in &path.replies {
@@ -436,7 +437,7 @@ impl Machine {
         graph: &Graph,
         node: &Node,
         coverage: &mut FailureCoverage,
-        exercised: &mut [bool],
+        exercised: &mut recovery::Seen,
     ) {
         if node.stops.is_empty() {
             assert!(node.failures.is_empty());
@@ -462,8 +463,10 @@ impl Machine {
                     id: effect.id(),
                     failure,
                 };
-                let cascade = (!exercised[path]).then_some(&mut coverage.cascades);
-                exercised[path] = true;
+                let cascade = exercised
+                    .paths
+                    .insert(path)
+                    .then_some((&mut coverage.cascades, &mut *exercised));
                 self.clone()
                     .fail(graph, &failed, &original, edge, path, cascade);
                 coverage.replies += recovery.replies.len();
@@ -507,7 +510,7 @@ impl Machine {
 fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize) {
     let mut reached = vec![None; graph.nodes.len()];
     reached[0] = Some(Machine::start(graph));
-    let mut exercised = vec![false; graph.recoveries.len()];
+    let mut exercised = recovery::Seen::default();
     let mut probes = 0;
     let mut replies = 0;
     let mut stops = 0;
@@ -537,7 +540,7 @@ fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize
             stops += 1;
         }
     }
-    assert!(exercised.into_iter().all(|done| done));
+    assert_eq!(exercised.paths.len(), graph.recoveries.len());
     if graph.outcomes.len() > graph.jobs && graph.stored.is_empty() && graph.max_mutants.is_none() {
         assert!(probes > 0, "missing callback from an earlier candidate");
     }
@@ -582,6 +585,8 @@ fn worker_reuse_and_unread_drain_match_lean() {
                 replies: 268_328,
                 failures: 130_152,
                 retries: 6_786,
+                stops: 1_827,
+                stop_replies: 3_184,
             },
         }
     );

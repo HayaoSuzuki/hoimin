@@ -1,6 +1,9 @@
 //! Replay the Lean recovery control graph on top of a concrete active failure.
 //! The graph chooses the next stage and how far to move in the original
 //! candidate sequence. Keep payloads from the actual events for comparison.
+#[path = "worker_recovery_stops.rs"]
+mod stops;
+
 use super::{Graph, Machine, Recovery, Request, success};
 use hoimin_core::*;
 use serde::Deserialize;
@@ -19,6 +22,7 @@ pub(super) struct Control {
 struct Node {
     stage: Stage,
     edges: Vec<(Input, usize, usize)>,
+    stops: Vec<Vec<(stops::Signal, Option<u8>)>>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
@@ -61,6 +65,14 @@ pub(super) struct Coverage {
     pub replies: usize,
     pub failures: usize,
     pub retries: usize,
+    pub stops: usize,
+    pub stop_replies: usize,
+}
+
+#[derive(Default)]
+pub(super) struct Seen {
+    pub paths: HashSet<usize>,
+    stages: HashSet<usize>,
 }
 
 #[derive(Clone)]
@@ -134,6 +146,7 @@ impl Witness {
                 let [cleanup] = summary.disk.cleanup.as_slice() else {
                     panic!("expected one cleanup")
                 };
+                assert_eq!(&summary.disk, machine.state.disk_summary());
                 assert_eq!(cleanup.root_id, "execution");
                 assert_eq!(cleanup.owner, "hoimin");
                 assert_eq!(cleanup.status, *status);
@@ -236,6 +249,7 @@ pub(super) fn replay(
     failed: &EffectFailed,
     delivery: bool,
     coverage: &mut Coverage,
+    exercised: &mut Seen,
 ) {
     let outputs = path
         .replies
@@ -266,6 +280,9 @@ pub(super) fn replay(
     while let Some((index, witness)) = work.pop() {
         let node = &table.nodes[index];
         witness.check(&node.stage, path, outputs);
+        if !node.stops.is_empty() && exercised.stages.insert(index) {
+            stops::replay(graph, &witness, path, index, outputs, coverage);
+        }
         let expand = seen.insert((index, witness.cursor));
         coverage.states += usize::from(expand);
         if matches!(node.stage, Stage::Done) {
