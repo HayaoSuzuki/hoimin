@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: a828da9c787abaca9127f2ead0aa9a93bacbe418
+  revision: 8c38dc7ab2867faeb6d48fb9420e89da7f4c1ebc
   working_tree: clean
-  sha256: a6188d6e94d889ae86f3fd1edef90957ae017f69425518b9bb4ba03009d46862
+  sha256: a4745ba47ac29df41756a1e32a347781eec357c5c5e92dff736755ba5753591d
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: a828da9c787abaca9127f2ead0aa9a93bacbe418
+  revision: 8c38dc7ab2867faeb6d48fb9420e89da7f4c1ebc
   working_tree: clean
-  sha256: 2299688a9e1c3866a3d094879441b58cfd548321461d8a7ea2591091f946c18f
+  sha256: 88300c2db09c3bacb31fcdafc570e3a17e2cff4214924cdcc55397066e2fab67
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -117,6 +117,15 @@ across the active stream states. It checks sibling retirement, duplicate
 replies, output order, counts and termination. Delivery failures stop after
 the diagnostic and cleanup. These checks assume that recovery requests
 succeed.[^ci][^recovery]
+
+The [recovery failure audit](../../../formal/quint/README.md#failures-during-recovery)
+allows further failures. Lean proves a tight reply bound that grows by one
+per candidate output retry. It also proves that stops from cleanup onwards
+preserve the recovery steps and the first confirmed disk observation.
+Rust replays 1,462 distinct recovery sequences with additional failures
+and checks two late stop schedules per reachable final stage and plan.
+CI checks the generated control graphs with the stream corpus.
+Interruptions before cleanup remain outside this audit.[^ci][^recovery]
 
 # Release assembly recovery
 
