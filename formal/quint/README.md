@@ -4670,18 +4670,34 @@ stdout and passes it through the progress reader.
 The [receipt model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceipt.lean)
 starts once SQLite has accepted or rejected the request to finish.
 The [replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs)
-pauses a blocking read or the first admitted installation. It varies
+pauses a blocking read, a direct installation or an exclusive rename
+that will report an unsupported operation. It varies
 cancellation, release before or after the wait cutoff, a destination
 collision, the candidate limit and the SQLite commit. Lean proves
-coverage of the [64 combinations](../HoiminOracle/corpus/worker-receipt.jsonl).
+coverage of the [96 combinations](../HoiminOracle/corpus/worker-receipt.jsonl).
+The 32 rename fallback cases run on Linux and macOS.
 
 Stopping during readback prevents a later installation. When the
-installation has already been admitted, a timely success preserves the
-run result even after cancellation. In 16 histories the wait expires
-with the installation unconfirmed. Eight of those workers subsequently
-publish the file. The other eight preserve a competing file created
-after CLI return. The test observes the stage and SQLite at the pause,
-at return and after settlement, then checks resume.
+direct installation has already been admitted, a timely success preserves
+the run result even after cancellation. The test observes the stage and
+SQLite at the pause, at return and after settlement, then checks resume.
+It compares the worker's actual save result separately from the result
+returned to the waiter.
+
+In 32 histories the wait expires with installation unconfirmed.
+
+| Admitted operation | Later publication | Destination collision | Retry denied |
+| --- | ---: | ---: | ---: |
+| Direct installation | 8 | 8 | 0 |
+| Unsupported exclusive rename | 0 | 0 | 16 |
+
+If the exclusive rename returns `ENOSYS`, the worker clears the attempt
+flag and requests permission to create a hard link. Lean proves that
+the retry needs an open gate and a time strictly before the deadline.
+Once both the stop and the failed rename have occurred, in either order,
+no finite sequence of further requests can reopen the gate. Even if a
+competing file has appeared, these workers return a timeout before
+attempting the hard link.
 
 Rows 9 and 41 first exposed a mismatch. With a rejected commit and no
 cancellation, combining the numeric run and archive results predicted
@@ -4694,8 +4710,9 @@ interrupt still takes precedence and returns 130.
 
 The timing proof assumes positive grace, a failure at least one grace
 period before the run deadline and cancellation no earlier than the
-failure. The schedules assume a single installation attempt, ordinary
-stage cleanup and no independent filesystem failures or worker panics.
+failure. The schedules assume ordinary stage cleanup and no independent
+filesystem failures or worker panics. The direct cases assume that the
+file system supports the first installation method.
 The barriers establish an ordering without measuring scheduler latency.
 
 The [Quint comparison](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceiptITF.lean)
@@ -4704,8 +4721,8 @@ histories. It compares summary and command exits, publication status
 and the identity and readback of installed reports. It also checks the
 staged and published counts around the late installation receipt.
 It rejects five corrupted snapshots. This comparison leaves other
-Quint transitions outside its scope. CI also checks nine altered
-predictions for each of the two CLI corpora.
+Quint transitions outside its scope. CI checks nine altered predictions
+for the archive histories and eleven for the receipt histories.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl)
