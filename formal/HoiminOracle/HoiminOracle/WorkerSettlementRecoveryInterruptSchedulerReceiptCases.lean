@@ -33,7 +33,7 @@ private def diagnostic : Receipt.Result → Option String
   | _ => some "report.archive.save_failed"
 
 inductive Change | none | releaseEarly | installAfterRead | retractInstall | rewriteExit |
-  interruptWins | overwrite | rollback
+  interruptWins | overwrite | rollback | ignoreExpiry | alwaysPrint
   deriving DecidableEq, Repr
 
 private def expected (t : Trial) (change : Change) : Json :=
@@ -44,11 +44,16 @@ private def expected (t : Trial) (change : Change) : Json :=
     | .overwrite => (Receipt.Trial.installed { t with occupied := false })
     | _ => t.installed
   let exit := match change with
-    | .rewriteExit => Archive.combine t.stored.exitCode t.receipt.override
-    | .interruptWins => if t.cancel then some 130 else t.exitCode
-    | _ => t.exitCode
+    | .rewriteExit => Archive.combine (if t.closeExpired then none else t.stored.exitCode)
+        t.receipt.override
+    | .interruptWins => if t.cancel then some 130 else t.shellExit
+    | .ignoreExpiry => t.exitCode
+    | _ => t.shellExit
   Json.mkObj [
-    ("exit_code", toJson exit), ("diagnostic", toJson (diagnostic t.returned)),
+    ("exit_code", toJson exit), ("archive_exit", toJson t.returned.override),
+    ("archive_error", toJson (diagnostic t.returned)),
+    ("diagnostic", toJson (if t.closeExpired && change != .alwaysPrint then none
+      else diagnostic t.returned)),
     ("retained", toJson (t.late && change != .releaseEarly)),
     ("published_at_return", toJson (!t.late && t.installed)),
     ("published", toJson installed), ("complete", toJson t.stored.complete),
@@ -58,7 +63,7 @@ private def expected (t : Trial) (change : Change) : Json :=
 
 def sensitivity : IO UInt32 := do
   for change in [Change.releaseEarly, .installAfterRead, .retractInstall, .rewriteExit,
-      .interruptWins, .overwrite, .rollback] do
+      .interruptWins, .overwrite, .rollback, .ignoreExpiry, .alwaysPrint] do
     let n := (trials.filter fun t => expected t change != expected t .none).length
     IO.println s!"{repr change} detected in {n} histories"
     if n == 0 then return 1

@@ -353,6 +353,10 @@ pub struct RunControl {
     #[cfg(test)]
     final_measurement_pause: Option<FinalMeasurementPause>,
     #[cfg(test)]
+    archive_pause: Arc<std::sync::Mutex<Option<ArchivePause>>>,
+    #[cfg(test)]
+    archive_result: Arc<std::sync::Mutex<Option<ArchiveFinalization>>>,
+    #[cfg(test)]
     session_finish_pause: Arc<std::sync::Mutex<Option<crate::session::SessionCommitPause>>>,
     #[cfg(test)]
     session_persist_pause:
@@ -523,6 +527,10 @@ impl RunControl {
             end_available_override: Arc::new(std::sync::Mutex::new(None)),
             #[cfg(test)]
             final_measurement_pause: None,
+            #[cfg(test)]
+            archive_pause: Arc::default(),
+            #[cfg(test)]
+            archive_result: Arc::default(),
             #[cfg(test)]
             session_finish_pause: Arc::new(std::sync::Mutex::new(None)),
             #[cfg(test)]
@@ -5240,6 +5248,10 @@ async fn run_loop_context(
                 budget.cause() == ShutdownCause::Cancellation,
             )
             .await;
+            #[cfg(test)]
+            {
+                *control.archive_result.lock().unwrap() = Some(settled.clone());
+            }
             for (code, message) in settled.diagnostics {
                 if !context.report.is_quiescent()
                     || tokio::time::Instant::now() >= budget.deadline()
@@ -5684,6 +5696,7 @@ async fn run_loop_context(
 }
 
 #[derive(Default)]
+#[cfg_attr(test, derive(Clone, Debug))]
 struct ArchiveFinalization {
     exit: Option<i32>,
     diagnostics: Vec<(&'static str, String)>,
@@ -5696,6 +5709,15 @@ impl ArchiveFinalization {
             diagnostics: vec![("report.archive.save_failed", message.into())],
         }
     }
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+struct ArchivePause {
+    point: &'static str,
+    entered: tokio::sync::oneshot::Sender<()>,
+    release: std::sync::mpsc::Receiver<()>,
+    settled: tokio::sync::oneshot::Sender<bool>,
 }
 
 struct ArchiveWait(Arc<crate::report::archive::CommitGate>);
@@ -5725,7 +5747,28 @@ async fn settle_named_archive(
         wait.0.stop();
     }
     let gate = Arc::clone(&wait.0);
-    let mut work = tokio::task::spawn_blocking(move || archive.finish(&gate));
+    #[cfg(test)]
+    let pause = control.archive_pause.lock().unwrap().take();
+    let mut work = tokio::task::spawn_blocking(move || {
+        #[cfg(test)]
+        let hook = pause.map(|pause| {
+            let guard = crate::io_faults::arm_action(pause.point, 0, move || {
+                pause.entered.send(()).unwrap();
+                pause
+                    .release
+                    .recv_timeout(Duration::from_secs(10))
+                    .map_err(std::io::Error::other)
+            });
+            (guard, pause.settled)
+        });
+        let receipt = archive.finish(&gate);
+        #[cfg(test)]
+        if let Some((guard, settled)) = hook {
+            assert!(guard.triggered());
+            let _ = settled.send(receipt.save.is_ok());
+        }
+        receipt
+    });
     wait_for_archive_installation(&mut work, &wait.0, cutoff, control, interrupts, interrupted)
         .await
 }
@@ -5757,6 +5800,8 @@ async fn wait_for_archive_installation(
             }
             () = control.cancelled(), if !interrupted => {
                 gate.stop();
+                #[cfg(test)]
+                control.observe_finalization_event("archive_cancel_observed");
                 interrupted = true;
                 wait_until = shortened();
             }

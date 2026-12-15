@@ -49,6 +49,48 @@ def Trial.returned (t : Trial) : Result :=
 
 def Trial.exitCode (t : Trial) := combine t.stored.exitCode t.returned.override
 
+-- The archive wait runs inside the resource close budget. When a
+-- session commit failed, that budget started at the failed effect.
+-- Assume the run deadline is still in the future when archival begins.
+structure Timing where
+  deadline : Nat
+  grace : Nat
+  failedAt : Nat
+  cancelledAt : Nat
+
+def Timing.outer (w : Timing) (commit : Bool) :=
+  (if commit then w.deadline else w.failedAt) + w.grace
+
+def Timing.waitUntil (w : Timing) (commit cancel : Bool) :=
+  let limit := min w.deadline (w.outer commit)
+  if cancel then min limit (w.cancelledAt + w.grace) else limit
+
+theorem shared_cutoff (w : Timing) (early : w.failedAt + w.grace ≤ w.deadline)
+    (positive : 0 < w.grace) (later : w.failedAt ≤ w.cancelledAt) (commit cancel : Bool) :
+    (w.outer commit ≤ w.waitUntil commit cancel ↔ commit = false) := by
+  cases commit <;> cases cancel <;> simp [Timing.outer, Timing.waitUntil] <;> omega
+
+-- Keep exitCode as the numeric publication projection. The shell has
+-- a separate Err path and can lose the remaining diagnostic window.
+def Trial.closeExpired (t : Trial) := t.late && !t.commit
+
+theorem cutoff_projection (w : Timing) (early : w.failedAt + w.grace ≤ w.deadline)
+    (positive : 0 < w.grace) (later : w.failedAt ≤ w.cancelledAt) (t : Trial) :
+    (t.late && decide (w.outer t.commit ≤ w.waitUntil t.commit t.cancel)) =
+      t.closeExpired := by
+  simp [Trial.closeExpired, shared_cutoff w early positive later]
+
+def Trial.shellExit (t : Trial) :=
+  combine (if t.closeExpired then none else t.stored.exitCode) t.returned.override
+
+theorem in_time (t : Trial) (openWindow : t.closeExpired = false) :
+    t.shellExit = t.exitCode := by simp [Trial.shellExit, openWindow, Trial.exitCode]
+
+theorem shared_expiry (t : Trial) (late : t.late = true) (rejected : t.commit = false) :
+    t.shellExit = if t.cancel then some 130 else none := by
+  rcases t with ⟨point, cancel, wait, occupied, complete, commit⟩
+  cases point <;> cases cancel <;> cases wait <;> cases commit <;> first | contradiction | rfl
+
 theorem cannot_replace (t : Trial) (occupied : t.occupied = true) :
     t.installed = false := by simp [Trial.installed, occupied]
 

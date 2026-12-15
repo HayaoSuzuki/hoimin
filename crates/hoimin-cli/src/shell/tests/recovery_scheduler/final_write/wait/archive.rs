@@ -3,6 +3,8 @@
 use super::*;
 use std::path::{Path, PathBuf};
 
+mod receipt;
+
 #[derive(Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Mode {
