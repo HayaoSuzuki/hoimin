@@ -4635,6 +4635,86 @@ The test does not measure real scheduling latency or janitor progress.
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::
 ```
 
+### Named archives and session completion
+
+The [archive model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerArchive.lean)
+starts with a vacant destination and a fresh SQLite session. It relates
+the live writer to the delivery wait model above. The archive consumes
+stdout. A failed stderr flush prevents acknowledgement of the report,
+but the archive can still contain every byte of stdout. A destination
+collision after the run starts can prevent publication even after
+SQLite has closed the session. Lean proves the conditions for each
+outcome and shows that the collision leaves the resume decision intact.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive.rs)
+pauses the live writer, introduces a competing file in half of the
+[264 histories](../HoiminOracle/corpus/worker-archive.jsonl) and checks
+the destination again after the writer settles. The schedules cover
+normal delivery, cancellation, the deadline and cancellation just
+after the deadline. They vary the candidate limit and include failed
+writes, flushes, capacity checks, delivery cleanup and session commits.
+In 120 histories the writer outlives the CLI wait.
+
+| SQLite session | Archive published | Archive absent or competitor preserved |
+| --- | ---: | ---: |
+| Closed | 4 | 12 |
+| Open | 16 | 232 |
+
+A closed session may still have candidates left to execute. The test
+reads the saved outcomes and resumes each run with unchanged inputs.
+It also decodes every published archive, compares it byte for byte with
+stdout and passes it through the progress reader.
+
+### Archive receipts after session close
+
+The [receipt model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceipt.lean)
+starts once SQLite has accepted or rejected the request to finish.
+The [replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs)
+pauses a blocking read or the first admitted installation. It varies
+cancellation, release before or after the wait cutoff, a destination
+collision, the candidate limit and the SQLite commit. Lean proves
+coverage of the [64 combinations](../HoiminOracle/corpus/worker-receipt.jsonl).
+
+Stopping during readback prevents a later installation. When the
+installation has already been admitted, a timely success preserves the
+run result even after cancellation. In 16 histories the wait expires
+with the installation unconfirmed. Eight of those workers subsequently
+publish the file. The other eight preserve a competing file created
+after CLI return. The test observes the stage and SQLite at the pause,
+at return and after settlement, then checks resume.
+
+Rows 9 and 41 first exposed a mismatch. With a rejected commit and no
+cancellation, combining the numeric run and archive results predicted
+exit 2. The shell returned a shutdown grace error and deferred workspace
+cleanup. The failed commit had started the same grace period that
+limited the archive wait. The replay now checks both the original
+archive result and the shell result after resource close. When that
+window expires the shell cannot print the archive diagnostic. A recorded
+interrupt still takes precedence and returns 130.
+
+The timing proof assumes positive grace, a failure at least one grace
+period before the run deadline and cancellation no earlier than the
+failure. The schedules assume a single installation attempt, ordinary
+stage cleanup and no independent filesystem failures or worker panics.
+The barriers establish an ordering without measuring scheduler latency.
+
+The [Quint comparison](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceiptITF.lean)
+checks selected fields in 132 snapshots from 15 publication and export
+histories. It compares summary and command exits, publication status
+and the identity and readback of installed reports. It also checks the
+staged and published counts around the late installation receipt.
+It rejects five corrupted snapshots. This comparison leaves other
+Quint transitions outside its scope. CI also checks nine altered
+predictions for each of the two CLI corpora.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::
+```
+
 ## Session process results
 
 `ProcessResult` starts with one running session candidate. It models
