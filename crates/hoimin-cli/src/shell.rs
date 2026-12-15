@@ -6438,6 +6438,53 @@ fn combine_close_results(
 }
 
 #[cfg(test)]
+pub(crate) fn check_drain_cleanup(
+    report: &crate::process::ProcessDrainReport,
+    scan_joined: bool,
+    monitor_joined: bool,
+    requests: u8,
+) {
+    let mut state = ExecutionFinalization::new().unwrap();
+    let measurement = if scan_joined {
+        Ok(Ok(0))
+    } else {
+        Err(CleanupThreadFailure::TimedOut)
+    };
+    assert_eq!(state.observe_measurement(measurement).is_ok(), scan_joined);
+    let admitted = state
+        .observe_inner_drains(DrainEvidence {
+            process_reaped: report.all_reaped,
+            output_drained: report.output_drains_joined,
+            monitor_joined,
+        })
+        .unwrap();
+    assert_eq!(
+        u8::from(admitted),
+        requests,
+        "{report:?}, scan joined {scan_joined}, monitor joined {monitor_joined}"
+    );
+    if admitted {
+        assert!(state.request_cleanup());
+        assert!(!state.request_cleanup());
+    } else {
+        state.defer_without_attempt(Utf8PathBuf::from("execution"));
+        assert!(!state.cleanup_attempted());
+        // A later positive observation cannot replace the recorded failure.
+        let mut errors = Vec::new();
+        assert!(!state.observe_outer_drains(
+            DrainEvidence {
+                process_reaped: true,
+                output_drained: true,
+                monitor_joined: true,
+            },
+            &mut errors
+        ));
+        assert_eq!(errors, Vec::<String>::new());
+        assert!(!state.request_cleanup());
+    }
+}
+
+#[cfg(test)]
 mod tests {
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;

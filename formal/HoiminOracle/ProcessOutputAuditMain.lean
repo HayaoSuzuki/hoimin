@@ -1,4 +1,5 @@
 import HoiminOracle.ProcessOutputCases
+import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
 open HoiminOracle.ProcessOutput
@@ -39,12 +40,22 @@ private def drainSourceName : DrainSource → String
   | .stderr => "stderr"
   | .collector => "collector"
 
+private def cleanupJson (d : Drain) : Lean.Json :=
+  let flags := [false, true]
+  .arr <| (flags.flatMap fun reaped => flags.flatMap fun scan => flags.map fun monitor =>
+    let evidence := HoiminOracle.FinalDiskSample.fromDrains [d] reaped scan monitor
+    let expected := HoiminOracle.FinalDiskSample.settle evidence none none
+    Lean.Json.mkObj [
+      ("reaped", Lean.toJson reaped), ("scan", Lean.toJson scan),
+      ("monitor", Lean.toJson monitor), ("requests", Lean.toJson expected.requests) ]).toArray
+
 private def drainJson (stdout stderr collector : OutputOutcome) : Lean.Json :=
   let d : Drain := ⟨stdout, stderr, collector⟩
   let decision := d.decision .exitSuccess
   let failure := d.failure
   Lean.Json.mkObj [
-    ("schema", Lean.toJson (2 : Nat)),
+    ("schema", Lean.toJson (3 : Nat)),
+    ("cleanup", cleanupJson d),
     ("collector_joined", Lean.toJson d.joined),
     ("mutant_continues", Lean.toJson decision.continueRun),
     ("mutant_incomplete", Lean.toJson decision.outputIncomplete),

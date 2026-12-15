@@ -2029,6 +2029,7 @@ mod tests {
     #[serde(deny_unknown_fields)]
     struct DrainCase {
         schema: u64,
+        cleanup: [CleanupCase; 8],
         stdout: String,
         stderr: String,
         collector: String,
@@ -2037,6 +2038,15 @@ mod tests {
         mutant_incomplete: bool,
         expected_source: Option<String>,
         expected_error: Option<String>,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct CleanupCase {
+        reaped: bool,
+        scan: bool,
+        monitor: bool,
+        requests: u8,
     }
 
     fn drain_fixture_result<T>(source: &str, kind: &str, value: T) -> Result<T, EffectFailed> {
@@ -2061,7 +2071,15 @@ mod tests {
             .map(|case| (&case.stdout, &case.stderr, &case.collector))
             .collect();
         assert_eq!(inputs.len(), 27);
-        assert!(cases.iter().all(|case| case.schema == 2));
+        for case in &cases {
+            assert_eq!(case.schema, 3);
+            let inputs: BTreeSet<_> = case
+                .cleanup
+                .iter()
+                .map(|row| (row.reaped, row.scan, row.monitor))
+                .collect();
+            assert_eq!(inputs.len(), 8);
+        }
         cases
     }
 
@@ -2097,75 +2115,90 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn output_join_evidence_matches_lean() {
         let output = tempfile::tempdir().unwrap();
+        let path = camino::Utf8Path::from_path(output.path()).unwrap();
         for case in drain_cases() {
-            let handler = ProcessHandler::new(
-                ResourceBackend::Portable(PortableBackend::for_tests()),
-                camino::Utf8PathBuf::from_path_buf(output.path().to_owned()).unwrap(),
-            );
-            let enter = || {
-                CompletionGuard::enter(&handler.active_output_drains, &handler.output_drain_failed)
-            };
-            let guard = enter();
-            let stdout = drain_task(&case.stdout, ());
-            let stderr = drain_task(&case.stderr, ());
-            let collector = drain_task(&case.collector, output_ref());
-            // Each task is already finished or pending for the full shared grace period.
-            while (case.stdout != "close_timed_out" && !stdout.is_finished())
-                || (case.stderr != "close_timed_out" && !stderr.is_finished())
-                || (case.collector != "close_timed_out" && !collector.is_finished())
-            {
-                tokio::task::yield_now().await;
+            for reaped in [true, false] {
+                replay_output_join(&case, reaped, path).await;
             }
-            let outcome = await_output(
-                EffectId(48),
-                stdout,
-                stderr,
-                collector,
-                tokio::time::Instant::now() + POST_TERMINATION_GRACE,
-                None,
-            )
-            .await;
-            assert_eq!(outcome.quiescent, case.collector_joined, "{case:?}");
-            let result = outcome.finish(guard);
-            let code = match (
-                case.expected_source.as_deref(),
-                case.expected_error.as_deref(),
-            ) {
-                (None, None) => None,
-                (Some(_), Some("close_timed_out")) => Some(PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE),
-                (Some("stdout"), Some("failed")) => Some("process.stdout.read"),
-                (Some("stderr"), Some("failed")) => Some("process.stderr.read"),
-                (Some("collector"), Some("failed")) => Some("process.output.write"),
-                _ => panic!("invalid drain error: {case:?}"),
-            };
-            assert_eq!(
-                result.as_ref().err().map(|err| err.failure.code()),
-                code,
-                "{case:?}"
-            );
-            let combined = combine_process_and_output(
-                Ok(ProcessTermination::Exit(0)),
-                result,
-                &execution_context("mutant"),
-                output_ref(),
-            );
-            assert_eq!(combined.is_ok(), case.mutant_continues, "{case:?}");
-            assert_eq!(
-                matches!(combined, Ok((_, _, ProcessOutputState::CloseTimedOut))),
-                case.mutant_incomplete,
-                "{case:?}"
-            );
+        }
+    }
 
-            // A later successful collector must preserve any earlier loss of evidence.
-            let mut later = enter();
-            later.complete();
-            drop(later);
-            let report = handler.drain_for_shutdown(Duration::from_secs(1)).await;
-            assert!(report.all_reaped, "{case:?}");
-            assert_eq!(
-                report.output_drains_joined, case.collector_joined,
-                "{case:?}"
-            );
+    async fn replay_output_join(case: &DrainCase, reaped: bool, path: &camino::Utf8Path) {
+        let handler = ProcessHandler::new(
+            ResourceBackend::Portable(PortableBackend::for_tests()),
+            path.to_owned(),
+        );
+        let mut process =
+            CompletionGuard::enter(&handler.active_processes, &handler.process_reap_failed);
+        if reaped {
+            process.complete();
+        }
+        drop(process);
+        let enter =
+            || CompletionGuard::enter(&handler.active_output_drains, &handler.output_drain_failed);
+        let guard = enter();
+        let stdout = drain_task(&case.stdout, ());
+        let stderr = drain_task(&case.stderr, ());
+        let collector = drain_task(&case.collector, output_ref());
+        // Each task is already finished or pending for the full shared grace period.
+        while (case.stdout != "close_timed_out" && !stdout.is_finished())
+            || (case.stderr != "close_timed_out" && !stderr.is_finished())
+            || (case.collector != "close_timed_out" && !collector.is_finished())
+        {
+            tokio::task::yield_now().await;
+        }
+        let outcome = await_output(
+            EffectId(48),
+            stdout,
+            stderr,
+            collector,
+            tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            None,
+        )
+        .await;
+        assert_eq!(outcome.quiescent, case.collector_joined, "{case:?}");
+        let result = outcome.finish(guard);
+        let code = match (
+            case.expected_source.as_deref(),
+            case.expected_error.as_deref(),
+        ) {
+            (None, None) => None,
+            (Some(_), Some("close_timed_out")) => Some(PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE),
+            (Some("stdout"), Some("failed")) => Some("process.stdout.read"),
+            (Some("stderr"), Some("failed")) => Some("process.stderr.read"),
+            (Some("collector"), Some("failed")) => Some("process.output.write"),
+            _ => panic!("invalid drain error: {case:?}"),
+        };
+        assert_eq!(
+            result.as_ref().err().map(|err| err.failure.code()),
+            code,
+            "{case:?}"
+        );
+        let combined = combine_process_and_output(
+            Ok(ProcessTermination::Exit(0)),
+            result,
+            &execution_context("mutant"),
+            output_ref(),
+        );
+        assert_eq!(combined.is_ok(), case.mutant_continues, "{case:?}");
+        assert_eq!(
+            matches!(combined, Ok((_, _, ProcessOutputState::CloseTimedOut))),
+            case.mutant_incomplete,
+            "{case:?}"
+        );
+
+        // A later successful collector must preserve any earlier loss of evidence.
+        let mut later = enter();
+        later.complete();
+        drop(later);
+        let report = handler.drain_for_shutdown(Duration::from_secs(1)).await;
+        assert_eq!(report.all_reaped, reaped, "{case:?}");
+        assert_eq!(
+            report.output_drains_joined, case.collector_joined,
+            "{case:?}"
+        );
+        for row in case.cleanup.iter().filter(|row| row.reaped == reaped) {
+            crate::shell::check_drain_cleanup(&report, row.scan, row.monitor, row.requests);
         }
     }
 
