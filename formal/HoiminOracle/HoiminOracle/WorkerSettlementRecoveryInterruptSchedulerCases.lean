@@ -1,6 +1,6 @@
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerProofs
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerGrace
-import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalization
+import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWrite
 import Lean.Data.Json
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.Cases
@@ -78,7 +78,8 @@ private def choose (change : Change) (q : Queue) (s : State) (p : Poll) : Event 
 
 -- A rejected save already has an execution and owes one finish output.
 -- Failed candidate outputs start with delivery suppressed.
-def trace (c : Case) (change : Change := .none) : Except String (Array Json × Nat) := do
+def trace (c : Case) (change : Change := .none) (trial : Option FinalWrite.Trial := none) :
+    Except String (Array Json × Nat) := do
   let ordinary := initialState c.site
   let mut s := if change == .loseDelivery && ordinary.stage.broken then
     initialState .persist else ordinary
@@ -114,14 +115,19 @@ def trace (c : Case) (change : Change := .none) : Except String (Array Json × N
     queue := none
   let .cleanup broken := s.stage | throw "missing cleanup"
   let mut m := Mode.cleanup broken
-  let submitted := Finalization.submitted true broken c.issue Finalization.successful
-  let missing := Finalization.pendingReplies true broken c.issue Finalization.successful
+  let (submitted, missing) ← match trial with
+    | some t => do
+      unless !broken && t.issue == c.issue do throw "wrong recovery path for delivery trial"
+      pure (FinalWrite.sent t, FinalWrite.missing t)
+    | none => pure (Finalization.submitted true broken c.issue Finalization.successful,
+                    Finalization.pendingReplies true broken c.issue Finalization.successful)
   for input in submitted ++ missing do
     let name ← match m, input with
       | .cleanup _, .defer => pure "workspace.cleanup.deferred"
       | .cleanup _, .fail => pure "workspace.cleanup.failed"
       | .cleanup _, .ack => pure "cleaned"
       | .closeSession, .ack => pure "closed"
+      | .closeSession, .fail => pure "session.commit"
       | .cleanupDiagnostic .., .ack | .report .., .ack => pure "emitted"
       | _, _ => throw "unexpected post-cleanup response"
     let some next := Recovery.step true m input | throw "missing final reply"
