@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 197c08fc5d0d8712b244ccdebd96a8cd922d45b3
+  revision: ed2fa941fc99983f1e8fb30acbde2a570989c654
   working_tree: clean
-  sha256: 17ad27b173653b8d39c464f4511ff6b168d958ee8aff09f0de2954ad77f18a1a
+  sha256: 62e9853cc631a6b6b2924fc62aa5d806448566237a38816962e2c68aa77430c6
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 197c08fc5d0d8712b244ccdebd96a8cd922d45b3
+  revision: ed2fa941fc99983f1e8fb30acbde2a570989c654
   working_tree: clean
-  sha256: 09b5045f6d8be53735e59d48f5824cec334670bac7bf10a01cf9156bda706977
+  sha256: c9a22d7dcbff7cb582fb8f7b117668f5bfd85888dcad7ac7d4cd74a8ddc22a3f
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -214,6 +214,16 @@ cancellation wake, checks both pending charges and compares the
 possible cleanup decisions for each pair. Lean proves the decision
 sets for arbitrary finite sequences under the same failure model.
 A null prediction requires witnesses for both decisions.[^ci][^recovery]
+
+The [partial write audit](../../../formal/quint/README.md#partial-writes-to-process-output)
+checks the physical ring, the descriptor offset, the logical
+cursor and the outstanding disk charge. CI regenerates predictions
+for 88 inputs. Rust compares 652 executions with those predictions,
+including dropped waiters on both sides of charge release. Lean proves
+the prefix bound and the successful ring contents for arbitrary chunk
+sequences. The replay
+forces a stable prefix before interruption and assumes the accounting
+worker can complete.[^ci][^recovery]
 
 # Release assembly recovery
 
