@@ -8,7 +8,7 @@ open HoiminOracle.DiskGuard (resumeAfterDelivery)
 -- The archive worker has already entered one filesystem operation.
 -- A stopped read cannot authorize publication. An installation that
 -- passed admission can still succeed after the waiter leaves.
-inductive Point | readback | install
+inductive Point | readback | install | fallback
   deriving Repr, DecidableEq
 
 inductive Result | saved | refused | timeout | interrupted | unconfirmed (cancel : Bool)
@@ -38,14 +38,85 @@ def Trial.installed (t : Trial) :=
 def Trial.receipt (t : Trial) : Result :=
   if t.installed then .saved
   else if t.cancel then .interrupted
-  else if t.late && t.point == .readback then .timeout
+  else if t.late && t.point != .install then .timeout
   else .refused
 
 def Trial.returned (t : Trial) : Result :=
   if !t.late then t.receipt
-  else if t.point == .install then .unconfirmed t.cancel
+  else if t.point != .readback then .unconfirmed t.cancel
   else if t.cancel then .interrupted
   else .timeout
+
+-- On Linux and macOS an unsupported exclusive rename clears the
+-- attempted flag before the hard link requests its own admission.
+structure Gate where
+  stopped : Bool
+  attempted : Bool
+  deriving DecidableEq
+
+inductive Event | stop | unsupported | request (now : Nat)
+
+def Gate.step (deadline : Nat) (g : Gate) : Event → Gate
+  | .stop => { g with stopped := true }
+  | .unsupported => { g with attempted := false }
+  | .request now =>
+    if g.stopped || now ≥ deadline then g else { g with attempted := true }
+
+theorem no_retry (deadline : Nat) (events : List Event) :
+    events.foldl (Gate.step deadline) ⟨true, false⟩ = ⟨true, false⟩ := by
+  induction events with
+  | nil => rfl
+  | cons e _ ih => cases e <;> exact ih
+
+theorem retry_after_stop (g : Gate) (deadline : Nat) (events : List Event) :
+    ([Event.stop, .unsupported] ++ events).foldl (Gate.step deadline) g = ⟨true, false⟩ ∧
+    ([Event.unsupported, .stop] ++ events).foldl (Gate.step deadline) g = ⟨true, false⟩ :=
+  ⟨no_retry deadline events, no_retry deadline events⟩
+
+theorem admission (g : Gate) (deadline now : Nat) :
+    ((g.step deadline .unsupported).step deadline (.request now)).attempted = true ↔
+      g.stopped = false ∧ now < deadline := by
+  rcases g with ⟨stopped, attempted⟩
+  cases stopped <;> by_cases h : now < deadline <;>
+    simp [Gate.step, h, Nat.not_le_of_lt, Nat.le_of_not_lt]
+
+-- At the pause, only a read lacks admission. A direct installation
+-- keeps its authorization. A failed rename must request it again.
+def Trial.gate (t : Trial) : Gate :=
+  ⟨t.cancel || t.late, t.point != .readback⟩
+
+def Trial.release (t : Trial) (deadline now : Nat) : Gate :=
+  match t.point with
+  | .readback => t.gate.step deadline (.request now)
+  | .install => t.gate
+  | .fallback => (t.gate.step deadline .unsupported).step deadline (.request now)
+
+theorem install_projection (t : Trial) (deadline now : Nat)
+    (timely : t.late = false → now < deadline) :
+    ((t.release deadline now).attempted && !t.occupied) = t.installed := by
+  rcases t with ⟨point, cancel, late, occupied, _, _⟩
+  cases point <;> cases cancel <;> cases late <;>
+    simp_all [Trial.release, Trial.gate, Trial.installed, Gate.step, Nat.not_le_of_lt]
+
+def Trial.blocked (t : Trial) := t.gate.stopped && t.point != .install
+
+theorem blocked_projection (t : Trial) (deadline now : Nat)
+    (timely : t.late = false → now < deadline) :
+    (!(t.release deadline now).attempted) = t.blocked := by
+  rcases t with ⟨point, cancel, late, occupied, _, _⟩
+  cases point <;> cases cancel <;> cases late <;>
+    simp_all [Trial.release, Trial.gate, Trial.blocked, Gate.step, Nat.not_le_of_lt]
+
+theorem blocked_cannot_install (t : Trial) (stop : t.blocked = true) :
+    t.installed = false := by
+  have denied := (blocked_projection t 1 0 (fun _ => Nat.zero_lt_one)).trans stop
+  rw [← install_projection t 1 0 (fun _ => Nat.zero_lt_one)]
+  cases h : (t.release 1 0).attempted <;> simp_all
+
+theorem late_fallback (t : Trial) (late : t.late = true) (retry : t.point = .fallback) :
+    t.gate.attempted = true ∧ t.returned = .unconfirmed t.cancel ∧
+      t.installed = false := by
+  simp [Trial.gate, Trial.returned, Trial.installed, late, retry]
 
 def Trial.exitCode (t : Trial) := combine t.stored.exitCode t.returned.override
 

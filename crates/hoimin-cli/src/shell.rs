@@ -5712,12 +5712,22 @@ impl ArchiveFinalization {
 }
 
 #[cfg(test)]
+#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ArchiveWorkerResult {
+    Saved,
+    Timeout,
+    Refused,
+}
+
+#[cfg(test)]
 #[derive(Debug)]
 struct ArchivePause {
     point: &'static str,
+    on_release: std::io::Result<()>,
     entered: tokio::sync::oneshot::Sender<()>,
     release: std::sync::mpsc::Receiver<()>,
-    settled: tokio::sync::oneshot::Sender<bool>,
+    settled: tokio::sync::oneshot::Sender<ArchiveWorkerResult>,
 }
 
 struct ArchiveWait(Arc<crate::report::archive::CommitGate>);
@@ -5757,7 +5767,8 @@ async fn settle_named_archive(
                 pause
                     .release
                     .recv_timeout(Duration::from_secs(10))
-                    .map_err(std::io::Error::other)
+                    .map_err(std::io::Error::other)?;
+                pause.on_release
             });
             (guard, pause.settled)
         });
@@ -5765,7 +5776,12 @@ async fn settle_named_archive(
         #[cfg(test)]
         if let Some((guard, settled)) = hook {
             assert!(guard.triggered());
-            let _ = settled.send(receipt.save.is_ok());
+            assert!(receipt.cleanup.is_ok(), "{:?}", receipt.cleanup);
+            let _ = settled.send(match &receipt.save {
+                Ok(()) => ArchiveWorkerResult::Saved,
+                Err(error) if error.is_timeout() => ArchiveWorkerResult::Timeout,
+                Err(_) => ArchiveWorkerResult::Refused,
+            });
         }
         receipt
     });

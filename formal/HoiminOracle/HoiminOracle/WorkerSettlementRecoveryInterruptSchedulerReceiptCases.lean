@@ -8,7 +8,7 @@ open Receipt (Trial Point)
 open HoiminOracle.DiskGuard (resumeAfterDelivery)
 
 def trials : List Trial :=
-  [Point.readback, .install].flatMap fun point =>
+  [Point.readback, .install, .fallback].flatMap fun point =>
   [false, true].flatMap fun cancel =>
   [false, true].flatMap fun late =>
   [false, true].flatMap fun occupied =>
@@ -33,16 +33,19 @@ private def diagnostic : Receipt.Result → Option String
   | _ => some "report.archive.save_failed"
 
 inductive Change | none | releaseEarly | installAfterRead | retractInstall | rewriteExit |
-  interruptWins | overwrite | rollback | ignoreExpiry | alwaysPrint
+  interruptWins | overwrite | rollback | ignoreExpiry | alwaysPrint | reuseAdmission | misclassifyStop
   deriving DecidableEq, Repr
 
 private def expected (t : Trial) (change : Change) : Json :=
   let next := resumeAfterDelivery t.stored t.complete
   let installed := match change with
-    | .installAfterRead => !t.occupied
+    | .installAfterRead => if t.point == .readback then !t.occupied else t.installed
+    | .reuseAdmission => if t.point == .fallback then !t.occupied else t.installed
     | .retractInstall => t.installed && !t.late
     | .overwrite => (Receipt.Trial.installed { t with occupied := false })
     | _ => t.installed
+  let worker := if t.blocked && change != .misclassifyStop then "timeout"
+    else if t.installed then "saved" else "refused"
   let exit := match change with
     | .rewriteExit => Archive.combine (if t.closeExpired then none else t.stored.exitCode)
         t.receipt.override
@@ -50,7 +53,7 @@ private def expected (t : Trial) (change : Change) : Json :=
     | .ignoreExpiry => t.exitCode
     | _ => t.shellExit
   Json.mkObj [
-    ("exit_code", toJson exit), ("archive_exit", toJson t.returned.override),
+    ("worker", toJson worker), ("exit_code", toJson exit), ("archive_exit", toJson t.returned.override),
     ("archive_error", toJson (diagnostic t.returned)),
     ("diagnostic", toJson (if t.closeExpired && change != .alwaysPrint then none
       else diagnostic t.returned)),
@@ -63,7 +66,7 @@ private def expected (t : Trial) (change : Change) : Json :=
 
 def sensitivity : IO UInt32 := do
   for change in [Change.releaseEarly, .installAfterRead, .retractInstall, .rewriteExit,
-      .interruptWins, .overwrite, .rollback, .ignoreExpiry, .alwaysPrint] do
+      .interruptWins, .overwrite, .rollback, .ignoreExpiry, .alwaysPrint, .reuseAdmission, .misclassifyStop] do
     let n := (trials.filter fun t => expected t change != expected t .none).length
     IO.println s!"{repr change} detected in {n} histories"
     if n == 0 then return 1
@@ -72,7 +75,10 @@ def sensitivity : IO UInt32 := do
 def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   let mut output := ""
   for t in trials do
-    let point := if t.point == .install then "install" else "readback"
+    let point := match t.point with
+      | .readback => "readback"
+      | .install => "install"
+      | .fallback => "fallback"
     let doc := Json.mkObj [("schema", toJson 1), ("point", toJson point),
       ("cancel", toJson t.cancel), ("late", toJson t.late), ("occupied", toJson t.occupied),
       ("complete", toJson t.complete), ("commit", toJson t.commit), ("expected", expected t .none)]

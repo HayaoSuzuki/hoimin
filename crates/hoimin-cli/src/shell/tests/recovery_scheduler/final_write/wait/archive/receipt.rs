@@ -7,6 +7,7 @@ use super::*;
 enum Point {
     Readback,
     Install,
+    Fallback,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -27,6 +28,7 @@ struct Schedule {
 #[serde(deny_unknown_fields)]
 #[allow(clippy::struct_excessive_bools)] // Snapshots of the destination, stage and SQLite.
 struct Receipt {
+    worker: ArchiveWorkerResult,
     exit_code: Option<i32>,
     archive_exit: Option<i32>,
     archive_error: Option<String>,
@@ -99,7 +101,7 @@ fn arm_pause(
 ) -> (
     oneshot::Receiver<()>,
     std::sync::mpsc::Sender<()>,
-    oneshot::Receiver<bool>,
+    oneshot::Receiver<ArchiveWorkerResult>,
 ) {
     let (entered, ready) = oneshot::channel();
     let (release, wait) = std::sync::mpsc::channel();
@@ -108,6 +110,14 @@ fn arm_pause(
         point: match point {
             Point::Readback => "report.archive.readback",
             Point::Install => "report.archive.install",
+            Point::Fallback => "report.archive.rename",
+        },
+        on_release: match point {
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            Point::Fallback => Err(rustix::io::Errno::NOSYS.into()),
+            #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+            Point::Fallback => unreachable!("no exclusive rename fallback on this platform"),
+            Point::Readback | Point::Install => Ok(()),
         },
         entered,
         release: wait,
@@ -225,11 +235,11 @@ async fn replay(case: Schedule, id: &str) {
         }
         release.send(()).unwrap();
     }
-    let saved = tokio::time::timeout(Duration::from_secs(5), settled)
+    let worker = tokio::time::timeout(Duration::from_secs(5), settled)
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(saved, expected.published, "{case:?}");
+    assert_eq!(worker, expected.worker, "{case:?}");
     assert!(!stage.try_exists().unwrap());
     check_file(&path, expected.published, case.occupied, &bytes);
     assert_eq!(stdout.snapshot(), bytes);
@@ -248,6 +258,16 @@ async fn replay(case: Schedule, id: &str) {
 #[case::install(Point::Install)]
 #[tokio::test(flavor = "current_thread")]
 async fn archive_receipt_matches_lean(#[case] point: Point) {
+    run_schedules(point).await;
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[tokio::test(flavor = "current_thread")]
+async fn unsupported_rename_requires_fresh_admission() {
+    run_schedules(Point::Fallback).await;
+}
+
+async fn run_schedules(point: Point) {
     let corpus =
         include_str!("../../../../../../../../../formal/HoiminOracle/corpus/worker-receipt.jsonl");
     let mut count = 0;
