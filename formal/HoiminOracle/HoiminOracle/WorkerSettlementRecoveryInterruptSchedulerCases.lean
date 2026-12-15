@@ -1,28 +1,33 @@
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerProofs
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerGrace
+import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalization
 import Lean.Data.Json
 
 namespace HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.Cases
 open Lean (Json toJson)
 
-inductive Site | persist | start | finish
+inductive Site | persist | start | finish | spool
   deriving Repr, DecidableEq
 
-inductive Trigger | quiet | cancel | disk | afterVerify
+inductive Trigger | quiet | cancel | disk | afterVerify | afterFinish
   deriving Repr, DecidableEq
 
 structure Case where
   site : Site
   queued : Queue
   trigger : Trigger := .quiet
-  deferCleanup : Bool := false
+  issue : Option Issue := none
   deriving Repr
 
 def initialState (site : Site) :=
-  if site == .persist then initial .effect 1 else initial .delivery 0
+  match site with
+  | .persist => initial .effect 1
+  | .spool => Admission.start 1
+  | _ => initial .delivery 0
 
 def label : Site → String
   | .persist => "persist"
+  | .spool => "spool"
   | .start => "start"
   | .finish => "finish"
 
@@ -37,10 +42,11 @@ def trigger : Trigger → String
   | .cancel => "cancel"
   | .disk => "disk"
   | .afterVerify => "after_verify"
+  | .afterFinish => "after_finish"
 
-private def request : Stage → String
+private def request (original : String) : Stage → String
   | .drain .. => "finish"
-  | .notice .original .. => "session.commit"
+  | .notice .original .. => original
   | .notice .delivery .. => "report.io"
   | .notice .verification .. => "workspace.original.changed"
   | .notice .replacement .. => "unexpected replacement"
@@ -50,6 +56,7 @@ private def request : Stage → String
 
 private def post : Mode → String
   | .cleanupDiagnostic _ .deferred => "workspace.cleanup.deferred"
+  | .cleanupDiagnostic _ .failed => "workspace.cleanup.failed"
   | .report .. => "report"
   | .closeSession => "close"
   | .done => "done"
@@ -58,7 +65,7 @@ private def post : Mode → String
 private def row (event request : String) (s : State) (retired : Bool) : Json :=
   .arr #[.str event, .str request, toJson s.exitCode, toJson retired, toJson s.disk]
 
-inductive Change | none | eraseQueue | diskFirst | recheckCancel | loseDelivery | skipVerify
+inductive Change | none | eraseQueue | diskFirst | recheckCancel | loseDelivery | skipVerify | maskMonitor | acknowledgeDeferred
   deriving DecidableEq, Repr
 
 private def choose (change : Change) (q : Queue) (s : State) (p : Poll) : Event :=
@@ -71,20 +78,29 @@ private def choose (change : Change) (q : Queue) (s : State) (p : Poll) : Event 
 
 -- A rejected save already has an execution and owes one finish output.
 -- Failed candidate outputs start with delivery suppressed.
-def trace (c : Case) (change : Change := .none) : Except String (Array Json) := do
-  let mut s := if change == .loseDelivery then initialState .persist else initialState c.site
-  let first := if c.site == .persist then "session.commit" else "report.io"
-  let mut rows := #[row first (request s.stage) s false]
+def trace (c : Case) (change : Change := .none) : Except String (Array Json × Nat) := do
+  let ordinary := initialState c.site
+  let mut s := if change == .loseDelivery && ordinary.stage.broken then
+    initialState .persist else ordinary
+  let first := match c.site with
+    | .persist => "session.commit"
+    | .spool => "workspace.size.exceeded"
+    | _ => "report.io"
+  let mut sent := false
+  let mut rows := #[row first (request first s.stage) s false]
   let mut queue := c.queued
   let mut verified := false
   for _ in [:10] do
     if s.stage == .cleanup s.stage.broken then break
     let verify := match s.stage with | .verify .. => true | _ => false
     let p : Poll := {
-      monitor := c.trigger == .disk || (c.trigger == .afterVerify && verified)
+      monitor := c.trigger == .disk || (c.trigger == .afterVerify && verified) ||
+        (c.trigger == .afterFinish && s.stage.pending == 0)
       cancel := c.trigger == .cancel
-      failed := verify && c.trigger == .afterVerify }
-    let event := choose change queue s p
+      failed := verify && (c.trigger == .afterVerify || c.trigger == .afterFinish) }
+    let event := if c.site == .spool && change != .maskMonitor then
+      Admission.choose queue sent s p else choose change queue s p
+    sent := Admission.delivered sent event
     let some next := step s event | throw s!"unexpected event {repr event}"
     let name ← match event with
       | .stop cause => pure (signal (some cause))
@@ -93,36 +109,43 @@ def trace (c : Case) (change : Change := .none) : Except String (Array Json) := 
       | _ => throw "unexpected response"
     if event == .reply .fail then verified := true
     let dropped := match event with | .stop _ => !(retains s event) | _ => false
-    rows := rows.push (row name (request next.stage) next dropped)
+    rows := rows.push (row name (request first next.stage) next dropped)
     s := next
     queue := none
   let .cleanup broken := s.stage | throw "missing cleanup"
   let mut m := Mode.cleanup broken
-  for _ in [:4] do
-    if m == .done then break
-    let (input, name) ← match m with
-      | .cleanup _ => pure (if c.deferCleanup then (Input.defer, "workspace.cleanup.deferred")
-                            else (.ack, "cleaned"))
-      | .closeSession => pure (.ack, "closed")
-      | .cleanupDiagnostic .. | .report .. => pure (.ack, "emitted")
-      | _ => throw "unexpected post-cleanup response"
+  let submitted := Finalization.submitted true broken c.issue Finalization.successful
+  let missing := Finalization.pendingReplies true broken c.issue Finalization.successful
+  for input in submitted ++ missing do
+    let name ← match m, input with
+      | .cleanup _, .defer => pure "workspace.cleanup.deferred"
+      | .cleanup _, .fail => pure "workspace.cleanup.failed"
+      | .cleanup _, .ack => pure "cleaned"
+      | .closeSession, .ack => pure "closed"
+      | .cleanupDiagnostic .., .ack | .report .., .ack => pure "emitted"
+      | _, _ => throw "unexpected post-cleanup response"
     let some next := Recovery.step true m input | throw "missing final reply"
     rows := rows.push (row name (post next) s false)
     m := next
   unless m == .done do throw "incomplete scheduler trace"
-  return rows
+  return (rows, if change == .acknowledgeDeferred then 0 else missing.length)
 
-def fixtures : List Case :=
+def serial : List Case :=
   [Site.persist, .start, .finish].flatMap fun site =>
-    [⟨site, none, .quiet, false⟩, ⟨site, some .cancel, .quiet, false⟩,
-     ⟨site, some .deadline, .quiet, false⟩, ⟨site, some .disk, .quiet, false⟩,
-     ⟨site, none, .cancel, false⟩, ⟨site, none, .disk, false⟩,
-     ⟨site, some .cancel, .disk, false⟩, ⟨site, some .deadline, .disk, false⟩] ++
+    [⟨site, none, .quiet, none⟩, ⟨site, some .cancel, .quiet, none⟩,
+     ⟨site, some .deadline, .quiet, none⟩, ⟨site, some .disk, .quiet, none⟩,
+     ⟨site, none, .cancel, none⟩, ⟨site, none, .disk, none⟩,
+     ⟨site, some .cancel, .disk, none⟩, ⟨site, some .deadline, .disk, none⟩] ++
     (if site == .persist then [] else
-      [⟨site, some .cancel, .afterVerify, true⟩, ⟨site, some .deadline, .afterVerify, true⟩])
+      [⟨site, some .cancel, .afterVerify, some .deferred⟩, ⟨site, some .deadline, .afterVerify, some .deferred⟩])
+
+def fixtures : List Case := serial ++
+  [⟨.spool, none, .quiet, none⟩, ⟨.spool, none, .disk, none⟩,
+   ⟨.spool, none, .afterFinish, some .deferred⟩,
+   ⟨.spool, none, .afterFinish, some .failed⟩]
 
 def sensitivity : IO UInt32 := do
-  for change in [Change.eraseQueue, .diskFirst, .recheckCancel, .loseDelivery, .skipVerify] do
+  for change in [Change.eraseQueue, .diskFirst, .recheckCancel, .loseDelivery, .skipVerify, .maskMonitor, .acknowledgeDeferred] do
     let mut detected := false
     for c in fixtures do
       let normal ← IO.ofExcept (trace c)
@@ -151,22 +174,28 @@ private def boundary (site : Site) (stop : Team.Cause) (late hold : Bool) :
         | .disk => "failure"
       pure (#[], Json.str cause)
     | .ok (_, q) => do
-      let history ← IO.ofExcept (trace { site, queued := q })
+      let (history, _) ← IO.ofExcept (trace { site, queued := q })
       pure (history, Json.null)
-  return (Json.mkObj [("schema", toJson 1), ("site", .str (label site)),
+  return (Json.mkObj [("schema", toJson 2), ("site", .str (label site)),
     ("queued", .str (signal (some stop))), ("trigger", .str "quiet"),
-    ("defer_cleanup", .bool false), ("late_cancel", .bool late),
+    ("cleanup", .str "clean"), ("withheld", toJson 0), ("late_cancel", .bool late),
     ("hold", .bool hold), ("expiry", expiry), ("steps", .arr rows)], rows.size)
 
 def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   let mut output := ""
   let mut total := 0
+  let mut withheld := 0
   for c in fixtures do
-    let rows ← IO.ofExcept (trace c)
+    let (rows, missing) ← IO.ofExcept (trace c)
     total := total + rows.size
-    let doc := Json.mkObj [("schema", toJson 1), ("site", .str (label c.site)),
+    withheld := withheld + missing
+    let cleanup := match c.issue with
+      | none => "clean"
+      | some .failed => "failed"
+      | some .deferred => "deferred"
+    let doc := Json.mkObj [("schema", toJson 2), ("site", .str (label c.site)),
       ("queued", .str (signal c.queued)), ("trigger", .str (trigger c.trigger)),
-      ("defer_cleanup", toJson c.deferCleanup), ("steps", .arr rows)]
+      ("cleanup", toJson cleanup), ("withheld", toJson missing), ("steps", .arr rows)]
     output := output ++ doc.compress ++ "\n"
   let mut count := fixtures.length
   for site in [Site.persist, .start, .finish] do
@@ -180,7 +209,7 @@ def corpus (path : System.FilePath) (write : Bool) : IO UInt32 := do
   else if (← IO.FS.readFile path) != output then
     IO.eprintln s!"stale worker scheduler corpus: {path}"
     return 1
-  IO.println s!"worker scheduler: {count} histories, {total} transitions"
+  IO.println s!"worker scheduler: {count} histories, {total-withheld} CLI transitions, {withheld} withheld replies"
   return 0
 
 end HoiminOracle.WorkerSettlement.Recovery.Interrupt.Scheduler.Cases
