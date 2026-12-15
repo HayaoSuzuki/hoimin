@@ -696,6 +696,8 @@ jobs:
             HoiminOracle.CandidateDispatchITF
             HoiminOracle.CandidateDispatchDrainITF
             HoiminOracle.WorkerSettlementITF
+            HoiminOracle.WorkerSettlementResume
+            HoiminOracle.WorkerSettlementResumeProofs
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
             HoiminOracle.BudgetCompletion
