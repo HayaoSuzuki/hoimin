@@ -147,6 +147,9 @@ private def plans : List Plan :=
     { session := true, jobs := 1, total := 8, stored := [
       none, some .killed, some .survived, some .timeout, some .outOfMemory,
       some .processLimit, some .error, some .notRun] },
+    { session := true, jobs := 1, total := 1, stored := [some .killed] },
+    { session := true, jobs := 1, total := 3,
+      stored := [some .survived, some .killed, some .survived] },
     { session := true, jobs := 2, total := 3,
       stored := [some .killed, some .survived, some .killed] },
     { session := true, jobs := 2, total := 4,

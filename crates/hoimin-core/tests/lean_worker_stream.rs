@@ -230,6 +230,21 @@ impl Machine {
         true
     }
 
+    fn lookup_reply(graph: &Graph, effect: &RunEffect) -> RunEvent {
+        let RunEffect::LookupStoredResult(r) = effect else {
+            panic!("expected lookup");
+        };
+        let stored = graph.stored.get(index(&r.mutant_id)).copied().flatten();
+        RunEvent::StoredResultLoaded(StoredResultLoaded {
+            id: r.id,
+            worker: r.worker,
+            result: stored.map(|status| StoredResult {
+                mutant_id: r.mutant_id.clone(),
+                status,
+            }),
+        })
+    }
+
     fn reply(mut self, graph: &Graph, expected: &Request) -> Self {
         let id = self
             .pending
@@ -248,17 +263,7 @@ impl Machine {
                     candidate: next,
                 })
             }
-            RunEffect::LookupStoredResult(r) => {
-                let stored = graph.stored.get(index(&r.mutant_id)).copied().flatten();
-                RunEvent::StoredResultLoaded(StoredResultLoaded {
-                    id,
-                    worker: r.worker,
-                    result: stored.map(|status| StoredResult {
-                        mutant_id: r.mutant_id.clone(),
-                        status,
-                    }),
-                })
-            }
+            RunEffect::LookupStoredResult(_) => Self::lookup_reply(graph, &effect),
             RunEffect::RunMutant(r) => {
                 let status = graph.outcomes[index(&r.context.mutant_id)];
                 self.previous
@@ -272,7 +277,7 @@ impl Machine {
 
     // Keep this exact stopped machine through the whole drain, even
     // when other histories have the same Lean successor.
-    fn finish_stop(mut self, graph: &Graph, mut at: usize, replies: usize) {
+    fn finish_stop(mut self, graph: &Graph, mut at: usize, replies: usize) -> Self {
         assert!(replies <= 3 * graph.outcomes.len() + 6);
         for _ in 0..replies {
             let [(key, target)] = graph.nodes[at].pending.as_slice() else {
@@ -283,6 +288,7 @@ impl Machine {
             self.check(graph, at);
         }
         assert_eq!(self.state.phase(), RunPhase::Finished);
+        self
     }
 
     fn stop(mut self, cause: usize) -> Self {
@@ -347,5 +353,65 @@ fn worker_reuse_and_unread_drain_match_lean() {
         coverage.2 += replies;
         coverage.3 += stops;
     }
-    assert_eq!(coverage, (19, 26_479, 36_842, 22_779));
+    assert_eq!(coverage, (21, 26_720, 37_063, 22_833));
+}
+
+// The single-candidate resume model stops at the next read. Keep the
+// same machine through the unread suffix and retry the original request
+// after session close, even if worker zero has since read more candidates.
+#[test]
+fn cancelled_first_lookup_or_reuse_survives_stream_shutdown() {
+    let corpus = include_str!("../../../formal/HoiminOracle/corpus/worker-stream.jsonl");
+    let mut cases = 0;
+    for line in corpus.lines() {
+        let graph: Graph = serde_json::from_str(line).unwrap();
+        let Some(Some(hit @ (MutationStatus::Killed | MutationStatus::Survived))) =
+            graph.stored.first().copied()
+        else {
+            continue;
+        };
+        if graph.jobs != 1 || graph.max_mutants.is_some() {
+            continue;
+        }
+        let unread = graph.outcomes.len() - 1;
+        let mut machine = Machine::start(&graph);
+        let mut at = 0;
+        for request in &[Request::Read(0), Request::Lookup(0, 0), Request::Start(0)] {
+            let [(key, target)] = graph.nodes[at].pending.as_slice() else {
+                panic!("expected one sequential request");
+            };
+            assert_eq!(&graph.requests[*key], request);
+            machine = machine.reply(&graph, request);
+            at = *target;
+            let (drain, replies) = graph.nodes[at].stops[0];
+            let obsolete = machine.pending.values().next().unwrap();
+            let (first, reused, late) = match machine.request(obsolete) {
+                Request::Lookup(0, 0) => (2, false, Machine::lookup_reply(&graph, obsolete)),
+                Request::Start(0) => (2, true, success(obsolete, hit)),
+                Request::Reuse(0, status) if status == hit => (1, true, success(obsolete, hit)),
+                other => panic!("unexpected first candidate request: {other:?}"),
+            };
+            assert_eq!(replies, first + 3 * unread + 5);
+            let done = machine.clone().stop(0).finish_stop(&graph, drain, replies);
+            let counts = done.state.summary();
+            assert_eq!(
+                counts.not_run,
+                u64::try_from(unread).unwrap() + u64::from(!reused)
+            );
+            assert_eq!(
+                counts.killed,
+                u64::from(reused && hit == MutationStatus::Killed)
+            );
+            assert_eq!(
+                counts.survived,
+                u64::from(reused && hit == MutationStatus::Survived)
+            );
+            assert_eq!(
+                transition(done.state, late).unwrap_err(),
+                MachineError::RetiredEffect(obsolete.id())
+            );
+            cases += 1;
+        }
+    }
+    assert_eq!(cases, 6);
 }

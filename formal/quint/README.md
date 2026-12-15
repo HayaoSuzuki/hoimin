@@ -3922,6 +3922,16 @@ They also give exact reply counts when all subsequent requests succeed.
 | Generic output failure | — | 6 | 5 | Finished with one count |
 | Report write failure | — | 2 | 2 | Finished with zero counts |
 
+The [stream correspondence proof](../HoiminOracle/HoiminOracle/WorkerSettlementResumeStream.lean)
+starts with one worker and a nonempty, uncapped stream. The first candidate's
+accepted lookup must match the planned row. Before any output failure,
+each resume transition maps to a stream transition or leaves the stream
+unchanged for a rejected callback. After cancellation, the next read begins
+a suffix of `n` unread candidates. With successful replies, the stream
+finishes in another `3 * n + 5` replies and retains the first candidate's
+count and matching finish. The five final replies cover EOF, verification,
+cleanup, reporting and session close.
+
 The [trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementResumeITF.lean)
 replays 12 Quint histories with 62 transitions. Nine altered snapshots
 test the checker. A separate corpus covers all 119 enabled state/input
@@ -4429,18 +4439,19 @@ the write. The Rust stream tests supply lookup replies directly.
 
 The [stream graph](../HoiminOracle/HoiminOracle/WorkerSettlementStreamGraph.lean)
 covers worker and candidate counts (1, 4), (2, 0), (2, 3), (2, 4), (3, 2)
-and (3, 4), with and without a session. Seven additional configurations
+and (3, 4), with and without a session. Nine additional configurations
 cover absent rows, all seven stored statuses, mixtures of hits and misses,
 and the cap boundaries. Process outcomes cycle through Killed, Survived
 and Timeout by candidate position. The
 [Rust replay](../../crates/hoimin-core/tests/lean_worker_stream.rs) compares
-public requests, summaries and exit codes for 36,842 replies and 22,779
-active stops across 26,479 states. It uses one incoming history per state
+public requests, summaries and exit codes for 37,063 replies and 22,833
+active stops across 26,720 states. It uses one incoming history per state
 to explore the next replies. Every stopped machine also runs to completion
 and checks the exact predicted reply count. Additional checks reject late
 callbacks, old process completions and stale lookup results after worker
-reuse. The stream graphs extend the Lean and Rust checks beyond the
-two-worker Quint histories.
+reuse. Six single-worker cancellations also test the resumed candidate
+handoff with zero or two unread candidates. They check the remaining reply
+count and retry the retired lookup, start or finish after session close.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl)
