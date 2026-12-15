@@ -978,6 +978,10 @@ jobs:
             HoiminOracle.BaselineLoop
             HoiminOracle.BaselineTerminal
             HoiminOracle.BaselineUtf8
+            HoiminOracle.BaselineProbe
+            HoiminOracle.BaselineValidate
+            HoiminOracle.BaselinePrefix
+            HoiminOracle.BaselineLossy
             HoiminOracle.BaselineCases
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel

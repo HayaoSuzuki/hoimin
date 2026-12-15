@@ -241,6 +241,10 @@ import HoiminOracle.BaselineStream
 import HoiminOracle.BaselineLoop
 import HoiminOracle.BaselineTerminal
 import HoiminOracle.BaselineUtf8
+import HoiminOracle.BaselineProbe
+import HoiminOracle.BaselineValidate
+import HoiminOracle.BaselinePrefix
+import HoiminOracle.BaselineLossy
 import HoiminOracle.BaselineCases
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
