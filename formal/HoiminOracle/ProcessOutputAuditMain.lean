@@ -40,9 +40,14 @@ private def drainSourceName : DrainSource → String
   | .collector => "collector"
 
 private def drainJson (stdout stderr collector : OutputOutcome) : Lean.Json :=
-  let failure := selectDrainError stdout stderr collector
+  let d : Drain := ⟨stdout, stderr, collector⟩
+  let decision := d.decision .exitSuccess
+  let failure := d.failure
   Lean.Json.mkObj [
-    ("schema", Lean.toJson (1 : Nat)),
+    ("schema", Lean.toJson (2 : Nat)),
+    ("collector_joined", Lean.toJson d.joined),
+    ("mutant_continues", Lean.toJson decision.continueRun),
+    ("mutant_incomplete", Lean.toJson decision.outputIncomplete),
     ("stdout", .str (outputName stdout)), ("stderr", .str (outputName stderr)),
     ("collector", .str (outputName collector)),
     ("expected_source", optionJson (failure.map fun item => drainSourceName item.1)),
@@ -73,7 +78,7 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless allSafe do
     IO.eprintln "process output decision table is unsafe"
     return .error 2
-  unless sensitivityPasses && drainErrorSensitivity && resumeSensitivity do
+  unless sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && resumeSensitivity do
     IO.eprintln "process output audit missed a broken family"
     return .error 2
   unless cases.length == 63 && cases.all caseSafe do
@@ -111,8 +116,9 @@ private def checkCorpus (path : System.FilePath) (content : String) : IO UInt32 
 private def printSensitivity : IO UInt32 := do
   IO.println s!"broken_families_detected={sensitivityPasses}"
   IO.println s!"drain_error_detected={drainErrorSensitivity}"
+  IO.println s!"drain_join_detected={drainJoinSensitivity}"
   IO.println s!"resume_error_detected={resumeSensitivity}"
-  return if sensitivityPasses && drainErrorSensitivity && resumeSensitivity then 0 else 2
+  return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && resumeSensitivity then 0 else 2
 
 private def printCases : IO UInt32 := do
   for item in cases do IO.println s!"{item.id}={caseSafe item}"
