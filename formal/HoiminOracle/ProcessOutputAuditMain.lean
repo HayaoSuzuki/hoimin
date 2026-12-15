@@ -6,6 +6,7 @@ import HoiminOracle.SpoolReversalCases
 import HoiminOracle.SpoolCounterCases
 import HoiminOracle.BaselineCases
 import HoiminOracle.BaselineDeliveryCases
+import HoiminOracle.BaselineHandoffCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -231,6 +232,46 @@ def renderDeliveryCorpus : String :=
       ("recovery", Lean.toJson c.recovery) ]
     row.compress ++ "\n")
 
+section
+open HoiminOracle.BaselineOutput.Handoff
+
+private def noticeJson : Notice → Lean.Json
+  | .header => .str "header"
+  | .warning => .str "warning"
+  | .body e => baselineJson e
+
+private def attemptJson : Attempt → Lean.Json
+  | .ok => .str "ok"
+  | .writeError => .str "write_error"
+  | .flushError => .str "flush_error"
+  | .panic => .str "panic"
+  | .expire => .str "expire"
+  | .dropWrite => .str "drop_write"
+  | .dropFlush => .str "drop_flush"
+
+def renderHandoffCorpus : String :=
+  String.join (HoiminOracle.BaselineOutput.Handoff.cases.map fun c =>
+    let t := c.trace
+    let file := match c.file with
+      | .invalidToken => "invalid_token" | .missing => "missing" | .empty => "empty"
+      | .one => "one" | .invalidByte => "invalid_byte" | .short => "short"
+      | .held => "held" | .emptyShort => "empty_short"
+    let reply := match t.reply with
+      | .acknowledged => "acknowledged" | .ioFailure => "io_failure"
+      | .unavailable => "unavailable" | .refused => "refused" | .dropped => "dropped"
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("termination", .str (terminationName c.termination)),
+      ("file", .str file), ("bytes", Lean.toJson c.file.bytes),
+      ("retained", Lean.toJson c.file.retained), ("target", Lean.toJson c.target),
+      ("diagnostic", attemptJson c.diagnostic), ("output", attemptJson c.output),
+      ("stderr", .arr (t.stderr.map noticeJson).toArray), ("stdout", Lean.toJson t.stdout),
+      ("late", (t.lateDiagnostic.map noticeJson).getD .null),
+      ("settled_output", Lean.toJson t.settledOutput), ("reply", .str reply),
+      ("quiescent", Lean.toJson t.quiescent), ("can_flush", Lean.toJson t.canFlush) ]
+    row.compress ++ "\n")
+
+end
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -282,6 +323,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.BaselineOutput.Delivery.cases.length == 728 do
     IO.eprintln "baseline cancellation cases do not cover the closed table"
+    return .error 2
+  unless HoiminOracle.BaselineOutput.Handoff.cases.length == 198 do
+    IO.eprintln "baseline handoff cases do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -361,6 +405,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-baseline", path] => checkCorpus path renderBaselineCorpus
   | ["--output-baseline-delivery", path] => writeCorpus path renderDeliveryCorpus
   | ["--check-baseline-delivery", path] => checkCorpus path renderDeliveryCorpus
+  | ["--output-baseline-handoff", path] => writeCorpus path renderHandoffCorpus
+  | ["--check-baseline-handoff", path] => checkCorpus path renderHandoffCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -368,7 +414,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
