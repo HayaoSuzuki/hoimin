@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 8c38dc7ab2867faeb6d48fb9420e89da7f4c1ebc
+  revision: d5eac2d9a30f85e4ff41ea9bc8365f7b60b434fc
   working_tree: clean
-  sha256: a4745ba47ac29df41756a1e32a347781eec357c5c5e92dff736755ba5753591d
+  sha256: d482676a0bac474fc4b0ea9f5ef8c47cf4f62d5233da195082f74f068beb5e07
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 8c38dc7ab2867faeb6d48fb9420e89da7f4c1ebc
+  revision: d5eac2d9a30f85e4ff41ea9bc8365f7b60b434fc
   working_tree: clean
-  sha256: 88300c2db09c3bacb31fcdafc570e3a17e2cff4214924cdcc55397066e2fab67
+  sha256: cc8d14cb1d1740ff616bce65b7933e83ca332f0bab17d7927ebd879a5da41d33
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -125,7 +125,12 @@ preserve the recovery steps and the first confirmed disk observation.
 Rust replays 1,462 distinct recovery sequences with additional failures
 and checks two late stop schedules per reachable final stage and plan.
 CI checks the generated control graphs with the stream corpus.
-Interruptions before cleanup remain outside this audit.[^ci][^recovery]
+The [interrupt audit](../../../formal/quint/README.md#interruptions-before-cleanup)
+covers earlier stops, retirement and the first disk diagnostic. It checks
+a tight bound with repeated stops and a separate bound under assumptions
+on scheduler events and output errors. The Rust replay compares 1,086,104
+public machine transitions and 1,070 worst-case histories. The scheduler
+assumptions remain outside the proof.[^ci][^recovery]
 
 # Release assembly recovery
 
