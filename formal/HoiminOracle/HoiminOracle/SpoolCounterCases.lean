@@ -1,4 +1,4 @@
-import HoiminOracle.SpoolCounter
+import HoiminOracle.SpoolWords
 import HoiminOracle.OutputRetentionCases
 
 namespace HoiminOracle.SpoolCounter
@@ -52,12 +52,31 @@ theorem prediction_matches_fold (c : Nat) (ns : List Nat) (fits : c ≤ u64Maxim
   simp only [predict, summary, eq, cursor 0 ns (by simp [advance]), true_and, and_true]
   omega
 
+-- Reject an unrepresentable input before converting it to UInt64.
+private def replay (c : UInt64) (s : Word.State) (ns : List Nat)
+    (predictions : List Prediction) : Bool :=
+  match predictions with
+  | [] => false
+  | p :: rest =>
+    let matchesState := p.observed == s.observed.toNat &&
+      p.retained == min s.observed.toNat c.toNat && p.truncated == s.truncated &&
+      p.position == s.position.toNat
+    matchesState && match ns with
+      | [] => rest.isEmpty
+      | n :: tail => n ≤ u64Maximum && replay c (Word.step c s (UInt64.ofNat n)) tail rest
+termination_by ns.length
+
+def wordCheck (i : Input) : Bool :=
+  i.capacity ≤ u64Maximum &&
+    replay (UInt64.ofNat i.capacity) {} i.amounts (history i.capacity 0 i.amounts)
+
 def sensitivity : Bool :=
   let m := u64Maximum
   let exactFill := predict m m
   let over := predict m (m + 1)
   let sticky := [m, 1, 0].foldl (add m m) ⟨0, false⟩
-  exactFill.observed == over.observed && exactFill.retained == over.retained &&
+  !wordCheck ⟨m + 1, []⟩ && !wordCheck ⟨m, [m + 1]⟩ &&
+    exactFill.observed == over.observed && exactFill.retained == over.retained &&
     !exactFill.truncated && over.truncated && sticky.truncated &&
     (decide (over.observed > m) != over.truncated) &&
     exactFill.diagnostic.isNone && over.diagnostic.isNone &&

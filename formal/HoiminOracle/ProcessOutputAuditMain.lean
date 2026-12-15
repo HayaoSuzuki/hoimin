@@ -233,7 +233,8 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless HoiminOracle.SpoolReversal.inputs.length == 86 && HoiminOracle.SpoolReversal.sensitivity do
     IO.eprintln "process spool reversal audit failed"
     return .error 2
-  unless HoiminOracle.SpoolCounter.inputs.length == 72 && HoiminOracle.SpoolCounter.sensitivity do
+  unless HoiminOracle.SpoolCounter.inputs.length == 72 && HoiminOracle.SpoolCounter.sensitivity &&
+      HoiminOracle.SpoolCounter.inputs.all HoiminOracle.SpoolCounter.wordCheck do
     IO.eprintln "process spool counter audit failed"
     return .error 2
   unless resumeCases.length == 12 do

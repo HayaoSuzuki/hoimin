@@ -969,6 +969,7 @@ jobs:
             HoiminOracle.SpoolReversal
             HoiminOracle.SpoolFinalization
             HoiminOracle.SpoolCounter
+            HoiminOracle.SpoolWords
             HoiminOracle.SpoolCounterCases
             HoiminOracle.SpoolReversalCases
             ProcessOutputAuditMain
