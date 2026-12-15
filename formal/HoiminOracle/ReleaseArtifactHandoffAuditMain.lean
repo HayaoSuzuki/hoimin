@@ -1,4 +1,7 @@
 import HoiminOracle.ReleaseArtifactHandoffModel
+import HoiminOracle.ReleaseLegacyChecksum
+import HoiminOracle.ReleaseRecoveryITF
+import HoiminOracle.ReleaseRecoveryRetry
 import Lean.Data.Json
 
 open HoiminOracle.ReleaseArtifactHandoff
@@ -224,6 +227,67 @@ private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name
     ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
   ]).compress ++ "\n"
 
+namespace RetryLease
+open RecoveryTrace
+
+structure Case where
+  stage : AssemblyRecovery.Stage
+  occupied : Bool
+
+def cases : List Case :=
+  [AssemblyRecovery.Stage.partialCopy, .checksumDraft, .foreign].flatMap fun stage =>
+    [⟨stage, false⟩, ⟨stage, true⟩]
+
+def Case.id (c : Case) : String :=
+  recoveryStage c.stage ++ (if c.occupied then "_occupied" else "_free")
+
+-- Recreate the locks on each call. Until the final call every refusal
+-- must leave the same physical stage available for the following attempt.
+def Case.attempts (c : Case) : List Frame :=
+  let free : Frame := { stage := c.stage, output := if c.occupied then .contender else .absent }
+  let parent := { free with phase := .reclaiming .a }
+  if c.stage == .foreign then [parent, free, free]
+  else [parent, { parent with busy := true }, { free with busy := true }, free]
+
+def report (result : String) (final : AssemblyRecovery.State) : Json :=
+  Json.mkObj [
+    ("result", .str result), ("stage", .str (recoveryStage final.stage)),
+    ("output", .str (match final.output with
+      | .absent => "absent" | .contender => "contender" | .installed => "installed"))]
+
+def observation (s : Frame) : Json :=
+  match retryOutcome s .b with
+  | none => .null
+  | some (decision, final) =>
+    let result := match decision with
+      | .busy => if s.phase.owner.isSome then "parent_busy" else "draft_busy"
+      | .foreignStage => "foreign"
+      | .destinationExists => "occupied"
+      | .assembled => "assembled"
+    report result final
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "strict"), ("kind", .str "assembly-lease"),
+    ("id", .str c.id), ("stage", .str (recoveryStage c.stage)), ("occupied", toJson c.occupied),
+    ("attempts", .arr (c.attempts.map fun s => Json.mkObj [
+      ("parent_busy", toJson s.phase.owner.isSome), ("draft_busy", toJson s.busy),
+      ("expected", observation s)]).toArray)
+  ]).compress ++ "\n"
+
+def variants : List (String × (Frame → Json)) := [
+  ("checks_draft_before_parent", fun s =>
+    if s.busy then report "draft_busy" (snapshot s) else observation s),
+  ("ignores_draft_lease", fun s => observation { s with busy := false }),
+  ("reclaims_unrecognized_stage", fun s =>
+    if s.stage == .foreign && s.phase.owner.isNone then observation { s with stage := .empty }
+    else observation s),
+  ("checks_output_before_draft_lease", fun s =>
+    if s.output != .absent && s.busy && s.phase.owner.isNone then report "occupied" (snapshot s)
+    else observation s)]
+
+end RetryLease
+
 private def assemblyInputCases : List (String × AssemblyInputOpen.Entry) := [
   ("unchanged", .regular 0), ("replacement", .regular 1), ("missing", .missing),
   ("directory", .nonRegular)
@@ -383,13 +447,350 @@ private def privateDraftRecoveryCorpus : String := String.join <|
       ("id", .str id), ("reclaimed", toJson (PrivateDraftHandoff.reclaimAllowed ⟨.absent, draft⟩ receipt))
     ]).compress ++ "\n"
 
+namespace CleanupRetry
+open PrivateDraftHandoff
+
+def cutName : Cut → String
+  | .beforeDraft => "before_draft"
+  | .afterDraft => "after_draft"
+  | .afterMarker => "after_marker"
+  | .complete => "complete"
+
+structure Case where
+  cut : Cut
+  draft : Bool
+  privateSlot : Bool
+
+def Case.id (c : Case) : String :=
+  cutName c.cut ++ (if c.draft then "_reuse_original" else "") ++
+    (if c.privateSlot then "_reuse_private" else "")
+
+-- Before the first removal the private name still belongs to the captured draft.
+def cases : List Case :=
+  [Cut.beforeDraft, .afterDraft, .afterMarker].flatMap fun cut =>
+    [false, true].flatMap fun draft =>
+      (if cut == .beforeDraft then [false] else [false, true]).map fun slot => ⟨cut, draft, slot⟩
+
+def Case.initial (c : Case) : Remainder :=
+  let occupy := fun (entries : Stage) => { entries with
+    draft := if c.draft then .contender else entries.draft
+    privateDraft := if c.privateSlot then .contender else entries.privateDraft }
+  match attempt (.marked ⟨.absent, .approved⟩) c.cut with
+  | .marked entries => .marked (occupy entries)
+  | .unmarked entries => .unmarked (occupy entries)
+  | .gone => .gone
+
+def observation (result : Verdict × Remainder) : Json :=
+  let (verdict, state) := result
+  let entries := match state with
+    | .marked entries | .unmarked entries => entries
+    | .gone => vacant
+  Json.mkObj [
+    ("result", .str (match verdict with
+      | .cleared => "cleared"
+      | .unexpectedContents => "unexpected_contents"
+      | .changedIdentity => "changed_identity")),
+    ("stage", toJson (state != .gone)),
+    ("marker", toJson (match state with | .marked _ => true | _ => false)),
+    ("draft", toJson (entries.draft != .absent)),
+    ("private", toJson (entries.privateDraft != .absent))
+  ]
+
+abbrev Attempt := Remainder → Verdict × Remainder
+
+def attempts (run : Attempt) (c : Case) : Json :=
+  let first := run c.initial
+  .arr #[observation first, observation (run first.2)]
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "cleanup-retry"), ("id", .str c.id), ("cut", .str (cutName c.cut)),
+    ("reuse_draft", toJson c.draft), ("reuse_private", toJson c.privateSlot),
+    ("attempts", attempts retry c)
+  ]).compress ++ "\n"
+
+def variants : List (String × Attempt) := [
+  ("unlinks_marker_before_validation", fun before =>
+    match before with
+    | .marked entries => (inspect before, if inspect before == .cleared then .gone else .unmarked entries)
+    | _ => retry before),
+  ("reuses_receipt_for_new_identity", fun before =>
+    if inspect before == .changedIdentity then (.cleared, .gone) else retry before),
+  ("accepts_unmarked_children", fun before =>
+    match before with
+    | .unmarked _ => (.cleared, .gone)
+    | _ => retry before),
+  ("checks_identity_before_inventory", fun before =>
+    match before with
+    | .marked ⟨.contender, _⟩ => (.changedIdentity, before)
+    | _ => retry before)
+]
+
+end CleanupRetry
+
+namespace ClaimReplay
+open DraftClaim
+
+structure Case where
+  privateSlot : Bool
+  replaced : Bool
+  marker : Marker
+
+def cases : List Case :=
+  [false, true].flatMap fun privateSlot =>
+    [false, true].flatMap fun replaced =>
+      [Marker.missing, .invalid, .empty, .recorded 0, .recorded 1].map fun marker =>
+        ⟨privateSlot, replaced, marker⟩
+
+def markerName : Marker → String
+  | .missing => "missing"
+  | .invalid => "truncated"
+  | .empty => "empty"
+  | .recorded 0 => "original"
+  | .recorded _ => "replacement"
+
+def Case.id (c : Case) : String :=
+  (if c.privateSlot then "private" else "draft") ++
+    (if c.replaced then "_replaced_" else "_unchanged_") ++ markerName c.marker
+
+def resultName : Verdict → String
+  | .cleared => "cleared"
+  | .unexpectedContents => "unexpected_contents"
+  | .invalidMarker => "invalid_marker"
+  | .missingReceipt => "missing_receipt"
+  | .changedIdentity => "changed_identity"
+
+abbrev Inspect := Option Nat → Marker → Nat → Bool → Verdict
+
+def replay (check : Inspect) (c : Case) : Verdict × Verdict :=
+  let observed := if c.replaced then 1 else 0
+  let live := check (some 0) c.marker observed c.privateSlot
+  -- Successful cleanup leaves no stage to inspect at the next entry.
+  (live, if live == .cleared then .cleared else check none c.marker observed c.privateSlot)
+
+def corpus : String := String.join <| cases.map fun c =>
+  let (live, restart) := replay inspect c
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "draft-claim"), ("id", .str c.id), ("private", toJson c.privateSlot),
+    ("replaced", toJson c.replaced), ("marker", .str (markerName c.marker)),
+    ("live", .str (resultName live)), ("restart", .str (resultName restart))
+  ]).compress ++ "\n"
+
+def variants : List (String × Inspect) := [
+  ("drops_live_claim", fun _ => inspect none),
+  ("retains_claim_across_restart", fun _ => inspect (some 0)),
+  ("accepts_empty_private_marker", fun claim marker child _ => inspect claim marker child false),
+  ("checks_claim_before_marker", fun claim marker child slot =>
+    if !AssemblyOwnership.allowsRecovery claim child then .changedIdentity
+    else inspect claim marker child slot),
+  ("treats_truncated_receipt_as_empty", fun claim marker =>
+    inspect claim (if marker == .invalid then .empty else marker))
+]
+
+end ClaimReplay
+
+namespace PublicationReplay
+open PublicationCleanup PrivateDraftHandoff
+
+structure Case where
+  contender : Bool
+  first : Cut
+  second : Cut
+
+-- Only inject a fault into an operation the attempt actually performs.
+def cuts : Remainder → List Cut
+  | .gone => [.complete]
+  | .unmarked _ => [.complete, .afterMarker]
+  | .marked entries =>
+    [.complete, .afterMarker, .afterDraft] ++ (if entries == vacant then [] else [.beforeDraft])
+
+def cases : List Case := [false, true].flatMap fun contender =>
+  (cuts (afterRename contender).stage).flatMap fun first =>
+    (cuts (finish contender first).2.stage).map fun second => ⟨contender, first, second⟩
+
+def operation : Cut → String
+  | .beforeDraft => "draft"
+  | .afterDraft => "marker"
+  | .afterMarker => "directory"
+  | .complete => "none"
+
+def Case.id (c : Case) : String :=
+  (if c.contender then "collision" else "installed") ++ "_" ++
+    operation c.first ++ "_" ++ operation c.second
+
+abbrev Observation := Result × PublicationCleanup.State
+
+def replay (c : Case) (publish := finish) (restart := reenter) : List Observation :=
+  let first := publish c.contender c.first
+  let second := restart first.2 c.second
+  [first, second, restart second.2 .complete]
+
+def observation (obs : Observation) : Json :=
+  let (result, state) := obs
+  Json.mkObj [
+    ("result", .str (match result with
+      | .published => "published" | .occupied => "occupied" | .cleanupFailed _ => "cleanup_failed")),
+    ("collision_context", toJson (result == .cleanupFailed true)),
+    ("output", .str (match state.output with
+      | .absent => "absent" | .installed => "installed" | .contender => "contender")),
+    ("stage", .str (match state.stage with
+      | .gone => "absent" | .unmarked _ => "empty"
+      | .marked entries => if entries == vacant then "marked" else "private"))
+  ]
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("kind", .str "publication-cleanup"), ("id", .str c.id),
+    ("contender", toJson c.contender),
+    ("faults", toJson [operation c.first, operation c.second, operation .complete]),
+    ("attempts", .arr ((replay c).map observation).toArray)
+  ]).compress ++ "\n"
+
+-- Compare the same observations used in the filesystem replay.
+def variants : List (String × (Case → List Observation)) := [
+  ("reports_rename_success_before_cleanup", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (if contender then result else .published, state))),
+  ("drops_original_collision", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (if result == .cleanupFailed true then .cleanupFailed false else result, state))),
+  ("checks_destination_before_cleanup", fun c =>
+    replay c (restart := fun state _ => (.occupied, state))),
+  ("rolls_back_published_output_on_cleanup_error", fun c =>
+    replay c (publish := fun contender cut =>
+      let (result, state) := finish contender cut
+      (result, if result == .cleanupFailed false then { state with output := .absent } else state))),
+  ("overwrites_the_winner_on_retry", fun c =>
+    replay c (restart := fun state cut =>
+      let (result, next) := reenter state cut
+      if result == .occupied then (.published, { next with output := .installed }) else (result, next)))
+]
+
+end PublicationReplay
+
+namespace LegacyReplay
+open LegacyChecksum
+
+structure Case where
+  layout : String
+  initial : Nested
+  occupied : Bool
+  badOuter : Bool := false
+  cuts : List Cut := []
+
+def cases : List Case := [false, true].flatMap fun occupied =>
+  let simple : List (String × Nested) := [
+    ("empty", .empty), ("marker", .marker), ("payload", .payload), ("unmarked", .unmarked),
+    ("nonempty_marker", .invalid), ("linked_marker", .invalid), ("linked_payload", .invalid),
+    ("payload_directory", .invalid), ("extra", .invalid)]
+  let exits : List (List Cut) := [[.payload], [.marker], [.directory],
+    [.payload, .marker], [.payload, .directory], [.marker, .directory],
+    [.payload, .marker, .directory]]
+  (simple.map fun (layout, initial) => { layout := layout, initial, occupied }) ++ [
+    { layout := "payload", initial := .payload, occupied, badOuter := true },
+    { layout := "unmarked", initial := .unmarked, occupied, badOuter := true }] ++
+    exits.map fun cuts => { layout := "payload", initial := .payload, occupied, cuts }
+
+def operation : Cut → String
+  | .payload => "payload" | .marker => "marker" | .directory => "directory" | .finish => "none"
+
+def Case.id (c : Case) : String :=
+  "legacy_" ++ c.layout ++ (if c.badOuter then "_bad_outer" else "") ++
+    String.join (c.cuts.map fun cut => "_after_" ++ operation cut) ++
+    (if c.occupied then "_occupied" else "_free")
+
+def observation (c : Case) (result : Result) (next : Nested) : Json :=
+  let output := if c.occupied then AssemblyRecovery.Output.contender else .absent
+  let final := resolve result output
+  let label := match result with
+    | .badOuter => "bad_outer" | .missingMarker => "missing_marker" | .badEntry => "bad_entry"
+    | .interrupted => "interrupted" | .cleared => if c.occupied then "occupied" else "assembled"
+  let stage := if result == .cleared then "cleared" else if next == c.initial then "original"
+    else match next with
+      | .marker => "marker" | .empty => "empty" | .absent => "absent"
+      | _ => "unexpected"
+  Json.mkObj [("result", .str label), ("stage", .str stage),
+    ("output", .str (match (final.map (·.2.output)).getD output with
+      | .absent => "absent" | .contender => "contender" | .installed => "installed"))]
+
+def replay (run : Attempt) (c : Case) : List Json :=
+  let rec loop (n : Nested) : List Cut → List Json
+    | [] => []
+    | cut :: rest =>
+      let (result, next) := run c.badOuter n cut
+      Json.mkObj [("cut", .str (operation cut)), ("expected", observation c result next)] ::
+        loop next rest
+  loop c.initial (c.cuts ++ [.finish])
+
+def corpus : String := String.join <| cases.map fun c =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str (if c.cuts.isEmpty then "strict" else "internal-fixture")),
+    ("kind", .str "legacy-checksum"), ("id", .str c.id), ("layout", .str c.layout),
+    ("occupied", toJson c.occupied), ("bad_outer", toJson c.badOuter),
+    ("attempts", .arr (replay attempt c).toArray)
+  ]).compress ++ "\n"
+
+def variants : List (String × Attempt) := [
+  ("unlinks_checksum_marker_first", fun bad n cut =>
+    if !bad && n == .payload && cut == .marker then (.interrupted, .unmarked)
+    else attempt bad n cut),
+  ("accepts_unmarked_checksum", fun bad n cut =>
+    attempt bad (if n == .unmarked then .payload else n) cut),
+  ("accepts_malformed_checksum", fun bad n cut =>
+    attempt bad (if n == .invalid then .payload else n) cut),
+  ("checks_inner_stage_first", fun bad n cut =>
+    if n == .unmarked then attempt false n cut else attempt bad n cut)
+]
+
+private def inventoryName : Nested → String
+  | .absent => "Absent" | .empty => "Empty" | .marker => "Marker"
+  | .payload => "Partial" | .unmarked => "Unmarked" | .invalid => "Invalid"
+
+private def cutName : Cut → String
+  | .payload => "AfterPayload" | .marker => "AfterMarker"
+  | .directory => "AfterDirectory" | .finish => "Finish"
+
+-- An exit puts the next holder back at Inspect with the on-disk remainder.
+private def phaseName : Result → String
+  | .badOuter => "BadOuter" | .missingMarker => "MissingMarker" | .badEntry => "BadEntry"
+  | .interrupted => "Inspect" | .cleared => "Cleared"
+
+private def quint : String :=
+  let inventories : List Nested := [.absent, .empty, .marker, .payload, .unmarked, .invalid]
+  let cuts : List Cut := [.payload, .marker, .directory, .finish]
+  let rows := [false, true].flatMap fun bad => inventories.flatMap fun n => cuts.map fun cut =>
+    let (result, next) := attempt bad n cut
+    s!"    ({bad}, {inventoryName n}, {cutName cut}, {phaseName result}, {inventoryName next})"
+  String.intercalate "\n" [
+    "// Generated by generate_release_artifact_handoff --output-legacy.",
+    "module ReleaseLegacyChecksumCases {",
+    "  import ReleaseLegacyChecksum.* from \"./release_legacy_checksum\"",
+    "  type Stop = AfterPayload | AfterMarker | AfterDirectory | Finish",
+    "  pure val outcomes: List[(bool, Nested, Stop, Phase, Nested)] = [",
+    String.intercalate ",\n" rows, "  ]", "}", ""]
+
+def quintFile (path : System.FilePath) (write : Bool) : IO UInt32 := do
+  if write then IO.FS.writeFile path quint
+  else if (← IO.FS.readFile path) != quint then
+    IO.eprintln s!"stale legacy checksum cases: {path}"
+    return 1
+  return 0
+
+end LegacyReplay
+
 private def corpus : String :=
   selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus ++
     assemblyInputCorpus ++ assemblyOwnershipCorpus ++ assemblyCopyCorpus ++
     assemblyManifestOutputCorpus ++ assemblyChecksumReadCorpus ++ assemblyCleanupCorpus ++
     stageCleanupCorpus ++ stageCreationCorpus ++ directoryRemovalCorpus ++ stageParentLeaseCorpus ++
     publicationParentCorpus ++ publicationCollisionCorpus ++
-    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus
+    privateDraftRollbackCorpus ++ privateDraftRecoveryCorpus ++ CleanupRetry.corpus ++
+    ClaimReplay.corpus ++ PublicationReplay.corpus ++ RetryLease.corpus ++ LegacyReplay.corpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -397,6 +798,11 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] =>
     IO.FS.writeFile path corpus
     return 0
+  | ["--check-quint", dir] => RecoveryITF.check dir
+  | ["--check-graph", path] => RecoveryITF.graphFile path false
+  | ["--output-graph", path] => RecoveryITF.graphFile path true
+  | ["--check-legacy", path] => LegacyReplay.quintFile path false
+  | ["--output-legacy", path] => LegacyReplay.quintFile path true
   | ["--check", path] =>
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release artifact handoff corpus: {path}"
@@ -513,7 +919,40 @@ def main (args : List String) : IO UInt32 := do
       return 2
     IO.println "installs_a_draft_without_checking_its_private_name: restore_to_draft"
     IO.println "reclaims_private_name_without_receipt: empty"
-    return 0
+    for (name, broken) in CleanupRetry.variants do
+      let some c := CleanupRetry.cases.find? (fun c =>
+        CleanupRetry.attempts broken c != CleanupRetry.attempts PrivateDraftHandoff.retry c) | do
+        IO.eprintln s!"missed cleanup retry variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in ClaimReplay.variants do
+      let some c := ClaimReplay.cases.find? (fun c =>
+        ClaimReplay.replay broken c != ClaimReplay.replay DraftClaim.inspect c) | do
+        IO.eprintln s!"missed draft claim variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in PublicationReplay.variants do
+      let some c := PublicationReplay.cases.find? (fun c =>
+        (broken c).map PublicationReplay.observation !=
+          (PublicationReplay.replay c).map PublicationReplay.observation) | do
+        IO.eprintln s!"missed publication cleanup variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in RetryLease.variants do
+      let some c := RetryLease.cases.find? (fun c => c.attempts.any (fun s =>
+          RetryLease.observation s != broken s)) | do
+        IO.eprintln s!"missed assembly lease variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    for (name, broken) in LegacyReplay.variants do
+      let some c := LegacyReplay.cases.find? (fun c =>
+          LegacyReplay.replay broken c != LegacyReplay.replay LegacyChecksum.attempt c) | do
+        IO.eprintln s!"missed legacy checksum variant: {name}"
+        return 2
+      IO.println s!"{name}: {c.id}"
+    RecoveryITF.sensitivity
   | _ =>
-    IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"
+    IO.eprintln ("usage: generate_release_artifact_handoff --output PATH | --check PATH | " ++
+      "--check-quint DIR | --check-graph PATH | --output-graph PATH | " ++
+      "--check-legacy PATH | --output-legacy PATH | --sensitivity")
     return 2

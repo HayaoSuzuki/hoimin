@@ -1,9 +1,37 @@
 module ReleaseStageCreationTest {
   import ReleaseStageCreation.* from "./release_stage_creation"
 
+  action startDraft = openStage.then(createMarker(true)).then(createDraft(true))
+  action acceptDraft = startDraft.then(writeReceipt).then(confirmStage)
+
   run unchangedStageIsAdmittedTest =
-    init.then(openStage).then(createMarker(true)).then(createDraft(true))
-      .then(writeReceipt).then(confirmStage).expect(s.admitted and Safety)
+    init.then(acceptDraft).expect(s.admitted and Safety)
+
+  run interruptedBeforeReceiptAllowsOnlyTheOriginalNameTest =
+    init.then(startDraft).then(interrupt)
+      .expect(liveClaim == Missing and s.recordedAt == Missing and
+        canDiscard(liveClaim, Missing, Owned, false) and
+        not(canDiscard(liveClaim, Missing, Owned, true)) and Safety)
+
+  run writtenReceiptDoesNotEstablishALiveClaimTest =
+    init.then(startDraft).then(writeReceipt).then(interrupt)
+      .expect(s.recordedAt == Owned and liveClaim == Missing and
+        not(canDiscard(liveClaim, Owned, Foreign, false)) and Safety)
+
+  run matchingClaimCannotOverrideAnotherReceiptTest =
+    init.then(acceptDraft)
+      .expect(not(canDiscard(liveClaim, Foreign, Owned, false)) and Safety)
+
+  run legacyMarkerCannotOverrideALiveClaimTest =
+    init.then(acceptDraft)
+      .expect(not(canDiscard(liveClaim, Missing, Foreign, false)) and
+        canDiscard(Missing, Missing, Foreign, false) and Safety)
+
+  run rewrittenMatchingReceiptOnlyAllowsRecoveryAfterRestartTest =
+    init.then(acceptDraft).expect(lostClaimChangesRecovery and Safety)
+
+  run forgettingAnActiveClaimViolatesCleanupSafetyTest =
+    init.then(acceptDraft).expect(not(cleanupSafety(Missing)) and Safety)
 
   run replacedStageCannotBeOpenedTest =
     init.then(replaceStage).then(openStage)

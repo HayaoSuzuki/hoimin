@@ -324,6 +324,191 @@ a destination created while assembly was in progress. Six Lean-generated
 cases interrupt the real assembler before, during, and after installation
 and check the next attempt's result and directory contents.
 
+Cleanup can also fail while returning from an installation. The two
+schedules `installedRetryStep` and `collisionRetryStep` fail the first
+cleanup operation after an exclusive rename succeeds or encounters an
+occupied destination. In both cases the next lease holder must reclaim
+the stage before reporting that the destination exists. The installed
+directory or the contender stays in place. A second cleanup failure
+during recovery leaves its own remaining work. The negative control
+reports an occupied destination while an unpublished draft remains.
+
+For sampled runs, `preparedStep` guides writer A to a ready draft, then
+allows the usual choices of publication, competition, failure and exit.
+This reaches failures after a successful installation that can be rare
+when another writer can occupy the destination from the initial state.
+The default `step` samples the distinct successors of the current state,
+including the state itself. Scripted actions use the same operations and
+require a state change at each enabled operation.
+
+The [Lean transition model](../HoiminOracle/HoiminOracle/ReleaseRecoveryTrace.lean)
+tracks the writer in each lease-holding phase. It proves that any finite
+sequence of operations preserves an occupied destination and leaves an
+unrecognized stage untouched. A busy draft prevents both reclamation and
+a cleanup failure from that operation.
+
+`RecoveryTrace.history_safe` proves the phase and lease conditions by
+induction from the initial state. During preparation the draft lease must
+be available and the output cannot already be installed. Cleanup requires
+an occupied destination. After a successful rename only the marker, an
+empty directory or no stage can remain. A failure requires work left to
+reclaim, while publication and destination-exists reports require the
+stage to be gone.
+
+The [retry proof](../HoiminOracle/HoiminOracle/ReleaseRecoveryRetry.lean)
+connects these individual operations to `AssemblyRecovery.retry`. After
+any finite history, a new caller can run the prescribed retry in at most
+14 state changes if there are no further faults, competing operations or
+lock changes. A held parent returns busy without a state change. Otherwise
+the caller acquires the parent and either refuses the stage or reclaims it
+before checking the destination. Lean proves the decision and final stage,
+output and lease state agree with the single-call model. A disabled action
+would invalidate the proof. An interrupted checksum with a free destination
+attains the bound in both Lean and Quint. The unrestricted schedule still
+allows indefinite stuttering.
+
+The [progress proofs](../HoiminOracle/HoiminOracle/ReleaseRecoveryProgress.lean)
+allow arbitrary choices among the enabled operations.
+They count changes to the full state, skipping steps that leave it unchanged.
+The following bounds apply to any interval containing at least 17 changes.
+
+| Goal | Conditions on the interval | Latest change |
+| --- | --- | --- |
+| The parent lease is free | Any legal transitions, including interruptions and cleanup failures | 17 |
+| A writer reports publication or an occupied destination | No interruption or cleanup failure, the draft lease stays available, and no unrecognized stage appears | 17 |
+
+A competitor may create the destination in either case. The
+[Quint tests](release_assembly_recovery_test.qnt) follow all paths that
+still have work pending. Some remain after 16 changes and none after 17.
+Both bounds are attained when a writer recovers an abandoned checksum
+draft and later loses the rename to a competitor. The lease bound starts
+with the parent already held and counts the release of a busy draft.
+The reporting bound starts with both leases available and counts the
+parent acquisition instead.
+
+For infinite runs, Lean derives eventual release if the state keeps
+changing and eventual reporting if the second row's conditions also
+hold from some point onward. Two counterexamples show why these premises
+matter. A stalled writer can hold the lease forever. A writer that exits
+after every acquisition keeps changing the state without ever reporting
+an outcome. These are model bounds. They give no wall-clock deadline
+or guarantee that a particular writer will acquire the lease.
+
+Six [strict assembly replays](../../tests/test_release_artifact_handoff_oracle.py)
+exercise 22 calls against real directories. Each starts with a partial
+archive, a checksum draft or an unrecognized stage, with or without an
+existing destination. A separate process invokes the assembly CLI while
+the test holds the parent lease, both leases or the draft lease. The
+parent error takes precedence when both are held. After releasing the
+locks, the test calls `assemble_platform_artifacts` directly. The replay
+checks the reported error, the names, identities and bytes of retained
+entries, and the checksums of any newly published release. The fixture
+sets up the initial files and leases directly. It does not measure lock
+timing or reproduce an actual process crash.
+
+To run only these cases from the repository root, use
+`uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py -k assembly_lease_retry`.
+
+The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
+replays four sampled traces and seven named schedules. It compares the initial
+state and each successor with the complete Quint record, including the
+owner, first output and foreign-stage flag. The seven schedules must also
+visit their checkpoints in order and reach the expected final state.
+`successfulPublicationStep` finishes cleanup and reports publication.
+In `recoveryFailureStep`, B fails to remove the empty stage left after
+unlinking the marker. A retries and reports its earlier installation.
+In `busyRetryStep`, B acquires the parent lease while the checksum draft
+is busy. Once the draft lease is released, B reclaims the stage and starts over.
+In `lockedRetryStep`, the draft is still locked when B tries to reclaim it.
+The nonblocking check returns `DraftLocked` and releases the parent lease.
+B must acquire the parent again after the draft lease is released. Only
+then can B reclaim the partial copy and report an occupied destination.
+An unrecognized stage yields `ForeignStage` and stays untouched on retry.
+The independent draft lock applies to release assembly. PyPI staging uses
+the parent lease without this additional lock.
+The sensitivity check rejects a change of lease holder, a skipped removal
+and a change of destination on retry.
+
+The [recovery graph](release_assembly_recovery_graph.qnt) covers the full
+two-writer model. Lean starts at the initial state, applies all 15 events
+to every newly discovered state and stops when the queue is empty.
+`events_complete` proves that the event list includes every constructor
+and both writers. The graph contains 152 states and 602 distinct directed
+edges, including self-loops. The [Quint test](release_assembly_recovery_test.qnt)
+checks the initial state, uniqueness of the rows, `Safety` and exact equality
+of the successor sets used by `step`. It detects both a missing acquisition
+and an extra edge that skips acquisition. This checks state sequences for
+the finite model. It does not compare action labels, sampling probabilities
+or filesystem behavior.
+
+CI checks the graph against Lean and runs the Quint test independently.
+After changing the transition model, regenerate the graph with
+`lake exe generate_release_artifact_handoff -- --output-graph ../quint/release_assembly_recovery_graph.qnt`
+from `formal/HoiminOracle`. Review the changed rows before updating the ITF traces.
+
+An abandoned assembly draft can contain an older `.checksums-stage`.
+The [Quint model](release_legacy_checksum.qnt) checks the outer inventory
+first, then the inner marker and entries. A refusal leaves both levels
+intact. For a recognized directory, recovery removes `SHA256SUMS`, the
+marker and the directory in that order before touching the outer asset.
+Removing the marker first can strand a payload that the next attempt
+must refuse.
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseLegacyChecksum.lean)
+assumes a valid outer marker, available leases and no intervening changes.
+`Exits.bound` and `three_exits` establish a tight bound of three exits
+immediately after successful inner removals. Exits before a removal and
+failures during outer cleanup are outside this bound. `Exits.retry_matches`
+relates the final uninterrupted call to `AssemblyRecovery.retry` on the
+original draft, including when a contender already occupies the output.
+
+The [Quint test](release_legacy_checksum_test.qnt) runs the inspection
+and removal actions against [48 outcomes](release_legacy_checksum_cases.qnt)
+generated by Lean. It covers both outer inventory classes, six inner
+layouts and four choices of when to stop. If the requested entry is
+missing, the call continues. Each row checks the phase, inner remainder
+and presence of the outer asset. Regenerate the table from
+`formal/HoiminOracle` with
+`lake exe generate_release_artifact_handoff -- --output-legacy ../quint/release_legacy_checksum_cases.qnt`.
+
+The [filesystem replay](../../tests/test_release_artifact_handoff_oracle.py)
+uses 22 `strict` cases for valid layouts, missing and nonempty markers,
+hard links, a directory in place of a payload, extra entries and outer
+validation precedence. Fourteen `internal-fixture` cases terminate child
+processes after real removals. They cover all seven nonempty selections
+of the three exit points with and without a contender. Each observation
+checks the surviving names, file identities and contents, and verifies
+the checksums of a newly assembled output.
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+composes the exclusive rename with the private draft cleanup transitions.
+`PublicationCleanup.retries_preserve_the_winner` covers any finite sequence
+of attempts after the destination becomes occupied. With no intervening
+writer, a recognized draft and the required leases available,
+`retry_after_failures` proves that the next fault-free retry removes the
+remaining stage and reports an occupied destination.
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) enumerates
+six schedules after installation and ten after a collision. Each schedule
+has three attempts. The first two can fail just before removing the private
+draft, unlinking the marker or removing the empty stage. Only operations
+still needed at that point can fail. The third attempt runs without a fault.
+The [internal fixtures](../../tests/test_release_artifact_handoff_oracle.py)
+run each schedule through both assembly and PyPI publication. They check
+the result, exception context, remaining stage and destination identity
+and contents on every attempt.
+
+| First rename | Cleanup fails | Recovery fails on the next attempt |
+| --- | --- | --- |
+| Installs the approved draft | The caller gets a cleanup error. The output stays installed. | The caller gets a cleanup error before the destination check. |
+| Encounters a late contender | The cleanup error retains `FileExistsError` as its context. The contender stays in place. | The new cleanup error has no collision context. |
+
+Negative controls report success too early, lose the original collision,
+check the destination before recovery, undo an installation, or overwrite
+the winner on retry. The fixtures inject exceptions at operation boundaries.
+They exclude partial effects inside an individual filesystem operation,
+other writers during recovery and failures while releasing the lease.
+
 Assembly records its draft directory's device and inode in the staging
 marker. It checks that identity before renaming the draft, on the published
 path before reporting success, and before reclaiming a recorded draft.
@@ -380,6 +565,47 @@ and confirms the stage name before admitting it. Cleanup in the same attempt
 also uses the recorded identity. POSIX replays for assembly and PyPI move the
 stage before its directory open, marker creation, and draft creation.
 
+After creation returns, both publishers retain the draft identity for
+their `finally` blocks. The next attempt starts with only the on-disk
+marker. For a recognized stage with one regular draft directory, Quint
+checks both names, two possible identities and three parsed receipts
+(original, replacement or empty). An empty marker permits legacy cleanup
+at `draft` only. A receipt naming the replacement cannot override the
+live claim. A later attempt can reclaim that directory if its receipt
+matches. The `lostClaimChangesRecovery` witness records this difference
+in authority. The negative control drops the claim during the first
+attempt. [Stage creation tests](release_stage_creation_test.qnt).
+
+In [Lean](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean),
+`DraftClaim.losing_claim_changes_decision_iff` gives the exact boundary
+for arbitrary identities. The two decisions differ precisely when the
+child differs from the live claim and either its receipt matches or the
+original name has an empty marker. The marker is the only surviving
+identity evidence on restart. This assumes one regular child in the same
+stage, with recognized files and no concurrent changes during inspection.
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean)
+crosses both names and both child identities with five marker states.
+The [replay](../../tests/test_release_artifact_handoff_oracle.py) interrupts
+`release_assembly_draft` and `new_staging_output` before publication, then
+enters each context a second time. These 20 `internal-fixture` cases per
+publisher compare both outcomes and check that refusal preserves the stage.
+
+| Marker for the sole child | During cleanup | At next entry |
+| --- | --- | --- |
+| Absent | Unexpected contents | Unexpected contents |
+| Truncated before the newline | Invalid marker | Invalid marker |
+| Empty at a private name | Missing receipt | Missing receipt |
+| Empty at `draft` | Require the live identity | Allow legacy recovery |
+| Recorded original or replacement | Require both identities to match the child | Require the receipt to match the child |
+
+Three cases per publisher change from refusal to successful recovery.
+All have a replacement directory. Two have an updated receipt, one at
+each name. The third uses the empty marker at `draft`. The sensitivity
+check drops or retains the claim at the wrong time, admits an empty
+private receipt, reverses diagnostic precedence, and treats a truncated
+receipt as empty. No case publishes an output.
+
 The [stage parent lease model](release_stage_parent_lease.qnt) checks that
 recovery and stage creation operate in the directory whose lock was
 acquired. On POSIX both use the open descriptor from the lease. The
@@ -404,6 +630,55 @@ interrupted retry reclaims a private draft only when its receipt matches and
 it is the only draft in the stage. The model also includes a replay that
 replaces the fresh private name after validation and checks that publication
 reports failure even though the final rename took effect.
+
+Recovery can stop before removing the private draft, after removing it,
+or after unlinking the marker. The next attempt lists the stage again.
+The [private draft tests](release_private_draft_handoff_test.qnt) cover
+every combination of vacant and reused names at those three points. A
+single new directory with the old receipt fails the identity check.
+Two children, or any child without a marker, fail the inventory check
+first. The negative control deletes a new occupant on the strength of a
+previous check. The shortest failing sequence is capture, interrupt,
+reclaim, reuse the private name, then resume without inspecting it.
+
+These transitions model changes **between attempts** in
+[`discard_directory_stage`](../../tools/release_staging.py). New occupants
+have distinct filesystem identities. The model excludes inode reuse,
+changes during a single cleanup attempt, and storage durability after
+power loss.
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+represents each child by its relation to the original receipt. A marked
+stage here has a valid receipt. An unmarked stage has no marker file.
+The separate private draft admission check covers an empty receipt.
+`only_original_or_vacant_can_clear` characterizes all successful inspections.
+For an arbitrary finite list of interrupted or completed attempts with no
+intervening writer, `refusal_preserves_all_entries` proves that rejection
+leaves the entire stage unchanged. The next complete attempt returns
+the same verdict and state as a complete attempt at the start of the list
+(`further_retries_repeat_the_first_observation`).
+
+The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) derives
+ten `internal-fixture` cases from those cuts. The
+[replay](../../tests/test_release_artifact_handoff_oracle.py) calls
+`release.discard_assembly_stage` and `pypi_staging.discard_stage` twice
+per case. It compares the error category and the presence of the stage,
+marker and both children after each call. On refusal it also compares
+file bytes and filesystem identities with the snapshot before the first call.
+
+| Interruption | Fixture before retry | Expected effect |
+| --- | --- | --- |
+| Before draft removal | Approved private child, optionally with a new original name | Clear the sole child. Reject two names before checking identity. |
+| After draft removal | Old marker, zero to two new children | Clear a vacant stage. Reject one changed identity or two unexpected names. |
+| After marker removal | No marker, zero to two new children | Clear only a vacant stage. |
+
+The fixture interrupts the call that removes the marker immediately
+before or after unlinking it. Replacements are allocated while the original
+directory still exists. The sensitivity check detects early marker removal,
+receipt reuse for another identity, acceptance of unmarked children and
+checking identity before the inventory. These checks exercise local
+filesystem behavior through internal entry points. The proofs cover
+the Lean transitions.
 
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
@@ -433,9 +708,29 @@ formal/quint/node_modules/.bin/quint test formal/quint/platform_artifact_assembl
   --main=PlatformArtifactAssemblyTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_assembly_recovery_test.qnt \
   --main=ReleaseAssemblyRecoveryTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_legacy_checksum_test.qnt \
+  --main=ReleaseLegacyChecksumTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_assembly_recovery.qnt \
+  --main=ReleaseAssemblyRecovery --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=32 --step=preparedStep --witnesses=failedAfterInstall \
+  --witnesses=failedAfterCollision --witnesses=rejectedAfterCleanup
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_handoff_test.qnt \
   --main=ReleaseManifestHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_private_draft_handoff_test.qnt \
+  --main=ReleasePrivateDraftHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_stage_creation_test.qnt \
+  --main=ReleaseStageCreationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_stage_creation.qnt \
+  --main=ReleaseStageCreation --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=8 --witnesses=lostClaimChangesRecovery
+formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_handoff.qnt \
+  --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
+  --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
+(cd formal/HoiminOracle && lake build HoiminOracle.ReleaseRecoveryProgress)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-graph ../quint/release_assembly_recovery_graph.qnt)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-legacy ../quint/release_legacy_checksum_cases.qnt)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py
 ```

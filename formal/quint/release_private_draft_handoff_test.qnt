@@ -19,11 +19,53 @@ module ReleasePrivateDraftHandoffTest {
 
   run interruptedSubstituteIsRetainedTest =
     init.then(replaceDraft).then(capture).then(interrupt).then(recover(true))
-      .expect(s.privateDraft == DraftReplacement and s.reclaimed == Empty and Safety)
+      .expect(s.phase == ChangedIdentity and s.privateDraft == DraftReplacement
+        and s.reclaimed == Empty and Safety)
 
   run privateDraftWithoutReceiptIsRetainedTest =
     init.then(capture).then(interrupt).then(loseReceipt).then(recover(true))
-      .expect(s.privateDraft == Approved and s.reclaimed == Empty and Safety)
+      .expect(s.phase == MissingReceipt and s.privateDraft == Approved and s.reclaimed == Empty and Safety)
+
+  run occupiedOldNameBlocksEvenAMatchingPrivateReceiptTest =
+    init.then(capture).then(occupyDraft).then(interrupt).then(recover(true))
+      .expect(s.phase == UnexpectedContents and s.draft == Contender and s.privateDraft == Approved
+        and s.reclaimed == Empty and Safety)
+
+  run interruptedCleanupCanFinishWithoutTheDraftOrMarkerTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(resume(true)).then(resume(true))
+      .expect(cleaned and Safety)
+
+  run staleReceiptDoesNotCoverNewDraftTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(reuseName(false)).then(resume(true))
+      .expect(refusedReuse and s.phase == ChangedIdentity and s.draft == Contender and Safety)
+
+  run staleReceiptDoesNotCoverNewPrivateNameTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(reuseName(true)).then(resume(true))
+      .expect(refusedReuse and s.phase == ChangedIdentity and s.privateDraft == Contender and Safety)
+
+  run twoNewNamesTakePrecedenceOverStaleReceiptTest =
+    init.then(capture).then(interrupt).then(recover(true))
+      .then(reuseName(false)).then(reuseName(true)).then(resume(true))
+      .expect(refusedReuse and s.phase == UnexpectedContents and Safety)
+
+  run unmarkedStageCannotAuthorizeEvenOnePrivateNameTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(resume(true))
+      .then(reuseName(true)).then(resume(true))
+      .expect(refusedReuse and s.phase == UnexpectedContents and s.privateDraft == Contender and Safety)
+
+  run unmarkedStageCannotAuthorizeAnOriginalNameTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(resume(true))
+      .then(reuseName(false)).then(resume(true))
+      .expect(refusedReuse and s.phase == UnexpectedContents and s.draft == Contender and Safety)
+
+  run unmarkedStageWithBothNamesIsRetainedTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(resume(true))
+      .then(reuseName(true)).then(reuseName(false)).then(resume(true))
+      .expect(refusedReuse and s.draft == Contender and s.privateDraft == Contender and Safety)
+
+  run reusingPriorAuthorizationViolatesSafetyTest =
+    init.then(capture).then(interrupt).then(recover(true)).then(reuseName(true)).then(resume(false))
+      .expect(s.reclaimed == Contender and not(Safety))
 
   run lateOutputContenderIsNeverReplacedTest =
     init.then(capture).then(verify).then(occupyOutput).then(publish).then(recover(true))

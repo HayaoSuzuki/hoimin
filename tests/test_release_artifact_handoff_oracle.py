@@ -154,10 +154,14 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
                 assert settings.get("overwrite", False) is False
 
 
-def cases(mode: str = "internal-fixture") -> list[object]:
+def cases(mode: str = "internal-fixture", *, kind: str | None = None) -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-artifact-handoff.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows if row["mode"] == mode]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == mode and row.get("kind") == kind
+    ]
 
 
 type Download = tuple[str, int | None]
@@ -1194,21 +1198,131 @@ with (
     checksums(output, "1.2.3", "a" * 40, verify=True)
 
 
-def test_assembly_recovers_legacy_checksum_stage(
-    isolated_builds: Path, tmp_path: Path
+class LegacyAttempt(TypedDict):
+    cut: str
+    expected: dict[str, str]
+
+
+class LegacyCase(TypedDict):
+    schema: int
+    layout: str
+    bad_outer: bool
+    occupied: bool
+    attempts: list[LegacyAttempt]
+
+
+def make_legacy_stage(stage: Path, case: LegacyCase) -> None:
+    draft = stage / DRAFT
+    inner = draft / release.CHECKSUM_STAGE
+    inner.mkdir(parents=True)
+    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
+    (draft / "hoimin-v1.2.3-windows-x86_64.zip").write_bytes(b"old asset")
+    if case["bad_outer"]:
+        (draft / "notes.txt").write_bytes(b"foreign")
+    layout = case["layout"]
+    marker = inner / release.CHECKSUM_STAGE_MARKER
+    payload = inner / release.CHECKSUM_NAME
+    if layout not in {"empty", "unmarked"}:
+        marker.write_bytes(b"bad" if layout == "nonempty_marker" else b"")
+    if layout == "payload_directory":
+        payload.mkdir()
+    elif layout not in {"empty", "marker"}:
+        payload.write_bytes(b"partial")
+    if layout == "extra":
+        (inner / "notes.txt").write_bytes(b"foreign")
+    if layout in {"linked_marker", "linked_payload"}:
+        (stage.parent / "peer").hardlink_to(
+            marker if layout == "linked_marker" else payload
+        )
+
+
+def legacy_attempt(source: Path, output: Path, cut: str) -> str:
+    if cut != "none":
+        child = command(
+            sys.executable,
+            "-c",
+            """\
+import os
+import sys
+from pathlib import Path
+from tools import release
+
+target = {"payload": release.CHECKSUM_NAME, "marker": release.CHECKSUM_STAGE_MARKER,
+          "directory": release.CHECKSUM_STAGE}[sys.argv[3]]
+operation = "rmdir" if sys.argv[3] == "directory" else "unlink"
+remove = getattr(os, operation)
+
+def exit_after_removal(path, **kwargs):
+    remove(path, **kwargs)
+    if Path(path).name == target:
+        os._exit(74)
+
+setattr(os, operation, exit_after_removal)
+source, output = map(Path, sys.argv[1:3])
+release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+""",
+            str(source),
+            str(output),
+            cut,
+            cwd=ROOT,
+        )
+        assert child.returncode == 74, child.stderr
+        return "interrupted"
+    try:
+        release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+    except FileExistsError as error:
+        if error.errno != EEXIST or error.filename != str(output):
+            raise
+        return "occupied"
+    except ValueError as error:
+        for message, label in (
+            ("unexpected release assembly staging entry at ", "bad_outer"),
+            ("missing checksum staging marker at ", "missing_marker"),
+            ("unexpected checksum staging entry at ", "bad_entry"),
+        ):
+            if str(error).startswith(message):
+                return label
+        raise
+    return "assembled"
+
+
+def legacy_remainder(stage: Path, original: StageSnapshot) -> str:
+    if not os.path.lexists(stage):
+        return "cleared"
+    current = stage_snapshot(stage)
+    # Every surviving entry must have its original identity and contents.
+    assert current.items() <= original.items()
+    removed = original.keys() - current.keys()
+    inner = stage / DRAFT / release.CHECKSUM_STAGE
+    payload = inner / release.CHECKSUM_NAME
+    marker = inner / release.CHECKSUM_STAGE_MARKER
+    return {
+        frozenset(): "original",
+        frozenset({payload}): "marker",
+        frozenset({payload, marker}): "empty",
+        frozenset({payload, marker, inner}): "absent",
+    }[frozenset(removed)]
+
+
+@pytest.mark.parametrize(
+    "case", cases("strict", kind="legacy-checksum") + cases(kind="legacy-checksum")
+)
+def test_legacy_checksum_retry_matches_lean(
+    isolated_builds: Path, tmp_path: Path, case: LegacyCase
 ) -> None:
+    assert case["schema"] == 1
     output = tmp_path / "dist"
     stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
-    old_checksum_stage = stage / DRAFT / release.CHECKSUM_STAGE
-    old_checksum_stage.mkdir(parents=True)
-    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
-    (old_checksum_stage / release.CHECKSUM_STAGE_MARKER).touch()
-    (old_checksum_stage / release.CHECKSUM_NAME).write_bytes(b"partial")
-
-    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-
-    assert not stage.exists()
-    checksums(output, "1.2.3", "a" * 40, verify=True)
+    make_legacy_stage(stage, case)
+    original = stage_snapshot(stage)
+    winner = prepare_assembly_output(output, occupied=case["occupied"])
+    for attempt in case["attempts"]:
+        result = legacy_attempt(isolated_builds, output, attempt["cut"])
+        assert {
+            "result": result,
+            "stage": legacy_remainder(stage, original),
+            "output": assembly_destination(output, winner),
+        } == attempt["expected"]
 
 
 class AssemblyCleanupCase(TypedDict):
@@ -1583,6 +1697,377 @@ def test_recovery_after_move_to_private_name(
     assert not output.exists()
 
 
+class CleanupRetryCase(TypedDict):
+    schema: int
+    cut: str
+    reuse_draft: bool
+    reuse_private: bool
+    attempts: list[dict[str, str | bool]]
+
+
+class CleanupInterruptedError(Exception):
+    pass
+
+
+def interrupt_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+    discard: Callable[[Path], None],
+    stage: Path,
+    marker: str,
+    cut: str,
+) -> None:
+    clear = release_staging.clear_staged_files
+
+    def interrupt(
+        directory: Path, filenames: tuple[str, ...], *, directory_fd: int | None = None
+    ) -> None:
+        at_marker = directory == stage and filenames == (marker,)
+        if at_marker and cut == "after_draft":
+            raise CleanupInterruptedError
+        clear(directory, filenames, directory_fd=directory_fd)
+        if at_marker and cut == "after_marker":
+            raise CleanupInterruptedError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(release_staging, "clear_staged_files", interrupt)
+        with pytest.raises(CleanupInterruptedError):
+            discard(stage)
+
+
+def cleanup_error(error: ValueError) -> str:
+    message = str(error)
+    if "unexpected contents" in message:
+        return "unexpected_contents"
+    if "draft directory changed" in message:
+        return "changed_identity"
+    if "staging marker" in message and "invalid" in message:
+        return "invalid_marker"
+    if "draft receipt" in message and "missing" in message:
+        return "missing_receipt"
+    raise error
+
+
+type StageSnapshot = dict[Path, tuple[int, int, bytes | None]]
+
+
+def stage_snapshot(stage: Path) -> StageSnapshot:
+    # A refusal must leave every name, identity and payload intact.
+    result = {}
+    for path in (stage, *stage.rglob("*")):
+        info = path.stat()
+        result[path] = (
+            info.st_dev,
+            info.st_ino,
+            path.read_bytes() if path.is_file() else None,
+        )
+    return result
+
+
+def prepare_assembly_output(output: Path, *, occupied: bool) -> StageSnapshot | None:
+    if not occupied:
+        return None
+    output.mkdir()
+    (output / "winner").write_bytes(b"contender")
+    return stage_snapshot(output)
+
+
+def assembly_destination(output: Path, winner: StageSnapshot | None) -> str:
+    if winner is not None:
+        assert stage_snapshot(output) == winner
+        return "contender"
+    if not os.path.lexists(output):
+        return "absent"
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+    return "installed"
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="cleanup-retry"))
+def test_retry_after_interrupted_private_draft_cleanup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: CleanupRetryCase,
+) -> None:
+    assert case["schema"] == 1
+    assert len(case["attempts"]) == 2
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+        discard = release.discard_assembly_stage
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+        discard = pypi_staging.discard_stage
+
+    stage.mkdir()
+    draft, identity = create_marked_draft(stage, marker, stage.stat(), purpose=consumer)
+    candidate = stage / (release_staging.PUBLISH_PREFIX + "a" * 32)
+    draft.rename(candidate)
+    name = "hoimin-v1.2.3-windows-x86_64.whl"
+    (candidate / name).write_bytes(b"approved")
+
+    # Allocate both contenders while the approved inode still exists.
+    replacements = []
+    for target, reuse in (
+        (draft, case["reuse_draft"]),
+        (candidate, case["reuse_private"]),
+    ):
+        if reuse:
+            source = tmp_path / target.name
+            source.mkdir()
+            assert not os.path.samestat(identity, source.stat())
+            (source / name).write_bytes(target.name.encode())
+            replacements.append((source, target))
+
+    if case["cut"] != "before_draft":
+        interrupt_cleanup(monkeypatch, discard, stage, marker, case["cut"])
+        assert not candidate.exists()
+        assert (stage / marker).exists() == (case["cut"] == "after_draft")
+    for source, target in replacements:
+        source.rename(target)
+
+    original = stage_snapshot(stage)
+    for expected in case["attempts"]:
+        try:
+            discard(stage)
+        except ValueError as error:
+            result = cleanup_error(error)
+        else:
+            result = "cleared"
+        assert {
+            "result": result,
+            "stage": stage.is_dir(),
+            "marker": (stage / marker).is_file(),
+            "draft": draft.is_dir(),
+            "private": candidate.is_dir(),
+        } == expected
+        if expected["stage"]:
+            assert stage_snapshot(stage) == original
+        assert not output.exists()
+
+
+class DraftClaimCase(TypedDict):
+    schema: int
+    private: bool
+    replaced: bool
+    marker: str
+    live: str
+    restart: str
+
+
+CLAIM_WHEEL = "hoimin-v1.2.3-windows-x86_64.whl"
+
+
+def arrange_claim(case: DraftClaimCase, draft: Path, marker: Path, peer: Path) -> None:
+    (draft / CLAIM_WHEEL).write_bytes(b"original")
+    peer.mkdir()
+    (peer / CLAIM_WHEEL).write_bytes(b"replacement")
+    original = marker.read_bytes()
+    replacement = release_staging.draft_receipt(peer.stat())
+    assert original == release_staging.draft_receipt(draft.stat())
+    assert original != replacement
+    if case["replaced"]:
+        draft.rename(peer.with_name("saved"))
+        peer.rename(draft)
+    if case["private"]:
+        draft.rename(draft.with_name(release_staging.PUBLISH_PREFIX + "a" * 32))
+
+    if case["marker"] == "missing":
+        marker.unlink()
+    else:
+        marker.write_bytes(
+            {
+                "original": original,
+                "replacement": replacement,
+                "truncated": original.removesuffix(b"\n"),
+                "empty": b"",
+            }[case["marker"]]
+        )
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="draft-claim"))
+def test_draft_claim_during_cleanup_and_restart(
+    tmp_path: Path, case: DraftClaimCase, consumer: str
+) -> None:
+    assert case["schema"] == 1
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = stage / release.ASSEMBLY_STAGE_MARKER
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = stage / pypi_staging.MARKER
+
+    before: StageSnapshot = {}
+
+    def abort_attempt(*, live: bool) -> None:
+        nonlocal before
+        staging = (
+            release.release_assembly_draft(output)
+            if consumer == "assembly"
+            else pypi_release.new_staging_output(output, approved={})
+        )
+        with staging as (draft, _):
+            if live:
+                arrange_claim(case, draft, marker, tmp_path / "peer")
+                before = stage_snapshot(stage)
+            # Exercise finally without publishing. On retry the abandoned
+            # stage is inspected before the second context can yield.
+            raise CleanupInterruptedError
+
+    for live, expected in ((True, case["live"]), (False, case["restart"])):
+        with pytest.raises((CleanupInterruptedError, ValueError)) as failure:
+            abort_attempt(live=live)
+        assert before
+        error = failure.value
+        if isinstance(error, CleanupInterruptedError):
+            result = "cleared"
+        else:
+            assert isinstance(error.__context__, CleanupInterruptedError) == live
+            result = cleanup_error(error)
+        assert result == expected
+        assert not output.exists()
+        if expected == "cleared":
+            assert not stage.exists()
+        else:
+            assert stage_snapshot(stage) == before
+        if case["replaced"]:
+            assert (tmp_path / "saved" / CLAIM_WHEEL).read_bytes() == b"original"
+
+
+class PublicationCleanupCase(TypedDict):
+    schema: int
+    contender: bool
+    faults: list[str]
+    attempts: list[dict[str, str | bool]]
+
+
+class InjectedCleanupError(OSError):
+    pass
+
+
+def fail_cleanup_operation(
+    patch: pytest.MonkeyPatch, stage: Path, consumer: str, fault: str
+) -> None:
+    if fault == "none":
+        return
+    if fault == "draft":
+        module, operation = (
+            (release, "discard_assembly_draft")
+            if consumer == "assembly"
+            else (pypi_staging, "discard_draft")
+        )
+    else:
+        module = release_staging
+        operation = {
+            "marker": "clear_staged_files",
+            "directory": "remove_empty_directory",
+        }[fault]
+    original = getattr(module, operation)
+
+    def fail_at_stage(path: Path, *args: object, **kwargs: object) -> None:
+        # PyPI also calls the shared helpers on the draft itself.
+        if path == stage or (fault == "draft" and path.parent == stage):
+            raise InjectedCleanupError(fault)
+        original(path, *args, **kwargs)
+
+    patch.setattr(module, operation, fail_at_stage)
+
+
+def publication_error(error: OSError) -> tuple[str, bool]:
+    if isinstance(error, InjectedCleanupError):
+        cause = error.__context__
+        if cause is None:
+            return "cleanup_failed", False
+        if isinstance(cause, FileExistsError) and cause.errno == EEXIST:
+            return "cleanup_failed", True
+    if isinstance(error, FileExistsError) and error.errno == EEXIST:
+        return "occupied", False
+    raise error
+
+
+def publication_remainder(stage: Path, marker: str, receipt: bytes) -> str:
+    if not stage.exists():
+        return "absent"
+    entries = {p.name for p in stage.iterdir()}
+    if not entries:
+        return "empty"
+    assert (stage / marker).read_bytes() == receipt
+    entries.remove(marker)
+    if not entries:
+        return "marked"
+    (private,) = entries
+    assert private.startswith(release_staging.PUBLISH_PREFIX)
+    assert release_staging.draft_receipt((stage / private).stat()) == receipt
+    assert (stage / private / CLAIM_WHEEL).read_bytes() == b"approved"
+    return "private"
+
+
+@pytest.mark.parametrize("consumer", ["assembly", "pypi"])
+@pytest.mark.parametrize("case", cases(kind="publication-cleanup"))
+def test_publication_cleanup_failure_and_retry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    consumer: str,
+    case: PublicationCleanupCase,
+) -> None:
+    assert case["schema"] == 1
+    assert len(case["attempts"]) == 3
+    output = tmp_path / "dist"
+    if consumer == "assembly":
+        stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+        marker = release.ASSEMBLY_STAGE_MARKER
+    else:
+        stage = pypi_staging.stage_path(output)
+        marker = pypi_staging.MARKER
+
+    receipt = b""
+    winner: os.stat_result | None = None
+    installed: StageSnapshot | None = None
+    for index, (fault, expected) in enumerate(
+        zip(case["faults"], case["attempts"], strict=True)
+    ):
+        staging = (
+            release.release_assembly_draft(output)
+            if consumer == "assembly"
+            else pypi_release.new_staging_output(
+                output, approved={CLAIM_WHEEL: hashlib.sha256(b"approved").hexdigest()}
+            )
+        )
+        with monkeypatch.context() as patch:
+            fail_cleanup_operation(patch, stage, consumer, fault)
+            try:
+                with staging as (draft, receipt):
+                    assert index == 0, (
+                        "retry admitted a draft despite an occupied output"
+                    )
+                    (draft / CLAIM_WHEEL).write_bytes(b"approved")
+                    if case["contender"]:
+                        output.mkdir()
+                        (output / CLAIM_WHEEL).write_bytes(b"contender")
+                    winner = (output if case["contender"] else draft).stat()
+            except OSError as error:
+                result, context = publication_error(error)
+            else:
+                result, context = "published", False
+
+        assert winner is not None
+        assert os.path.samestat(winner, output.stat())
+        if installed is None:
+            installed = stage_snapshot(output)
+        assert stage_snapshot(output) == installed
+        payload = (output / CLAIM_WHEEL).read_bytes()
+        assert {
+            "result": result,
+            "collision_context": context,
+            "output": {b"approved": "installed", b"contender": "contender"}[payload],
+            "stage": publication_remainder(stage, marker, receipt),
+        } == expected
+
+
 @pytest.mark.parametrize("consumer", ["assembly", "pypi"])
 def test_publish_retry_reclaims_an_interrupted_private_draft(
     tmp_path: Path, consumer: str
@@ -1915,63 +2400,105 @@ def test_stage_creation_stays_in_the_claimed_parent(
     assert (original / DRAFT).is_dir() == case["original_marked"]
 
 
-@pytest.mark.parametrize(
-    "parent_busy", [False, True], ids=["draft-lease", "parent-lease"]
-)
-def test_release_assembly_retry_preserves_a_locked_stage(
-    isolated_builds: Path, tmp_path: Path, *, parent_busy: bool
-) -> None:
-    output = tmp_path / "dist"
-    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
-    draft = stage / DRAFT
-    draft.mkdir(parents=True)
-    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
-    partial = draft / "hoimin-v1.2.3-windows-x86_64.zip"
-    partial.write_bytes(b"partial release archive")
+class AssemblyLeaseAttempt(TypedDict):
+    parent_busy: bool
+    draft_busy: bool
+    expected: dict[str, str]
 
-    locked = tmp_path if parent_busy else draft
-    context = "release assembly" if parent_busy else "release assembly draft"
-    with artifact_directory_lock(locked, purpose="fixture stage"):
-        blocked = command(
+
+class AssemblyLeaseCase(TypedDict):
+    schema: int
+    stage: str
+    occupied: bool
+    attempts: list[AssemblyLeaseAttempt]
+
+
+def assembly_lease_result(
+    source: Path, output: Path, stage: Path, attempt: AssemblyLeaseAttempt
+) -> str:
+    if not (attempt["parent_busy"] or attempt["draft_busy"]):
+        try:
+            release.assemble_platform_artifacts(source, output, "1.2.3", "a" * 40)
+        except FileExistsError as error:
+            if error.errno != EEXIST or error.filename != str(output):
+                raise
+            return "occupied"
+        except ValueError as error:
+            if "unexpected contents in release assembly staging" not in str(error):
+                raise
+            return "foreign"
+        return "assembled"
+
+    # The caller must be a separate process even on systems with recursive locks.
+    with ExitStack() as locks:
+        if attempt["parent_busy"]:
+            locks.enter_context(
+                artifact_directory_lock(output.parent, purpose="fixture parent")
+            )
+        if attempt["draft_busy"]:
+            locks.enter_context(
+                artifact_directory_lock(stage / DRAFT, purpose="fixture draft")
+            )
+        child = command(
             sys.executable,
             str(ROOT / "tools/release.py"),
             "assemble",
             "--platform-artifacts",
-            str(isolated_builds),
+            str(source),
             "--directory",
             str(output),
             "--version",
             "1.2.3",
             "--commit",
             "a" * 40,
-            cwd=tmp_path,
+            cwd=output.parent,
         )
-        assert blocked.returncode != 0
-        assert f"{context} operation already running" in blocked.stderr
-        assert partial.read_bytes() == b"partial release archive"
-        assert not output.exists()
+    assert child.returncode == 1, child.stderr
+    failure = child.stderr.strip().splitlines()[-1]
+    if failure.startswith(
+        "BlockingIOError: release assembly draft operation already running"
+    ):
+        return "draft_busy"
+    assert failure.startswith(
+        "BlockingIOError: release assembly operation already running"
+    ), child.stderr
+    return "parent_busy"
 
-    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-    assert not stage.exists()
-    checksums(output, "1.2.3", "a" * 40, verify=True)
 
-
-def test_release_assembly_refuses_unmarked_nonempty_stage(
-    isolated_builds: Path, tmp_path: Path
+@pytest.mark.parametrize("case", cases("strict", kind="assembly-lease"))
+def test_assembly_lease_retry_matches_lean(
+    isolated_builds: Path, tmp_path: Path, case: AssemblyLeaseCase
 ) -> None:
+    assert case["schema"] == 1
     output = tmp_path / "dist"
     stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
     stage.mkdir()
-    foreign = stage / "notes.txt"
-    foreign.write_bytes(b"unrelated directory contents")
+    if case["stage"] == "foreign":
+        (stage / "notes.txt").write_bytes(b"unrelated directory contents")
+    else:
+        draft = stage / DRAFT
+        draft.mkdir()
+        marker = stage / release.ASSEMBLY_STAGE_MARKER
+        if case["stage"] == "partial":
+            marker.touch()
+            (draft / "hoimin-v1.2.3-windows-x86_64.zip").write_bytes(b"partial")
+        else:
+            assert case["stage"] == "checksum_draft"
+            marker.write_bytes(release_staging.draft_receipt(draft.stat()))
+            (draft / release.CHECKSUM_NAME).write_bytes(b"partial")
+    before = stage_snapshot(stage)
+    winner = prepare_assembly_output(output, occupied=case["occupied"])
 
-    with pytest.raises(
-        ValueError, match="unexpected contents in release assembly staging"
-    ):
-        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
-
-    assert foreign.read_bytes() == b"unrelated directory contents"
-    assert not output.exists()
+    for attempt in case["attempts"]:
+        result = assembly_lease_result(isolated_builds, output, stage, attempt)
+        retained = os.path.lexists(stage)
+        if retained:
+            assert stage_snapshot(stage) == before
+        assert {
+            "result": result,
+            "stage": case["stage"] if retained else "absent",
+            "output": assembly_destination(output, winner),
+        } == attempt["expected"]
 
 
 def test_release_assembly_preserves_late_empty_destination(

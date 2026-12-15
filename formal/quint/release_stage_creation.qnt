@@ -66,10 +66,43 @@ module ReleaseStageCreation {
   action refusesReplacedStageStep = replacementWith(true)
   action marksReplacedStageStep = replacementWith(false)
 
+  // Once the stage, inventory and marker have passed validation, compare
+  // the sole child's identity with both sources of evidence. Missing refers
+  // to an empty legacy receipt or to a caller without a live draft claim.
+  pure def canDiscard(claim: Directory, receipt: Directory, child: Directory,
+      privateSlot: bool): bool = all {
+    child != Missing,
+    if (receipt == Missing) not(privateSlot) else child == receipt,
+    claim == Missing or child == claim,
+  }
+
+  val liveClaim = if (s.admitted) Owned else Missing
+  val lostClaimChangesRecovery = all {
+    s.admitted,
+    not(canDiscard(liveClaim, Foreign, Foreign, true)),
+    canDiscard(Missing, Foreign, Foreign, true),
+  }
+
+  // Compare the two identities at both names, including a rewritten
+  // receipt that agrees with a replacement. A retry has no live claim.
+  def cleanupSafety(claim: Directory): bool = Set(Owned, Foreign).forall(child =>
+    Set(Owned, Foreign, Missing).forall(receipt =>
+      Bool.forall(privateSlot => {
+        val live = canDiscard(claim, receipt, child, privateSlot)
+        val restarted = canDiscard(Missing, receipt, child, privateSlot)
+        all {
+          restarted iff (receipt == child or (receipt == Missing and not(privateSlot))),
+          live implies restarted,
+          (live and s.admitted) implies child == Owned,
+          (restarted and (not(s.admitted) or child == Owned)) implies live,
+        }
+      })))
+
   val Safety = all {
     s.markedAt != Foreign,
     s.draftedAt != Foreign,
     s.recordedAt != Foreign,
     s.admitted implies (s.path == Owned and s.draftedAt == Owned and s.recordedAt == Owned),
+    (s.phase == Finished and s.path == Owned and s.draftedAt == Owned) implies cleanupSafety(liveClaim),
   }
 }

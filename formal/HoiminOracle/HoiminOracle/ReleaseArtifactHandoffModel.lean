@@ -450,6 +450,61 @@ theorem parent_binding_does_not_make_the_child_check_atomic :
 
 end AssemblyOwnership
 
+namespace DraftClaim
+
+-- One recognized child remains in the original stage. Natural numbers
+-- stand for equivalence classes of filesystem identities.
+inductive Marker | missing | invalid | empty | recorded (identity : Nat)
+  deriving DecidableEq, Repr
+
+inductive Verdict | cleared | unexpectedContents | invalidMarker | missingReceipt | changedIdentity
+  deriving DecidableEq, Repr
+
+def checkMarker (marker : Marker) (observed : Nat) (privateSlot : Bool) : Verdict :=
+  match marker with
+  | .missing => .unexpectedContents
+  | .invalid => .invalidMarker
+  | .empty => if privateSlot then .missingReceipt else .cleared
+  | .recorded id =>
+    if AssemblyOwnership.allowsRecovery (some id) observed then .cleared else .changedIdentity
+
+def inspect (claim : Option Nat) (marker : Marker) (observed : Nat) (privateSlot : Bool) : Verdict :=
+  let evidence := checkMarker marker observed privateSlot
+  if evidence ≠ .cleared then evidence
+  else if AssemblyOwnership.allowsRecovery claim observed then .cleared else .changedIdentity
+
+theorem rewritten_receipt_cannot_override_live_claim :
+    inspect (some 0) (.recorded 1) 1 true = .changedIdentity ∧
+    inspect none (.recorded 1) 1 true = .cleared := by decide
+
+theorem marker_permits_only_matching_or_legacy_drafts
+    (marker : Marker) (observed : Nat) (privateSlot : Bool) :
+    checkMarker marker observed privateSlot = .cleared ↔
+      marker = .recorded observed ∨ (marker = .empty ∧ privateSlot = false) := by
+  cases marker <;> cases privateSlot <;> simp [checkMarker, AssemblyOwnership.allowsRecovery]
+
+theorem live_cleanup_requires_both_identities
+    (claimed observed : Nat) (marker : Marker) (privateSlot : Bool) :
+    inspect (some claimed) marker observed privateSlot = .cleared ↔
+      claimed = observed ∧ (marker = .recorded observed ∨
+        (marker = .empty ∧ privateSlot = false)) := by
+  rw [← marker_permits_only_matching_or_legacy_drafts]
+  cases h : checkMarker marker observed privateSlot <;>
+    simp [inspect, h, AssemblyOwnership.allowsRecovery]
+
+-- Losing a claim can only turn an identity refusal into permission.
+-- An invalid marker or a missing private receipt still fails first.
+theorem losing_claim_changes_decision_iff
+    (claimed observed : Nat) (marker : Marker) (privateSlot : Bool) :
+    inspect (some claimed) marker observed privateSlot ≠ inspect none marker observed privateSlot ↔
+      claimed ≠ observed ∧ (marker = .recorded observed ∨
+        (marker = .empty ∧ privateSlot = false)) := by
+  rw [← marker_permits_only_matching_or_legacy_drafts]
+  cases h : checkMarker marker observed privateSlot <;>
+    simp [inspect, h, AssemblyOwnership.allowsRecovery]
+
+end DraftClaim
+
 namespace StageParentLease
 
 def target (leased atCheck atUse : Nat) (useLease := true) : Option Nat :=
@@ -556,6 +611,78 @@ theorem private_recovery_requires_a_receipt_for_the_only_draft (stage : Stage)
 theorem changing_the_private_name_after_its_check_can_still_affect_the_move :
     publishChecked .approved .substitute false = some .substitute := by decide
 
+-- Here a present marker contains the original receipt. An unmarked stage
+-- has no marker file, distinct from an empty receipt before capture.
+inductive Remainder
+  | marked (entries : Stage)
+  | unmarked (entries : Stage)
+  | gone
+  deriving DecidableEq, Repr
+
+inductive Verdict | cleared | unexpectedContents | changedIdentity
+  deriving DecidableEq, Repr
+
+def vacant : Stage := ⟨.absent, .absent⟩
+
+def inspect : Remainder → Verdict
+  | .gone => .cleared
+  | .unmarked entries => if entries = vacant then .cleared else .unexpectedContents
+  | .marked entries =>
+    if entries = vacant then .cleared
+    else if entries.draft != .absent && entries.privateDraft != .absent then .unexpectedContents
+    else if entries.draft == .approved || reclaimAllowed entries true then .cleared
+    else .changedIdentity
+
+inductive Cut | beforeDraft | afterDraft | afterMarker | complete
+  deriving DecidableEq, Repr
+
+-- A cut bounds how far cleanup may proceed. Retrying never recreates
+-- a missing stage or a marker already removed by an earlier attempt.
+def attempt (before : Remainder) (cut : Cut) : Remainder :=
+  if inspect before ≠ .cleared then before
+  else match before, cut with
+    | .gone, _ | _, .complete => .gone
+    | _, .beforeDraft => before
+    | .marked _, .afterDraft => .marked vacant
+    | _, _ => .unmarked vacant
+
+def retry (before : Remainder) : Verdict × Remainder :=
+  (inspect before, attempt before .complete)
+
+theorem only_original_or_vacant_can_clear (before : Remainder) :
+    inspect before = .cleared ↔
+      before = .gone ∨ before = .unmarked vacant ∨ before = .marked vacant ∨
+      before = .marked ⟨.approved, .absent⟩ ∨ before = .marked ⟨.absent, .approved⟩ := by
+  cases before with
+  | gone => decide
+  | unmarked entries => simp [inspect]
+  | marked entries =>
+    rcases entries with ⟨draft, privateDraft⟩
+    cases draft <;> cases privateDraft <;> decide
+
+theorem two_names_take_precedence_over_identity (draft privateDraft : Draft)
+    (left : draft ≠ .absent) (right : privateDraft ≠ .absent) :
+    inspect (.marked ⟨draft, privateDraft⟩) = .unexpectedContents := by
+  simp [inspect, vacant, left, right]
+
+-- No other writer changes the stage during this sequence of retries.
+theorem refusal_preserves_all_entries (before : Remainder) (cuts : List Cut)
+    (refused : inspect before ≠ .cleared) : cuts.foldl attempt before = before := by
+  induction cuts with
+  | nil => rfl
+  | cons cut rest ih => simpa [attempt, refused] using ih
+
+theorem further_retries_repeat_the_first_observation (before : Remainder) (cuts : List Cut) :
+    retry (cuts.foldl attempt before) = retry before := by
+  induction cuts generalizing before with
+  | nil => rfl
+  | cons cut rest ih =>
+    rw [List.foldl_cons, ih]
+    by_cases clears : inspect before = .cleared
+    · rcases (only_original_or_vacant_can_clear before).mp clears with h | h | h | h | h <;>
+        subst before <;> cases cut <;> decide
+    · simp [attempt, clears]
+
 end PrivateDraftHandoff
 
 namespace AssemblyRecovery
@@ -614,5 +741,93 @@ theorem exclusive_publication_leaves_late_contender :
     offerPublication .contender = .contender ∧ offerPublication .contender false = .installed := by decide
 
 end AssemblyRecovery
+
+namespace PublicationCleanup
+open PrivateDraftHandoff
+
+-- The destination is occupied once the exclusive rename has either
+-- installed the approved draft or encountered a late contender.
+structure State where
+  output : AssemblyRecovery.Output
+  stage : Remainder
+  deriving DecidableEq, Repr
+
+inductive Result | published | occupied | cleanupFailed (collisionContext : Bool)
+  deriving DecidableEq, Repr
+
+def afterRename (contender : Bool) : State :=
+  let prior := if contender then AssemblyRecovery.Output.contender else .absent
+  let output := AssemblyRecovery.offerPublication prior
+  ⟨output, .marked (if output == .installed then vacant else ⟨.absent, .approved⟩)⟩
+
+def cleanup (state : State) (cut : Cut) : State :=
+  { state with stage := attempt state.stage cut }
+
+def finish (contender : Bool) (cut : Cut) : Result × State :=
+  let state := cleanup (afterRename contender) cut
+  let collision := state.output == .contender
+  let result := if state.stage != .gone then Result.cleanupFailed collision
+    else if collision then .occupied else .published
+  (result, state)
+
+-- On re-entry no rename has been attempted. Even an existing destination
+-- is checked only after recovery, so its collision cannot be the context
+-- of a failure here.
+def reenter (state : State) (cut : Cut) : Result × State :=
+  let next := cleanup state cut
+  if next.stage != .gone then (.cleanupFailed false, next)
+  else if next.output == .absent then (.published, { next with output := .installed })
+  else (.occupied, next)
+
+theorem cleanup_error_retains_the_collision :
+    finish true .beforeDraft =
+    (.cleanupFailed true, afterRename true) := by decide
+
+theorem finish_reports_remaining_work (contender : Bool) (cut : Cut) :
+    (finish contender cut).2.output = (afterRename contender).output ∧
+    ((finish contender cut).1 = .cleanupFailed contender ↔
+      (finish contender cut).2.stage ≠ .gone) := by
+  cases contender <;> cases cut <;> decide
+
+theorem retry_with_occupied_output (state : State) (cut : Cut)
+    (occupied : state.output ≠ .absent) :
+    reenter state cut =
+      (if (cleanup state cut).stage = .gone then .occupied else .cleanupFailed false,
+        cleanup state cut) := by
+  by_cases done : (cleanup state cut).stage = .gone <;>
+    simp [reenter, done, show (cleanup state cut).output ≠ .absent from occupied]
+
+def retries (state : State) (cuts : List Cut) : State :=
+  cuts.foldl (fun current cut => (reenter current cut).2) state
+
+theorem retries_preserve_the_winner (state : State) (cuts : List Cut)
+    (occupied : state.output ≠ .absent) :
+    retries state cuts = { state with stage := cuts.foldl attempt state.stage } := by
+  induction cuts generalizing state with
+  | nil => rfl
+  | cons cut rest ih =>
+    change retries (reenter state cut).2 rest = _
+    rw [retry_with_occupied_output state cut occupied]
+    exact ih (cleanup state cut) occupied
+
+-- In the absence of further writers, the next fault-free attempt reclaims
+-- all remaining work, even after an arbitrary sequence of cleanup failures.
+theorem retry_after_failures (contender : Bool) (first : Cut) (cuts : List Cut) :
+    reenter (retries (finish contender first).2 cuts) .complete =
+      (.occupied, { afterRename contender with stage := .gone }) := by
+  have winner : (afterRename contender).output ≠ .absent := by cases contender <;> decide
+  have occupied : (finish contender first).2.output ≠ .absent := by
+    rw [(finish_reports_remaining_work contender first).1]
+    exact winner
+  rw [retries_preserve_the_winner _ _ occupied]
+  have done := congrArg Prod.snd
+    (further_retries_repeat_the_first_observation (afterRename contender).stage (first :: cuts))
+  change attempt (cuts.foldl attempt (finish contender first).2.stage) .complete =
+    attempt (afterRename contender).stage .complete at done
+  have cleared : attempt (afterRename contender).stage .complete = .gone := by
+    cases contender <;> decide
+  simp [reenter, cleanup, done, cleared, (finish_reports_remaining_work contender first).1, winner]
+
+end PublicationCleanup
 
 end HoiminOracle.ReleaseArtifactHandoff
