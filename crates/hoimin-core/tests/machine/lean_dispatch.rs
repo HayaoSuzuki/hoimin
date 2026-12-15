@@ -1,5 +1,8 @@
 //! Follow every scan of up to four records, retaining the actual pending
 //! requests through corrections and through each indexed handoff.
+#[path = "lean_dispatch_drain.rs"]
+mod drain;
+
 use super::{
     complete_killed_candidate, fixture_candidate, ordered_selection,
     waiting_for_selection_with_jobs,
@@ -24,6 +27,7 @@ struct Graph {
 struct Node {
     phase: Phase,
     edges: Vec<Edge>,
+    drains: Vec<drain::Scenario>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -281,7 +285,7 @@ impl Replay {
     }
 }
 
-fn replay(graph: &Graph, selection: RunSelection) -> usize {
+fn replay(graph: &Graph, selection: RunSelection) -> (usize, usize) {
     let jobs = if graph.ordered {
         u32::try_from(graph.priority.len().max(1)).unwrap()
     } else {
@@ -291,10 +295,15 @@ fn replay(graph: &Graph, selection: RunSelection) -> usize {
     let mut visited = BTreeSet::new();
     let mut states = BTreeSet::new();
     let mut count = 0;
+    let mut drains = 0;
     while let Some((source, current)) = work.pop() {
         states.insert(source);
         let node = &graph.nodes[source];
         current.check(graph, &node.phase);
+        for scenario in &node.drains {
+            scenario.check(&current);
+            drains += 1;
+        }
         for (index, edge) in node.edges.iter().enumerate() {
             if current.scanned == 4 && matches!(edge.event, Event::Supply(_)) {
                 continue;
@@ -322,22 +331,26 @@ fn replay(graph: &Graph, selection: RunSelection) -> usize {
             .map(|node| node.edges.len())
             .sum::<usize>()
     );
-    count
+    (count, drains)
 }
 
 #[test]
 fn candidate_graphs_match_every_public_dispatch() {
     let mut plans = BTreeSet::new();
     let mut count = 0;
+    let mut drains = 0;
     for line in
         include_str!("../../../../formal/HoiminOracle/corpus/candidate-dispatch.jsonl").lines()
     {
         let graph: Graph = serde_json::from_str(line).unwrap();
         assert!(plans.insert((graph.ordered, graph.requested.clone())));
         for mode in selections(&graph) {
-            count += replay(&graph, mode);
+            let (regular, interrupted) = replay(&graph, mode);
+            count += regular;
+            drains += interrupted;
         }
     }
     assert_eq!(plans.len(), 14);
     assert_eq!(count, 12_701);
+    assert_eq!(drains, 12_458);
 }
