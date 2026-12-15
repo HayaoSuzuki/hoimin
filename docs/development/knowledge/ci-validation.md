@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
   working_tree: clean
-  sha256: 1cbcd413f62517ba500e2e98f92dcad9cb4d00bee66d7ac28ad9be90326db442
+  sha256: 408cd1b1a794439f45b56899ba5eddd43926888024c9dc29e3e8d903b04f6161
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
   working_tree: clean
-  sha256: ccea660637215c8a2c0323fa64d9fee264a109a4b9de37868bcd8817aad0ca3a
+  sha256: c99d99e52d98bf9dc59a4ea7261486950875412eb160ea62f9ae51fc0e7e4eec
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -71,7 +71,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [baseline restoration](../../../formal/quint/README.md#baseline-restoration) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration) and [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget).
 
 # Publication and checking operations
 
@@ -121,7 +121,9 @@ all three release targets using no-cache strategy replay. Its 30-minute budget
 includes image setup; tool-image caching cannot substitute for a new proof.
 Missing or stale source contracts/goals and final unproved goals fail the job.
 The Lean audit separately checks the projection contract text against
-the Creusot manifest. It replays restoration and ordered verification
+the Creusot manifest. It checks the completion corpus and Quint histories,
+including retirement and allocation exhaustion across the two suites.
+It replays restoration and ordered verification
 budget traces, rejects missing state and input pairs, and checks the
 generated graph for pending baseline output against the Lean model. See
 the [proof contract and evidence](creusot-budget-proofs.md) for the

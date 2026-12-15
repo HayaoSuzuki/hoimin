@@ -46,9 +46,9 @@ sources:
   sha256: 511164ca2adf0bc994994ae6aec397fcddaffacc8c2517907f2975d6de822d0a
 - id: gate-rust
   resource: ../../../crates/hoimin-core/tests/machine/quint_verify_budget.rs
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
   working_tree: clean
-  sha256: 62fcfa7ca649008c870ec15ed1094f9928fae9b002bdc5e5bc01d63c3650d90f
+  sha256: d2a037995101c50a1d9cebe39edb20e78a3fce89fde204fa5550eb1f3d5f1546
 - id: restoration
   resource: ../../../formal/HoiminOracle/HoiminOracle/BaselineRestoration.lean
   revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
@@ -71,14 +71,14 @@ sources:
   sha256: ed659274e7e63830f51a9ba637694e3ec235deb08b7f66bd63851a444add9099
 - id: overlap
   resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlap.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
   working_tree: clean
-  sha256: 4998aef27243028a9f37bd14da97dc413e957241d9dbaad3363ea9e978f3ce47
+  sha256: 4e44ba141d2e019d38d4514201b53cc7dab74b77a0fab083dc538faab1217d24
 - id: graph
   resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean
-  revision: 7348a0dfd2bdb91067cdb60b238c308212df8749
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
   working_tree: clean
-  sha256: 77c386255104967784fbbb362df208482b213ef31357d9bf7c01fb5120e7e181
+  sha256: f0f8d9bb3acdd3b0c85084f34e15354070a793e160a137e2f4e818af28e6db0a
 - id: boundary
   resource: ../../../crates/hoimin-core/tests/machine/lean_budget.rs
   revision: 3e86390571533262ca7246c436fc6af729e13409
@@ -89,6 +89,31 @@ sources:
   revision: 3e86390571533262ca7246c436fc6af729e13409
   working_tree: clean
   sha256: c71c9ae84df52bd18d9158438d88176925ca62f5041d10a2a884af688e582b45
+- id: completion
+  resource: ../../../formal/HoiminOracle/HoiminOracle/CompletionRefinement.lean
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  working_tree: clean
+  sha256: b01841cf319a0692cc9a542dde364a2ad0e1c1766ae8ba0abde5a0e9fbe2f04d
+- id: ledger
+  resource: ../../../formal/HoiminOracle/HoiminOracle/CompletionLedger.lean
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  working_tree: clean
+  sha256: 3237aa69875128c26bb827f0c8f554b3d20da55c7a43353ef382db63b8f16e43
+- id: simulation
+  resource: ../../../formal/HoiminOracle/HoiminOracle/BudgetCompletionProofs.lean
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  working_tree: clean
+  sha256: f08dbcb9f95a0940cdb8f8a21b996d55f91740b8026941189ea212550e94e3cf
+- id: completion-rust
+  resource: ../../../crates/hoimin-core/src/machine/quint_completion.rs
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  working_tree: clean
+  sha256: b10403f442e3727fbaf6c42abd8a193f7b067c80e60efbe17575e16e800c3368
+- id: completion-trace
+  resource: ../../../formal/HoiminOracle/HoiminOracle/CompletionTrace.lean
+  revision: c5fa0371d6d4321f19c84d7c352fe7ad4c599f95
+  working_tree: clean
+  sha256: 79b9393af0f162c9c0c56cfaad0a1b5bb65907316e7c3f1a69b828a27e665591
 - id: record
   resource: ../work/reports/2026-10-19-issue-999-creusot-adoption.md
   revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
@@ -171,6 +196,29 @@ baseline output while waiting for an observation or a warning. The proof
 covers the model. Replay checks the public Rust transition on this finite
 fixture. Eventual callback delivery remains an assumption.[^graph][^gate-rust]
 
+# How the machine distinguishes outstanding callbacks
+
+The Lean completion model treats allocation and registration as one
+operation. The theorem `Completion.history` proves that the compressed
+ledger and a full journal give the same replies on any finite sequence
+of modeled commands. Retirement preserves the difference between a late
+callback and a duplicate, including after a subsequent gap closes.
+The cleanup predicate requires a permutation of a duplicate-free request.
+These proofs apply to the modeled ledger operations.[^ledger][^completion]
+
+For an ordered reset with the baseline report still pending,
+`simulate_handoff` and `simulate_step` connect the observation and warning
+protocol to that ledger. They assume a positive first ID and room for
+four IDs. The ledger covers the baseline report, worker reset, budget
+observation and optional warning. The successor request falls outside
+the slice. The Rust overlap test compares its ID offset, gap count and
+retries of the completed reset on every accepted path.[^simulation][^graph][^gate-rust]
+
+The internal Rust adapter checks allocation exhaustion from a synthetic
+completed prefix. It replays both Lean and Quint histories. The Lean
+checker also compares the full journal's set of completed IDs against
+Quint and exercises seven corrupt histories.[^completion-rust][^completion-trace]
+
 # Proof execution and trust
 
 The required Linux job generates and proves `x86_64-unknown-linux-gnu`,
@@ -233,4 +281,9 @@ roles; a proof of the arithmetic does not replace those checks.[^guide]
 [^graph]: [Transition graph generator](../../../formal/HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean).
 [^boundary]: [Projection boundaries through the run machine](../../../crates/hoimin-core/tests/machine/lean_budget.rs).
 [^schema]: [Shared corpus validation](../../../crates/hoimin-core/tests/support/top_budget.rs).
+[^completion]: [Completion journal correspondence](../../../formal/HoiminOracle/HoiminOracle/CompletionRefinement.lean).
+[^ledger]: [Ledger operations and cleanup validation](../../../formal/HoiminOracle/HoiminOracle/CompletionLedger.lean).
+[^simulation]: [From budget callbacks to ledger operations](../../../formal/HoiminOracle/HoiminOracle/BudgetCompletionProofs.lean).
+[^completion-rust]: [Internal Rust ledger replay](../../../crates/hoimin-core/src/machine/quint_completion.rs).
+[^completion-trace]: [Quint history checker and negative controls](../../../formal/HoiminOracle/HoiminOracle/CompletionTrace.lean).
 [^record]: [Adoption evidence and review record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).
