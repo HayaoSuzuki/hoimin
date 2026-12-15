@@ -339,6 +339,8 @@ pub struct RunControl {
     #[cfg(test)]
     finalization_events: Arc<std::sync::Mutex<Vec<&'static str>>>,
     #[cfg(test)]
+    recovery_probe: Option<Arc<tests::recovery_scheduler::Probe>>,
+    #[cfg(test)]
     managed_parent: Arc<TempDir>,
     #[cfg(test)]
     sabotage_delivery_cleanup: Arc<AtomicBool>,
@@ -505,6 +507,8 @@ impl RunControl {
             managed_root_paths: Arc::new(std::sync::Mutex::new(Vec::new())),
             #[cfg(test)]
             finalization_events: Arc::new(std::sync::Mutex::new(Vec::new())),
+            #[cfg(test)]
+            recovery_probe: None,
             #[cfg(test)]
             managed_parent: Arc::new(tempfile::tempdir().expect("test managed parent")),
             #[cfg(test)]
@@ -4938,6 +4942,8 @@ async fn run_loop_context(
                 cancellation.cancel();
                 stop_signalled = true;
             }
+            #[cfg(test)]
+            let observed = control.recovery_probe.as_ref().map(|_| event.clone());
             let transition_result =
                 transition(*state, event).map(|(next, produced)| (Box::new(next), produced));
             let (next, produced) = match transition_result {
@@ -4971,6 +4977,10 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            #[cfg(test)]
+            if let (Some(probe), Some(observed)) = (&control.recovery_probe, observed) {
+                probe.observe(&control, &observed, &state, &produced, &disk_stop).await;
+            }
             if state.disk_summary().stop.is_some() && let Some(reason) = proposed_disk_primary {
                 finalization.record_disk_primary(&reason);
             }
@@ -6380,6 +6390,7 @@ fn combine_close_results(
 #[cfg(test)]
 mod tests {
     mod fingerprint_preflight_oracle;
+    pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
 
     use super::*;
