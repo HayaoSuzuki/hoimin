@@ -9,13 +9,24 @@ namespace Loop
 def Legal (reads : List Bytes) : Prop :=
   ∀ chunk ∈ reads, 0 < chunk.length ∧ chunk.length ≤ 16384
 
+inductive Operation where
+  | read (chunk : Bytes)
+  | header
+  | body (event : Entry)
+  deriving BEq
+
+def record (offset : Nat) (chunk raw : Bytes) (text : Scalars) (tail : List Operation) :
+    List Operation :=
+  .read chunk :: if raw.isEmpty then tail else .body ⟨offset, raw, text⟩ :: tail
+
 structure Result where
   output : Transcript
   offset : UInt64
   remaining : UInt64
+  operations : List Operation
 
 def run (offset remaining : UInt64) (carry : Bytes) : List Bytes → Option Result
-  | [] => some ⟨⟨[], carry⟩, offset, remaining⟩
+  | [] => some ⟨⟨[], carry⟩, offset, remaining, []⟩
   | chunk :: rest =>
     if 0 < chunk.length ∧ chunk.length ≤ min remaining.toNat 16384 then
       let left := remaining - UInt64.ofNat chunk.length
@@ -24,7 +35,9 @@ def run (offset remaining : UInt64) (carry : Bytes) : List Bytes → Option Resu
       let after := offset + UInt64.ofNat decoded.consumed
       (run after left (input.drop decoded.consumed) rest).map fun tail =>
         { tail with
-          output := prepend offset.toNat (input.take decoded.consumed) decoded.text tail.output }
+          output := prepend offset.toNat (input.take decoded.consumed) decoded.text tail.output
+          operations := record offset.toNat chunk (input.take decoded.consumed)
+            decoded.text tail.operations }
     else none
 
 private theorem subtract_read (remaining : UInt64) (n : Nat) (fits : n ≤ remaining.toNat) :

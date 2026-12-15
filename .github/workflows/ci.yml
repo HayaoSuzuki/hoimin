@@ -982,6 +982,9 @@ jobs:
             HoiminOracle.BaselinePrefix
             HoiminOracle.BaselineLossy
             HoiminOracle.BaselineLoop
+            HoiminOracle.BaselinePlan
+            HoiminOracle.BaselineDelivery
+            HoiminOracle.BaselineCancellation
             HoiminOracle.BaselineTransitions
             HoiminOracle.BaselineCases
             ProcessOutputAuditMain
