@@ -4724,16 +4724,128 @@ filesystem failures or worker panics. The direct cases assume that the
 file system supports the first installation method.
 The barriers establish an ordering without measuring scheduler latency.
 
-The [Quint comparison](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceiptITF.lean)
-checks selected fields in 132 snapshots from 15 publication and export
-histories. It compares summary and command exits, publication status
-and the identity and readback of installed reports. It also checks the
-staged and published counts around the late installation receipt.
-It rejects five corrupted snapshots. This comparison leaves other
-Quint transitions outside its scope. CI checks nine altered predictions
-for the archive histories and eleven for the receipt histories.
+### Report graphs and CLI observations
+
+The [publication](../HoiminOracle/HoiminOracle/ReportPublication.lean),
+[staging](../HoiminOracle/HoiminOracle/ReportStaging.lean) and
+[export](../HoiminOracle/HoiminOracle/ReportExport.lean) machines give
+executable Lean transitions for the three Quint models. They separate
+validation of the exact file, ownership of the compressed bytes and the
+point when the caller stops waiting.
+
+The [proofs](../HoiminOracle/HoiminOracle/ReportExportProofs.lean) include
+a bound for every finite sequence of enabled staging actions from the
+empty ledger. Decoded bytes stay within the decoded limit. Staged,
+pending and published bytes together stay within the stored limit.
+A reservation needs both the shared ownership allowance and the sampled
+destination reserve. Settlement charges the written prefix. Publication
+requires the checked phase, a vacant destination, the expected file and
+a successful operation. The receipt transfers the staged bytes without
+changing an earlier unconfirmed result. These theorems are about the
+Lean transitions. The staging proofs quantify over arbitrary natural
+byte counts and limits.
+
+#### Exhaustive finite comparison
+
+The [graph audit](../HoiminOracle/HoiminOracle/ReportExportAudit.lean)
+explores from the initial state until all successors are accounted for.
+It fails if the work queue exceeds 10,000 states, a safety or transition
+check fails, a terminal state is unexpected, or the graph has a cycle.
+The longest path counts transitions, including any settlement after
+return. The search depth counts the initial state as level one.
+
+| Quint model | States | Enabled actions across states | Distinct edges | Search depth | Longest path |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ReportPublication | 1,355 | 1,953 | 1,885 | 11 | 10 |
+| ReportStagingBudget | 176 | 556 | 364 | 8 | 11 |
+| ReportExport | 4,233 | 7,818 | 7,338 | 19 | 19 |
+
+Publication uses five report values and 31 action choices per state.
+Staging uses 24 choices with byte counts 1, 2 and 4, five capacity
+samples, decoded and stored limits of 3, an owned limit of 6 and a
+reserve of 2. Export uses 31 choices, two report values, unit writes
+and limits of 2, 2, 5 and 2 respectively. It starts after admission to
+an unoccupied destination. The graph covers the ordinary `step`
+relations. Route admission and deliberately broken variants have
+separate Quint tests.
+
+The [TLC comparison](../HoiminOracle/HoiminOracle/ReportExportTLC.lean)
+reads fresh DOT dumps. It matches the initial marking, each complete
+state label and every outgoing target with its multiplicity. State
+fingerprints identify endpoints within one dump. The audit uses the
+[shared encoding](../HoiminOracle/HoiminOracle/ReportExportWire.lean)
+to match values across models. It compares the transition relation,
+without assuming that each edge uniquely identifies an action.
+Swapping two targets preserves every node's incoming and outgoing
+counts. The checker must reject this change in each graph.
+
+An initial comparison counted 4,501 generated staging states against
+TLC's 4,981, including the initial state. For a failed one-byte write
+with one byte reserved, both alternatives in the settlement guard
+hold. The dump contains 30 copies of that edge at each of 32 sources
+instead of the 15 from the independent sample and byte choices alone.
+Counting both alternatives accounts for all 480 extra occurrences.
+This changes the comparison count only.
+
+The [history replay](../HoiminOracle/HoiminOracle/ReportExportITF.lean)
+checks 153 complete rows and 132 transitions in 21 committed ITF files.
+A transition must have an enabled witness from the computed predecessor.
+Nine named schedules also require their prescribed actions. The checker
+rejects ten modified fields, a skipped first transition in eight named
+schedules, and a full settlement substituted for the named failed
+prefix. The full settlement remains legal in the general machine.
+Likewise, two successive one-byte feeds can reach the same state as
+a single two-byte feed.
+
+#### Relating export to the CLI
+
+The [receipt correspondence](../HoiminOracle/HoiminOracle/ReportExportReceipts.lean)
+constructs an enabled export schedule for every trial in the
+[96-row corpus](../HoiminOracle/corpus/worker-receipt.jsonl).
+Lean checks the finite domain in the kernel. The theorem
+`projected_exit` establishes the final publication bit, the shell result
+after applying the session and interruption rules, and exactly when
+the standalone command or unconfirmed status already equals that result.
+
+| Observation | Mode | Evidence and scope |
+| --- | --- | --- |
+| State graph and histories | `model-only` | The three finite Quint graphs and their complete ITF rows agree with Lean. |
+| Stage and publication | `internal-fixture` | The [Rust replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs) pauses the worker, observes its reply and checks the actual files and decoded report. One model unit stands for the frame. |
+| Session, cancellation and return | `internal-fixture` | The [shell](../../crates/hoimin-cli/src/shell.rs) exposes the waiter result to tests. The replay controls SQLite commit rejection and cancellation and observes stderr, the shell result and resume. |
+
+The standalone result agrees directly in 64 trials. The other 32
+exercise inputs that the publication protocol alone does not receive.
+Each example below is a one-based row of the same Rust replay.
+
+| Additional shell input | Trials | Example | Standalone result | Shell result |
+| --- | ---: | --- | --- | --- |
+| Failed commit consumed the grace window while waiting | 12 | Row 9, paused read | 4 | Shutdown grace error |
+| Failed commit before timely publication | 8 | Row 1, limited run | 4 | 2 |
+| Interrupt during an admitted installation that fails in time | 12 | Row 53, competitor at destination | 2 | 130 |
+
+The combined prediction matches all 96 tested results. The protocol
+treats an unsupported rename followed by a refused retry as a failed
+installation. It cannot distinguish the retry's operating system error.
+A competitor arriving after a stopped read lies outside the finished
+publication protocol. Rust checks its bytes separately. These tests
+assume ordinary stage cleanup and the timing conditions above. They
+give no general guarantee for real scheduler delays, filesystem
+behavior or arbitrary Rust executions.
+
+#### Reproduction
+
+Use the repository Lean toolchain, Node 26, Python and a Java runtime
+as in CI. The [graph script](check-report-graphs.sh) uses the project's
+pinned Apalache installation. It limits each compile, TLC run and Lean
+comparison to 20 seconds and 2,048 MiB of process-tree RSS. A local
+run took 2.4 seconds and about 122 MiB for the graph comparison. The
+largest observed Quint compile step used about 901 MiB. CI checks nine
+altered archive predictions and eleven altered receipt predictions.
 
 ```sh
+npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+(cd formal/HoiminOracle && lake build generate_worker_settlement)
+bash formal/quint/check-report-graphs.sh
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl)
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl)
 (cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
