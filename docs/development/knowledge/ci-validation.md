@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: fbf624b1fac7ca851cd799f257d3ec1dbf920f97
+  revision: af6f457244feb3e46b972aa41b50878640d588b0
   working_tree: clean
-  sha256: 1466b31975790d0487e38bae7381d8a74be475c5d05029627e28ce168620328f
+  sha256: ae97250820dadb742cc0146919647988468f1959bb97f93b537ba3cb9eb10655
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: fbf624b1fac7ca851cd799f257d3ec1dbf920f97
+  revision: af6f457244feb3e46b972aa41b50878640d588b0
   working_tree: clean
-  sha256: 3bd2a7cd65223bd26fc43e5afbbe037d8094193cd0f7e65c19e9ca3e6e1d7667
+  sha256: c1debe82d8c678f8c70ca4c1f6ae7b7336bdc5a51d9b7118aa7a3811d9538a67
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -229,10 +229,19 @@ The [reversal audit](../../../formal/quint/README.md#reversal-loop-and-interrupt
 checks 86 transfer histories against Lean. Rust runs the reversal loop
 5,074 times under controlled I/O and checks the Tokio file length guard
 in 258 calls. Lean proves that the complete loop restores logical order
-and that interruption preserves the file length. The stream proof
-covers counter saturation when capacity is below the counter maximum.
-For a budgeted spool the proof uses the strict owned limit and assumes
-the accounting bounds include the old extent.[^ci][^recovery]
+and that interruption preserves the file length. A scaled example
+shows how the earlier count-only decision could skip rotation when
+both capacity and the observed count reached the maximum.[^ci][^recovery]
+
+The [output counter audit](../../../formal/quint/README.md#output-counts-at-the-64-bit-limit)
+checks a separate truncation flag against exact stream lengths. Lean
+proves the result for any finite stream of representable chunks and
+connects the 64-bit cursor to the physical ring. It also proves that
+large increments can be split into reads of at most 8 KiB. CI compares
+72 histories against the word model and the committed table. Rust checks
+432 states through the collector's arithmetic and finalization call,
+plus the diagnostic label inferred from the stored counts. The test
+uses a recording sink without creating large files.[^ci][^recovery]
 
 # Release assembly recovery
 
