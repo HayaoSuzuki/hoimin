@@ -4024,10 +4024,26 @@ the same request following both errors. A deadline between targets retires
 the outstanding analysis request. The negative model reads candidates
 after truncation in an ordinary run.
 
-Ten ITF histories compare target paths, the final-target flag, the
-candidate spool token and record count, exit status, and exact callback
-errors via public transitions. They end at candidate reading or final
-verification.
+The [Lean scan](../HoiminOracle/HoiminOracle/AnalysisScan.lean) works
+for any positive number of targets. Its accepted target indices form a
+contiguous prefix. Completed targets always reject retries as duplicates.
+After a deadline, only the outstanding target returns a late reply.
+`report_iff` connects a successful scan step to the warning queue's
+release for any finite diagnostic list. The scan cursor omits exit status.
+The ITF adapter checks that field separately for the warning-free fixture.
+
+The same `--check-quint` command used for analysis diagnostics checks
+ten spool histories with 168 transitions. It requires both rejected
+reports before a corrected explicit selection succeeds. Four negative
+cases exercise a skipped target, an empty spool classified as absent,
+a lost completion and a deadline classified as completion.
+
+Rust replays those histories twice. The second pass adds two identical
+warnings to every report. Both acknowledgements must precede spool
+validation for a pending target. After a successful report with warnings,
+the run stays incomplete. Both passes compare target paths, the
+final-target flag, spool token and record count, exit status, and exact
+callback errors through the first candidate read or final verification.
 
 ```sh
 cargo test --locked -p hoimin-core --test machine quint_spool
