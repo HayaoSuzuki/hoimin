@@ -3956,24 +3956,58 @@ cargo test --locked -p hoimin-core --test machine quint_verify_budget
 
 ## Analysis diagnostics
 
-`AnalysisDiagnostics` starts with analysis of the last target in an ordinary
-run. It models absent, empty, populated, and truncated spools with lists of up
-to two warnings. Warnings are emitted in input order, including repeated
-messages, with one outstanding acknowledgement. The candidate read or final
-verification is released after the last acknowledgement. A duplicate reply
-leaves the next warning pending. Cancellation retires the outstanding warning
-and hands off to verification. A generic warning effect failure completes the
-failed request and hands off to the failure diagnostic.
+`AnalysisDiagnostics` starts at the last target of an ordinary run. It
+covers absent, empty, populated and truncated spools with up to two
+warnings. Twelve ITF histories contain 192 transitions, including retries
+and idle steps. Lean checks each snapshot and the scripted schedules.
+Rust compares warning content, sequence numbers, public requests, phase,
+exit status and exact errors. The negative Quint model releases the next
+request while the first warning still awaits acknowledgement.
 
-Ten ITF histories compare the public effects, warning content and sequence,
-exact errors, exit status, and phase. The fixtures use the same populated spool
-to check candidate reads after ordinary analysis and final verification after
-truncated analysis. The negative model advances past analysis while the first
-warning still awaits acknowledgement.
+The [Lean model](../HoiminOracle/HoiminOracle/AnalysisDiagnostics.lean)
+holds the analysis result until all warnings have been acknowledged.
+The [queue proofs](../HoiminOracle/HoiminOracle/AnalysisDiagnosticProofs.lean)
+cover arbitrary finite lists, including identical messages. At each
+waiting state exactly one warning remains outstanding. A successful
+handoff requires all acknowledgements in order. Every valid handoff has
+a path if the caller supplies those acknowledgements. There is no
+assumption that a caller will eventually respond.
+
+Cancellation and deadlines retire the pending warning. Delivery failure
+completes its ID before the machine requests an error diagnostic.
+The [completion proofs](../HoiminOracle/HoiminOracle/AnalysisDiagnosticCompletion.lean)
+relate these replies to the compact ledger. The proof starts after
+consuming the analysis request, assumes room for the warning IDs, and
+ends before allocating the successor request. An older output can
+complete between warnings without changing the warning IDs. An invalid
+spool can still fail validation after the final warning ID passes its
+completion check. Rust returns an error without a successor state. Each
+rejected edge is tested on a separate copy of the source state.
+
+The [generator](../HoiminOracle/AnalysisDiagnosticsAuditMain.lean) crosses
+selection, remaining targets, spool contents, truncation and five warning
+lists of length zero to four. Its 180 inputs share 27 distinct graphs
+with 5,260 enabled transitions counted across the inputs. For example,
+truncation sends an ordinary run to verification, while a selected run
+can still read a populated spool. With an empty spool, a nonempty
+selection reports a missing candidate.
+
+The [Rust replay](../../crates/hoimin-core/tests/machine/quint_analysis.rs)
+uses ordinary, explicit ID, top and sample runs, including empty explicit
+and top selections. It inserts the baseline acknowledgement at every
+possible position from analysis to the first successor, or leaves it
+pending. Across those schedules it checks 43,380 analysis transitions
+plus separate baseline callbacks. This is finite evidence for the public
+Rust transition function. It covers one worker and stops before completing
+the next analysis, candidate read, verification or failure diagnostic.
+
+Run these checks from the repository root. Replace `--check` with
+`--output` to regenerate the corpus.
 
 ```sh
-cargo test --locked -p hoimin-core --test machine quint_baseline
-cargo test --locked -p hoimin-core --test machine quint_verify_budget
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --check corpus/analysis-diagnostics.jsonl)
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --sensitivity)
 cargo test --locked -p hoimin-core --test machine quint_analysis
 ```
 
