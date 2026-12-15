@@ -6,7 +6,7 @@ open Lean (Json)
 open BudgetTrace
 
 -- Same setup as waiting_for_top_budget_observation in hoimin-core.
-private def fixture : Input :=
+def fixture : Input :=
   { selected := 30, jobs := 1, plannedTotalTimeout := 300 * ticksPerSecond,
     baseline := 17 * ticksPerSecond, timeoutMode := .auto, remaining := 0,
     durationMax, ticksPerSecond }
@@ -16,17 +16,18 @@ private def below := Event.observe (capacity - 1)
 private def equal := Event.observe capacity
 private def above := Event.observe (capacity + 1)
 
-private def commands : List Event :=
+def commands : List Event :=
   [.observe 0, below, equal, above, .ack, .stop .cancel, .stop .deadline, .stop .failure]
 
-private def dispatch : Event → Json
+def dispatch : Event → Json
   | .observe n => tag "Observe" (number n)
   | .ack => tag "Ack"
   | .stop .deadline => tag "Deadline"
   | .stop .cancel => tag "Cancel"
   | .stop .failure => tag "FailRequest"
+  | .stop .baselineFailure => tag "FailOutput"
 
-private def snapshot (s : State) (reply : Reply) : Json :=
+def snapshot (s : State) (reply : Reply) : Json :=
   let (phase, observation, warning, remaining, code) := match s with
     | .observing => ("Observing", "Pending", "Absent", 0, 0)
     | .warning n => ("Warning", "Completed", "Pending", n, 0)
@@ -34,7 +35,7 @@ private def snapshot (s : State) (reply : Reply) : Json :=
       ("Analyzing", "Completed", if warned then "Completed" else "Absent", n, 0)
     | .stopped reason seen =>
       let (phase, code) := match reason with
-        | .failure => ("ReportingFailure", 2)
+        | .failure | .baselineFailure => ("ReportingFailure", 2)
         | .cancel => ("Verifying", 130)
         | .deadline => ("Verifying", 4)
       let closed := if reason == Stop.failure then "Completed" else "Retired"

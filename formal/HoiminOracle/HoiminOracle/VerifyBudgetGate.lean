@@ -2,7 +2,7 @@ import HoiminOracle.TopBudgetRefinement
 
 namespace HoiminOracle.TopBudgetProjection.Gate
 
-inductive Stop | cancel | deadline | failure
+inductive Stop | cancel | deadline | failure | baselineFailure
   deriving Repr, DecidableEq
 
 inductive Event | observe (nanos : Nat) | ack | stop (reason : Stop)
@@ -22,11 +22,12 @@ inductive State
 
 def shortfall (i : Input) (n : Nat) : Bool := (project { i with remaining := n }).shortfall
 
--- Effect failure completes the pending request. Cancellation and deadline
--- retire it. A callback for an earlier completed request is always a duplicate.
+-- Only failure of the budget request itself completes its ID. Failure of
+-- the independent baseline output, cancellation and deadline retire it.
+-- A callback for an earlier completed request is always a duplicate.
 def rejected : Stop → Reply
   | .failure => .duplicate
-  | .cancel | .deadline => .late
+  | .cancel | .deadline | .baselineFailure => .late
 
 -- None means the command is outside the gate protocol, e.g. acknowledging
 -- a warning that was never issued.

@@ -663,6 +663,7 @@ jobs:
             HoiminOracle.TopBudgetRefinement
             HoiminOracle.BaselineRestoration
             HoiminOracle.VerifyBudgetGate
+            HoiminOracle.BudgetOverlap
             HoiminOracle.BudgetTrace
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
