@@ -662,6 +662,7 @@ jobs:
             HoiminOracle.TopBudgetProjectionProofs
             HoiminOracle.TopBudgetRefinement
             HoiminOracle.VerifyBudgetGate
+            HoiminOracle.VerifyBudgetITF
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs
             HoiminOracle.BindingFlowCases
@@ -1193,6 +1194,8 @@ jobs:
           done
           run_guard check-top-budget-contracts \
             lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
+          run_guard check-top-budget-traces \
+            lake exe generate_top_budget_projection -- --check-quint ../quint/traces
           run_guard check-release-recovery-traces \
             lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces
           run_guard check-release-recovery-graph \

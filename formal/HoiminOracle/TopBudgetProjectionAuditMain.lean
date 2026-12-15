@@ -1,5 +1,5 @@
 import HoiminOracle.TopBudgetProjectionCases
-import HoiminOracle.TopBudgetRefinement
+import HoiminOracle.VerifyBudgetITF
 import Lean.Data.Json
 
 open HoiminOracle.TopBudgetProjection
@@ -137,7 +137,8 @@ private def printSensitivity : IO UInt32 := do
   IO.println s!"inclusive_boundary_detected={equalitySensitivity}"
   IO.println s!"u32_capacity_detected={u32CapacitySensitivity}"
   IO.println s!"auto_timeout_detected={autoSensitivity}"
-  return if sensitivityPasses then 0 else 2
+  unless sensitivityPasses do return 2
+  Gate.ITF.sensitivity
 
 private def printCases : IO UInt32 := do
   for item in cases do IO.println s!"{item.id}={caseSafe item}"
@@ -151,12 +152,13 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => writeCorpus path
   | ["--check", path] => checkCorpus path
   | ["--check-creusot", path] => checkCreusot path
+  | ["--check-quint", dir] => Gate.ITF.check dir
   | ["--stats"] => printStats
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ => do
       IO.eprintln ("usage: generate_top_budget_projection --output PATH | --check PATH | " ++
-        "--check-creusot PATH | --stats | --sensitivity | --cases")
+        "--check-creusot PATH | --check-quint DIR | --stats | --sensitivity | --cases")
       return 2
 
 end HoiminOracle.TopBudgetProjection.Executable
