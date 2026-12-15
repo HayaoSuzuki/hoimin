@@ -652,6 +652,9 @@ jobs:
             HoiminOracle.CandidateDispatch
             HoiminOracle.CandidateDispatchProofs
             HoiminOracle.CandidateDispatchDrain
+            HoiminOracle.WorkerSettlement
+            HoiminOracle.WorkerSettlementProofs
+            HoiminOracle.WorkerSettlementLifecycle
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
