@@ -1,4 +1,5 @@
 import HoiminOracle.WorkerSettlementStreamProgress
+import HoiminOracle.WorkerSettlementFailure
 import Lean.Data.Json
 import Std.Data.HashMap
 
@@ -81,6 +82,56 @@ private def requests (s : State) : Except String (Array (Json × Input)) := do
   | .closeSession => return global (.str "close")
   | .done => return #[]
 
+-- Recovery never consumes an unread record. Generate each sequence
+-- from the exact active journals and share identical public sequences.
+private def recovery (p : Plan) (s : State) (kind : Failure.Kind) : Except String Json := do
+  let mut a := Failure.start p.session s kind
+  let mut rows := #[]
+  for _ in [:Failure.cost p.session s kind] do
+    let effect ← match Failure.request a with
+      | .drain => draining { s with team := { s.team with workers := a.workers } }
+      | .diagnostic => pure (.str "diagnostic")
+      | .cleanup => pure (.str "cleanup")
+      | .report => pure (.str "report")
+      | .closeSession => pure (.str "close")
+      | _ => throw s!"unexpected failure gate: {repr a}"
+    rows := rows.push (effect, Team.State.counts { workers := a.workers })
+    let some b := Failure.respond p.session a | throw "missing recovery reply"
+    a := b
+  unless Failure.request a == .done && (Failure.respond p.session a).isNone do
+    throw s!"incomplete failure recovery: {repr a}"
+  return Json.mkObj [("replies", toJson rows), ("counts", toJson (Team.State.counts { workers := a.workers }))]
+
+private structure Recoveries where
+  paths : Array Json := #[]
+  seen : Std.HashMap String Nat := ∅
+
+private def intern (rs : Recoveries) (path : Json) : Recoveries × Nat :=
+  let key := path.compress
+  if let some i := rs.seen[key]? then (rs, i)
+  else (⟨rs.paths.push path, rs.seen.insert key rs.paths.size⟩, rs.paths.size)
+
+-- Each source lists its original pending slots in the same order as
+-- the success edges. A true bit means RetiredEffect, false DuplicateEffect.
+private def failures (p : Plan) (s : State) (slots : Array Nat) (rs : Recoveries) :
+    Except String (Recoveries × Json) := do
+  let (rs, ordinary) := intern rs (← recovery p s .effect)
+  let (next, delivery) ← if slots.any (Failure.output s) then do
+      let (extra, i) := intern rs (← recovery p s .delivery)
+      pure (extra, some i)
+    else pure (rs, none)
+  let mut edges := #[]
+  for i in slots do
+    unless Failure.enabled s i .effect do throw "unavailable failure request"
+    let mut retired := #[]
+    for j in slots do
+      let some verdict := Failure.retry s i j | throw "missing old callback"
+      retired := retired.push (verdict == .retired)
+    let io := if Failure.enabled s i .delivery then delivery else none
+    edges := edges.push (Json.mkObj [("ordinary", toJson ordinary),
+      ("delivery", toJson io), ("retired", toJson retired)])
+  return (next, toJson edges)
+
 -- Hashes only select a bucket. The map compares full states, including
 -- journals and pending lookup identities, before sharing successors.
 private instance : Hashable State where
@@ -105,12 +156,15 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
   let mut states : Index := ⟨#[initial p], (∅ : Std.HashMap State Nat).insert (initial p) 0⟩
   let mut table : Array Json := #[]
   let mut nodes := #[]
+  let mut recoveryTable : Recoveries := {}
   let mut replies := 0
   let mut stops := 0
   for index in [:10000] do
     let some s := states.states[index]? | break
     let mut pending := #[]
+    let mut slots := #[]
     for (effect, cmd) in ← requests s do
+      if let .reply i _ := cmd then slots := slots.push i
       let key := table.idxOf effect
       if key == table.size then table := table.push effect
       let (next, target) ← edge p states s cmd
@@ -119,7 +173,12 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
     if pending.isEmpty && s.team.mode != .done then throw s!"deadlock: {repr s}"
     if s.team.mode == .done && s.team.workers.length != p.total then throw "missing candidate"
     let mut interrupted := #[]
+    let mut extra := []
     if s.team.mode == .active then
+      unless slots.size == pending.size do throw "expected one slot per active reply"
+      let (rs, edges) ← failures p s slots recoveryTable
+      recoveryTable := rs
+      extra := [("failures", edges)]
       for cause in [Team.Cause.cancel, .deadline, .disk] do
         let (next, target) ← edge p states s (.stop cause)
         states := next
@@ -128,8 +187,8 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
     -- candidate is delivered. A stop keeps its own exit precedence.
     let exit := if s.team.cause.isNone && p.maxMutants.any (· < s.team.workers.length)
       then 4 else s.team.exitCode
-    nodes := nodes.push (Json.mkObj [("pending", toJson pending), ("stops", toJson interrupted),
-      ("counts", toJson s.team.counts), ("exit", toJson exit)])
+    nodes := nodes.push (Json.mkObj (extra ++ [("pending", toJson pending), ("stops", toJson interrupted),
+      ("counts", toJson s.team.counts), ("exit", toJson exit)]))
     replies := replies + pending.size
     stops := stops + interrupted.size
   unless nodes.size == states.states.size do throw "incomplete stream graph"
@@ -137,7 +196,7 @@ private def graph (p : Plan) : Except String (Json × Nat × Nat × Nat) := do
     (if p.stored.isEmpty then [] else [("stored", toJson (p.stored.map (·.map status)))])
   let doc := Json.mkObj (options ++ [("session", toJson p.session), ("jobs", toJson p.jobs),
     ("outcomes", toJson ((List.range p.total).map fun id => status (outcome id).status)),
-    ("requests", .arr table), ("nodes", .arr nodes)])
+    ("recoveries", .arr recoveryTable.paths), ("requests", .arr table), ("nodes", .arr nodes)])
   return (doc, nodes.size, replies, stops)
 
 private def plans : List Plan :=

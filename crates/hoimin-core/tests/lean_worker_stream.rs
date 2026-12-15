@@ -39,6 +39,22 @@ struct Graph {
     stored: Vec<Option<MutationStatus>>,
     requests: Vec<Request>,
     nodes: Vec<Node>,
+    recoveries: Vec<Recovery>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Recovery {
+    replies: Vec<(Request, [u64; 4])>,
+    counts: [u64; 4],
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FailureEdge {
+    ordinary: usize,
+    delivery: Option<usize>,
+    retired: Vec<bool>,
 }
 
 #[derive(Deserialize)]
@@ -46,6 +62,8 @@ struct Graph {
 struct Node {
     pending: Vec<(usize, usize)>,
     stops: Vec<(usize, usize)>,
+    #[serde(default)]
+    failures: Vec<FailureEdge>,
     counts: [u64; 4],
     exit: i32,
 }
@@ -304,7 +322,163 @@ impl Machine {
     }
 }
 
-fn replay(graph: &Graph) -> (usize, usize, usize) {
+#[derive(Default, Debug, PartialEq)]
+struct FailureCoverage {
+    ordinary: usize,
+    delivery: usize,
+    parallel: usize,
+    replies: usize,
+    probes: usize,
+}
+
+impl Machine {
+    fn check_recovery_counts(&self, counts: [u64; 4]) {
+        let totals = self.state.summary();
+        assert_eq!(
+            [
+                totals.killed,
+                totals.survived,
+                totals.not_run,
+                totals.timeout
+            ],
+            counts
+        );
+        assert_eq!(totals.inconclusive, counts[2] + counts[3]);
+        assert_eq!(
+            [totals.out_of_memory, totals.process_limit, totals.error],
+            [0; 3]
+        );
+        assert_eq!(self.state.exit_code(), 2);
+        assert_eq!(self.state.pending_count(), self.pending.len());
+    }
+
+    fn probe_originals(&self, effects: &[&RunEffect], edge: &FailureEdge) {
+        assert_eq!(edge.retired.len(), effects.len());
+        for (effect, &retired) in effects.iter().zip(&edge.retired) {
+            let id = effect.id();
+            assert!(!self.state.is_effect_pending(id));
+            assert_eq!(self.state.is_effect_retired(id), retired);
+            let expected = if retired {
+                MachineError::RetiredEffect(id)
+            } else {
+                MachineError::DuplicateEffect(id)
+            };
+            let callback = success(effect, MutationStatus::Killed);
+            assert_eq!(
+                transition(self.state.clone(), callback).unwrap_err(),
+                expected
+            );
+        }
+    }
+
+    fn fail(
+        mut self,
+        graph: &Graph,
+        failed: &EffectFailed,
+        original: &[&RunEffect],
+        edge: &FailureEdge,
+        path: &Recovery,
+    ) {
+        self.pending.clear();
+        self = self.send(RunEvent::EffectFailed(failed.clone()));
+        self.probe_originals(original, edge);
+        for (request, counts) in &path.replies {
+            self.check_recovery_counts(*counts);
+            assert_eq!(self.pending.len(), 1);
+            let effect = self.pending.values().next().unwrap();
+            assert!(self.state.is_effect_pending(effect.id()));
+            assert_eq!(&self.request(effect), request);
+            let phase = match request {
+                Request::Start(_) | Request::Finish(..) | Request::Reuse(..) => RunPhase::Mutants,
+                Request::Diagnostic => {
+                    let RunEffect::EmitOutput(output) = effect else {
+                        unreachable!()
+                    };
+                    let OutputEvent::Diagnostic(d) = &output.event else {
+                        unreachable!()
+                    };
+                    assert_eq!(d.level, "error");
+                    assert_eq!(d.code, failed.failure.code());
+                    assert_eq!(d.message, failed.failure.message());
+                    RunPhase::Finalize
+                }
+                Request::Cleanup => RunPhase::Cleaning,
+                Request::Report | Request::Close => RunPhase::Finalize,
+                other => panic!("unexpected request during failure recovery: {other:?}"),
+            };
+            assert_eq!(self.state.phase(), phase);
+            self = self.reply(graph, request);
+        }
+        self.check_recovery_counts(path.counts);
+        assert!(self.pending.is_empty());
+        assert_eq!(self.state.phase(), RunPhase::Finished);
+        self.probe_originals(original, edge);
+    }
+
+    fn failures(&self, graph: &Graph, node: &Node, coverage: &mut FailureCoverage) {
+        if node.stops.is_empty() {
+            assert!(node.failures.is_empty());
+            return;
+        }
+        // Lean orders callbacks by physical slot. Rust effect IDs need
+        // not be in slot order after an earlier worker was reassigned.
+        let original: Vec<_> = node
+            .pending
+            .iter()
+            .map(|&(key, _)| {
+                self.pending
+                    .values()
+                    .find(|e| self.request(e) == graph.requests[key])
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(node.failures.len(), original.len());
+        for (effect, edge) in original.iter().zip(&node.failures) {
+            let mut inject = |failure, path: usize| {
+                let recovery = &graph.recoveries[path];
+                let failed = EffectFailed {
+                    id: effect.id(),
+                    failure,
+                };
+                self.clone().fail(graph, &failed, &original, edge, recovery);
+                coverage.replies += recovery.replies.len();
+                coverage.probes += 2 * original.len();
+                coverage.parallel += usize::from(original.len() > 1);
+            };
+            inject(
+                EffectFailure::Other {
+                    code: "worker.fixture".into(),
+                    message: "active request failed".into(),
+                },
+                edge.ordinary,
+            );
+            coverage.ordinary += 1;
+            assert_eq!(
+                edge.delivery.is_some(),
+                matches!(effect, RunEffect::EmitOutput(_))
+            );
+            if let Some(path) = edge.delivery {
+                for failure in [
+                    EffectFailure::ReportIo {
+                        operation: "write".into(),
+                        message: "io".into(),
+                    },
+                    EffectFailure::ReportSerialization {
+                        message: "serialization".into(),
+                    },
+                    EffectFailure::ReportState {
+                        message: "state".into(),
+                    },
+                ] {
+                    inject(failure, path);
+                    coverage.delivery += 1;
+                }
+            }
+        }
+    }
+}
+
+fn replay(graph: &Graph, failures: &mut FailureCoverage) -> (usize, usize, usize) {
     let mut reached = vec![None; graph.nodes.len()];
     reached[0] = Some(Machine::start(graph));
     let mut probes = 0;
@@ -315,6 +489,7 @@ fn replay(graph: &Graph) -> (usize, usize, usize) {
             .take()
             .expect("reachable state in discovery order");
         machine.check(graph, i);
+        machine.failures(graph, node, failures);
         for effect in machine.pending.values() {
             probes += usize::from(machine.probe_reassignment(effect));
         }
@@ -345,15 +520,26 @@ fn replay(graph: &Graph) -> (usize, usize, usize) {
 fn worker_reuse_and_unread_drain_match_lean() {
     let corpus = include_str!("../../../formal/HoiminOracle/corpus/worker-stream.jsonl");
     let mut coverage = (0, 0, 0, 0);
+    let mut failures = FailureCoverage::default();
     for line in corpus.lines() {
         let graph: Graph = serde_json::from_str(line).unwrap();
-        let (states, replies, stops) = replay(&graph);
+        let (states, replies, stops) = replay(&graph, &mut failures);
         coverage.0 += 1;
         coverage.1 += states;
         coverage.2 += replies;
         coverage.3 += stops;
     }
     assert_eq!(coverage, (21, 26_720, 37_063, 22_833));
+    assert_eq!(
+        failures,
+        FailureCoverage {
+            ordinary: 18_722,
+            delivery: 17_310,
+            parallel: 34_950,
+            replies: 159_105,
+            probes: 188_392,
+        }
+    );
 }
 
 // The single-candidate resume model stops at the next read. Keep the
