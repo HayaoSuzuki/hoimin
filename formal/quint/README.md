@@ -4290,8 +4290,8 @@ can interleave with replies from cleanup onwards. Erasing these stops
 preserves the recovery steps and reply bound. During cleanup the first
 confirmed capacity observation wins if no disk stop is already recorded.
 The proof projects disk batches to ordered observations. Stops after
-cleanup cannot change that choice. Interruptions during replacement
-outputs or the initial diagnostic are outside this model.
+cleanup cannot change that choice. The next model covers stops before
+cleanup.
 
 The [Rust replay](../../crates/hoimin-core/tests/support/worker_recovery.rs)
 expands each control stage and journal position once per distinct recovery
@@ -4306,6 +4306,72 @@ takes one example of each reachable final stage per plan. It issues
 two capacity observations behind a measurement error and a competing
 observation in a separate batch. Both replays use the stream commands
 above and cover finite histories of the public machine.
+
+### Interruptions before cleanup
+
+The [interrupt model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterrupt.lean)
+starts after a generic or delivery failure in an active stream with a
+workspace grant. Its inputs include cancellation, deadline and disk stops
+before the cleanup request. It assumes the initial failure did not already
+record a disk stop. The late-stop model takes over at cleanup.
+
+* Cancellation or deadline during a replacement output retires its ID
+  and issues the same candidate request under a fresh ID. During a failure
+  diagnostic these stops switch to original verification. If verification
+  fails, another diagnostic follows. Cancellation selects exit code 130.
+  Otherwise the infrastructure failure keeps exit code 2.
+* The first disk stop issues a diagnostic. Further stops leave that
+  diagnostic pending with its original ID and payload. After acknowledgement
+  the machine resumes the candidate drain or the finalization path. If
+  candidate delivery had failed mid-drain, the previous generic failure
+  can still be waiting for its diagnostic. This explains why two histories
+  with the same visible delivery error may resume differently.
+* A failed disk diagnostic goes directly to cleanup. A generic error on
+  that diagnostic can abandon candidate outputs while still allowing
+  an incomplete final report. The [journal proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptJournals.lean)
+  accounts separately for acknowledged, abandoned and pending outputs.
+
+Let `B = 2 * min(jobs, total) + (5 if session else 4)`. For an initial
+generic failure the [reply bound](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptBound.lean)
+is `B + r + d + i`. Here `r` counts generic failures on replacement
+candidate outputs, `d` counts stops that retire ordinary failure or
+verification diagnostics, and `i` is one if a disk stop arrived before
+cleanup and zero otherwise. Stop events themselves do not count as
+replies. The [construction](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptPeak.lean)
+attains this bound for every nonempty plan with workers and any values
+of these three parameters. The public machine admits arbitrarily many
+deadline and verification-failure cycles even after failure of the first
+read. This assumes fresh IDs and a caller that keeps sending deadlines.
+
+The [restricted proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptPolicy.lean)
+assumes at most one disk stop, no further cancellation or deadline,
+and delivery errors for all failed outputs before cleanup. Under these
+assumptions the bound is `B + 2` after a generic failure and five after
+an initial delivery failure. Without a disk stop these reduce to `B`
+and three. If delivery remains intact through the drain every loaded
+candidate has one matching count and finish at cleanup. These hypotheses
+reflect the [scheduler's](../../crates/hoimin-cli/src/shell.rs)
+`stop_signalled` and `disk_stop_delivered` checks and the
+[writer](../../crates/hoimin-cli/src/report/mod.rs) and
+[delivery adapter](../../crates/hoimin-cli/src/report/delivery.rs)
+error types. The proof is conditional. It does not verify the asynchronous
+scheduler or guarantee completion within its shutdown budget.
+
+The [Rust test](../../crates/hoimin-core/tests/support/worker_recovery_interrupt.rs)
+replays 1,086,104 transitions across 219,165 combinations of recovery
+sequence, control state and journal position. It checks 472,737 retired
+IDs, 90,204 retained requests and 13,572 restored diagnostics. One
+representative of each of 31,518 cleanup states continues with successful
+replies to termination. The same test follows 1,070 complete worst-case
+histories from the Lean constructions, including repeated verification
+failures and deferred cleanup. Run the stream check and Rust test above
+to reproduce the comparison. These CLI tests check the writer and
+delivery adapter separately, including failed writes and writer panics.
+
+```sh
+cargo test --locked -p hoimin-cli --test report_handler
+cargo test --locked -p hoimin-cli --lib report::delivery::tests
+```
 
 ## Session process results
 
