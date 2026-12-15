@@ -4564,6 +4564,11 @@ back the close. The CLI retains exit code 2 or 130 in both cases.
 No history saves the candidate. On resume, the test checks that the same
 run executes that candidate again and that SQLite stores its result.
 
+Each final delivery history starts a CLI session and a resume run with
+real child processes. The tests admit up to two histories at a time
+before starting their clocks. This bounds competition for host resources
+while preserving the barriers, timeouts and assertions within each run.
+
 The close failure fixture temporarily installs a deferred foreign key
 and trigger. Keeping a read-only connection open while removing them
 caused the resume preflight to report `session.open` on macOS. The test
@@ -6200,6 +6205,51 @@ cargo test --locked -p hoimin-cli --lib observed_spool_failure_matches_quint
 cargo test --locked -p hoimin-cli --lib output_join_keeps_known_create_failure_when_eof_stalls
 cargo test --locked -p hoimin-cli --lib deferred_file_write_error_still_drains_to_eof
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
+## Process output and shutdown evidence
+
+[The drain table](../HoiminOracle/corpus/process-output-drain.jsonl)
+covers 27 combinations of stdout, stderr and collector results. Each
+task has already returned success or an I/O error, or stays pending
+through the shared deadline. No previous spool error is recorded.
+
+Lean proves that aborting stderr after a definite stdout failure and
+folding the remaining results in reverse order selects the first
+definite failure, then the first timeout if no failure occurred.
+Success and a collector write error each establish that the collector
+joined. A pipe error or the shared timeout code leaves this question
+open. Across any list of completed drains, a later success cannot
+restore missing evidence.
+
+Rust runs the table through the selector and through Tokio tasks with
+a paused clock. It checks the selected error code, the mutant result
+after exit zero, and the handler's shutdown report after another
+successful completion. Four rows allow the run to continue with
+incomplete output even though the collector missed its deadline.
+Fourteen rows stop the run on an I/O error after the collector joined.
+
+The [final disk sample](#final-disk-sample-after-draining) model takes
+the accumulated collector evidence. Lean checks that all 16 combinations
+of reap, collector, measurement and monitor observations agree with
+the disk lifecycle and the extra measurement check in the shell.
+Once a collector misses its deadline, every accepted continuation of
+that lifecycle preserves the output failure. Neither a successful
+removal nor a failed removal attempt can be recorded for either root.
+The lifecycle can still record a deferral or retention.
+
+The Rust test passes the handler report to execution finalization
+with controlled measurement and monitor outcomes. Across the 216
+combinations, cleanup is admitted once in 18 and refused in 198.
+The test also checks that a second request cannot repeat admission and
+that fresh positive observations cannot undo an earlier failure.
+These checks cover permission to start removal. They do not exercise
+filesystem deletion or bound operating system scheduling delays.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl)
+cargo test --locked -p hoimin-cli --lib output_drain_failure_selection_matches_lean
+cargo test --locked -p hoimin-cli --lib output_join_evidence_matches_lean
 ```
 
 ## Process recovery after a failed termination signal
