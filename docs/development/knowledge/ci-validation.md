@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 9c65d5d827c86b3c6613c185ca640d1902183f38
+  revision: 1d33164912883afcdc831e29b657ae931db5b318
   working_tree: clean
-  sha256: bacc79b51f64003b9e75d792c8fa25e03fa29b615f085df8c934395b86899a73
+  sha256: 15a8c9ce54c66608efe54deb191f99cf69675399d52a14ff53426e5f61510342
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 2e14b790274921822ce5eaaece91c0f9fb6e9b92
+  revision: 1d33164912883afcdc831e29b657ae931db5b318
   working_tree: clean
-  sha256: 4df1833b834c80be81885bcb5793aa384dd64ca501c2ead761e36ee7eab07f22
+  sha256: 80604e640a9db618065c26cff6322a027b0a03597795218968bdbf5d04dd3f31
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -79,6 +79,17 @@ indexed reads and outstanding apply requests up to the first successful
 apply callback. The ordered tests reserve enough workers for every
 selected candidate.[^ci][^recovery]
 
+# Active workers
+
+The Lean audit checks per-worker accounting and a bound on successful
+replies after an active stop. The proof allows any worker count and
+assumes one loaded candidate per worker, no new interruptions and no
+failed replies. CI replays both session settings from Quint, tests eight
+altered histories and checks the generated graphs for drift. The Rust
+test compares each graph edge with the public machine and measures
+shutdown replies for all three stop causes at each active state. This
+replay covers two workers and three process outcomes.[^ci][^recovery]
+
 # Release assembly recovery
 
 The Lean audit replays committed Quint recovery traces and checks the
@@ -91,7 +102,7 @@ stalled process. Separate filesystem tests compare Python behavior against
 generated cases, including process exits between removals. Those tests
 cover the selected schedules only.[^recovery]
 
-[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration), [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget), [analysis diagnostics](../../../formal/quint/README.md#analysis-diagnostics), [analysis spool handoff](../../../formal/quint/README.md#analysis-spool-handoff) and [candidate dispatch](../../../formal/quint/README.md#candidate-dispatch-proofs-and-rust-replay).
+[^recovery]: [Release artifact handoff](../../../formal/quint/README.md#release-artifact-handoff), [completion ledger](../../../formal/quint/README.md#completion-ledger), [baseline restoration](../../../formal/quint/README.md#baseline-restoration), [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget), [analysis diagnostics](../../../formal/quint/README.md#analysis-diagnostics), [analysis spool handoff](../../../formal/quint/README.md#analysis-spool-handoff), [candidate dispatch](../../../formal/quint/README.md#candidate-dispatch-proofs-and-rust-replay) and [active workers](../../../formal/quint/README.md#active-workers-and-quint-connect).
 
 # Publication and checking operations
 
