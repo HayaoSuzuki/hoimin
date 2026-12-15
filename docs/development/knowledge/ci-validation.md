@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 52164ad5381240f22ed23ba6b50a937ff7bc062b
+  revision: 2f4321a50bc1784a1ab5929dae8899597bc62971
   working_tree: clean
-  sha256: 72eaa541fcd1b22c4a4d9dbaea510156cccd01a25de555e0caa244770f14c6bb
+  sha256: e00a961acfb5bfe965b90f8b13983aeab9846dc80c24c775e3a9b251b20240d5
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 52164ad5381240f22ed23ba6b50a937ff7bc062b
+  revision: 2f4321a50bc1784a1ab5929dae8899597bc62971
   working_tree: clean
-  sha256: 7da58a8985e8aa67397473bb008d0fa1d969e340609f45fe74b1311b34695baf
+  sha256: 17385b796e216031ba1bf05e3e6a533953aab305bbcea6a105c5b66e4dc76a4b
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -134,10 +134,18 @@ public machine transitions and 1,070 worst-case histories.[^ci][^recovery]
 The [serial recovery audit](../../../formal/quint/README.md#stops-queued-during-serial-recovery)
 covers the stop queued behind a failed commit or write. Lean proves the
 reply bounds with this stop and models the shutdown cutoff. CI checks
-the generated histories and five altered decisions. The CLI test compares
-43 histories and 183 transitions, including twelve waits that expire
-before recovery starts. This comparison samples the asynchronous
-scheduler with a single worker.[^ci][^recovery]
+the generated histories and seven altered decisions. The CLI test compares
+43 serial histories and four output spool failures on one worker. Twelve
+waits expire before recovery starts.[^ci][^recovery]
+
+The [admission audit](../../../formal/quint/README.md#recovery-after-disk-admission-refusal)
+checks both disk refusal codes across 1,328 ordinary recovery paths and
+preserves the first error when the monitor later observes a limit. The
+[finalization check](../../../formal/quint/README.md#report-acknowledgement-after-cleanup)
+distinguishes a written report from its acknowledgement. It compares 212
+CLI transitions and submits the two withheld replies after deferred
+cleanup to a separate copy of the public machine. SQLite readback checks
+which runs finished.[^ci][^recovery]
 
 # Release assembly recovery
 
