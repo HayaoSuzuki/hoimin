@@ -256,7 +256,7 @@ pub enum Verdict {
     Unknown,
     Skipped,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Causes {
     interrupted: bool,
     incomplete: bool,
@@ -270,6 +270,7 @@ enum ReportStage {
 }
 /// The journal owns observed results, acknowledged output and effect retirement.
 /// It derives counts from complete histories rather than incrementing production counters.
+#[derive(Clone)]
 pub struct Driver {
     state: RunState,
     pending: BTreeMap<EffectId, RunEffect>,
@@ -753,6 +754,9 @@ impl Driver {
     }
     pub fn assert_model(&self, row: &Value) {
         assert_eq!(self.snapshot(), Snapshot::from_spec_record(&row["s"]));
+    }
+    pub fn exit_code(&self) -> i32 {
+        self.state.exit_code()
     }
     pub fn counts(&self) -> [u64; 4] {
         let s = self.state.summary();
