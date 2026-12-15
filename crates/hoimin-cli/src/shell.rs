@@ -5712,22 +5712,18 @@ impl ArchiveFinalization {
 }
 
 #[cfg(test)]
-#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum ArchiveWorkerResult {
-    Saved,
-    Timeout,
-    Refused,
-}
+type ArchiveObserver = Box<dyn FnOnce(&crate::report::archive::Receipt)>;
 
 #[cfg(test)]
-#[derive(Debug)]
-struct ArchivePause {
-    point: &'static str,
-    on_release: std::io::Result<()>,
-    entered: tokio::sync::oneshot::Sender<()>,
-    release: std::sync::mpsc::Receiver<()>,
-    settled: tokio::sync::oneshot::Sender<ArchiveWorkerResult>,
+struct ArchivePause(
+    Box<dyn FnOnce(&crate::report::archive::ArchiveOutput) -> ArchiveObserver + Send>,
+);
+
+#[cfg(test)]
+impl std::fmt::Debug for ArchivePause {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ArchivePause")
+    }
 }
 
 struct ArchiveWait(Arc<crate::report::archive::CommitGate>);
@@ -5761,27 +5757,11 @@ async fn settle_named_archive(
     let pause = control.archive_pause.lock().unwrap().take();
     let mut work = tokio::task::spawn_blocking(move || {
         #[cfg(test)]
-        let hook = pause.map(|pause| {
-            let guard = crate::io_faults::arm_action(pause.point, 0, move || {
-                pause.entered.send(()).unwrap();
-                pause
-                    .release
-                    .recv_timeout(Duration::from_secs(10))
-                    .map_err(std::io::Error::other)?;
-                pause.on_release
-            });
-            (guard, pause.settled)
-        });
+        let observe = pause.map(|pause| (pause.0)(&archive));
         let receipt = archive.finish(&gate);
         #[cfg(test)]
-        if let Some((guard, settled)) = hook {
-            assert!(guard.triggered());
-            assert!(receipt.cleanup.is_ok(), "{:?}", receipt.cleanup);
-            let _ = settled.send(match &receipt.save {
-                Ok(()) => ArchiveWorkerResult::Saved,
-                Err(error) if error.is_timeout() => ArchiveWorkerResult::Timeout,
-                Err(_) => ArchiveWorkerResult::Refused,
-            });
+        if let Some(observe) = observe {
+            observe(&receipt);
         }
         receipt
     });

@@ -165,6 +165,11 @@ pub(crate) struct ArchiveOutput {
 }
 
 impl ArchiveOutput {
+    #[cfg(test)]
+    pub(crate) fn test_budget(&self) -> Arc<DiskWriteBudget> {
+        Arc::clone(&self.budget)
+    }
+
     pub(crate) fn start(destination: Destination, budget: Arc<DiskWriteBudget>) -> Self {
         let entry = format!(".hoimin-report-{}", uuid::Uuid::new_v4());
         let path = destination.path.with_file_name(&entry);

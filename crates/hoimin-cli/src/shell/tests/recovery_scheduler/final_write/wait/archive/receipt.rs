@@ -2,12 +2,49 @@
 //! answered `FinishSession`. The caller and the worker can settle separately.
 use super::*;
 
+mod cleanup;
+
+#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ArchiveWorkerResult {
+    Saved,
+    Timeout,
+    Refused,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(untagged)]
+enum Diagnostics {
+    One(Option<String>),
+    Many(Vec<String>),
+}
+
+impl Diagnostics {
+    fn as_slice(&self) -> &[String] {
+        match self {
+            Self::One(code) => code.as_slice(),
+            Self::Many(codes) => codes,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Point {
     Readback,
     Install,
     Fallback,
+    Clean,
+    Retry,
+    Retain,
+    DropRetry,
+    DropRetain,
+}
+
+impl Point {
+    fn cleanup(self) -> bool {
+        !matches!(self, Self::Readback | Self::Install | Self::Fallback)
+    }
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -31,8 +68,9 @@ struct Receipt {
     worker: ArchiveWorkerResult,
     exit_code: Option<i32>,
     archive_exit: Option<i32>,
-    archive_error: Option<String>,
-    diagnostic: Option<String>,
+    archive_error: Diagnostics,
+    diagnostic: Diagnostics,
+    cleanup: Option<cleanup::Expected>,
     retained: bool,
     published_at_return: bool,
     published: bool,
@@ -95,34 +133,59 @@ async fn wait_for_receipt(
         .unwrap()
 }
 
+struct Settlement {
+    worker: ArchiveWorkerResult,
+    cleanup_failed: bool,
+    charged: u64,
+}
+
 fn arm_pause(
     control: &RunControl,
-    point: Point,
+    case: &Schedule,
+    path: &Path,
 ) -> (
-    oneshot::Receiver<()>,
+    oneshot::Receiver<u64>,
     std::sync::mpsc::Sender<()>,
-    oneshot::Receiver<ArchiveWorkerResult>,
+    oneshot::Receiver<Settlement>,
 ) {
     let (entered, ready) = oneshot::channel();
     let (release, wait) = std::sync::mpsc::channel();
     let (done, settled) = oneshot::channel();
-    *control.archive_pause.lock().unwrap() = Some(ArchivePause {
-        point: match point {
-            Point::Readback => "report.archive.readback",
-            Point::Install => "report.archive.install",
-            Point::Fallback => "report.archive.rename",
-        },
-        on_release: match point {
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            Point::Fallback => Err(rustix::io::Errno::NOSYS.into()),
-            #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-            Point::Fallback => unreachable!("no exclusive rename fallback on this platform"),
-            Point::Readback | Point::Install => Ok(()),
-        },
-        entered,
-        release: wait,
-        settled: done,
-    });
+    let point = case.point;
+    let competitor = case.occupied.then(|| path.to_owned());
+    *control.archive_pause.lock().unwrap() = Some(ArchivePause(Box::new(move |archive| {
+        let budget = archive.test_budget();
+        let pending = Arc::clone(&budget);
+        let pause = move || {
+            entered.send(pending.external_staged_for_test()).unwrap();
+            wait.recv_timeout(Duration::from_secs(10))
+                .map_err(std::io::Error::other)
+        };
+        let guard = match point {
+            Point::Readback => crate::io_faults::arm_action("report.archive.readback", 0, pause),
+            Point::Install => crate::io_faults::arm_action("report.archive.install", 0, pause),
+            Point::Fallback => {
+                crate::io_faults::arm_action("report.archive.rename", 0, move || {
+                    pause()?;
+                    cleanup::unsupported()
+                })
+            }
+            _ => cleanup::arm(point, competitor, pause),
+        };
+        Box::new(move |receipt| {
+            assert!(guard.triggered());
+            let worker = match &receipt.save {
+                Ok(()) => ArchiveWorkerResult::Saved,
+                Err(error) if error.is_timeout() => ArchiveWorkerResult::Timeout,
+                Err(_) => ArchiveWorkerResult::Refused,
+            };
+            let _ = done.send(Settlement {
+                worker,
+                cleanup_failed: receipt.cleanup.is_err(),
+                charged: budget.external_staged_for_test(),
+            });
+        })
+    })));
     (ready, release, settled)
 }
 
@@ -154,6 +217,59 @@ fn check_result(case: &Schedule, observed: &RunControl, result: &Result<i32, Str
     }
 }
 
+fn check_pause(case: &Schedule, path: &Path, stage: &Path, bytes: &[u8], charged: u64) -> u64 {
+    let expected = &case.expected;
+    assert_eq!(
+        crate::test_report::read_saved(stage.join("report.zst")),
+        bytes
+    );
+    let size = stage.join("report.zst").metadata().unwrap().len();
+    assert!(size > 0);
+    assert_eq!(case.point.cleanup(), expected.cleanup.is_some());
+    let cleanup = expected.cleanup.as_ref();
+    let before = cleanup.is_none_or(|c| c.charged_at_pause);
+    assert_eq!(charged, if before { size } else { 0 }, "{case:?}");
+    if case.point.cleanup() {
+        check_file(path, expected.published, case.occupied, bytes);
+        cleanup::check_links(path, stage, expected.published, true);
+    } else {
+        assert!(!path.try_exists().unwrap());
+    }
+    size
+}
+
+fn check_settlement(
+    case: &Schedule,
+    path: &Path,
+    stage: &Path,
+    bytes: &[u8],
+    size: u64,
+    worker: &Settlement,
+) {
+    let expected = &case.expected;
+    let cleanup = expected.cleanup.as_ref();
+    assert_eq!(worker.worker, expected.worker, "{case:?}");
+    assert_eq!(
+        worker.cleanup_failed,
+        cleanup.is_some_and(|c| c.failed),
+        "{case:?}"
+    );
+    let named = cleanup.is_some_and(|c| c.named);
+    assert_eq!(stage.try_exists().unwrap(), named, "{case:?}");
+    let charged = cleanup.is_some_and(|c| c.charged);
+    assert_eq!(worker.charged, if charged { size } else { 0 }, "{case:?}");
+    if named {
+        assert_eq!(
+            crate::test_report::read_saved(stage.join("report.zst")),
+            bytes
+        );
+    }
+    if case.point.cleanup() {
+        cleanup::check_links(path, stage, expected.published, named);
+    }
+    check_file(path, expected.published, case.occupied, bytes);
+}
+
 async fn replay(case: Schedule, id: &str) {
     assert_eq!(case.schema, 1);
     let project = tempfile::tempdir().unwrap();
@@ -163,7 +279,7 @@ async fn replay(case: Schedule, id: &str) {
     let config = delivery_session_test_config(&project, &session, case.complete);
     let mut control = delivery_test_control(true);
     control.shutdown_grace = Duration::from_secs(15);
-    let (ready, release, settled) = arm_pause(&control, case.point);
+    let (ready, release, settled) = arm_pause(&control, &case, &path);
     let observed = control.clone();
     let stdout = CollectingWriter::default();
     let stderr = CollectingWriter::default();
@@ -182,18 +298,14 @@ async fn replay(case: Schedule, id: &str) {
         control,
         Some(path.clone()),
     ));
-    tokio::select! {
+    let charged = tokio::select! {
         result = &mut run => panic!("{id}: returned before pause: {result:?}"),
         ready = tokio::time::timeout(Duration::from_secs(10), ready) => ready.unwrap().unwrap(),
-    }
+    };
     let expected = &case.expected;
     let bytes = stdout.snapshot();
     let stage = private_stage(artifacts.path());
-    assert_eq!(
-        crate::test_report::read_saved(stage.join("report.zst")),
-        bytes
-    );
-    assert!(!path.try_exists().unwrap());
+    let size = check_pause(&case, &path, &stage, &bytes, charged);
     let prior = check_store(
         &session,
         &bytes,
@@ -203,7 +315,7 @@ async fn replay(case: Schedule, id: &str) {
         expected.complete,
     );
     assert!(delivery_events(&observed).contains(&"session_finish_requested"));
-    if case.occupied && !case.late {
+    if case.occupied && !case.late && !case.point.cleanup() {
         std::fs::write(&path, COMPETING).unwrap();
     }
     let result = wait_for_receipt(
@@ -220,7 +332,7 @@ async fn replay(case: Schedule, id: &str) {
     check_file(
         &path,
         expected.published_at_return,
-        case.occupied && !case.late,
+        case.occupied && (!case.late || case.point.cleanup()),
         &bytes,
     );
     let read = || read_delivery_run(&open_delivery_database(&session), prior.run_id.clone());
@@ -230,7 +342,7 @@ async fn replay(case: Schedule, id: &str) {
             crate::test_report::read_saved(stage.join("report.zst")),
             bytes
         );
-        if case.occupied {
+        if case.occupied && !case.point.cleanup() {
             std::fs::write(&path, COMPETING).unwrap();
         }
         release.send(()).unwrap();
@@ -239,9 +351,7 @@ async fn replay(case: Schedule, id: &str) {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(worker, expected.worker, "{case:?}");
-    assert!(!stage.try_exists().unwrap());
-    check_file(&path, expected.published, case.occupied, &bytes);
+    check_settlement(&case, &path, &stage, &bytes, size, &worker);
     assert_eq!(stdout.snapshot(), bytes);
     assert_eq!(read(), prior);
     if !case.commit {
