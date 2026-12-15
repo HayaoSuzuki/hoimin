@@ -1,10 +1,10 @@
-//! Interrupt a sequential or first indexed read. Compare the read targets
+//! Interrupt discovery or an ordered handoff. Compare the read targets
 //! and `NotRun` outputs with Lean for each combination of unavailable bodies.
 use super::{Replay, candidate, name, spool};
 use hoimin_core::{
     CandidateLoaded, CandidateReadTarget, EffectFailed, IntegrityCheckpoint, MachineError,
-    MutationOutcome, OutputEmitted, OutputEvent, RunEffect, RunEvent, RunPhase, RunState,
-    transition,
+    MutationApplied, MutationOutcome, OutputEmitted, OutputEvent, RunEffect, RunEvent, RunPhase,
+    RunState, transition,
 };
 use serde::Deserialize;
 
@@ -12,6 +12,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 pub(super) struct Scenario {
     fail_first: bool,
+    held: Vec<u64>,
     reads: Vec<u64>,
     failures: Vec<bool>,
     reports: Vec<u64>,
@@ -84,15 +85,18 @@ impl Waiting {
             worker: read.worker,
             candidate: Some(candidate(rank)),
         });
-        let started = self.advance(event);
-        let RunEffect::EmitOutput(output) = &started.effect else {
+        self.advance(event).report(rank, reports)
+    }
+
+    fn report(self, rank: u64, reports: &mut Vec<String>) -> Self {
+        let RunEffect::EmitOutput(output) = &self.effect else {
             panic!("expected start output");
         };
         let OutputEvent::MutantStarted(start) = &output.event else {
             panic!("wrong start output");
         };
         assert_eq!(start.mutant_id, name(rank));
-        let finished = started.ack();
+        let finished = self.ack();
         let RunEffect::EmitOutput(output) = &finished.effect else {
             panic!("expected finish output");
         };
@@ -103,27 +107,51 @@ impl Waiting {
         assert_eq!(finish.candidate, candidate(rank));
         assert_eq!(finished.state.summary().not_run, reports.len() as u64);
         reports.push(finish.candidate.id.clone());
-        finished.ack()
+        let next = finished.ack();
+        let summary = next.state.summary();
+        assert_eq!(summary.not_run, reports.len() as u64);
+        assert_eq!(summary.inconclusive, summary.not_run);
+        next
     }
 }
 
 impl Scenario {
     pub(super) fn check(&self, current: &Replay) {
-        let [request] = current.pending.as_slice() else {
-            panic!("interruption must precede the first apply");
-        };
-        let mut waiting = Waiting {
+        let last = current.pending.last().unwrap();
+        let source = Waiting {
             state: current.state.clone(),
-            effect: request.clone(),
-        }
-        .interrupt(self.fail_first);
+            effect: last.clone(),
+        };
+        let mut waiting = if matches!(last, RunEffect::ReadCandidate(_)) {
+            assert_eq!(current.pending.len(), self.held.len() + 1);
+            source.interrupt(self.fail_first)
+        } else {
+            assert!(!self.fail_first);
+            assert_eq!(current.pending.len(), self.held.len());
+            source.advance(RunEvent::DeadlineReached)
+        };
         let mut reports = Vec::new();
+        for (&rank, request) in self.held.iter().zip(&current.pending) {
+            let RunEffect::ApplyMutation(apply) = request else {
+                panic!("expected a worker-owned candidate");
+            };
+            assert_eq!(apply.candidate, candidate(rank));
+            assert!(waiting.state.is_effect_retired(apply.id));
+            let late = RunEvent::MutationApplied(MutationApplied {
+                id: apply.id,
+                worker: apply.worker,
+            });
+            assert_eq!(
+                transition(waiting.state.clone(), late).unwrap_err(),
+                MachineError::RetiredEffect(apply.id)
+            );
+            // The body is already resident, so no indexed read precedes its start.
+            waiting = waiting.report(rank, &mut reports);
+        }
         assert_eq!(self.reads.len(), self.failures.len());
         for (&rank, &fail) in self.reads.iter().zip(&self.failures) {
             waiting = waiting.read_body(rank, fail, &mut reports);
-            let summary = waiting.state.summary();
-            assert_eq!(summary.not_run, reports.len() as u64);
-            assert_eq!(summary.inconclusive, summary.not_run);
+            assert_eq!(waiting.state.summary().not_run, reports.len() as u64);
         }
         assert_eq!(
             reports,

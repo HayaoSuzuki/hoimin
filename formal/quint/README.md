@@ -3843,14 +3843,16 @@ bodies, allows each explicit worker cycle to finish and assumes a free
 worker for every indexed read. The model ends at ordered handoff.
 
 The [interruption proofs](../HoiminOracle/HoiminOracle/CandidateDispatchDrain.lean)
-start during discovery or at the first indexed read, before any apply.
-Reported IDs followed by pending IDs are exactly the requested IDs seen
-so far, in request order, excluding failed indexed loads. Failure of a
-sequential read preserves every known candidate. A repeated stop can
-replace the read request while preserving the queue. Each other modeled
-step decreases the remaining work. Successful reporting needs a body
-and acknowledgements of both start and finish. This argument does not
-bound waiting time or the number of stops.
+cover discovery, indexed reads and pending apply requests. They assume
+no apply has completed. Worker-owned bodies form the dispatched prefix.
+The model puts that prefix first in the report order. The unloaded
+suffix goes through indexed reads and start and finish acknowledgements.
+Together the prefix, acknowledged suffix reports and pending IDs are
+exactly the requested IDs seen so far, in request order, excluding failed
+indexed loads. A sequential read failure preserves every known candidate.
+A repeated stop can replace the read request while preserving the queue.
+Each other modeled queue step decreases the remaining work. This argument
+does not bound waiting time or the number of stops.
 
 The Lean audit checks all 21 committed histories across the three models
 (240 transitions), including scripted rejections. Eleven altered histories
@@ -3863,13 +3865,15 @@ every stream through four records for explicit and top selection, and
 uses each valid nonempty duplicate-free ordered input for sample as well.
 
 The public replay checks 12,701 dispatch transitions. From the eligible
-prefixes it also checks 12,458 [interrupted schedules](../../crates/hoimin-core/tests/machine/lean_dispatch_drain.rs)
+prefixes it also checks 15,178 [interrupted schedules](../../crates/hoimin-core/tests/machine/lean_dispatch_drain.rs)
 with a deadline or read failure and every combination of indexed body
-failures. It compares the requests, callback errors, acknowledged
-`NotRun` reports, summary counts and finalization effects. The tests
-use one explicit worker and up to three ordered workers. They provide
-finite evidence about Rust, and exclude the stop path after an apply
-has begun. Each error probe uses its own copy of the source state.
+failures. In 2,720 schedules at least one worker has a pending apply.
+Rust checks both acknowledgements for those bodies without reloading
+them and probes their retired apply IDs. It compares requests, errors,
+acknowledged `NotRun` reports, summary counts and finalization effects.
+The tests use one explicit worker and up to three ordered workers. They
+provide finite evidence about Rust, and exclude stops after a successful
+apply callback. Each error probe uses its own copy of the source state.
 
 Run the following from the repository root. Replace `--check` with
 `--output` to regenerate the corpus.

@@ -352,5 +352,5 @@ fn candidate_graphs_match_every_public_dispatch() {
     }
     assert_eq!(plans.len(), 14);
     assert_eq!(count, 12_701);
-    assert_eq!(drains, 12_458);
+    assert_eq!(drains, 15_178);
 }

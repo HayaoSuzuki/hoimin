@@ -45,21 +45,21 @@ private def choices : Nat → List (List Bool)
 private def interrupts (p : Plan) (s : State) : Except String (Array Json) := do
   if p.mode != .ordered then return #[]
   let ids := Drain.handoff p s
-  let eligible := match s.phase with
-    | .scanning => true
-    | .fetching .. => ids == p.priority
-    | _ => false
-  unless eligible do return #[]
+  let held := Drain.owned p s
+  -- A finished empty selection is already verifying. With pending applies
+  -- and no outstanding read, only a deadline can initiate these schedules.
+  if s.phase == .finished && held.isEmpty then return #[]
   let mut paths := #[]
-  for failFirst in [false, true] do
+  let starts := if s.phase == .finished then [false] else [false, true]
+  for failFirst in starts do
     let mut initial := Drain.Queue.ready ids
-    if s.phase != .scanning then
+    if s.phase != .scanning && s.phase != .finished then
       let cmd := if failFirst then Drain.Input.failRead else .stop
       let some first := Drain.advance initial cmd | throw "missing indexed interruption"
       initial := first.queue
     for failures in choices initial.pending.length do
       let mut queue := initial
-      let mut reports := []
+      let mut reports := held
       for fail in failures do
         let commands : List Drain.Input := if fail then [.failRead] else [.load, .ack, .ack]
         for cmd in commands do
@@ -67,7 +67,7 @@ private def interrupts (p : Plan) (s : State) : Except String (Array Json) := do
           reports := reports ++ m.reported
           queue := m.queue
       unless queue == .ready [] do throw "incomplete interrupted dispatch"
-      paths := paths.push (Json.mkObj [("failFirst", toJson failFirst),
+      paths := paths.push (Json.mkObj [("failFirst", toJson failFirst), ("held", toJson held),
         ("reads", toJson initial.pending), ("failures", toJson failures), ("reports", toJson reports)])
   return paths
 

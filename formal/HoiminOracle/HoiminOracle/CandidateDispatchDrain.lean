@@ -2,39 +2,64 @@ import HoiminOracle.CandidateDispatchProofs
 
 namespace HoiminOracle.CandidateDispatch.Drain
 
--- The handoff covers an interrupted discovery or the first indexed read,
--- before any mutation has been dispatched.
+-- The unloaded suffix of the stopped queue. Earlier pending applies
+-- already own their bodies and precede this suffix in request order.
 def handoff (p : Plan) (s : State) : List Nat :=
   match s.phase with
   | .scanning => p.priority.filter (fun id => decide (id ∈ s.found))
   | .fetching id rest => id :: rest
   | _ => []
 
-theorem known_only {p : Plan} {s : State} {records : List Nat}
-    (ordered : p.mode = .ordered) (path : Path p s records []) :
-    handoff p s = p.priority.filter (fun id => decide (id ∈ records)) := by
+theorem known_only {p : Plan} {s : State} {records applied : List Nat}
+    (ordered : p.mode = .ordered) (path : Path p s records applied) :
+    applied ++ handoff p s = p.priority.filter (fun id => decide (id ∈ records)) := by
   have selected : ∀ id ∈ p.priority, id ∈ p.requested :=
     fun id h => (priority_mem p id).mp h
+  have complete (full : p.missing s.found = none) :
+      p.priority.filter (fun id => decide (id ∈ records)) = p.priority := by
+    have ready := (all_found _ _).mp full
+    rw [path.found] at ready
+    apply List.filter_eq_self.mpr
+    intro n member
+    exact decide_eq_true ((discovered_mem p records n).mp (ready n (selected n member))).1
   have h := path.valid
   cases phase : s.phase with
   | scanning =>
-    simp only [handoff, phase, path.found]
+    simp [Valid, phase, ordered] at h
+    simp only [handoff, phase, path.found, h, List.nil_append]
     apply List.filter_congr
     intro id member
     simp [discovered_mem, selected id member]
   | applying id => simp [Valid, phase, ordered] at h
   | fetching id rest =>
     simp [Valid, phase, ordered] at h
-    have ready := (all_found _ _).mp h.1
-    rw [path.found] at ready
-    simp only [handoff, phase, h.2]
-    symm
-    apply List.filter_eq_self.mpr
-    intro n member
-    exact decide_eq_true ((discovered_mem p records n).mp (ready n (selected n member))).1
+    simp only [handoff, phase, h.2, complete h.1]
   | finished =>
     simp [Valid, phase, ordered] at h
-    simp [handoff, phase, h.2]
+    simp [handoff, phase, h.2, complete h.1]
+
+def owned (p : Plan) (s : State) : List Nat :=
+  match s.phase with
+  | .scanning => []
+  | _ => p.priority.take (p.priority.length - (handoff p s).length)
+
+theorem owned_exact {p : Plan} {s : State} {records applied : List Nat}
+    (ordered : p.mode = .ordered) (path : Path p s records applied) :
+    owned p s = applied := by
+  have h := path.valid
+  have partition : s.phase ≠ .scanning → applied ++ handoff p s = p.priority := by
+    intro past
+    cases phase : s.phase <;> simp [Valid, phase, ordered] at h
+    · contradiction
+    · simpa [handoff, phase] using h.2
+    · simp [handoff, phase, h.2]
+  by_cases scanning : s.phase = .scanning
+  · simp [Valid, scanning, ordered] at h
+    simp [owned, scanning, h]
+  · unfold owned
+    split
+    · contradiction
+    · rw [← partition scanning, List.length_append, Nat.add_sub_cancel, List.take_left]
 
 inductive Queue
   | ready (remaining : List Nat)
@@ -117,15 +142,6 @@ theorem History.order (path : History initial q sent failed) (unique : initial.N
       simpa [Queue.pending] using skip_one unique ih
     all_goals cases ran <;> simpa [Queue.pending] using ih
 
-theorem exact_reports {p : Plan} {s : State} {records : List Nat}
-    (ordered : p.mode = .ordered) (source : Path p s records [])
-    (path : History (handoff p s) q sent failed) :
-    sent ++ q.pending = p.priority.filter (fun id => decide (id ∈ records ∧ id ∉ failed)) ∧
-    (sent ++ q.pending).Nodup := by
-  rw [known_only ordered source] at path
-  rw [path.order ((priority_nodup p).filter _)]
-  exact ⟨by simp [List.filter_filter, and_comm], ((priority_nodup p).filter _).filter _⟩
-
 theorem History.failed_once (path : History initial q sent failed) (unique : initial.Nodup) :
     failed.Nodup ∧ ∀ id ∈ failed, id ∈ initial := by
   induction path with
@@ -145,6 +161,29 @@ theorem History.failed_once (path : History initial q sent failed) (unique : ini
       simp [List.nodup_append, ih.1]
       grind
     all_goals cases ran <;> simpa using ih
+
+-- All dispatched bodies are still held by the workers at interruption.
+-- After reporting this prefix, only the unloaded suffix can fail a read.
+theorem exact_reports {p : Plan} {s : State} {records applied : List Nat}
+    (ordered : p.mode = .ordered) (source : Path p s records applied)
+    (path : History (handoff p s) q sent failed) :
+    applied ++ (sent ++ q.pending) =
+      p.priority.filter (fun id => decide (id ∈ records ∧ id ∉ failed)) ∧
+    (applied ++ (sent ++ q.pending)).Nodup := by
+  have combined := known_only ordered source
+  have unique : (applied ++ handoff p s).Nodup := by
+    rw [combined]
+    exact (priority_nodup p).filter _
+  obtain ⟨_, tail, disjoint⟩ := List.nodup_append.mp unique
+  have prior : applied.filter (fun id => decide (id ∉ failed)) = applied := by
+    apply List.filter_eq_self.mpr
+    intro id held
+    exact decide_eq_true (fun skipped =>
+      disjoint id held id ((path.failed_once tail).2 id skipped) rfl)
+  have order := congrArg (List.filter (fun id => decide (id ∉ failed))) combined
+  rw [List.filter_append, prior, ← path.order tail] at order
+  rw [order]
+  exact ⟨by simp [List.filter_filter, and_comm], ((priority_nodup p).filter _).filter _⟩
 
 private theorem finish_ready {rest : List Nat}
     (path : History initial (.ready rest) sent failed) :
