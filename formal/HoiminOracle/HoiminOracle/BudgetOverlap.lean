@@ -48,7 +48,7 @@ theorem output_preserves_gate {i : Input} {s t : State} {reply : Reply}
   rw [← ran.1]
   split <;> rfl
 
-private theorem project_budget {i : Input} {s t : State} {reply : Reply} {e : Gate.Event}
+theorem project_budget {i : Input} {s t : State} {reply : Reply} {e : Gate.Event}
     (ran : step i s (.budget e) = some (t, reply)) :
     Gate.step i s.gate e = some (t.gate, reply) ∧ t.emitted = s.emitted := by
   simp only [step] at ran

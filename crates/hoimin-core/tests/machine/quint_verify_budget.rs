@@ -6,7 +6,7 @@ use super::{
 use hoimin_core::{
     EffectFailed, EffectId, IntegrityCheckpoint, MachineError, OutputEmitted, OutputEvent,
     RemainingBudgetObserved, RunEffect, RunEvent, RunPhase, RunSelection, RunState,
-    VerificationSampling, VerificationSelection, transition,
+    VerificationSampling, VerificationSelection, WorkerReset, transition,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -92,7 +92,12 @@ impl Replay {
             let slot = &expected["output"];
             assert_eq!(state.is_effect_pending(output), slot == "Pending");
             assert_eq!(state.is_effect_retired(output), slot == "Retired");
-            assert_ne!(output, pending.id());
+            assert_eq!(expected["entries"], state.completion_ledger_entries());
+            assert_eq!(expected["requestOffset"], pending.id().0 - output.0);
+            assert_eq!(self.observation.0, output.0 + 2);
+            if let Some(warning) = self.warning {
+                assert_eq!(warning.0, output.0 + 3);
+            }
             count += usize::from(slot == "Pending");
         }
         assert_eq!(state.pending_count(), count);
@@ -201,10 +206,11 @@ fn lean_budget_overlap_matches_public_transition(#[case] sample: bool) {
         ordered_selection(ids)
     };
     let (state, effects) = baseline_restoration_for(selection);
-    let [RunEffect::EmitOutput(output), RunEffect::ResetWorker(_)] = effects.as_slice() else {
+    let [RunEffect::EmitOutput(output), RunEffect::ResetWorker(reset)] = effects.as_slice() else {
         panic!("expected baseline output and reset: {effects:?}");
     };
     assert!(matches!(output.event, OutputEvent::BaselineFinished(_)));
+    assert_eq!(reset.id.0, output.id.0 + 1);
     let start = Replay::new(
         complete_baseline_restoration(state, &effects),
         Some(output.id),
@@ -226,6 +232,16 @@ fn lean_budget_overlap_matches_public_transition(#[case] sample: bool) {
         assert!(accepted <= 3);
         visited[source] = true;
         current.check(node);
+        // Reset is complete before any budget input, including when a
+        // later stop retires a still-pending baseline report.
+        let retry = RunEvent::WorkerReset(WorkerReset {
+            id: reset.id,
+            worker: reset.worker,
+        });
+        assert_eq!(
+            transition(current.state.clone(), retry).unwrap_err(),
+            MachineError::DuplicateEffect(reset.id)
+        );
         for edge in node["edges"].as_array().unwrap() {
             let target = usize::try_from(edge["target"].as_u64().unwrap()).unwrap();
             let next = current.advance(&edge["dispatch"], &edge["result"], &graph[target]);

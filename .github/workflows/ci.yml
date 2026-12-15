@@ -671,6 +671,7 @@ jobs:
             HoiminOracle.BudgetTrace
             HoiminOracle.BaselineRestorationITF
             HoiminOracle.VerifyBudgetITF
+            HoiminOracle.BudgetCompletion
             HoiminOracle.BudgetOverlapGraph
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs
