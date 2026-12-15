@@ -5,6 +5,8 @@ use super::*;
 use hoimin_core::DiskCleanupStatus;
 use std::sync::Mutex;
 
+mod final_write;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Site {
@@ -351,6 +353,8 @@ async fn run_serial(
     control: RunControl,
     probe: &Probe,
     project: &TempDir,
+    persist_writer: impl Write + Send + 'static,
+    stderr: impl Write + Send + 'static,
 ) -> Result<i32, String> {
     let timeout = config.limits.total_timeout.get();
     let (release, hold) = std::sync::mpsc::channel();
@@ -366,7 +370,7 @@ async fn run_serial(
                 },
                 true,
             ));
-            Box::new(Vec::new())
+            Box::new(persist_writer)
         }
         Site::Start | Site::Finish => Box::new(Reject(PausedReportWriter {
             entered: Some(write),
@@ -382,7 +386,7 @@ async fn run_serial(
         })),
     };
     let observed = control.clone();
-    let mut run = Box::pin(run_loop_with_control(config, writer, Vec::new(), control));
+    let mut run = Box::pin(run_loop_with_control(config, writer, stderr, control));
     let ready = async {
         match case.site {
             Site::Spool => unreachable!(),
@@ -444,12 +448,7 @@ fn check_machine_continuation(history: &History, withheld: &[Step]) {
     assert_eq!(state.phase(), RunPhase::Finished);
 }
 
-async fn replay(case: Case) {
-    assert_eq!(case.schema, 2);
-    let project = tempfile::tempdir().unwrap();
-    let artifacts = tempfile::tempdir().unwrap();
-    let session = Utf8PathBuf::from_path_buf(artifacts.path().join("session.sqlite3")).unwrap();
-    let config = delivery_session_test_config(&project, &session, false);
+fn prepare_control(case: &Case, project: &TempDir) -> (RunControl, Arc<Probe>) {
     let meter = Arc::new(AtomicBool::new(false));
     let probe = Arc::new(Probe {
         history: Mutex::default(),
@@ -468,17 +467,40 @@ async fn replay(case: Case) {
         DiskCleanupStatus::Failed => control.inject_execution_cleanup_failed_without_record(),
         other => panic!("unsupported execution cleanup {other:?}"),
     }
-    let result = if case.site == Site::Spool {
-        run_spool(config, control, &probe, &session, &case).await
-    } else {
-        run_serial(&case, config, control, &probe, &project).await
-    };
+    (control, probe)
+}
+
+fn check_steps(probe: &Probe, case: &Case, result: &Result<i32, String>) {
     let history = probe.history.lock().unwrap();
     let (submitted, withheld) = case.steps.split_at(case.steps.len() - case.withheld);
     assert_eq!(history.steps, submitted, "{case:?} returned {result:?}");
     if !withheld.is_empty() {
         check_machine_continuation(&history, withheld);
     }
+}
+
+async fn replay(case: Case) {
+    assert_eq!(case.schema, 2);
+    let project = tempfile::tempdir().unwrap();
+    let artifacts = tempfile::tempdir().unwrap();
+    let session = Utf8PathBuf::from_path_buf(artifacts.path().join("session.sqlite3")).unwrap();
+    let config = delivery_session_test_config(&project, &session, false);
+    let (control, probe) = prepare_control(&case, &project);
+    let result = if case.site == Site::Spool {
+        run_spool(config, control, &probe, &session, &case).await
+    } else {
+        run_serial(
+            &case,
+            config,
+            control,
+            &probe,
+            &project,
+            Vec::new(),
+            Vec::new(),
+        )
+        .await
+    };
+    check_steps(&probe, &case, &result);
     if let Some(cause) = &case.expiry {
         let error = result.expect_err("held operation must exhaust shutdown grace");
         assert!(

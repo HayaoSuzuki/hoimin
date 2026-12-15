@@ -9844,6 +9844,25 @@ mod tests {
         assert_eq!(ids.len(), 34);
     }
 
+    fn delivery_events(observed: &RunControl) -> Vec<&'static str> {
+        observed
+            .finalization_events()
+            .into_iter()
+            .filter(|event| {
+                matches!(
+                    *event,
+                    "run_finished_written"
+                        | "delivery_cleanup_requested_once"
+                        | "delivery_root_absent"
+                        | "output_acknowledged"
+                        | "session_finish_requested"
+                        | "session_finished"
+                        | "session_finish_commit_failed"
+                )
+            })
+            .collect()
+    }
+
     async fn replay_final_delivery(case: FinalDeliveryCase) {
         let id = &case.id;
         let project = tempfile::tempdir().unwrap();
@@ -9866,22 +9885,7 @@ mod tests {
         };
 
         let result = run_loop_with_control(config.clone(), writer, Vec::new(), control).await;
-        let events = observed
-            .finalization_events()
-            .into_iter()
-            .filter(|event| {
-                matches!(
-                    *event,
-                    "run_finished_written"
-                        | "delivery_cleanup_requested_once"
-                        | "delivery_root_absent"
-                        | "output_acknowledged"
-                        | "session_finish_requested"
-                        | "session_finished"
-                        | "session_finish_commit_failed"
-                )
-            })
-            .collect::<Vec<_>>();
+        let events = delivery_events(&observed);
         assert_eq!(events, case.expected_events, "{id}");
         if let Err(error) = &result {
             assert_eq!(
