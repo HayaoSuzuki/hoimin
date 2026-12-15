@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: ec90305263c2ff96ce8e02d60c5992fb97d44a5d
+  revision: 1aa50e316d9214a0c001f6d183047e47e04134df
   working_tree: clean
-  sha256: 428c8d1f8eb6398102a568ca2212964d057c095a7f915bf4c7d951974d485ec7
+  sha256: 22d8e9feab916f9874dc74f04bc1a15234aa3ae717710612d1dbadb9699642d9
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: ec90305263c2ff96ce8e02d60c5992fb97d44a5d
+  revision: 1aa50e316d9214a0c001f6d183047e47e04134df
   working_tree: clean
-  sha256: 25075d4413b9ddd2766830706849a5325cf99ede44c4009c2c7589c7cd2b6559
+  sha256: 637154a14e4e5b0f4992e07e2b306f7fe45da8c25ba840555321a8e7a9b1894b
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -247,8 +247,15 @@ The [baseline output audit](../../../formal/quint/README.md#baseline-output-deco
 checks 548 read schedules. Lean proves that the 64-bit loop preserves
 byte offsets and that every UTF-8 encoded string survives arbitrary
 read splits. Rust checks every Unicode scalar, replays the diagnostic
-events and injects read and write errors. Agreement on malformed bytes
-and delivery failures is limited to the tested cases.[^ci][^recovery]
+events and injects read and write errors.[^ci][^recovery]
+
+The [UTF-8 validation audit](../../../formal/quint/README.md#utf-8-validation-and-error-recovery)
+proves the retry loop agrees with the byte decoder on arbitrary input in
+Lean. CI regenerates the 11 distinct transition rows. Rust expands them
+to 4,518,912 decisions and checks the valid prefix and error length with
+and without a fixed prefix. The checks exhaust next-byte decisions for
+one scalar. Arbitrary Rust executions and delivery failures remain
+outside the proof.[^ci][^recovery]
 
 # Release assembly recovery
 
