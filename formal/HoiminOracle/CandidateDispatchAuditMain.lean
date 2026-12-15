@@ -1,4 +1,5 @@
 import HoiminOracle.CandidateDispatchITF
+import HoiminOracle.CandidateDispatchDrainITF
 
 namespace HoiminOracle.CandidateDispatch.Audit
 open Lean (Json toJson)
@@ -85,7 +86,10 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => Audit.corpus path true
   | ["--check", path] => Audit.corpus path false
   | ["--sensitivity"] => ITF.sensitivity
-  | ["--check-quint", dir] => ITF.check dir
+  | ["--check-quint", dir] => do
+    let status ← ITF.check dir
+    if status != 0 then return status
+    Drain.ITF.check dir
   | _ =>
     IO.eprintln "usage: generate_candidate_dispatch --output PATH | --check PATH | --sensitivity | --check-quint DIR"
     return 2
