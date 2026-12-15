@@ -647,6 +647,7 @@ jobs:
             HoiminOracle.CompletionTrace
             HoiminOracle.AnalysisDiagnostics
             HoiminOracle.AnalysisDiagnosticProofs
+            HoiminOracle.AnalysisDiagnosticCompletion
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
