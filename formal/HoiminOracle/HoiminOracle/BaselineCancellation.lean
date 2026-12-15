@@ -107,4 +107,44 @@ theorem pending_insertion (s : State) (before after : List Action) :
     runActions s (before ++ .pending :: after) = runActions s (before ++ after) := by
   simp [runActions, List.foldl_append, pending_identity]
 
+-- Every complete line on the wire belongs to the original stream,
+-- with the very same offset, bytes and decoded text. This includes a
+-- line that reached the sink before its flush or join failed.
+theorem delivered_prefix (reads : List Bytes) (missing : Nat) (retained : UInt64)
+    (legal : Legal reads) (account : retained.toNat = reads.flatten.length + missing)
+    (actions : List Action) :
+    ∃ r, run 0 retained [] reads = some r ∧
+      let s := runActions (initial (plan r)) actions
+      s.done.filterMap body <+: (visible s).filterMap body ∧
+      (visible s).filterMap body <+: (stream (missing == 0) 0 [] reads).events ∧
+      (visible s).filterMap readChunk = s.done.filterMap readChunk := by
+  obtain ⟨r, ran, _, bodies, _⟩ := plan_exact _ _ _ legal account
+  let s := runActions (initial (plan r)) actions
+  have eq : sequence s = plan r := (progress (initial (plan r)) actions).1
+  obtain ⟨left, right, _⟩ := visible_bounds s
+  rw [eq] at right
+  refine ⟨r, ran, left.filterMap body, ?_, visible_reads _ (coherent _ _)⟩
+  rw [← bodies]
+  exact right.filterMap body
+
+theorem finish_complete (reads : List Bytes) (retained : UInt64)
+    (legal : Legal reads) (account : retained.toNat = reads.flatten.length) :
+    ∃ r, run 0 retained [] reads = some r ∧
+      let s := runActions (initial (plan r)) ((plan r).flatMap finish)
+      s.todo = [] ∧ consumed s.done = reads.flatten ∧
+      ((visible s).filterMap body).flatMap Entry.text = decode reads.flatten := by
+  obtain ⟨r, ran, chunks, bodies, _⟩ := plan_exact reads 0 retained legal account
+  have nonempty : Operation.read [] ∉ plan r := by
+    intro h
+    have found : [] ∈ (plan r).filterMap readChunk := List.mem_filterMap.mpr ⟨_, h, rfl⟩
+    simp [chunks] at found
+    have := (legal [] found).1
+    simp at this
+  have reaches := finish_prefix [] (plan r) [] nonempty
+  simp only [List.append_nil, List.nil_append] at reaches
+  refine ⟨r, ran, ?_⟩
+  simp only [initial, reaches, visible, Phase.frame, consumed, bodies, ↓reduceIte,
+    reduceCtorEq, beq_self_eq_true]
+  exact ⟨trivial, (complete reads).2.1, (complete reads).2.2.1⟩
+
 end HoiminOracle.BaselineOutput.Delivery
