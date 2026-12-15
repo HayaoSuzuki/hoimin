@@ -5606,12 +5606,47 @@ injects 340 read errors and 1,075 diagnostic write failures.
 
 Rust checks every Unicode scalar and each proper nonempty prefix of
 its encoding. A CLI regression spans the marker and a 16 KiB read
-boundary. These checks sample malformed streams and delivery failures.
-They do not prove equivalence to Rust's UTF-8 library for every invalid
-input or cover every asynchronous I/O schedule.
+boundary.
+
+#### UTF-8 validation and error recovery
+
+[BaselineProbe](../HoiminOracle/HoiminOracle/BaselineProbe.lean)
+models the lead-byte dispatch and continuation ranges in
+`core::str::validations`. [BaselineValidate](../HoiminOracle/HoiminOracle/BaselineValidate.lean)
+groups consecutive valid scalars before the first error.
+[BaselinePrefix](../HoiminOracle/HoiminOracle/BaselinePrefix.lean)
+proves that the run ending at `valid_up_to()` is the longest prefix
+accepted by this validator. Revalidating that slice succeeds with the
+same scalar values. This is the condition for the CLI's second
+`from_utf8` call to succeed.
+
+[BaselineLossy](../HoiminOracle/HoiminOracle/BaselineLossy.lean)
+models the CLI retry loop. For a definite error it emits one replacement
+and skips the reported one, two or three bytes. For an incomplete suffix
+it waits unless the file has reached its declared length. For arbitrary
+input, both EOF states yield the same text, consumed byte count and
+remaining suffix as the byte-at-a-time decoder. The 64-bit loop uses the
+retry algorithm directly. The generator compares the algorithms on each
+read of all 548 schedules.
+
+[BaselineTransitions](../HoiminOracle/HoiminOracle/BaselineTransitions.lean)
+visits all 256 next bytes after the empty prefix and each of 17,651
+incomplete scalar prefixes. The [table](../HoiminOracle/corpus/baseline-utf8.jsonl)
+stores the 11 distinct rows. Starting at the last row, a positive
+entry selects a one-based child row. Zero accepts a scalar in code point
+order and a negative entry gives the negated error length.
+
+The [Rust test](../../crates/hoimin-cli/src/baseline_output/oracle/utf8.rs)
+expands all 4,518,912 decisions. It calls `std::str::from_utf8` directly
+and after a fixed valid prefix, checking the scalar or both error fields.
+It also runs the CLI retry loop with both EOF flags on all 3,389,197
+definite errors. These checks exhaust single-scalar decisions. The proof
+covers arbitrary sequences in Lean. The Rust library's optimized paths
+and arbitrary sequences of asynchronous I/O events remain outside it.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline corpus/baseline-output.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl)
 cargo test --locked -p hoimin-cli --lib baseline_output::oracle
 cargo test --locked -p hoimin-cli --test baseline_output
 ```
