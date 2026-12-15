@@ -356,6 +356,8 @@ MODELS = (
             "noSpoolStep",
             "cancelStep",
             "failureStep",
+            "deadlineStep",
+            "secondFailureStep",
         ),
     ),
     Model(

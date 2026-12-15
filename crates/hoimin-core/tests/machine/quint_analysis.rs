@@ -93,7 +93,7 @@ fn check(state: &RunState, pending: &RunEffect, warnings: &Warnings, expected: &
             assert_eq!(request.worker, 0);
             RunPhase::Mutants
         }
-        ("Verifying" | "Cancelled", RunEffect::VerifyOriginals(request)) => {
+        ("Verifying" | "Cancelled" | "Expired", RunEffect::VerifyOriginals(request)) => {
             assert_eq!(request.checkpoint, IntegrityCheckpoint::PreFinalReport);
             RunPhase::Finalize
         }
@@ -119,7 +119,7 @@ fn check(state: &RunState, pending: &RunEffect, warnings: &Warnings, expected: &
         );
         assert_eq!(
             state.is_effect_retired(id),
-            index == acknowledged && phase == "Cancelled"
+            index == acknowledged && matches!(phase, "Cancelled" | "Expired")
         );
     }
 }
@@ -140,6 +140,7 @@ fn replay(history: &[Value]) {
                 id: warnings.issued[usize::try_from(quint::number(payload)).unwrap()],
             }),
             "Cancel" => RunEvent::CancellationRequested,
+            "Deadline" => RunEvent::DeadlineReached,
             "FailOutput" => RunEvent::EffectFailed(EffectFailed::other(
                 pending.id(),
                 "fixture.analysis.failed",
@@ -182,6 +183,8 @@ fn replay(history: &[Value]) {
 #[case::no_spool(include_str!("../../../../formal/quint/traces/analysis_diagnostics_noSpoolStep_0.itf.json"))]
 #[case::cancel(include_str!("../../../../formal/quint/traces/analysis_diagnostics_cancelStep_0.itf.json"))]
 #[case::failure(include_str!("../../../../formal/quint/traces/analysis_diagnostics_failureStep_0.itf.json"))]
+#[case::deadline(include_str!("../../../../formal/quint/traces/analysis_diagnostics_deadlineStep_0.itf.json"))]
+#[case::second_failure(include_str!("../../../../formal/quint/traces/analysis_diagnostics_secondFailureStep_0.itf.json"))]
 fn analysis_history_matches_public_transition(#[case] trace: &str) {
     let history = quint::states(trace);
     assert!(history.len() > 1);
