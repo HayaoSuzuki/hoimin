@@ -1,4 +1,4 @@
-import HoiminOracle.BudgetCompletion
+import HoiminOracle.BudgetCompletionProofs
 import HoiminOracle.VerifyBudgetITF
 
 namespace HoiminOracle.TopBudgetProjection.Gate.Overlap.Graph
@@ -40,23 +40,6 @@ private def request (s : State) (a : Accounts) : Nat :=
   | .warning _ => 4
   | _ => a.ledger.next
 
-private def advance (s : State) (a : Accounts) (e : Event) (dest : State) (reply : Reply) :
-    Except String Accounts := do
-  let ops : List (Command × Result) ← match callback 1 e with
-    | some (id, completion) =>
-      let op := (Command.complete id completion, replyResult reply)
-      match e, dest.gate, reply with
-      | .budget (.observe _), .warning _, .accepted => pure [op, (.issue .output, .issued)]
-      | _, _, _ => pure [op]
-    | none =>
-      let retire := (Command.retire, Result.retiredAll)
-      match e with
-      | .budget (.stop .baselineFailure) => pure [(.complete 1 .failure, .ok), retire]
-      | .budget (.stop .failure) => pure [(.complete (request s a) .failure, .ok), retire]
-      | .budget (.stop .cancel) | .budget (.stop .deadline) => pure [retire]
-      | _ => throw "unhandled completion input"
-  applyCommands a ops dest
-
 private def entries (a : Accounts) : Nat :=
   ((List.range a.ledger.next).filter a.ledger.cursor.gaps).length
 
@@ -64,9 +47,7 @@ private def entries (a : Accounts) : Nat :=
 -- result and destination, including self-loops on rejected callbacks.
 private def graph : Except String (String × Nat × Nat) := do
   let mut states : Array State := #[⟨.observing, false⟩]
-  let start ← applyCommands ⟨.start, .start⟩ [
-    (.issue .output, .issued), (.issue .reset, .issued),
-    (.complete 2 (.success .reset), .ok), (.issue .budget, .issued)] ⟨.observing, false⟩
+  let start ← applyCommands ⟨.start, .start⟩ (handoff 1) ⟨.observing, false⟩
   let mut accounts := #[start]
   let mut rows := #[]
   let mut count := 0
@@ -77,7 +58,7 @@ private def graph : Except String (String × Nat × Nat) := do
     for e in commands do
       let some (next, reply) := step ITF.fixture s e | continue
       let target := states.idxOf next
-      let after ← advance s a e next reply
+      let after ← applyCommands a (operations 1 s.gate e next.gate reply) next
       if target == states.size then
         states := states.push next
         accounts := accounts.push after
