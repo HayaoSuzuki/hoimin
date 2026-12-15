@@ -1,4 +1,5 @@
 import HoiminOracle.ProcessOutputCases
+import HoiminOracle.ProcessSpoolFailure
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
 
@@ -68,6 +69,33 @@ def renderDrainCorpus : String :=
   String.join (drainAssignments.map fun (stdout, stderr, collector) =>
     (drainJson stdout stderr collector).compress ++ "\n")
 
+private def diagnosticName (h : Spool.History) : JoinDiagnostic → String
+  | .spool => "write"
+  | .admission .ownedLimit => "owned"
+  | .admission .filesystemReserve => "reserve"
+  | .pipe => if h.stdout == .failed then "stdout" else "stderr"
+  | .join => "join"
+  | .closeTimeout => "timeout"
+  | .process => "process"
+
+private def spoolJson (h : Spool.History) : Lean.Json :=
+  let finish := match h.finish with
+    | .returned => "returned"
+    | .joinFailed => "join_failed"
+    | .expired => "expired"
+  Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)),
+    ("published", .str (diagnosticName h h.published.diagnostic)),
+    ("stdout", .str (outputName h.stdout)), ("stderr", .str (outputName h.stderr)),
+    ("finish", .str finish), ("process_failed", Lean.toJson h.processFailed),
+    ("merged", Lean.toJson (h.merged.map (diagnosticName h))),
+    ("final", Lean.toJson (h.final.map (diagnosticName h))),
+    ("joined", Lean.toJson h.drain.joined),
+    ("infer_joined", Lean.toJson (Spool.decode h.final)) ]
+
+def renderSpoolCorpus : String :=
+  String.join (Spool.histories.map fun h => (spoolJson h).compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -89,7 +117,7 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless allSafe do
     IO.eprintln "process output decision table is unsafe"
     return .error 2
-  unless sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && resumeSensitivity do
+  unless sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && Spool.sensitivity && resumeSensitivity do
     IO.eprintln "process output audit missed a broken family"
     return .error 2
   unless cases.length == 63 && cases.all caseSafe do
@@ -97,6 +125,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless drainAssignments.length == 27 do
     IO.eprintln "process output drain cases do not cover the closed table"
+    return .error 2
+  unless Spool.histories.length == 162 do
+    IO.eprintln "process spool failure cases do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -128,8 +159,9 @@ private def printSensitivity : IO UInt32 := do
   IO.println s!"broken_families_detected={sensitivityPasses}"
   IO.println s!"drain_error_detected={drainErrorSensitivity}"
   IO.println s!"drain_join_detected={drainJoinSensitivity}"
+  IO.println s!"spool_error_detected={Spool.sensitivity}"
   IO.println s!"resume_error_detected={resumeSensitivity}"
-  return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && resumeSensitivity then 0 else 2
+  return if sensitivityPasses && drainErrorSensitivity && drainJoinSensitivity && Spool.sensitivity && resumeSensitivity then 0 else 2
 
 private def printCases : IO UInt32 := do
   for item in cases do IO.println s!"{item.id}={caseSafe item}"
@@ -142,12 +174,14 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] => checkCorpus path renderCorpus
   | ["--output-drain", path] => writeCorpus path renderDrainCorpus
   | ["--check-drain", path] => checkCorpus path renderDrainCorpus
+  | ["--output-spool", path] => writeCorpus path renderSpoolCorpus
+  | ["--check-spool", path] => checkCorpus path renderSpoolCorpus
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
   | ["--check-resume", path] => checkCorpus path renderResumeCorpus
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

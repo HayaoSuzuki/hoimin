@@ -157,6 +157,7 @@ import HoiminOracle.GitLifecycleModel
 import HoiminOracle.GitAdmissionModel
 import HoiminOracle.ProcessOutputModel
 import HoiminOracle.ProcessOutputProofs
+import HoiminOracle.ProcessSpoolFailure
 import HoiminOracle.ProcessOutputCases
 import HoiminOracle.TimeoutLimitModel
 import HoiminOracle.TimeoutLimitProofs

@@ -714,6 +714,7 @@ jobs:
             HoiminOracle.OutputRetentionProofs
             HoiminOracle.OutputRingFinalizationModel
             HoiminOracle.ProcessOutputProofs
+            HoiminOracle.ProcessSpoolFailure
             HoiminOracle.ProgressDecisionProofs
             HoiminOracle.Proofs
             HoiminOracle.ReportSequenceProofs
@@ -1334,6 +1335,8 @@ jobs:
             lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl
           run_guard check-process-output-drain \
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
+          run_guard check-process-spool-failure \
+            lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
           run_guard check-session-load-recheck \
