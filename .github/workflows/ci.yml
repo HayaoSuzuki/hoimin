@@ -685,6 +685,7 @@ jobs:
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWrite
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerCases
             HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWriteCases
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWait
             HoiminOracle.ProjectedDiskStopModel
             HoiminOracle.CleanupDiskStopModel
             HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
