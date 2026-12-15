@@ -698,6 +698,7 @@ jobs:
             HoiminOracle.CandidateDispatchITF
             HoiminOracle.CandidateDispatchDrainITF
             HoiminOracle.WorkerSettlementITF
+            HoiminOracle.WorkerSettlementFailureITF
             HoiminOracle.WorkerSettlementResume
             HoiminOracle.WorkerSettlementResumeProofs
             HoiminOracle.WorkerSettlementResumeStream

@@ -1,4 +1,5 @@
 import HoiminOracle.WorkerSettlementITF
+import HoiminOracle.WorkerSettlementFailureITF
 import HoiminOracle.WorkerSettlementResumeITF
 import HoiminOracle.WorkerSettlementProgress
 import HoiminOracle.WorkerSettlementStreamGraph
@@ -72,11 +73,15 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] =>
     let status ← ITF.sensitivity
     if status != 0 then return status
-    HoiminOracle.WorkerSettlement.Resume.ITF.sensitivity
+    let resumed ← HoiminOracle.WorkerSettlement.Resume.ITF.sensitivity
+    if resumed != 0 then return resumed
+    HoiminOracle.WorkerSettlement.Failure.ITF.sensitivity
   | ["--check-quint", dir] =>
     let status ← ITF.check dir
     if status != 0 then return status
-    HoiminOracle.WorkerSettlement.Resume.ITF.check dir
+    let resumed ← HoiminOracle.WorkerSettlement.Resume.ITF.check dir
+    if resumed != 0 then return resumed
+    HoiminOracle.WorkerSettlement.Failure.ITF.check dir
   | _ =>
     IO.eprintln "usage: generate_worker_settlement --output PATH | --check PATH | --sensitivity | --check-quint DIR | --output-stream PATH | --check-stream PATH | --output-resume PATH | --check-resume PATH"
     return 2
