@@ -5494,15 +5494,12 @@ collector propagates the error.
 
 [SpoolFinalization](../HoiminOracle/HoiminOracle/SpoolFinalization.lean)
 connects the three loops to the physical ring built from the input
-chunks. Under successful I/O, the final bytes match the stream rule
-including the strict marker boundary. This holds for any stream when
-the retention capacity is below the counter maximum, and for any
-representable stream otherwise. At a scaled maximum and capacity of
-three, four bytes can leave the counter at three and the unrotated
-file at `[4, 2, 3]`. The model makes no claim that a host can store a
-file of length `u64::MAX`. For budgeted writes the strict owned limit
-rules this case out if the limit fits the counter and the cached bound
-and fresh samples cover the spool's previous extent.
+chunks. It retains the old count-only decision as a counterexample.
+At a scaled maximum and capacity of three, four bytes leave the counter
+at three and the unrotated file at `[4, 2, 3]`. The strict owned limit
+rules this case out for budgeted writes if the limit fits the counter
+and the accounting bounds cover the spool's old extent. The current
+collector also handles unbudgeted streams through a separate flag.
 
 [SpoolReversalCases](../HoiminOracle/HoiminOracle/SpoolReversalCases.lean)
 generates [86 transfer histories](../HoiminOracle/corpus/process-spool-reversal.jsonl).
@@ -5519,6 +5516,51 @@ shorter or longer. Both mismatches must fail before any rearrangement.
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-reversal corpus/process-spool-reversal.jsonl)
 cargo test --locked -p hoimin-cli --lib spool_reversal::
+```
+
+### Output counts at the 64-bit limit
+
+[SpoolCounter](../HoiminOracle/HoiminOracle/SpoolCounter.lean) checks
+the collector's truncation flag. Before adding a chunk to the saturated
+count, the collector compares its length with the space remaining in
+the ring. Once set, the flag stays true even across empty chunks. Under
+successful I/O this gives the reference bytes for every finite ordered
+stream at any representable capacity, including the counter maximum.
+
+[SpoolWords](../HoiminOracle/HoiminOracle/SpoolWords.lean) implements the
+counter, remaining space and cursor update with Lean `UInt64` operations.
+The proof relates them to the mathematical byte total and the physical
+ring. It covers the conditional subtraction used to avoid overflowing
+the cursor sum. The finalization theorem uses the computed cursor and
+truncation flag and assumes each individual chunk length fits in 64 bits.
+
+The [72 histories](../HoiminOracle/corpus/process-spool-counter.jsonl)
+use exact mathematical sums to predict 432 states. The generator checks
+the word-sized model against every prediction for counts, cursor and
+flag. Rust replays the increments with the collector's actual counter
+and checks what reaches the sink at every prefix. Thirteen states need
+truncation even though the saturated observed and retained counts agree.
+This is an arithmetic test with a recording sink. It never allocates
+the corresponding giant streams or assumes a host can store such files.
+
+[SpoolPartitions](../HoiminOracle/HoiminOracle/SpoolPartitions.lean)
+proves that any increment can be replaced by nonempty reads of at most
+8 KiB without changing the state after that increment. In particular,
+a sequence of such lengths totaling `u64::MAX` and the same sequence
+followed by one byte yield identical saturated counts at maximum capacity.
+Only the second sequence requires truncation. This witness concerns
+receive lengths and makes no assumption about host storage.
+
+The output reference still stores the two counts and the spool token.
+Both counts reach the maximum in 21 states. At this boundary an exact
+fill and a longer stream produce the same counts. Lean proves these
+are the only ambiguous counts. Rust checks the baseline diagnostic
+label for every state, including `truncated=unknown` at that boundary.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-counter corpus/process-spool-counter.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_counter::
+cargo test --locked -p hoimin-cli --test baseline_output --test process_handler
 ```
 
 ## Reduce execution-output copy
