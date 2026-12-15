@@ -337,6 +337,8 @@ pub struct RunControl {
     #[cfg(test)]
     managed_root_paths: Arc<std::sync::Mutex<Vec<Utf8PathBuf>>>,
     #[cfg(test)]
+    delivery_child: Arc<std::sync::Mutex<std::sync::Weak<ManagedChild>>>,
+    #[cfg(test)]
     finalization_events: Arc<std::sync::Mutex<Vec<&'static str>>>,
     #[cfg(test)]
     recovery_probe: Option<Arc<tests::recovery_scheduler::Probe>>,
@@ -506,6 +508,8 @@ impl RunControl {
             #[cfg(test)]
             managed_root_paths: Arc::new(std::sync::Mutex::new(Vec::new())),
             #[cfg(test)]
+            delivery_child: Arc::default(),
+            #[cfg(test)]
             finalization_events: Arc::new(std::sync::Mutex::new(Vec::new())),
             #[cfg(test)]
             recovery_probe: None,
@@ -576,6 +580,9 @@ impl RunControl {
 
     #[cfg(test)]
     fn observe_managed_roots(&self, roots: &ManagedShellRoots) {
+        if let Some(child) = roots.delivery_spool.lock().unwrap().as_ref() {
+            *self.delivery_child.lock().unwrap() = Arc::downgrade(child);
+        }
         *self
             .managed_root_paths
             .lock()
@@ -4078,6 +4085,8 @@ async fn run_loop_context(
                                         return Err(limit.expiry_error(process_tasks.len(), io_tasks.len() + 1));
                                     }
                                     () = control.cancelled(), if !stop_signalled => {
+                                        #[cfg(test)]
+                                        control.observe_finalization_event("final_report_cancel_observed");
                                         cancellation.cancel();
                                         stop_signalled = true;
                                         control.establish_event_shutdown_budget(
@@ -9796,7 +9805,7 @@ mod tests {
         exit_code: Option<i32>,
     }
 
-    #[derive(serde::Deserialize)]
+    #[derive(Debug, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct ResumeDeliveryExpectation {
         resumes_prior: bool,
@@ -9916,7 +9925,13 @@ mod tests {
                 .expect("original delivery root");
             assert!(original.exists(), "{id}: original delivery root");
         }
-        resume_after_final_delivery(config, &session, &prior, &case).await;
+        if !case.commit_ok {
+            rusqlite::Connection::open(&session)
+                .unwrap()
+                .execute_batch("DROP TRIGGER reject_finish; DROP TABLE finish_fault;")
+                .unwrap();
+        }
+        resume_after_final_delivery(config, &session, &prior, id, &case.expected_resume).await;
     }
 
     fn delivery_session_test_config(
@@ -10064,16 +10079,9 @@ mod tests {
         config: RunConfig<hoimin_core::EnvironmentRequest>,
         session: &Utf8Path,
         prior: &StoredDeliveryRun,
-        case: &FinalDeliveryCase,
+        id: &str,
+        expected: &ResumeDeliveryExpectation,
     ) {
-        let id = &case.id;
-        let expected = &case.expected_resume;
-        if !case.commit_ok {
-            rusqlite::Connection::open(session)
-                .unwrap()
-                .execute_batch("DROP TRIGGER reject_finish; DROP TABLE finish_fault;")
-                .unwrap();
-        }
         let mut config = config.into_data();
         config.session = hoimin_core::SessionMode::Resume(hoimin_core::SessionConfig {
             path: session.to_owned(),
@@ -10128,7 +10136,7 @@ mod tests {
                 "{id}"
             );
         }
-        let executed = assert_delivery_resume_outcomes(&bytes, prior, &current, case);
+        let executed = assert_delivery_resume_outcomes(&bytes, prior, &current, id, expected);
         let metrics: hoimin_core::RunMetrics =
             serde_json::from_slice(&std::fs::read(metrics_path).unwrap()).unwrap();
         assert_eq!(metrics.run_id, current.run_id, "{id}");
@@ -10140,9 +10148,9 @@ mod tests {
         stdout: &[u8],
         prior: &StoredDeliveryRun,
         current: &StoredDeliveryRun,
-        case: &FinalDeliveryCase,
+        id: &str,
+        expected: &ResumeDeliveryExpectation,
     ) -> u64 {
-        let id = &case.id;
         let mut reported = BTreeMap::new();
         let mut reused = BTreeSet::new();
         let mut executed = 0;
@@ -10171,7 +10179,7 @@ mod tests {
             };
             assert!(reported.insert(mutant, stored).is_none(), "{id}");
         }
-        let expected_reuse = if case.expected_resume.resumes_prior {
+        let expected_reuse = if expected.resumes_prior {
             prior.outcomes.keys().cloned().collect()
         } else {
             BTreeSet::new()

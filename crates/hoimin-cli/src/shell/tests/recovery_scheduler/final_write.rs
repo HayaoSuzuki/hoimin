@@ -3,6 +3,8 @@
 use super::*;
 use std::io;
 
+mod wait;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Record {
@@ -55,12 +57,18 @@ struct Expected {
 struct Capture {
     actions: Arc<Mutex<Vec<&'static str>>>,
     observed: RunControl,
+    gate: Option<Arc<wait::Gate>>,
 }
 
 impl Capture {
     // Outer finalization may flush again after reporting the error.
     fn delivering(&self) -> bool {
-        !self.actions.lock().unwrap().is_empty()
+        let actions = self.actions.lock().unwrap();
+        if self.gate.as_ref().is_some_and(|gate| gate.detached) {
+            // A detached flush can reach stderr after cleanup is deferred.
+            return !actions.is_empty();
+        }
+        !actions.is_empty()
             && !self
                 .observed
                 .finalization_events()
@@ -69,6 +77,9 @@ impl Capture {
 
     fn attempt(&self, action: &'static str, fail: bool) -> io::Result<()> {
         self.actions.lock().unwrap().push(action);
+        if let Some(gate) = &self.gate {
+            gate.pause(action)?;
+        }
         if fail {
             return Err(io::Error::other(format!("injected final {action} failure")));
         }
@@ -123,6 +134,14 @@ struct Stderr {
     capture: Capture,
 }
 
+impl Drop for Stderr {
+    fn drop(&mut self) {
+        if let Some(gate) = &self.capture.gate {
+            gate.finished();
+        }
+    }
+}
+
 impl Write for Stderr {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         Ok(bytes.len())
@@ -160,26 +179,26 @@ fn errors(error: &str) -> Vec<&'static str> {
     found.into_iter().map(|(_, name)| name).collect()
 }
 
-fn check_report(bytes: &[u8], trial: &Trial) -> hoimin_core::MutantStarted {
-    let started = first_started_mutant(bytes);
-    let reported = read_reported_mutant(bytes, &started.run_id, &started.mutant_id).unwrap();
-    assert_eq!(
-        reported.outcome.status(),
-        hoimin_core::MutationStatus::Survived
-    );
+fn check_frame(
+    bytes: &[u8],
+    run_id: &str,
+    code: i32,
+    complete: bool,
+    execution: DiskCleanupStatus,
+) -> &'static str {
     let last = bytes.split_inclusive(|b| *b == b'\n').next_back().unwrap();
-    let frame = match serde_json::from_slice::<OutputEvent>(last) {
+    match serde_json::from_slice::<OutputEvent>(last) {
         Ok(OutputEvent::RunFinished(summary)) => {
-            assert_eq!(summary.run_id, started.run_id);
-            assert_eq!(summary.exit_code, trial.recovery.steps.last().unwrap().2);
-            assert!(!summary.complete);
+            assert_eq!(summary.run_id, run_id);
+            assert_eq!(summary.exit_code, code);
+            assert_eq!(summary.complete, complete);
             let cleanup = summary
                 .disk
                 .cleanup
                 .iter()
                 .find(|c| c.root_id == "execution")
                 .unwrap();
-            assert_eq!(cleanup.status, trial.recovery.cleanup);
+            assert_eq!(cleanup.status, execution);
             if last.ends_with(b"\n") {
                 "line"
             } else {
@@ -196,7 +215,23 @@ fn check_report(bytes: &[u8], trial: &Trial) -> hoimin_core::MutantStarted {
             "fragment"
         }
         other => panic!("unexpected last record {other:?}"),
-    };
+    }
+}
+
+fn check_report(bytes: &[u8], trial: &Trial) -> hoimin_core::MutantStarted {
+    let started = first_started_mutant(bytes);
+    let reported = read_reported_mutant(bytes, &started.run_id, &started.mutant_id).unwrap();
+    assert_eq!(
+        reported.outcome.status(),
+        hoimin_core::MutationStatus::Survived
+    );
+    let frame = check_frame(
+        bytes,
+        &started.run_id,
+        trial.recovery.steps.last().unwrap().2,
+        false,
+        trial.recovery.cleanup,
+    );
     assert_eq!(frame, trial.expected.frame, "{trial:?}");
     let mut summaries = complete_delivery_events(bytes).filter_map(|event| match event {
         OutputEvent::RunFinished(summary) => Some(summary.complete),
@@ -287,6 +322,7 @@ async fn replay_trial(trial: Trial) {
     let capture = Capture {
         actions: Arc::default(),
         observed: control.clone(),
+        gate: None,
     };
     let stdout = CollectingWriter::default();
     let writer = Stdout {
