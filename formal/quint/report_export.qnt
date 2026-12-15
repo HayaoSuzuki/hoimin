@@ -147,6 +147,19 @@ module ReportExportModel {
     handoff' = { ...handoff, wait: InstallationUnconfirmed(exit) },
   }
 
+  // remove_open_dir can block after the last private file name has
+  // gone. Its outcome has no further effect on the staging ledger.
+  action stopDuringRemoval(interrupted: bool): bool = all {
+    handoff.operation == Idle and handoff.wait == Waiting,
+    P::s.command == P::AwaitingExit,
+    not(P::s.temporary) and handoff.alias == NoAlias,
+    B::s.staged == 0 and B::s.pending.bytes == 0,
+    P::s.result == P::Saved or P::protectedCollision,
+    P::idle, B::idle,
+    val exit = if (interrupted or P::s.report.exit == 130) 130 else 2
+    handoff' = { ...handoff, wait: InstallationUnconfirmed(exit) },
+  }
+
   action releaseEarly = all {
     ALLOW_EARLY_RELEASE and handoff.operation == Installing and handoff.wait != Waiting,
     P::idle, B::observePublication, handoff' = handoff,
@@ -177,7 +190,8 @@ module ReportExportModel {
     finishReadBack(true), finishReadBack(false), competingFile, stop(P::Deadline), stop(P::Interrupted),
     beginInstall, finishInstall(true, false), finishInstall(true, true), finishInstall(false, false),
     settleAlias(true), settleAlias(false), stopWaiting(false),
-    stopWaiting(true), stopDuringCleanup(false), stopDuringCleanup(true), releaseEarly,
+    stopWaiting(true), stopDuringCleanup(false), stopDuringCleanup(true),
+    stopDuringRemoval(false), stopDuringRemoval(true), releaseEarly,
     cancelStaging, confirmDiscard, finishCommand,
   }
 
@@ -206,6 +220,12 @@ module ReportExportModel {
 
   action aliasCutoffStep = cleanupCutoff(false)
   action collisionCutoffStep = cleanupCutoff(true)
+
+  action removalCutoffStep =
+    if (P::s.phase == P::Finished) stopDuringRemoval(false)
+    else if (P::s.phase != P::Checked) any { prepareThroughSync, beginReadBack, finishReadBack(true) }
+    else if (handoff.operation == Idle) beginInstall
+    else finishInstall(true, false)
 
   action footerRefusalStep =
     if (P::s.phase == P::Initial) start(P::completeRun)

@@ -2963,6 +2963,7 @@ MODELS = (
             "stoppedReadBackStep",
             "aliasCutoffStep",
             "collisionCutoffStep",
+            "removalCutoffStep",
         ),
         scenario_steps=16,
         test_suite=("report_export_test.qnt", "ReportExportTest"),

@@ -299,7 +299,7 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
           "tag": "NoError",
@@ -363,9 +363,9 @@
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Running",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -433,7 +433,7 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
           "tag": "NoError",
@@ -443,7 +443,7 @@
         },
         "pending": {
           "bytes": {
-            "#bigint": "1"
+            "#bigint": "0"
           },
           "sample": {
             "destinationFree": {
@@ -485,9 +485,9 @@
           }
         },
         "destination": {
-          "tag": "Vacant",
+          "tag": "Existing",
           "value": {
-            "#tup": []
+            "#bigint": "42"
           }
         },
         "diagnostic": {
@@ -497,9 +497,9 @@
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Running",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -509,7 +509,7 @@
           }
         },
         "protected": {
-          "#bigint": "0"
+          "#bigint": "42"
         },
         "ranTest": false,
         "readback": {
@@ -567,17 +567,17 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
-          "tag": "IoError",
+          "tag": "NoError",
           "value": {
             "#tup": []
           }
         },
         "pending": {
           "bytes": {
-            "#bigint": "0"
+            "#bigint": "1"
           },
           "sample": {
             "destinationFree": {
@@ -599,7 +599,7 @@
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
@@ -619,9 +619,9 @@
           }
         },
         "destination": {
-          "tag": "Vacant",
+          "tag": "Existing",
           "value": {
-            "#tup": []
+            "#bigint": "42"
           }
         },
         "diagnostic": {
@@ -631,9 +631,9 @@
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Running",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -643,7 +643,7 @@
           }
         },
         "protected": {
-          "#bigint": "0"
+          "#bigint": "42"
         },
         "ranTest": false,
         "readback": {
@@ -701,17 +701,17 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
-          "tag": "IoError",
+          "tag": "NoError",
           "value": {
             "#tup": []
           }
         },
         "pending": {
           "bytes": {
-            "#bigint": "0"
+            "#bigint": "1"
           },
           "sample": {
             "destinationFree": {
@@ -733,7 +733,7 @@
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
@@ -759,19 +759,22 @@
           }
         },
         "diagnostic": {
-          "tag": "Quiet",
+          "tag": "SaveError",
+          "value": {
+            "tag": "LiveOutputFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "liveRun": {
+          "tag": "Ended",
           "value": {
             "#tup": []
           }
         },
-        "liveRun": {
-          "tag": "SummarySent",
-          "value": {
-            "#bigint": "0"
-          }
-        },
         "phase": {
-          "tag": "Writing",
+          "tag": "Finished",
           "value": {
             "#tup": []
           }
@@ -791,17 +794,20 @@
         },
         "report": {
           "exit": {
-            "#bigint": "0"
+            "#bigint": "2"
           },
-          "finalEvent": true,
+          "finalEvent": false,
           "jsonl": {
             "#bigint": "1"
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "Failed",
           "value": {
-            "#tup": []
+            "tag": "LiveOutputFailed",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "synced": false,
@@ -835,10 +841,10 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
-          "tag": "IoError",
+          "tag": "NoError",
           "value": {
             "#tup": []
           }
@@ -867,7 +873,7 @@
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
@@ -876,7 +882,7 @@
           "#bigint": "0"
         },
         "staged": {
-          "#bigint": "0"
+          "#bigint": "1"
         }
       },
       "ReportExportModel::P::s": {
@@ -895,16 +901,16 @@
         "diagnostic": {
           "tag": "SaveError",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Ended",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -928,9 +934,9 @@
         },
         "report": {
           "exit": {
-            "#bigint": "0"
+            "#bigint": "2"
           },
-          "finalEvent": true,
+          "finalEvent": false,
           "jsonl": {
             "#bigint": "1"
           }
@@ -938,7 +944,7 @@
         "result": {
           "tag": "Failed",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }
@@ -975,10 +981,10 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
-          "tag": "IoError",
+          "tag": "Cancelled",
           "value": {
             "#tup": []
           }
@@ -1016,14 +1022,14 @@
           "#bigint": "0"
         },
         "staged": {
-          "#bigint": "0"
+          "#bigint": "1"
         }
       },
       "ReportExportModel::P::s": {
         "command": {
-          "tag": "Returned",
+          "tag": "AwaitingExit",
           "value": {
-            "#bigint": "2"
+            "#tup": []
           }
         },
         "destination": {
@@ -1035,16 +1041,16 @@
         "diagnostic": {
           "tag": "SaveError",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Ended",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -1068,9 +1074,9 @@
         },
         "report": {
           "exit": {
-            "#bigint": "0"
+            "#bigint": "2"
           },
-          "finalEvent": true,
+          "finalEvent": false,
           "jsonl": {
             "#bigint": "1"
           }
@@ -1078,7 +1084,7 @@
         "result": {
           "tag": "Failed",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }
@@ -1115,10 +1121,150 @@
       },
       "ReportExportModel::B::s": {
         "decoded": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "error": {
-          "tag": "IoError",
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      },
+      "ReportExportModel::P::s": {
+        "command": {
+          "tag": "Returned",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#bigint": "42"
+          }
+        },
+        "diagnostic": {
+          "tag": "SaveError",
+          "value": {
+            "tag": "LiveOutputFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "liveRun": {
+          "tag": "Ended",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "42"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "2"
+          },
+          "finalEvent": false,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Failed",
+          "value": {
+            "tag": "LiveOutputFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "synced": false,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ReportExport::ReportExportModel::handoff": {
+        "alias": {
+          "tag": "NoAlias",
+          "value": {
+            "#tup": []
+          }
+        },
+        "footerWritten": false,
+        "operation": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        }
+      },
+      "ReportExportModel::B::s": {
+        "decoded": {
+          "#bigint": "1"
+        },
+        "error": {
+          "tag": "Cancelled",
           "value": {
             "#tup": []
           }
@@ -1175,16 +1321,16 @@
         "diagnostic": {
           "tag": "SaveError",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }
           }
         },
         "liveRun": {
-          "tag": "SummarySent",
+          "tag": "Ended",
           "value": {
-            "#bigint": "0"
+            "#tup": []
           }
         },
         "phase": {
@@ -1208,9 +1354,9 @@
         },
         "report": {
           "exit": {
-            "#bigint": "0"
+            "#bigint": "2"
           },
-          "finalEvent": true,
+          "finalEvent": false,
           "jsonl": {
             "#bigint": "1"
           }
@@ -1218,7 +1364,7 @@
         "result": {
           "tag": "Failed",
           "value": {
-            "tag": "WriteFailed",
+            "tag": "LiveOutputFailed",
             "value": {
               "#tup": []
             }

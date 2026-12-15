@@ -135,6 +135,16 @@ theorem cleanup_wait (s t : State) (cancel : Bool)
   simp at h
   grind
 
+theorem removal_wait (s t : State) (cancel : Bool)
+    (h : step s (.stopDuringRemoval cancel) = some t) :
+    s.operation = .idle ∧ s.unconfirmed = none ∧ s.output.command = none ∧
+    s.output.temporary = false ∧ s.alias = .absent ∧ s.budget.staged = 0 ∧
+    s.budget.pending = 0 ∧ t.output = s.output ∧ t.budget = s.budget ∧ t.alias = s.alias ∧
+    t.unconfirmed = some (if cancel || s.output.report.code == 130 then 130 else 2) := by
+  simp only [step, admitted] at h
+  simp at h
+  grind
+
 theorem after_stopped_read (s : State) (accepted : Bool) (read : s.operation = .reading)
     (done : s.output.phase = .finished) :
     step s (.finishRead accepted) = some { s with operation := .idle } := by

@@ -82,6 +82,26 @@ module ReportExportTest {
     .then(beginInstall).then(stopWaiting(false)).then(finishInstall(true, true))
     .then(stopDuringCleanup(true).fail())
 
+  run directoryCutoffAfterRenameTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, false)).then(stopDuringRemoval(false))
+    .expect(lateCommit and Safety).then(finishCommand.fail())
+
+  run directoryCutoffAfterCollisionTest = init.then(checkedArchive)
+    .then(beginInstall).then(competingFile).then(finishInstall(true, true))
+    .then(cancelStaging).then(confirmDiscard).then(stopDuringRemoval(true))
+    .expect(handoff.wait == InstallationUnconfirmed(130) and not(collisionRetainsCharge) and Safety)
+
+  run ownedAliasPreventsDirectoryCutoffTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, true)).then(stopDuringRemoval(false).fail())
+
+  run retainedAliasPreventsDirectoryCutoffTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, true)).then(settleAlias(false))
+    .then(stopDuringRemoval(false).fail())
+
+  run confirmedExitPreventsDirectoryCutoffTest = init.then(checkedArchive)
+    .then(beginInstall).then(finishInstall(true, false)).then(finishCommand)
+    .then(stopDuringRemoval(false).fail())
+
   run publishedHardLinkSurvivesStagingAliasCleanupErrorTest = init.then(checkedArchive)
     .then(beginInstall).then(finishInstall(true, true)).then(settleAlias(false))
     .then(finishCommand).expect(savedWithAlias and Safety)
