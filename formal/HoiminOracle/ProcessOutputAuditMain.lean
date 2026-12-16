@@ -20,6 +20,7 @@ import HoiminOracle.DrainAccountingCases
 import HoiminOracle.DispatchRegistrationCases
 import HoiminOracle.ShellDrainCases
 import HoiminOracle.EffectRoutingRust
+import HoiminOracle.EffectQueueCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -551,6 +552,13 @@ def renderShellDrainCorpus : String :=
       ("admitted", Lean.toJson r.admitted), ("safe", Lean.toJson r.safe),
       ("quiescent", Lean.toJson r.quiescent)]).compress ++ "\n")
 
+def renderEffectQueueCorpus : String :=
+  String.join (HoiminOracle.EffectQueue.casesToRun.map fun r =>
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("early", Lean.toJson (r.earlyStops.map (·.name))),
+      ("late", .str r.lateStop.name), ("deferred", Lean.toJson r.deferred),
+      ("snapshots", Lean.toJson r.snapshots), ("retired", Lean.toJson r.retired)]).compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -639,6 +647,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.ShellDrain.audit && HoiminOracle.ShellDrain.sensitive do
     IO.eprintln "shell drain evidence or dispatch refusal changed"
+    return .error 2
+  unless HoiminOracle.EffectQueue.audit && HoiminOracle.EffectQueue.sensitive do
+    IO.eprintln "effect queue retirement or protected head changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -744,6 +755,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-shell-drain", path] => checkCorpus path renderShellDrainCorpus
   | ["--output-effect-routing", path] => writeCorpus path HoiminOracle.EffectRouting.render
   | ["--check-effect-routing", path] => checkCorpus path HoiminOracle.EffectRouting.render
+  | ["--output-effect-queue", path] => writeCorpus path renderEffectQueueCorpus
+  | ["--check-effect-queue", path] => checkCorpus path renderEffectQueueCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -751,7 +764,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-child-lifecycle | --check-child-lifecycle | --output-drain-accounting | --check-drain-accounting | --output-dispatch-registration | --check-dispatch-registration | --output-shell-drain | --check-shell-drain | --output-effect-routing | --check-effect-routing | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-child-lifecycle | --check-child-lifecycle | --output-drain-accounting | --check-drain-accounting | --output-dispatch-registration | --check-dispatch-registration | --output-shell-drain | --check-shell-drain | --output-effect-routing | --check-effect-routing | --output-effect-queue | --check-effect-queue | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
