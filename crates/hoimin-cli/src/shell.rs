@@ -3444,6 +3444,8 @@ async fn run_loop_context(
     mut interrupts: crate::interrupt::InterruptMonitor,
     prepared_monitor: DiskMonitor,
 ) -> Result<i32, String> {
+    #[cfg(test)]
+    let mut routing_audit = tests::shell_drain::SchedulerAudit::start(&context.process);
     context.git = crate::target::git::GitRunner::for_run(control.start_gate(), timing.deadline);
     #[cfg(test)]
     if let Some(failure) = control.historical_git_failure {
@@ -3659,6 +3661,8 @@ async fn run_loop_context(
                 }
                 let cleaning = matches!(effect, RunEffect::Cleanup(_));
                 if cleaning && finalization.inner_drains_pending() {
+                    #[cfg(test)]
+                    routing_audit.drain(&context.process, &finalization);
                     let monitor = disk_monitor
                         .as_ref()
                         .expect("disk monitor started before cleanup");
@@ -3839,7 +3843,10 @@ async fn run_loop_context(
                         );
                     }
                     #[cfg(test)]
-                    control.observe_effect_dispatch();
+                    {
+                        routing_audit.admit(&effect);
+                        control.observe_effect_dispatch();
+                    }
                 }
                 #[cfg(test)]
                 if matches!(&effect, RunEffect::FinishSession(_)) {
@@ -3879,6 +3886,8 @@ async fn run_loop_context(
                                     priority_event = Some(event);
                                     break;
                                 };
+                                #[cfg(test)]
+                                routing_audit.submit(id);
                                 spawn_process(
                                     &context.process,
                                     request,
@@ -3932,6 +3941,8 @@ async fn run_loop_context(
                                     priority_event = Some(event);
                                     break;
                                 };
+                                #[cfg(test)]
+                                routing_audit.submit(id);
                                 spawn_process(
                                     &context.process,
                                     request,
@@ -5167,6 +5178,8 @@ async fn run_loop_context(
         Ok((state.exit_code(), state.run_id().to_owned()))
     }
     .await;
+    #[cfg(test)]
+    routing_audit.drain(&context.process, &finalization);
     let outer_finalization = async |interrupts: &mut crate::interrupt::InterruptMonitor| {
         let mut post_report_output = false;
         ensure_outer_finalization_budget(
@@ -5688,6 +5701,8 @@ async fn run_loop_context(
         {
             let _ = budget.wait(context.report.flush()).await;
         }
+        #[cfg(test)]
+        routing_audit.drain(&context.process, &finalization);
         match (result, archive_exit) {
             (_, Some(130)) | (Ok(130), _) => Ok(130),
             (Ok(2), _) => Ok(2),
@@ -6493,7 +6508,7 @@ mod tests {
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
-    mod shell_drain;
+    pub(super) mod shell_drain;
     mod shutdown_window;
 
     use super::*;

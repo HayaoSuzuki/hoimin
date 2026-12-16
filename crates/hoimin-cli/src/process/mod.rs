@@ -340,6 +340,8 @@ pub struct ProcessHandler {
     output_dir: Utf8PathBuf,
     output_budget: Option<Arc<DiskWriteBudget>>,
     active_lifecycles: Arc<AtomicUsize>,
+    #[cfg(test)]
+    registrations: Arc<std::sync::OnceLock<Mutex<Vec<EffectId>>>>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
@@ -475,6 +477,8 @@ impl ProcessHandler {
             output_dir,
             output_budget: None,
             active_lifecycles: Arc::new(AtomicUsize::new(0)),
+            #[cfg(test)]
+            registrations: Arc::default(),
             active_processes: Arc::new(AtomicUsize::new(0)),
             active_output_drains: Arc::new(AtomicUsize::new(0)),
             process_reap_failed: Arc::new(AtomicBool::new(false)),
@@ -499,6 +503,11 @@ impl ProcessHandler {
     pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
         self.output_budget = Some(budget);
         self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn observe_registrations_for_tests(&self) -> &Mutex<Vec<EffectId>> {
+        self.registrations.get_or_init(Mutex::default)
     }
 
     #[cfg(test)]
@@ -715,6 +724,10 @@ impl ProcessHandler {
         request: ProcessRequest,
     ) -> impl Future<Output = Result<ProcessFinished, EffectFailed>> + Send + 'static + use<> {
         let activity = ActiveCounter::enter(Arc::clone(&self.active_lifecycles));
+        #[cfg(test)]
+        if let Some(ids) = self.registrations.get() {
+            ids.lock().unwrap().push(request.process.id);
+        }
         self.clone().run_registered(request, activity)
     }
 

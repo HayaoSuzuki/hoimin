@@ -2,6 +2,75 @@
 use super::*;
 use serde::Deserialize;
 
+/// Compare actual registrations across all handler clones with the ordered
+/// sequence of prepared requests that won the scheduler's dispatch lock.
+#[derive(Default)]
+pub(in crate::shell) struct SchedulerAudit {
+    charged: u64,
+    worker: Option<EffectId>,
+    submitted: Vec<EffectId>,
+    draining: bool,
+}
+
+impl SchedulerAudit {
+    pub(in crate::shell) fn start(process: &ProcessHandler) -> Self {
+        assert!(
+            process
+                .observe_registrations_for_tests()
+                .lock()
+                .unwrap()
+                .is_empty()
+        );
+        Self::default()
+    }
+
+    pub(in crate::shell) fn admit(&mut self, effect: &RunEffect) {
+        assert!(!self.draining, "admission after drain entry");
+        self.charged += 1;
+        self.worker = match effect {
+            RunEffect::RunBaseline(_) | RunEffect::RunMutant(_) => Some(effect.id()),
+            RunEffect::AnalyzeFile(_) => None,
+            _ => panic!("unexpected guarded effect {effect:?}"),
+        };
+    }
+
+    pub(in crate::shell) fn submit(&mut self, id: EffectId) {
+        assert!(!self.draining, "submission after drain entry");
+        assert_eq!(self.worker.take(), Some(id));
+        self.submitted.push(id);
+    }
+
+    pub(in crate::shell) fn drain(
+        &mut self,
+        process: &ProcessHandler,
+        state: &ExecutionFinalization,
+    ) {
+        self.draining = true;
+        assert_eq!(state.snapshot().dispatched, self.charged);
+        assert_eq!(
+            *process.observe_registrations_for_tests().lock().unwrap(),
+            self.submitted,
+            "handler registrations differ from scheduled submissions"
+        );
+    }
+}
+
+#[test]
+#[should_panic(expected = "handler registrations differ from scheduled submissions")]
+fn audit_detects_unpolled_work_from_an_independent_clone() {
+    let dir = tempfile::tempdir().unwrap();
+    let process = ProcessHandler::new(
+        ResourceBackend::Portable(PortableBackend::for_tests()),
+        Utf8PathBuf::from_path_buf(dir.path().to_owned()).unwrap(),
+    );
+    let other = process.clone();
+    let mut audit = SchedulerAudit::start(&process);
+    let [(baseline, _), _] = worker_dispatch_requests(Vec::new());
+    drop(other.register_run(baseline.request));
+    assert_eq!(process.active_lifecycles_for_tests(), 0);
+    audit.drain(&process, &ExecutionFinalization::new().unwrap());
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
