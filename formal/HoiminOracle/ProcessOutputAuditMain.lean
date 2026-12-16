@@ -277,14 +277,18 @@ def renderSerialCorpus : String :=
   String.join (HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.map fun c =>
     let site := match c.site with
       | .header => "header" | .body => "body" | .primary => "primary"
-    let timing := match c.timing with
-      | .normal => "normal" | .cancelEarly => "cancel_early" | .cancelLate => "cancel_late"
-      | .deadlineEarly => "deadline_early" | .deadlineLate => "deadline_late"
-      | .diskEarly => "disk_early" | .diskLate => "disk_late"
+    let trigger := match c.trigger with
+      | .normal => "normal" | .cancel => "cancel" | .deadline => "deadline"
+      | .disk => "disk" | .lateCancel => "late_cancel"
+    let sample := match c.sample with
+      | .early => "early" | .waiting => "waiting" | .exact => "exact" | .after => "after"
+    let expiry := c.expiry.map fun cause => match cause with
+      | .cancel => "cancellation" | .deadline => "total timeout" | .disk => "failure"
     let t := c.trace
     let row := Lean.Json.mkObj [
-      ("schema", Lean.toJson (1 : Nat)), ("site", .str site), ("flush", Lean.toJson c.flush),
-      ("timing", .str timing), ("exit", Lean.toJson c.exit),
+      ("schema", Lean.toJson (2 : Nat)), ("site", .str site), ("flush", Lean.toJson c.flush),
+      ("trigger", .str trigger), ("sample", .str sample), ("expiry", Lean.toJson expiry),
+      ("exit", Lean.toJson c.exit),
       ("steps", Lean.toJson (c.steps.map fun step => match step with
         | .baseline => "baseline" | .cancel => "cancel"
         | .deadline => "deadline" | .disk => "disk")),
@@ -349,7 +353,7 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless HoiminOracle.BaselineOutput.Handoff.cases.length == 198 do
     IO.eprintln "baseline handoff cases do not cover the closed table"
     return .error 2
-  unless HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.length == 42 do
+  unless HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.length == 102 do
     IO.eprintln "baseline shutdown scenarios do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do

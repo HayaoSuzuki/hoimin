@@ -19,14 +19,21 @@ enum Site {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum Timing {
+enum Trigger {
     Normal,
-    CancelEarly,
-    CancelLate,
-    DeadlineEarly,
-    DeadlineLate,
-    DiskEarly,
-    DiskLate,
+    Cancel,
+    Deadline,
+    Disk,
+    LateCancel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Sample {
+    Early,
+    Waiting,
+    Exact,
+    After,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -41,17 +48,50 @@ enum Step {
 #[derive(Debug, Default)]
 struct History {
     request: Option<EffectId>,
+    returned: bool,
     steps: Vec<Step>,
 }
 
-#[derive(Debug, Default)]
-pub(in crate::shell) struct Probe(Mutex<History>);
+#[derive(Debug)]
+pub(in crate::shell) struct Probe {
+    history: Mutex<History>,
+    sample: Sample,
+}
 
 impl Probe {
+    // The wait has returned. Delay only the driver's fresh clock sample,
+    // without changing the reply, the deadline, or the comparison.
+    pub(in crate::shell) async fn before_sample(
+        &self,
+        event: &RunEvent,
+        due: tokio::time::Instant,
+    ) {
+        let RunEvent::OutputEmitted(ack) = event else {
+            panic!("unexpected serial reply {event:?}");
+        };
+        {
+            let mut history = self.history.lock().unwrap();
+            assert_eq!(Some(ack.id), history.request);
+            assert!(!history.returned);
+            history.returned = true;
+        }
+        let target = match self.sample {
+            Sample::Early => return,
+            Sample::Waiting => panic!("held writer returned before expiry"),
+            Sample::Exact => due,
+            Sample::After => due + Duration::from_nanos(1),
+        };
+        tokio::time::pause();
+        let now = tokio::time::Instant::now();
+        assert!(now < due);
+        tokio::time::advance(target - now).await;
+        assert_eq!(tokio::time::Instant::now(), target);
+    }
+
     // Called after a successful transition. Match the baseline by effect
     // ID so the start, disk diagnostic and final report cannot stand in for it.
     pub(in crate::shell) fn record(&self, event: &RunEvent, produced: &[RunEffect]) {
-        let mut history = self.0.lock().unwrap();
+        let mut history = self.history.lock().unwrap();
         match event {
             RunEvent::OutputEmitted(ack) if Some(ack.id) == history.request => {
                 history.steps.push(Step::Baseline);
@@ -77,7 +117,9 @@ struct Scenario {
     schema: u8,
     site: Site,
     flush: bool,
-    timing: Timing,
+    trigger: Trigger,
+    sample: Sample,
+    expiry: Option<String>,
     exit: Option<i32>,
     disk_code: Option<String>,
     steps: Vec<Step>,
@@ -148,17 +190,21 @@ async fn stop(
     disk: &AtomicBool,
     run: &mut (impl Future<Output = Result<i32, String>> + Unpin),
 ) {
-    let marker = match c.timing {
-        Timing::Normal => return,
-        Timing::CancelEarly | Timing::CancelLate => {
+    let marker = match c.trigger {
+        Trigger::Normal => return,
+        Trigger::Cancel | Trigger::LateCancel => {
+            if c.trigger == Trigger::LateCancel {
+                // Make both branches ready before the next poll.
+                advance_test_clock(timeout + Duration::from_secs(1)).await;
+            }
             control.cancel();
             "serial_stop_observed"
         }
-        Timing::DiskEarly | Timing::DiskLate => {
+        Trigger::Disk => {
             disk.store(true, Ordering::Release);
             "serial_disk_stop_observed"
         }
-        Timing::DeadlineEarly | Timing::DeadlineLate => {
+        Trigger::Deadline => {
             advance_test_clock(timeout).await;
             "serial_report_deadline_observed"
         }
@@ -227,7 +273,10 @@ async fn run_case(c: &Scenario) {
     );
     let grace = Duration::from_secs(5);
     control.shutdown_grace = grace;
-    let probe = Arc::new(Probe::default());
+    let probe = Arc::new(Probe {
+        history: Mutex::default(),
+        sample: c.sample,
+    });
     control.baseline_probe = Some(probe.clone());
     let observed = control.clone();
     let log = Log::default();
@@ -261,22 +310,26 @@ async fn run_case(c: &Scenario) {
     }
     stop(c, &observed, timeout, &disk, &mut run).await;
     let mut release = Some(release);
-    if matches!(
-        c.timing,
-        Timing::CancelLate | Timing::DeadlineLate | Timing::DiskLate
-    ) {
+    if c.sample == Sample::Waiting {
         advance_test_clock(grace + Duration::from_millis(1)).await;
     } else {
         release.take().unwrap().send(()).unwrap();
     }
-    let result = tokio::time::timeout(Duration::from_secs(5), run)
+    let result = tokio::time::timeout(Duration::from_secs(12), run)
         .await
         .unwrap();
+    if matches!(c.sample, Sample::Exact | Sample::After) {
+        tokio::time::resume();
+    }
     if let Some(code) = c.exit {
         assert_eq!(result, Ok(code), "{c:?}");
     } else {
         let error = result.unwrap_err();
-        assert!(error.contains("shutdown grace expired"), "{c:?}: {error}");
+        let cause = c.expiry.as_ref().unwrap();
+        assert!(
+            error.contains(&format!("{cause}: shutdown grace expired")),
+            "{c:?}: {error}"
+        );
     }
     assert_eq!(
         observed
@@ -296,7 +349,12 @@ async fn run_case(c: &Scenario) {
     .await
     .unwrap();
     c.check(&log, true);
-    let history = probe.0.lock().unwrap();
+    let history = probe.history.lock().unwrap();
+    assert_eq!(
+        history.returned,
+        c.trigger != Trigger::Normal && c.sample != Sample::Waiting,
+        "{c:?}"
+    );
     assert!(history.request.is_some());
     assert_eq!(history.steps, c.steps, "{c:?}");
 }
@@ -308,9 +366,11 @@ async fn failed_baseline_output_across_shutdown_grace_matches_lean() {
         include_str!("../../../../../../formal/HoiminOracle/corpus/baseline-serial.jsonl").lines()
     {
         let case: Scenario = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 1);
-        assert!(seen.insert((case.site, case.flush, case.timing)));
+        assert_eq!(case.schema, 2);
+        assert_ne!(case.exit.is_some(), case.expiry.is_some());
+        assert!(case.trigger != Trigger::Normal || case.sample == Sample::Early);
+        assert!(seen.insert((case.site, case.flush, case.trigger, case.sample)));
         run_case(&case).await;
     }
-    assert_eq!(seen.len(), 42);
+    assert_eq!(seen.len(), 102);
 }

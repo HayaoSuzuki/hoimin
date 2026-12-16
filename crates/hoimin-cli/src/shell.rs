@@ -4430,7 +4430,12 @@ async fn run_loop_context(
                                     signal_failure: pending_signal_failure,
                                 } => {
                                     report_admission.restrict_to(budget.deadline());
-                                    let completed = match budget.wait(&mut execution).await {
+                                    let result = budget.wait(&mut execution).await;
+                                    #[cfg(test)]
+                                    if let (Some(probe), Ok(reply)) = (&control.baseline_probe, &result) {
+                                        probe.before_sample(reply, budget.deadline()).await;
+                                    }
+                                    let completed = match result {
                                         Ok(completed) if tokio::time::Instant::now() < budget.deadline() => completed,
                                         _ => {
                                             drop(execution);
