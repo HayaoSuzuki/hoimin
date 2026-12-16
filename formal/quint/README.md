@@ -4439,6 +4439,39 @@ prove that shutdown finishes on time.
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::
 ```
 
+### Shutdown budgets near the clock limit
+
+[ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
+models checked addition in whole ticks. When the sum fits, the cutoff
+agrees with the scheduler's grace model. If adding grace to the selected
+start time fails, the cutoff equals that start time. No completion
+sampled at or after it passes the strict check. The first established
+budget retains its deadline and cause throughout a finite event sequence.
+An unrelated event returns no budget and leaves the active one intact.
+
+The order of operations matters. Suppose the last tick is 10 and grace
+is 4. A run deadline of 6 gives cleanup a cutoff of 10. A measurement
+failure at 8 cannot add grace and has a cutoff of 8. The earlier cutoff
+wins, so the cause is failure. With a clock that can reach 12, cleanup
+wins at 10 and the cause is total timeout. Cleanup also wins ties.
+
+The [Rust test](../../crates/hoimin-cli/src/shell/tests/shutdown_window.rs)
+replays [186 inputs](../HoiminOracle/corpus/shutdown-window.jsonl)
+using one-second ticks. It runs each at an ordinary origin and ten
+seconds before the last representable whole-second tick relative to
+the current instant. Each run starts with either an empty budget or
+one of three existing budgets. The 1,488 comparisons check the
+returned budget and the retained state. They include delayed cancellation,
+measurement failure during cleanup and outer finalization. The test
+supplies the first cancellation time directly and calls the budget
+helpers. It does not advance the system clock or run a process near
+the platform limit.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shutdown-window corpus/shutdown-window.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::shutdown_window
+```
+
 ### Recovery after disk admission refusal
 
 A write can fail because its projected size reaches the workspace limit
@@ -5722,30 +5755,38 @@ no fresh fault on the recovery flush. The test checks the request ID,
 reply, output before and after the worker returns, and handler recovery.
 
 [BaselineSerial](../HoiminOracle/HoiminOracle/BaselineSerial.lean)
-uses the scheduler's shutdown budget and the exit policy. A return
-at the cutoff is too late. Cancellation uses the earlier of the
-request time and run deadline as the start of grace. A disk stop
-starts grace at observation. When the pending output finishes in
-time, the machine accepts its acknowledgement before the queued stop.
+separates a successful writer reply from the shell's decision to accept
+it. For any diagnostic sequence, acceptance requires the primary reply
+and a fresh time sample strictly before the cutoff. If the first sample
+is in time, a delay of at least the remaining grace prevents acceptance.
+The proofs use representable clock arithmetic. See
+[shutdown budgets near the clock limit](#shutdown-budgets-near-the-clock-limit)
+for the checked addition rule.
 
 The [shell test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff/serial.rs)
 runs a child that writes one byte and exits with code 7. It pauses
 writes and flushes at the header, body and primary event. The
-[42 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover
-normal completion and both sides of grace for cancellation, the run
-deadline and a simulated disk reserve crossing. The test records
-accepted transitions by effect ID, the order of JSONL records across
-both channels, the final report acknowledgement and the delivery
-directory's lifetime. Within grace, cancellation yields exit 130,
-the deadline leaves the baseline failure at 3 and the disk stop adds a
-reserve diagnostic and yields 2. On expiry the shell returns an error
-and the released writer can still finish the current line.
+[102 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover six
+normal runs and four stop conditions at each pause. For each stop, one
+run holds the writer past expiry. In three others the writer returns
+successfully and the shell checks the time before the cutoff, exactly
+at it or one nanosecond later. The last two cases advance Tokio's paused
+clock between the reply and the comparison.
+
+The test matches the baseline request ID, accepted transitions, JSONL
+records on both channels, final report acknowledgement and delivery
+directory lifetime. Within grace the machine accepts the baseline
+before the queued stop. Cancellation yields 130, the run deadline
+leaves the baseline failure at 3 and a simulated disk reserve crossing
+adds a diagnostic and yields 2. When cancellation and the deadline are
+both ready, the cancellation event wins. A cancellation requested after
+the deadline uses the total timeout budget. Expiry then reports total
+timeout. Neither the baseline acknowledgement nor the queued stop
+reaches the machine, even when the entire baseline line is visible.
 
 These runs assume one blocked operation, no session or archive, and
 successful finalization when the output is accepted. They do not
 exhaust OS schedules or prove that every Rust execution conforms.
-The exact cutoff is a Lean property. The Rust runs advance the clock
-past it while holding the writer.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-handoff corpus/baseline-handoff.jsonl)
