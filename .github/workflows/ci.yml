@@ -1021,6 +1021,7 @@ jobs:
             HoiminOracle.DrainAccounting
             HoiminOracle.DrainAccountingProofs
             HoiminOracle.DrainSnapshot
+            HoiminOracle.DrainAccountingCases
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
@@ -1428,6 +1429,8 @@ jobs:
             lake exe generate_process_output -- --check-shared-admission corpus/shared-admission.jsonl
           run_guard check-child-lifecycle \
             lake exe generate_process_output -- --check-child-lifecycle corpus/child-lifecycle.jsonl
+          run_guard check-drain-accounting \
+            lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl
           run_guard check-baseline-utf8 \
             lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \
