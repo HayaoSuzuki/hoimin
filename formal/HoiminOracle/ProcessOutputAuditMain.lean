@@ -7,6 +7,7 @@ import HoiminOracle.SpoolCounterCases
 import HoiminOracle.BaselineCases
 import HoiminOracle.BaselineDeliveryCases
 import HoiminOracle.BaselineHandoffCases
+import HoiminOracle.BaselineSerial
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -272,6 +273,22 @@ def renderHandoffCorpus : String :=
 
 end
 
+def renderSerialCorpus : String :=
+  String.join (HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.map fun c =>
+    let site := match c.site with
+      | .header => "header" | .body => "body" | .primary => "primary"
+    let timing := match c.timing with
+      | .normal => "normal" | .cancelEarly => "cancel_early" | .cancelLate => "cancel_late"
+      | .deadlineEarly => "deadline_early" | .deadlineLate => "deadline_late"
+    let t := c.trace
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("site", .str site), ("flush", Lean.toJson c.flush),
+      ("timing", .str timing), ("exit", Lean.toJson c.exit),
+      ("diagnostics", Lean.toJson t.stderr.length), ("baseline", Lean.toJson t.stdout),
+      ("settled_diagnostics", Lean.toJson t.settled.length),
+      ("settled_baseline", Lean.toJson t.settledOutput) ]
+    row.compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -326,6 +343,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.BaselineOutput.Handoff.cases.length == 198 do
     IO.eprintln "baseline handoff cases do not cover the closed table"
+    return .error 2
+  unless HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.length == 30 do
+    IO.eprintln "baseline shutdown scenarios do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -407,6 +427,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-baseline-delivery", path] => checkCorpus path renderDeliveryCorpus
   | ["--output-baseline-handoff", path] => writeCorpus path renderHandoffCorpus
   | ["--check-baseline-handoff", path] => checkCorpus path renderHandoffCorpus
+  | ["--output-baseline-serial", path] => writeCorpus path renderSerialCorpus
+  | ["--check-baseline-serial", path] => checkCorpus path renderSerialCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -414,7 +436,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
