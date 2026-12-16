@@ -12,6 +12,8 @@ use super::coverage_tests::{handler, request};
 use super::tests::native_test_arg;
 use super::{Duration, Mutex, ProcessCancellation, ProcessHandler, ProcessStartGate};
 
+mod shared;
+
 const WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
@@ -25,8 +27,16 @@ pub(super) enum Point {
     Spawn,
 }
 
+#[derive(Debug)]
+enum Command {
+    Resume(Tick),
+    Inspect(ProcessStartGate, mpsc::Sender<bool>),
+}
+
+type Checkpoint = (Point, mpsc::Sender<Command>);
+
 #[derive(Clone, Debug)]
-pub(super) struct Probe(mpsc::Sender<(Point, mpsc::Sender<Tick>)>);
+pub(super) struct Probe(mpsc::Sender<Checkpoint>);
 
 impl ProcessHandler {
     pub(super) fn observe_admission(&self, point: Point) {
@@ -35,10 +45,19 @@ impl ProcessHandler {
         };
         let (resume, next) = mpsc::channel();
         if probe.0.send((point, resume)).is_ok() {
-            match next.recv_timeout(WAIT) {
-                Ok(now) => assert_eq!(Tick::now(), now, "{point:?}"),
-                Err(mpsc::RecvTimeoutError::Disconnected) => (),
-                Err(mpsc::RecvTimeoutError::Timeout) => panic!("driver stalled at {point:?}"),
+            loop {
+                match next.recv_timeout(WAIT) {
+                    Ok(Command::Resume(now)) => {
+                        assert_eq!(Tick::now(), now, "{point:?}");
+                        break;
+                    }
+                    Ok(Command::Inspect(gate, reply)) => {
+                        assert_eq!(point, Point::ExternalLock);
+                        let _ = reply.send(held(&gate.state.spawn_gate));
+                    }
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                    Err(mpsc::RecvTimeoutError::Timeout) => panic!("driver stalled at {point:?}"),
+                }
             }
         }
     }
@@ -183,7 +202,7 @@ fn replay(runtime: &Runtime, case: &Case) {
             now += Duration::from_nanos(2);
             assert_eq!(advance(), now);
             assert_eq!(now >= deadline, row.expired);
-            resume.send(now).unwrap();
+            resume.send(Command::Resume(now)).unwrap();
         }
         assert!(
             matches!(
