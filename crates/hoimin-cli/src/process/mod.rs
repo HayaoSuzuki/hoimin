@@ -355,6 +355,8 @@ pub struct ProcessHandler {
     #[cfg(test)]
     before_output_join: Option<Arc<ProcessPause>>,
     #[cfg(test)]
+    after_lifecycle_read: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
     close_pause: Option<Arc<BackendClosePause>>,
 }
 
@@ -488,6 +490,8 @@ impl ProcessHandler {
             #[cfg(test)]
             before_output_join: None,
             #[cfg(test)]
+            after_lifecycle_read: None,
+            #[cfg(test)]
             close_pause: None,
         }
     }
@@ -582,6 +586,11 @@ impl ProcessHandler {
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
         loop {
             let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
+            #[cfg(test)]
+            if let Some(pause) = &self.after_lifecycle_read {
+                pause.entered.notify_one();
+                pause.release.notified().await;
+            }
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
             if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
@@ -3198,6 +3207,9 @@ mod tests {
 
 #[cfg(test)]
 mod admission_reads;
+
+#[cfg(test)]
+mod drain_accounting;
 
 #[cfg(test)]
 mod context_tests;
