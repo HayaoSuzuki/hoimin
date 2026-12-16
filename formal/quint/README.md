@@ -4951,6 +4951,52 @@ or eventual worker completion.
 cargo test --locked -p hoimin-cli --lib -- shell_drain final_disk_sample_observes_capacity expired_final_measurement_defers_cleanup
 ```
 
+### Effect routing and registration order
+
+A configured run and a verified plan each move a fresh shell context
+into the [scheduler](../../crates/hoimin-cli/src/shell.rs). The public
+`execute_effect` adapter can run a worker directly with a mutable
+context. The scheduler uses a narrower `SerialEffect` type for futures
+it may interrupt. That type has no baseline or mutant variant. Worker
+submission instead passes through disk admission, environment
+preparation and the [dispatch lock](#shell-dispatch-and-registration).
+
+[EffectRouting](../HoiminOracle/HoiminOracle/EffectRouting.lean) covers
+all 18 `RunEffect` variants. The [renderer](../HoiminOracle/HoiminOracle/EffectRoutingRust.lean)
+produces the guard predicate and match arms from the same Lean functions
+used in the proofs. CI compares the resulting text byte for byte with the
+[Rust module](../../crates/hoimin-cli/src/shell/routing.rs).
+The match has no wildcard, so adding a core variant also requires a
+routing decision. To update the table, change the model, generate to a
+temporary path with `--output-effect-routing` and review the diff.
+
+The [proofs](../HoiminOracle/HoiminOracle/EffectRoutingProofs.lean) project
+each finite history onto the [drain model](#shell-dispatch-during-drain).
+Inserted IDs followed by any outstanding grant form a subsequence of
+the pending, prepared worker IDs. The number of registrations plus the
+outstanding grant is at most the disk dispatch count. A stale request,
+a preparation failure, a submitted baseline and a cancelled mutant give
+a concrete example with three disk admissions and one registration.
+
+During unit tests, [the handler](../../crates/hoimin-cli/src/process/mod.rs)
+records registration IDs across its clones. The [scheduler audit](../../crates/hoimin-cli/src/shell/tests/shell_drain.rs)
+compares them in order with actual submissions at inner drain entry,
+on entry to outer finalization and on its normal return. A negative
+test registers work through another clone and drops it without polling.
+The active count returns to zero, but the extra ID remains detectable.
+
+The model takes pending status and preparation outcomes as inputs.
+It treats gate operations during preparation as occurring before the
+offer. A disk check that interrupts the scheduler before admission
+can leave a requeued effect for a later offer. The source comparison covers classification. The renderer,
+the surrounding Rust control flow and the absence of other submission
+sources still require review and runtime checks.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-effect-routing ../../crates/hoimin-cli/src/shell/routing.rs)
+cargo test --locked -p hoimin-cli --lib -- shell_drain direct_baseline_effect direct_mutant_effect cancellation_under_the
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
