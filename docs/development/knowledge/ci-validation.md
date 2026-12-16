@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 6ef346bde7ab78c9f2ed20312dc7be4a2fc5322f
+  revision: 36b53880d1186813a11fb152bb4487df012e4e3b
   working_tree: clean
-  sha256: 1d521bac0f1efb4d5e22e2fe7e21b7aca25c74239a66fa3c97e91f5c9f0db65d
+  sha256: 98c26fdcf3698d8bd8d5e2cc40bacc156022c5eda6b8da3859dbbb1175295fe3
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 6ef346bde7ab78c9f2ed20312dc7be4a2fc5322f
+  revision: 36b53880d1186813a11fb152bb4487df012e4e3b
   working_tree: clean
-  sha256: b0cb933242eda61d65e08a3a16704a1643d58f71a53a2dec6923321fe7d48a97
+  sha256: 033d7f796b4bc047962ec6c0442cd07f24b79d41979c0c1d3eed19819a19db51
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -264,6 +264,14 @@ against the generated table. Rust compares read counts, JSONL messages and
 recovery at each selected interruption point. The model covers finite
 action sequences inside the reader, excluding later shell warnings and
 operating system read-ahead.[^ci][^recovery]
+
+The [baseline shell audit](../../../formal/quint/README.md#baseline-warnings-and-shell-shutdown)
+checks 198 output effects and 42 full shell runs against Lean predictions.
+The effect tests compare read warnings, output failures, late writes and
+acknowledgements. The shell tests match the baseline request ID to the
+accepted transition and check its order relative to cancellation, the run
+deadline or a disk reserve stop. They cover writes and flushes at three
+sites with one failing child and no session or archive.[^ci][^recovery]
 
 # Release assembly recovery
 
