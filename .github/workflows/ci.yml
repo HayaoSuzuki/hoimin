@@ -995,6 +995,10 @@ jobs:
             HoiminOracle.CancellationGate
             HoiminOracle.CancellationGateProofs
             HoiminOracle.CancellationGateCases
+            HoiminOracle.CancellationPool
+            HoiminOracle.CancellationPoolProjection
+            HoiminOracle.CancellationPoolDrain
+            HoiminOracle.CancellationPoolCases
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
@@ -1392,6 +1396,8 @@ jobs:
             lake exe generate_process_output -- --check-shutdown-window corpus/shutdown-window.jsonl
           run_guard check-cancellation-gate \
             lake exe generate_process_output -- --check-cancellation-gate corpus/cancellation-gate.jsonl
+          run_guard check-cancellation-pool \
+            lake exe generate_process_output -- --check-cancellation-pool corpus/cancellation-pool.jsonl
           run_guard check-baseline-utf8 \
             lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \

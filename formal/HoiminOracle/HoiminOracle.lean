@@ -258,6 +258,10 @@ import HoiminOracle.ShutdownWindow
 import HoiminOracle.CancellationGate
 import HoiminOracle.CancellationGateProofs
 import HoiminOracle.CancellationGateCases
+import HoiminOracle.CancellationPool
+import HoiminOracle.CancellationPoolProjection
+import HoiminOracle.CancellationPoolDrain
+import HoiminOracle.CancellationPoolCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel

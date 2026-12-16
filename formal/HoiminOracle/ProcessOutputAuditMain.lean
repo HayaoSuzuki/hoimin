@@ -10,6 +10,7 @@ import HoiminOracle.BaselineHandoffCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.ShutdownWindow
 import HoiminOracle.CancellationGateCases
+import HoiminOracle.CancellationPoolCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -322,6 +323,10 @@ def renderWindowCorpus : String :=
       ("ordinary", budgetJson (i.candidate 16)), ("edge", budgetJson (i.candidate 10)) ]
     row.compress ++ "\n")
 
+private def stageName : HoiminOracle.CancellationGate.Stage → String
+  | .idle => "idle" | .held => "held" | .queued => "queued"
+  | .refused => "refused" | .attempted => "attempted" | .cancelled => "cancelled"
+
 private def gateRowJson (row : HoiminOracle.CancellationGate.Row) : Lean.Json :=
   let action := match row.action with
     | .record caller tick => Lean.Json.mkObj [
@@ -330,9 +335,7 @@ private def gateRowJson (row : HoiminOracle.CancellationGate.Row) : Lean.Json :=
     | .dispatch => Lean.Json.mkObj [("op", .str "dispatch")]
     | .insert => Lean.Json.mkObj [("op", .str "insert")]
     | .spawn => Lean.Json.mkObj [("op", .str "spawn")]
-  let stage := match row.state.stage with
-    | .idle => "idle" | .held => "held" | .queued => "queued"
-    | .refused => "refused" | .attempted => "attempted" | .cancelled => "cancelled"
+  let stage := stageName row.state.stage
   Lean.Json.mkObj [("action", action), ("stage", .str stage), ("first", Lean.toJson row.state.first),
     ("published", Lean.toJson row.state.published), ("pending", Lean.toJson row.state.pending)]
 
@@ -342,6 +345,25 @@ def renderGateCorpus : String :=
       ("rows", .arr (rows.map gateRowJson).toArray),
       ("budget", budgetJson (HoiminOracle.CancellationGate.expected rows))]
     item.compress ++ "\n")
+
+private def poolJson (width : Nat) (actions : List HoiminOracle.CancellationPool.Action) : String := Id.run do
+  let some finalState := HoiminOracle.CancellationPool.run {} actions | return ""
+  let steps := actions.map fun a => match a with
+    | .record caller _ => ("record", caller)
+    | .publish caller => ("publish", caller)
+    | .dispatch id => ("dispatch", id)
+    | .insert id => ("insert", id)
+    | .spawn id => ("spawn", id)
+  let item := Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("actions", Lean.toJson steps),
+    ("stages", Lean.toJson ((List.range width).map fun i => stageName (finalState.task i))),
+    ("first", Lean.toJson finalState.first),
+    ("budget", budgetJson ((finalState.view 0).shutdown 32 5 16 3))]
+  return item.compress ++ "\n"
+
+def renderPoolCorpus : String :=
+  String.join (HoiminOracle.CancellationPool.histories.map (poolJson 2)) ++
+  String.join (HoiminOracle.CancellationPool.groups.map (poolJson 4))
 
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
@@ -406,6 +428,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.CancellationGate.audit do
     IO.eprintln "cancellation gate histories or transition counts changed"
+    return .error 2
+  unless HoiminOracle.CancellationPool.audit && HoiminOracle.CancellationPool.sensitive do
+    IO.eprintln "cancellation pool schedules or admission checks changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -493,6 +518,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-shutdown-window", path] => checkCorpus path renderWindowCorpus
   | ["--output-cancellation-gate", path] => writeCorpus path renderGateCorpus
   | ["--check-cancellation-gate", path] => checkCorpus path renderGateCorpus
+  | ["--output-cancellation-pool", path] => writeCorpus path renderPoolCorpus
+  | ["--check-cancellation-pool", path] => checkCorpus path renderPoolCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -500,7 +527,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
