@@ -1,7 +1,6 @@
 //! Run each ordered pair of guard states on clones of one handler.
 //! Every transition uses the production guards and the public drain.
 use std::collections::{BTreeSet, VecDeque};
-use std::ffi::OsStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -9,8 +8,7 @@ use std::time::Duration;
 use hoimin_core::EffectId;
 use serde::Deserialize;
 
-use super::coverage_tests::{handler, request};
-use super::tests::native_test_arg;
+use super::coverage_tests::{handler, request, test_binary_request};
 use super::{
     ActiveCounter, BlockingOwner, CompletionGuard, ProcessHandler, ProcessPause, ProcessTermination,
 };
@@ -242,12 +240,7 @@ async fn successful_children_preserve_both_kinds_of_prior_loss() {
                 let mut worker = observer.clone();
                 let pause = Arc::new(ProcessPause::default());
                 worker.pause_before_output_join_for_tests(Arc::clone(&pause));
-                let exe = std::env::current_exe().unwrap();
-                let mut req = request(vec![
-                    native_test_arg(exe.as_os_str()),
-                    native_test_arg(OsStr::new("--exact")),
-                    native_test_arg(OsStr::new("process::no_such_test")),
-                ]);
+                let mut req = test_binary_request(&["--exact", "process::no_such_test"]);
                 req.process.id = EffectId(id);
                 req.process.limits.timeout = WAIT;
                 let task = tokio::spawn(async move { worker.run(req).await });

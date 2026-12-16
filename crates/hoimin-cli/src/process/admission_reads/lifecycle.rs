@@ -1,9 +1,9 @@
 //! Replay successful spawns through the real portable supervisor and
 //! collector. Freeze the owned task at each observation, never a child.
-use std::ffi::OsStr;
 use std::future::{pending, ready};
 use std::sync::atomic::Ordering;
 
+use super::super::coverage_tests::test_binary_request;
 use super::super::{ProcessRequest, ProcessSelection, ProcessTermination, select_process_result};
 use super::*;
 
@@ -99,8 +99,6 @@ async fn poll([token, output, timer, wait]: [bool; 4]) -> Winner {
 }
 
 fn fixture(case: &Schedule, signals: &Signals, origin: Tick) -> ProcessRequest {
-    let exe = std::env::current_exe().unwrap();
-    let mut args = vec![native_test_arg(exe.as_os_str())];
     let options: &[&str] = if case.quick {
         &["--exact", "process::no_such_test"]
     } else {
@@ -110,8 +108,7 @@ fn fixture(case: &Schedule, signals: &Signals, origin: Tick) -> ProcessRequest {
             "process::tests::root_child_fixture_waits",
         ]
     };
-    args.extend(options.iter().map(|arg| native_test_arg(OsStr::new(arg))));
-    let mut req = request(args)
+    let mut req = test_binary_request(options)
         .with_start_gate(signals.external.clone())
         .with_cancellation(signals.token.clone())
         .with_run_deadline(origin + Duration::from_secs(case.run));

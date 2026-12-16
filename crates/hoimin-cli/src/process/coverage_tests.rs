@@ -57,6 +57,21 @@ pub(super) fn request(argv: Vec<CommandArg>) -> ProcessRequest {
     typed_request(argv).into()
 }
 
+pub(super) fn test_binary_request(options: &[&str]) -> ProcessRequest {
+    use std::ffi::OsStr;
+
+    use super::tests::native_test_arg;
+
+    let executable = std::env::current_exe().unwrap();
+    let mut argv = vec![native_test_arg(executable.as_os_str())];
+    argv.extend(options.iter().map(|arg| native_test_arg(OsStr::new(arg))));
+    let mut req = request(argv);
+    // Linux applies RLIMIT_AS before exec. The test binary and loader
+    // need more than the 1 MiB used by requests that never reach exec.
+    req.process.limits.max_memory_bytes = 256 * 1024 * 1024;
+    req
+}
+
 #[test]
 fn default_cancellation_is_not_requested() {
     let cancellation = ProcessCancellation::default();
