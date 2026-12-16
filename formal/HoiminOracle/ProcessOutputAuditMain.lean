@@ -14,6 +14,7 @@ import HoiminOracle.CancellationPoolCases
 import HoiminOracle.CancellationPoolOutstanding
 import HoiminOracle.TimedAdmissionCases
 import HoiminOracle.AdmissionReadsCases
+import HoiminOracle.SharedAdmissionCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -422,6 +423,38 @@ def renderReadsCorpus : String :=
       ("rows", Lean.toJson (data.map readJson)),
       ("result", Lean.toJson (phaseName endpoint.result))]).compress ++ "\n")
 
+private def cursorJson : HoiminOracle.SharedAdmission.Cursor → Lean.Json
+  | .next p => Lean.Json.mkObj [("next", Lean.toJson (readName p))]
+  | .done p => Lean.Json.mkObj [("done", Lean.toJson (readName p))]
+
+private def signalName : HoiminOracle.SharedAdmission.Signal → String
+  | .live => "live"
+  | .waiting => "waiting"
+  | .set => "set"
+
+private def sharedOp : HoiminOracle.SharedAdmission.Graph.Op → String
+  | .expire => "expire"
+  | .askExternal => "ask_external"
+  | .askToken => "ask_token"
+  | .publishExternal => "publish_external"
+  | .publishToken => "publish_token"
+  | .first => "first"
+  | .second => "second"
+
+def renderSharedCorpus : String :=
+  String.join (HoiminOracle.SharedAdmission.Graph.explore.toList.map fun node =>
+    let f := node.state
+    let owner : Option Nat := match f.owner with
+      | .free => none
+      | .external id | .both id => some id
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)),
+      ("workers", Lean.Json.arr #[cursorJson f.first, cursorJson f.second]),
+      ("owner", Lean.toJson owner), ("inner", Lean.toJson f.owner.inner),
+      ("signals", Lean.toJson [signalName f.external, signalName f.token]),
+      ("expired", Lean.toJson f.expired),
+      ("edges", Lean.toJson (node.edges.map fun (op, dest) => (sharedOp op, dest)))]).compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -494,6 +527,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.AdmissionReads.audit && HoiminOracle.AdmissionReads.sensitive do
     IO.eprintln "process admission read order or lock observations changed"
+    return .error 2
+  unless HoiminOracle.SharedAdmission.Graph.audit && HoiminOracle.SharedAdmission.Graph.sensitive do
+    IO.eprintln "shared process admission graph or lock ownership changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -587,6 +623,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-timed-admission", path] => checkCorpus path renderTimedCorpus
   | ["--output-admission-reads", path] => writeCorpus path renderReadsCorpus
   | ["--check-admission-reads", path] => checkCorpus path renderReadsCorpus
+  | ["--output-shared-admission", path] => writeCorpus path renderSharedCorpus
+  | ["--check-shared-admission", path] => checkCorpus path renderSharedCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -594,7 +632,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

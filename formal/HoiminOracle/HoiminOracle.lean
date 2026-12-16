@@ -273,6 +273,8 @@ import HoiminOracle.AdmissionReadLocks
 import HoiminOracle.SharedAdmission
 import HoiminOracle.SharedAdmissionProofs
 import HoiminOracle.SharedAdmissionProjection
+import HoiminOracle.SharedAdmissionGraph
+import HoiminOracle.SharedAdmissionCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
