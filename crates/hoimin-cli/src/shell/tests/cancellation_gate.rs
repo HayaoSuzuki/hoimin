@@ -18,6 +18,7 @@ use super::{
 };
 
 mod pool;
+mod timed;
 
 const WAIT: Duration = Duration::from_secs(10);
 

@@ -11511,6 +11511,18 @@ mod tests {
         MutationCandidate,
         CreateWorker,
     ) {
+        context_with_workers(1).await
+    }
+
+    async fn context_with_workers(
+        count: u32,
+    ) -> (
+        TempDir,
+        TempDir,
+        ShellContext,
+        MutationCandidate,
+        CreateWorker,
+    ) {
         let project = tempfile::tempdir().unwrap();
         let managed_parent = tempfile::tempdir().unwrap();
         std::fs::create_dir(project.path().join("pkg")).unwrap();
@@ -11520,6 +11532,8 @@ mod tests {
             OsString::from("run"),
             OsString::from("--root"),
             project.path().as_os_str().to_owned(),
+            OsString::from("--jobs"),
+            OsString::from(count.to_string()),
             OsString::from("--file"),
             OsString::from("pkg/a.py"),
             OsString::from("--allow-best-effort-memory"),
@@ -11549,10 +11563,13 @@ mod tests {
             processes: 1,
         });
         let grant = reserve_workspace_copy(&mut ledger, &completed).unwrap();
-        context
-            .workspace_mut()
-            .handle_create_worker(grant.create_worker(EffectId(2), 0).unwrap())
-            .unwrap();
+        for worker in 0..count {
+            let id = EffectId(2 + u64::from(worker));
+            context
+                .workspace_mut()
+                .handle_create_worker(grant.create_worker(id, worker).unwrap())
+                .unwrap();
+        }
         let hash = context
             .workspace()
             .worker(0)

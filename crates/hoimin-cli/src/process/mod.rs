@@ -345,6 +345,8 @@ pub struct ProcessHandler {
     #[cfg(test)]
     collector_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
+    entry_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
     setup_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
     before_output_join: Option<Arc<ProcessPause>>,
@@ -474,6 +476,8 @@ impl ProcessHandler {
             #[cfg(test)]
             collector_pause: None,
             #[cfg(test)]
+            entry_pause: None,
+            #[cfg(test)]
             setup_pause: None,
             #[cfg(test)]
             before_output_join: None,
@@ -485,6 +489,13 @@ impl ProcessHandler {
     pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
         self.output_budget = Some(budget);
         self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_entry_for_tests(&mut self) -> Arc<ProcessPause> {
+        let pause = Arc::new(ProcessPause::default());
+        self.entry_pause = Some(Arc::clone(&pause));
+        pause
     }
 
     #[cfg(test)]
@@ -707,6 +718,11 @@ impl ProcessHandler {
             output_budget,
         } = request;
         let id = process.id;
+        #[cfg(test)]
+        if let Some(pause) = &self.entry_pause {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
         if cancellation.is_cancelled() {
             return Err(EffectFailed::other(
                 id,
