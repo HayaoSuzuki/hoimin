@@ -4439,6 +4439,56 @@ prove that shutdown finishes on time.
 cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::
 ```
 
+### Cancellation requests and process admission
+
+[`RunControl::cancel`](../../crates/hoimin-cli/src/shell.rs) records the
+first cancellation time before it acquires the shared
+[spawn lock](../../crates/hoimin-cli/src/process/mod.rs). The request
+becomes visible to dispatch when a caller sets the cancellation flag
+under that lock. Another caller can publish first. A timestamp alone
+does not close the gate.
+
+[CancellationGate](../HoiminOracle/HoiminOracle/CancellationGate.lean)
+tracks pending callers, dispatch, task insertion and the second check
+before spawning. The [proofs](../HoiminOracle/HoiminOracle/CancellationGateProofs.lean)
+cover arbitrary finite histories in this model. Dispatch holds the
+lock through task insertion. Once cancellation is published, neither
+the insertion count nor the spawn attempt count can increase. An
+already queued task can still return a cancellation. At most one
+insertion is unmatched because this model tracks one task at a time.
+The shutdown budget uses the first recorded time in the history,
+regardless of the order in which the callers publish.
+
+The [generator](../HoiminOracle/HoiminOracle/CancellationGateCases.lean)
+names two callers by recording order. It interleaves their record and
+publish operations with a single dispatch, insertion and spawn check.
+The [64 histories](../HoiminOracle/corpus/cancellation-gate.jsonl)
+contain seven dispatch refusals, 33 cancellations between insertion
+and spawn, and 24 spawn attempts. In 24 histories the second caller
+publishes first. The [Rust replay](../../crates/hoimin-cli/src/shell/tests/cancellation_gate.rs)
+checks 434 transitions for a baseline and repeats them for a mutant.
+It pauses real cancellation calls after recording. A paused Tokio
+clock supplies the timestamps while a separate runtime controls the
+first poll of the process task.
+The test checks the shared lock and flag, the timestamp at wakeup,
+waiters registered after each step, the task count, the process
+completion and the resulting shutdown budget.
+
+These internal fixtures exercise the dispatch and insertion boundary
+identified in [SHUT-03](../../docs/development/work/reports/2026-08-09-shutdown-orchestration-coverage-worksheet.md).
+They require private controls unavailable through the public CLI.
+The run deadline stays open during the spawn check and the independent
+process token is live. The model serializes lock acquisition and publication.
+It does not prove fairness, model the internals of Tokio notification,
+or cover arbitrary simultaneous process tasks. The
+[baseline shell runs](#baseline-warnings-and-shell-shutdown) also test
+two callers across a real run's deadline using a controlled clock.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-cancellation-gate corpus/cancellation-gate.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
@@ -5766,8 +5816,8 @@ for the checked addition rule.
 The [shell test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff/serial.rs)
 runs a child that writes one byte and exits with code 7. It pauses
 writes and flushes at the header, body and primary event. The
-[102 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover six
-normal runs and four stop conditions at each pause. For each stop, one
+[126 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover six
+normal runs and five stop conditions at each pause. For each stop, one
 run holds the writer past expiry. In three others the writer returns
 successfully and the shell checks the time before the cutoff, exactly
 at it or one nanosecond later. The last two cases advance Tokio's paused
@@ -5779,12 +5829,22 @@ directory lifetime. Within grace the machine accepts the baseline
 before the queued stop. Cancellation yields 130, the run deadline
 leaves the baseline failure at 3 and a simulated disk reserve crossing
 adds a diagnostic and yields 2. When cancellation and the deadline are
-both ready, the cancellation event wins. A cancellation requested after
-the deadline uses the total timeout budget. Expiry then reports total
-timeout. Neither the baseline acknowledgement nor the queued stop
-reaches the machine, even when the entire baseline line is visible.
+both ready, the cancellation event wins. If the first cancellation arrives
+after the deadline, the shell uses the total timeout budget and reports
+total timeout on expiry. Once grace expires, neither the baseline
+acknowledgement nor the queued stop reaches the machine, even when
+the entire baseline line is visible.
 
-These runs assume one blocked operation, no session or archive, and
+In 24 runs the first cancellation caller pauses after recording its
+request before the deadline. A second caller publishes after the
+deadline. The first caller remains paused until the shell returns.
+The test reads the paused clock before the first call to calculate
+its expected cutoff. With five seconds of grace the window has expired
+when the shell observes the stop. With 120 seconds the test compares
+the actual cutoff with the first timestamp plus grace. Both use the
+cancellation cause because the first request predates the run deadline.
+
+These runs assume one blocked writer, no session or archive, and
 successful finalization when the output is accepted. They do not
 exhaust OS schedules or prove that every Rust execution conforms.
 
