@@ -1018,6 +1018,8 @@ jobs:
             HoiminOracle.ChildLifecycleProofs
             HoiminOracle.ChildLifecycleTrace
             HoiminOracle.ChildLifecycleCases
+            HoiminOracle.DrainAccounting
+            HoiminOracle.DrainAccountingProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
