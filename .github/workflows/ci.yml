@@ -1407,6 +1407,8 @@ jobs:
             lake exe generate_process_output -- --check-cancellation-pool corpus/cancellation-pool.jsonl
           run_guard check-timed-admission \
             lake exe generate_process_output -- --check-timed-admission corpus/timed-admission.jsonl
+          run_guard check-admission-reads \
+            lake exe generate_process_output -- --check-admission-reads corpus/admission-reads.jsonl
           run_guard check-baseline-utf8 \
             lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \
