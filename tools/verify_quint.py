@@ -43,6 +43,10 @@ class Model:
     simulation_only: bool = False
     simulation_mutant_step: str | None = None
     test_suite: tuple[str, str] | None = None
+    # TLC may need smaller integer representatives than the replay traces.
+    verification_main: str | None = None
+    tlc_config: str = "tlc.json"
+    apalache_heap_mib: int | None = None
 
 
 MODELS = (
@@ -335,7 +339,15 @@ MODELS = (
             "cancelWarningStep",
             "deadlineObservationStep",
             "failWarningStep",
+            "deadlineWarningStep",
+            "failObservationStep",
+            "zeroStep",
+            "cancelBelowStep",
+            "deadlineZeroStep",
+            "failBelowStep",
+            "cancelObservationStep",
         ),
+        verification_main="VerifyBudgetGateSeconds",
     ),
     Model(
         "analysis_diagnostics.qnt",
@@ -349,6 +361,8 @@ MODELS = (
             "noSpoolStep",
             "cancelStep",
             "failureStep",
+            "deadlineStep",
+            "secondFailureStep",
         ),
     ),
     Model(
@@ -362,6 +376,11 @@ MODELS = (
             "rejectionsStep",
             "failureStep",
             "stopStep",
+            "deadlineStep",
+            "failOutputStep",
+            "outputFailureStep",
+            "outputStopStep",
+            "outputDeadlineStep",
         ),
     ),
     Model(
@@ -2135,7 +2154,7 @@ MODELS = (
         "Completion",
         "completion",
         "CompletionResurrectRetired",
-        ("gapStep", "wrongKindStep", "cleanupStep"),
+        ("gapStep", "wrongKindStep", "cleanupStep", "retireGapStep"),
     ),
     Model(
         "disk.qnt",
@@ -2287,6 +2306,9 @@ MODELS = (
         scenario_steps=6,
         # The 119,188-state search exceeded the default on hosted CI.
         verification_timeout_seconds=45,
+        # Apalache stays resident during TLC. Bound both JVMs under the RSS cap.
+        tlc_config="tlc-512m.json",
+        apalache_heap_mib=512,
         simulation_mutant_step="normalizesStdoutStep",
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),
     ),
@@ -2943,8 +2965,15 @@ MODELS = (
         "ReportExport",
         "report_export",
         "ReportExportReleasesEarly",
-        ("lateReceiptStep", "footerRefusalStep", "stoppedReadBackStep"),
-        scenario_steps=14,
+        (
+            "lateReceiptStep",
+            "footerRefusalStep",
+            "stoppedReadBackStep",
+            "aliasCutoffStep",
+            "collisionCutoffStep",
+            "removalCutoffStep",
+        ),
+        scenario_steps=16,
         test_suite=("report_export_test.qnt", "ReportExportTest"),
     ),
     Model(
@@ -3318,6 +3347,7 @@ def guarded(
     name: str,
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    apalache_heap_mib: int | None = None,
 ) -> tuple[int, str]:
     env = {
         **os.environ,
@@ -3325,6 +3355,9 @@ def guarded(
         "JAVA_TOOL_OPTIONS": "-Xmx1G",
         "QUINT_HOME": str(quint_home()),
     }
+    if apalache_heap_mib is not None:
+        # The pinned Apalache launcher otherwise adds -Xmx4096m after JAVA_TOOL_OPTIONS.
+        env["JVM_ARGS"] = f"-Xmx{apalache_heap_mib}m"
     result = subprocess.run(  # noqa: S603 -- repository-owned executable and argv, no shell
         [
             sys.executable,
@@ -3417,17 +3450,19 @@ def verify_model(
             specification, build, model, specification.simulation_mutant_step
         )
     if not (simulate_only or specification.simulation_only):
-        modules = (specification.main,)
-        if specification.mutant is not None:
-            modules = (*modules, specification.mutant)
-        for module in modules:
+        for module, counterexample in (
+            (specification.verification_main or specification.main, False),
+            (specification.mutant, True),
+        ):
+            if module is None:
+                continue
             code, output = guarded(
                 [
                     "verify",
                     model,
                     "--backend=tlc",
                     f"--apalache-version={APALACHE_VERSION}",
-                    f"--tlc-config={FORMAL / 'tlc.json'}",
+                    f"--tlc-config={FORMAL / specification.tlc_config}",
                     f"--main={module}",
                     f"--step={specification.verification_step}",
                     "--invariant=Safety",
@@ -3436,8 +3471,9 @@ def verify_model(
                 build,
                 module,
                 timeout_seconds=specification.verification_timeout_seconds,
+                apalache_heap_mib=specification.apalache_heap_mib,
             )
-            validate_result(code, output, counterexample=module != specification.main)
+            validate_result(code, output, counterexample=counterexample)
     simulate_model(specification, build, update=update)
     for scenario in specification.scenarios:
         simulate_model(specification, build, update=update, step=scenario)

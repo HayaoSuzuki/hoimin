@@ -233,10 +233,9 @@ mod coverage_tests {
     #[tokio::test]
     async fn scheduler_owned_budget_effect_rejects_direct_execution() {
         let (_project, _parent, mut context, _, _) = context_with_worker().await;
-        let event = execute_effect_with_cancellation(
+        let event = execute_effect(
             &mut context,
             RunEffect::ObserveRemainingBudget(ObserveRemainingBudget { id: EffectId(509) }),
-            ProcessCancellation::new(),
         )
         .await;
 

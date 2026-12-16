@@ -106,6 +106,10 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_exception_match_binding": (
         "corpus/exception-match-binding-correspondence.jsonl"
     ),
+    "generate_analysis_diagnostics": "corpus/analysis-diagnostics.jsonl",
+    "generate_candidate_dispatch": "corpus/candidate-dispatch.jsonl",
+    "generate_worker_settlement": "corpus/worker-settlement.jsonl",
+    "generate_completion": "corpus/completion.jsonl",
     "generate_top_budget_projection": "corpus/top-budget-projection.jsonl",
     "generate_progress_decision": "corpus/progress-decision.jsonl",
     "generate_survivor_review": "corpus/survivor-review.jsonl",
@@ -1887,6 +1891,23 @@ def test_job_uses_pinned_tools_repository_toolchain_and_cache() -> None:
     }
 
 
+def test_report_graph_comparison_runs_after_lean_build() -> None:
+    workflow = workflow_jobs(workflow_contract(CI_WORKFLOW.read_text(encoding="utf-8")))
+    job = workflow["lean-audit"]
+    steps = job_steps(job)
+    comparison = named_step(job, "Compare report graphs from Lean and TLC")
+    assert steps.index(comparison) > steps.index(
+        named_step(job, "Run bounded Lean audit")
+    )
+    assert comparison["run"] == (
+        'bash formal/quint/check-report-graphs.sh "$RUNNER_TEMP/lean-audit"'
+    )
+    assert (
+        mapping(comparison["env"])["QUINT_HOME"]
+        == mapping(workflow["quint"]["env"])["QUINT_HOME"]
+    )
+
+
 def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None:
     workflow = workflow_document(CI_WORKFLOW.read_text(encoding="utf-8"))
     step = named_step(workflow_jobs(workflow)["lean-audit"], "Run bounded Lean audit")
@@ -1941,6 +1962,43 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             if selected in LEAN_SENSITIVITY_EXECUTABLES
         )
     expected_remaining.extend(
+        ["lake", "exe", executable, "--", "--check-quint", "../quint/traces"]
+        for executable in (
+            "generate_analysis_diagnostics",
+            "generate_candidate_dispatch",
+            "generate_worker_settlement",
+            "generate_completion",
+        )
+    )
+    expected_remaining.extend(
+        [
+            "lake",
+            "exe",
+            "generate_worker_settlement",
+            "--",
+            f"--check-{scenario}",
+            f"corpus/worker-{scenario}.jsonl",
+        ]
+        for scenario in (
+            "stream",
+            "resume",
+            "scheduler",
+            "final-write",
+            "delivery-wait",
+            "archive",
+            "receipt",
+            "cleanup",
+        )
+    )
+    expected_remaining.extend(
+        ["lake", "exe", "generate_top_budget_projection", "--", flag, path]
+        for flag, path in (
+            ("--check-creusot", "../creusot/obligations.json"),
+            ("--check-quint", "../quint/traces"),
+            ("--check-overlap", "corpus/budget-overlap.jsonl"),
+        )
+    )
+    expected_remaining.extend(
         ["lake", "exe", "generate_release_artifact_handoff", "--", flag, path]
         for flag, path in (
             ("--check-quint", "../quint/traces"),
@@ -1972,11 +2030,42 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     )
     process_companions = {
         "--check-drain": "corpus/process-output-drain.jsonl",
+        "--check-spool": "corpus/process-spool-failure.jsonl",
+        "--check-spool-pairs": "corpus/process-spool-pairs.jsonl",
+        "--check-spool-partial": "corpus/process-spool-partial.jsonl",
+        "--check-spool-reversal": "corpus/process-spool-reversal.jsonl",
+        "--check-spool-counter": "corpus/process-spool-counter.jsonl",
+        "--check-baseline": "corpus/baseline-output.jsonl",
+        "--check-baseline-delivery": "corpus/baseline-delivery.jsonl",
+        "--check-baseline-handoff": "corpus/baseline-handoff.jsonl",
+        "--check-baseline-serial": "corpus/baseline-serial.jsonl",
+        "--check-shutdown-window": "corpus/shutdown-window.jsonl",
+        "--check-cancellation-gate": "corpus/cancellation-gate.jsonl",
+        "--check-cancellation-pool": "corpus/cancellation-pool.jsonl",
+        "--check-timed-admission": "corpus/timed-admission.jsonl",
+        "--check-admission-reads": "corpus/admission-reads.jsonl",
+        "--check-shared-admission": "corpus/shared-admission.jsonl",
+        "--check-child-lifecycle": "corpus/child-lifecycle.jsonl",
+        "--check-drain-accounting": "corpus/drain-accounting.jsonl",
+        "--check-dispatch-registration": "corpus/dispatch-registration.jsonl",
+        "--check-shell-drain": "corpus/shell-drain.jsonl",
+        "--check-effect-queue": "corpus/effect-queue.jsonl",
+        "--check-utf8": "corpus/baseline-utf8.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
     }
     expected_remaining.extend(
         ["lake", "exe", "generate_process_output", "--", flag, corpus]
         for flag, corpus in process_companions.items()
+    )
+    expected_remaining.append(
+        [
+            "lake",
+            "exe",
+            "generate_process_output",
+            "--",
+            "--check-effect-routing",
+            "../../crates/hoimin-cli/src/shell/routing.rs",
+        ]
     )
     session_companions = {
         "--check-load-recheck": "corpus/session-load-recheck.jsonl",
@@ -2278,6 +2367,17 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     assert guarded_commands[module_count:] == expected_remaining
     assert (
         set(LEAN_CORPUS_BY_EXECUTABLE.values())
+        | {
+            "corpus/budget-overlap.jsonl",
+            "corpus/worker-stream.jsonl",
+            "corpus/worker-resume.jsonl",
+            "corpus/worker-scheduler.jsonl",
+            "corpus/worker-final-write.jsonl",
+            "corpus/worker-delivery-wait.jsonl",
+            "corpus/worker-archive.jsonl",
+            "corpus/worker-receipt.jsonl",
+            "corpus/worker-cleanup.jsonl",
+        }
         | {corpus for _, corpus in staging_corpora.values()}
         | set(process_companions.values())
         | set(disk_companions.values())

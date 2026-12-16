@@ -15,11 +15,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Pending",
@@ -32,6 +35,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Pending",
@@ -58,11 +64,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Pending",
@@ -75,6 +84,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -101,11 +113,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -118,6 +133,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -144,11 +162,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -161,6 +182,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -187,11 +211,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -204,6 +231,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -230,11 +260,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -247,6 +280,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -273,11 +309,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -290,6 +329,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -316,11 +358,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -333,6 +378,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -359,11 +407,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -376,6 +427,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -402,11 +456,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -419,6 +476,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -445,11 +505,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -462,6 +525,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -488,11 +554,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -505,6 +574,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -531,11 +603,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -548,6 +623,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -574,11 +652,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -591,6 +672,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -617,11 +701,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -634,6 +721,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -660,11 +750,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -677,6 +770,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -703,11 +799,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -720,6 +819,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -746,11 +848,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -763,6 +868,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -789,11 +897,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -806,6 +917,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -832,11 +946,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -849,6 +966,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -875,11 +995,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -892,6 +1015,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -918,11 +1044,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -935,6 +1064,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -961,11 +1093,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -978,6 +1113,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -1004,11 +1142,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -1021,6 +1162,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -1047,11 +1191,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -1064,6 +1211,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",

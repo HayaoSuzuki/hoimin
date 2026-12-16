@@ -31,7 +31,7 @@ use super::*;
 use crate::resource::{PortableBackend, ResourceBackend};
 use hoimin_core::{ProbeContext, ProcessLimits};
 
-fn handler(directory: &std::path::Path) -> ProcessHandler {
+pub(super) fn handler(directory: &std::path::Path) -> ProcessHandler {
     ProcessHandler::new(
         ResourceBackend::Portable(PortableBackend::for_tests()),
         Utf8PathBuf::from_path_buf(directory.to_path_buf()).unwrap(),
@@ -53,8 +53,23 @@ fn typed_request(argv: Vec<CommandArg>) -> RunProcess<ProbeContext> {
     }
 }
 
-fn request(argv: Vec<CommandArg>) -> ProcessRequest {
+pub(super) fn request(argv: Vec<CommandArg>) -> ProcessRequest {
     typed_request(argv).into()
+}
+
+pub(super) fn test_binary_request(options: &[&str]) -> ProcessRequest {
+    use std::ffi::OsStr;
+
+    use super::tests::native_test_arg;
+
+    let executable = std::env::current_exe().unwrap();
+    let mut argv = vec![native_test_arg(executable.as_os_str())];
+    argv.extend(options.iter().map(|arg| native_test_arg(OsStr::new(arg))));
+    let mut req = request(argv);
+    // Linux applies RLIMIT_AS before exec. The test binary and loader
+    // need more than the 1 MiB used by requests that never reach exec.
+    req.process.limits.max_memory_bytes = 256 * 1024 * 1024;
+    req
 }
 
 #[test]

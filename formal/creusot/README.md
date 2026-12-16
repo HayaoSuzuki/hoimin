@@ -35,6 +35,31 @@ solvers again. Absolute spans resolve diagnostics against that run's source
 checkout; regenerate after moving the checkout instead of expecting archived
 absolute paths to resolve elsewhere.
 
+## Comparing production contracts with the Lean projection
+
+The [Lean refinement theorem](../HoiminOracle/HoiminOracle/TopBudgetRefinement.lean)
+`Creusot.satisfies_iff` uses positive jobs, nanosecond units and the Rust
+duration maximum. It proves that the eight projection postconditions and
+the shortfall postcondition, translated to natural numbers, hold exactly
+when all nine observations equal the existing Lean projection. The proof
+relates ceiling division to the least covering wave count and the single
+cap in the automatic timeout contract to both saturation steps in Lean.
+
+Run these checks from the repository root after a contract or oracle change.
+
+```sh
+(cd formal/HoiminOracle && lake build HoiminOracle.TopBudgetRefinement)
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json)
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check corpus/top-budget-projection.jsonl)
+cargo test --locked -p hoimin-core --test lean_top_budget_projection_oracle
+```
+
+The Lean audit compares the ordered clause strings and the duration
+definitions with the [manifest](obligations.json). Review the translation
+from Pearlite to Lean whenever these change. This comparison detects drift
+in the text. It does not interpret Pearlite or import a Creusot proof into
+Lean. The production proof and the Rust replay remain separate checks.
+
 ## Repairing and updating proofs
 
 Read the failing target's `generation.log` or `proof.log` and `summary.json`.

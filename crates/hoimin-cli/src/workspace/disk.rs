@@ -495,6 +495,11 @@ impl WriteBytes {
 }
 
 impl DiskWriteBudget {
+    #[cfg(test)]
+    pub(crate) fn external_staged_for_test(&self) -> u64 {
+        self.state.lock().unwrap().external_staged
+    }
+
     pub(crate) fn new(
         policy: hoimin_core::DiskPolicy,
         sampled_owned: Option<u64>,

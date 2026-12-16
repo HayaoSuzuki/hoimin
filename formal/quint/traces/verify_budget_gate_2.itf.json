@@ -54,7 +54,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -74,7 +74,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Accepted",
@@ -97,7 +97,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050001"
+          "#bigint": "1050000000001"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -117,7 +117,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -160,7 +160,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -183,7 +183,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -203,7 +203,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -226,7 +226,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1049999"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -246,7 +246,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -289,7 +289,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -332,7 +332,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -355,7 +355,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050001"
+          "#bigint": "1050000000001"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -375,7 +375,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -398,7 +398,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050001"
+          "#bigint": "1050000000001"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -418,7 +418,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -441,7 +441,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -461,7 +461,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -484,7 +484,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -504,7 +504,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -547,7 +547,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -570,7 +570,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1049999"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -590,7 +590,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -633,7 +633,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -656,7 +656,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1049999"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -676,7 +676,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -719,7 +719,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -742,7 +742,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1049999"
+          "#bigint": "1049999999999"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -762,7 +762,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -805,7 +805,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -848,7 +848,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -871,7 +871,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -891,7 +891,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -934,7 +934,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -977,7 +977,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -1000,7 +1000,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -1020,7 +1020,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",
@@ -1043,7 +1043,7 @@
       "VerifyBudgetGate::VerifyBudgetGateModel::dispatch": {
         "tag": "Observe",
         "value": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         }
       },
       "VerifyBudgetGate::VerifyBudgetGateModel::s": {
@@ -1063,7 +1063,7 @@
           }
         },
         "remaining": {
-          "#bigint": "1050000"
+          "#bigint": "1050000000000"
         },
         "result": {
           "tag": "Duplicate",

@@ -990,7 +990,28 @@ scores, and their saturation states must not be combined into a synthetic whole-
 Judge overall completion from each batch's latest complete report for the same current test revision,
 accounting for the union of candidate IDs selected from the plan.
 
-When a baseline fails or reaches its process timeout, `run` and `verify` copy its retained combined stdout/stderr to stderr before execution cleanup. Redirect stderr to save these diagnostics, for example `hoimin run ... > result.jsonl 2> baseline.log`. Execution reporting keeps stdout unchanged and encodes stderr diagnostics as JSON Lines (`baseline.output`). The header records retained/observed byte counts and truncation; `--max-output` limits the retained tail. Output is streamed in 16 KiB chunks, preserving split UTF-8 characters; invalid bytes become U+FFFD and terminal control characters other than newline/tab are escaped. Chunk offsets refer to retained raw bytes. Successful baselines stay quiet. Read failures produce `baseline.output.read`; cancellation or a blocked diagnostic sink can stop export at the existing total timeout and shutdown grace, so interrupted export may be partial.
+When a baseline fails or reaches its process timeout, `run` and `verify`
+copy the retained tail of its combined stdout and stderr to stderr before
+cleanup. To save these diagnostics, redirect stderr with
+`hoimin run ... > result.jsonl 2> baseline.log`. Execution reports stay on
+stdout. The diagnostics use JSON Lines on stderr (`baseline.output`).
+
+The header shows the number of bytes collected (`observed`) and kept
+(`retained`). The observed count stops increasing at the maximum unsigned
+64-bit value. The `--max-output` limit sets the maximum retained length.
+The header reports `truncated=true` when the observed
+count exceeds the retained count. It reports `truncated=false` for equal
+counts below the 64-bit maximum. If both counts reach that maximum,
+`truncated=unknown` means the stored counts cannot distinguish an exact
+fill from a longer stream.
+
+Output streams in 16 KiB chunks and preserves split UTF-8 characters.
+Invalid bytes become U+FFFD. Hoimin escapes terminal control characters
+except newline and tab. Chunk offsets refer to retained raw bytes.
+Successful baselines stay quiet. Read failures produce
+`baseline.output.read`. Cancellation or a blocked diagnostic sink can
+stop export at the total timeout and shutdown grace, so interrupted
+export may be partial.
 
 `run` and `verify` emit flushed JSONL lifecycle events; diagnostics are JSON Lines on stderr. The execution event contract is versioned in [`run-event.schema.json`](../reference/json-schema/run-event.schema.json). Event kinds are `run_started`, `baseline_finished`, `mutant_started`, `mutant_finished`, `diagnostic`, and `run_finished`. Parallel events are emitted in completion order; candidate sequence numbers allow stable reordering.
 

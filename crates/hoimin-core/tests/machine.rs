@@ -17,6 +17,10 @@ use hoimin_core::{
 };
 use proptest::prelude::*;
 
+#[path = "machine/lean_budget.rs"]
+mod lean_budget;
+#[path = "machine/lean_dispatch.rs"]
+mod lean_dispatch;
 #[path = "support/quint.rs"]
 #[allow(dead_code)] // These public transition adapters read records and lists.
 mod quint;
@@ -52,6 +56,8 @@ mod quint_verify_budget;
 mod quint_worker_failure;
 #[path = "machine/quint_worker_grant.rs"]
 mod quint_worker_grant;
+#[path = "support/top_budget.rs"]
+mod top_budget;
 
 #[test]
 fn baseline_success_requires_owned_restoration_before_dispatch() {
@@ -6691,11 +6697,11 @@ fn waiting_for_baseline_with_targets(
     complete_materialization_verification(state, &effects)
 }
 
-fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
+fn baseline_restoration_for(selection: RunSelection) -> (RunState, Vec<RunEffect>) {
     let initial_state = RunState::with_selection(
         "run-1",
         fixture_config(),
-        ordered_selection((1..=30).map(|id| format!("m{id}")).collect()),
+        selection,
         test_resource_control(),
     );
     let (state, effects) = waiting_for_baseline_from(initial_state);
@@ -6704,7 +6710,13 @@ fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
     }));
     let mut baseline = process_finished(baseline_id, ProcessTermination::Exit(0));
     baseline.elapsed = Duration::from_secs(17);
-    let (state, effects) = transition(state, RunEvent::BaselineFinished(baseline)).unwrap();
+    transition(state, RunEvent::BaselineFinished(baseline)).unwrap()
+}
+
+fn waiting_for_top_budget_observation() -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = baseline_restoration_for(ordered_selection(
+        (1..=30).map(|id| format!("m{id}")).collect(),
+    ));
     let output_id = find_effect(&effects, |effect| {
         matches!(effect, RunEffect::EmitOutput(_))
     })
@@ -6724,24 +6736,7 @@ fn waiting_for_analysis() -> (RunState, Vec<RunEffect>) {
 
 fn waiting_for_analysis_with(config: RunConfig) -> (RunState, Vec<RunEffect>) {
     let (state, effects) = waiting_for_baseline_with(config);
-    let baseline_id = effect_id(find_effect(&effects, |effect| {
-        matches!(effect, RunEffect::RunBaseline(_))
-    }));
-    let (state, effects) = transition(
-        state,
-        RunEvent::BaselineFinished(process_finished(baseline_id, ProcessTermination::Exit(0))),
-    )
-    .unwrap();
-    let output_id = effect_id(find_effect(&effects, |effect| {
-        matches!(effect, RunEffect::EmitOutput(_))
-    }));
-    let (state, emitted) = transition(
-        state,
-        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
-    )
-    .unwrap();
-    assert_eq!(emitted, Vec::new());
-    complete_baseline_restoration(state, &effects)
+    complete_analysis_baseline(state, &effects)
 }
 
 fn waiting_for_baseline_with(config: RunConfig) -> (RunState, Vec<RunEffect>) {
@@ -7081,6 +7076,13 @@ fn waiting_for_ordered_analysis_with_jobs(
     candidate_ids: Vec<String>,
     jobs: u32,
 ) -> (RunState, Vec<RunEffect>) {
+    waiting_for_selection_with_jobs(ordered_selection(candidate_ids), jobs)
+}
+
+fn waiting_for_selection_with_jobs(
+    selection: RunSelection,
+    jobs: u32,
+) -> (RunState, Vec<RunEffect>) {
     let mut raw = fixture_raw_config();
     raw.limits.jobs = usize::try_from(jobs).unwrap();
     let initial_state = RunState::with_selection(
@@ -7089,13 +7091,13 @@ fn waiting_for_ordered_analysis_with_jobs(
             .unwrap()
             .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
             .unwrap(),
-        ordered_selection(candidate_ids),
+        selection,
         test_resource_control(),
     );
     waiting_for_selected_analysis(initial_state, jobs)
 }
 
-fn waiting_for_selected_analysis(
+fn waiting_for_selected_baseline(
     initial_state: RunState,
     requested_workers: u32,
 ) -> (RunState, Vec<RunEffect>) {
@@ -7144,8 +7146,36 @@ fn waiting_for_selected_analysis(
         )
         .unwrap();
     }
-    let (state, effects) = complete_materialization_verification(state, &effects);
-    let baseline_id = effect_id(find_effect(&effects, |effect| {
+    complete_materialization_verification(state, &effects)
+}
+
+fn waiting_for_selected_analysis(
+    initial_state: RunState,
+    requested_workers: u32,
+) -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = waiting_for_selected_baseline(initial_state, requested_workers);
+    complete_analysis_baseline(state, &effects)
+}
+
+fn complete_analysis_baseline(
+    state: RunState,
+    effects: &[RunEffect],
+) -> (RunState, Vec<RunEffect>) {
+    let (state, effects, output_id) = successful_baseline(state, effects);
+    let (state, emitted) = transition(
+        state,
+        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
+    )
+    .unwrap();
+    assert_eq!(emitted, Vec::new());
+    restore_for_analysis(state, &effects)
+}
+
+fn successful_baseline(
+    state: RunState,
+    effects: &[RunEffect],
+) -> (RunState, Vec<RunEffect>, EffectId) {
+    let baseline_id = effect_id(find_effect(effects, |effect| {
         matches!(effect, RunEffect::RunBaseline(_))
     }));
     let (state, effects) = transition(
@@ -7156,13 +7186,11 @@ fn waiting_for_selected_analysis(
     let output_id = effect_id(find_effect(&effects, |effect| {
         matches!(effect, RunEffect::EmitOutput(_))
     }));
-    let (state, emitted) = transition(
-        state,
-        RunEvent::OutputEmitted(OutputEmitted { id: output_id }),
-    )
-    .unwrap();
-    assert_eq!(emitted, Vec::new());
-    let (state, effects) = complete_baseline_restoration(state, &effects);
+    (state, effects, output_id)
+}
+
+fn restore_for_analysis(state: RunState, effects: &[RunEffect]) -> (RunState, Vec<RunEffect>) {
+    let (state, effects) = complete_baseline_restoration(state, effects);
     if let Some(RunEffect::ObserveRemainingBudget(observe)) = effects
         .iter()
         .find(|effect| matches!(effect, RunEffect::ObserveRemainingBudget(_)))

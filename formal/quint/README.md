@@ -37,6 +37,8 @@ normally generate 12-transition histories (24 for active worker schedules):
 `Completion.gapStep` completes four requests in reverse order;
 `Completion.wrongKindStep` attempts a wrong kind before a generic failure;
 `Completion.cleanupStep` retries a cleanup while a completion gap is open.
+`Completion.retireGapStep` retires the missing request, opens a second
+gap, closes it and retries both kinds of consumed IDs.
 These schedules constrain inputs and reuse the same model transitions to compute
 expectations. They avoid depending on chance to cover these paths.
 
@@ -60,8 +62,11 @@ ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-cont
 
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
 commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` TLC
-search has a 45-second limit to complete the three-dispatch model on CI. Java
-heap is 1 GiB and TLC uses one worker.
+search has a 45-second limit to complete the three-dispatch model on CI.
+TLC uses one worker and a 1 GiB heap by default. The 119,188-state
+`SmokeReportWire` search has a 45-second limit. Apalache stays resident
+while TLC runs, so this search limits each JVM's heap to 512 MiB within
+the same process-tree RSS limit.
 The models run sequentially. Timeout, memory exhaustion, syntax errors and missing
 Java never count as successful negative-control detection. If the guard
 cannot inspect the command's process tree, it reports the failure on stderr
@@ -2425,6 +2430,8 @@ detect hidden state changes. Default builds also exercise rejected `observe` cal
 With contracts enabled, invalid consumer input goes through `validate`, because
 `observe` intentionally asserts on invalid producer events.
 
+### Completion ledger
+
 Completion replay compares the internal ledger directly. `cleanupStep` delivers
 a later completion first, rejects duplicate, missing and unexpected reservation
 IDs while retaining the earlier cleanup request, then accepts the same IDs in
@@ -2435,10 +2442,43 @@ empty lists and full-width IDs. The fixture covers request registration and
 acknowledgement in the ledger. Public phase transitions and actual resource
 release have separate tests.
 
-The reservation/request counts bound workloads; they do not replace production
-u64 ID exhaustion with small-number exhaustion. Unbounded histories, fairness,
-liveness and OS process effects are outside these models. TLC success alone does
-not establish Rust correspondence; ITF replay remains a separate required check.
+The [Lean cursor](../HoiminOracle/HoiminOracle/CompletionCursor.lean) advances
+through consecutive out-of-order completions. The
+[refinement proof](../HoiminOracle/HoiminOracle/CompletionRefinement.lean)
+compares it with a journal that retains every slot. For any finite command
+list, `history` proves equal replies and preservation of the representation.
+`floor_exact` identifies the largest consumed prefix. `gap_exact` identifies
+precisely the consumed IDs above it. Retirement advances the floor over
+pending work while preserving a distinct retired response. The zero sentinel
+is a duplicate. The [ledger model](../HoiminOracle/HoiminOracle/CompletionLedger.lean)
+also proves that cleanup accepts exactly permutations of a duplicate-free
+request. Generic failure consumes the request without a successful cleanup.
+
+The model combines fresh allocation and registration in one step and
+models budget, reset, output and cleanup requests. It assumes no callback
+between allocation and registration. The floor compresses a consecutive
+prefix. A single delayed response can hold back the prefix while many later
+responses accumulate in the gap set.
+
+The [Lean checker](../HoiminOracle/HoiminOracle/CompletionTrace.lean)
+replays 144 transitions across the eight Quint histories. The
+[Rust adapter](../../crates/hoimin-core/src/machine/quint_completion.rs)
+also replays 11 Lean histories with 126 transitions. A synthetic prefix
+places the next ID three allocations below `u64::MAX`. All six completion
+orders exercise the final three IDs. Attempts to allocate `u64::MAX`
+itself must fail without changing the ledger. Other cases cover retirement,
+malformed reservations and multiple gaps. These finite checks exercise
+the internal Rust methods. Scheduling, fairness and OS effects remain
+outside this proof.
+
+To regenerate the Lean corpus, replace `--check` with `--output`.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_completion -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_completion -- --check corpus/completion.jsonl)
+(cd formal/HoiminOracle && lake exe generate_completion -- --sensitivity)
+cargo test --locked -p hoimin-core --lib machine::quint_completion
+```
 
 ## Zstandard execution report migration
 
@@ -3118,10 +3158,12 @@ cargo test --locked -p hoimin-cli --lib report::archive::tests
 
 An already admitted installation can complete after the wait cutoff. If the
 command reaches that cutoff without a receipt, it returns exit `2`, or `130`
-on interruption, and reports the installation as unconfirmed. The worker
-retains the staged bytes and ownership while the result is unknown. A
-successful receipt subsequently transfers the bytes to the caller. A
-definite rejection permits staging cleanup. The command never removes a
+on interruption, and reports the installation as unconfirmed. While the
+installation call is still pending, the worker retains the stage charge.
+After a successful hard link the worker releases the charge before it
+tries to unlink the private name. The waiter can still lack a receipt
+[during that unlink](#archive-cleanup-after-installation).
+A definite rejection permits staging cleanup. The command never removes a
 destination that may have been installed, and a retry with the same path
 still requires that path to be vacant.
 
@@ -3135,7 +3177,7 @@ that file. In both cases, the worker cleans up the stage and a subsequent
 attempt to open the occupied destination fails.
 
 The replay also requests a new write reservation just below the owned-workspace
-limit. While installation is unconfirmed, admission rejects the request and
+limit. While the installation call is paused, admission rejects the request and
 reports the exact staged file length in the planned total. Once installation
 and cleanup settle, the same reservation is admitted, including when a
 competing file caused installation to fail.
@@ -3160,8 +3202,8 @@ failure. Staging traces cover a full destination filesystem and an interrupted
 partial write. The composed model covers footer refusal, an interruption
 during readback, and installation confirmed after the cutoff. Negative
 controls also substitute the wrong filesystem sample, rewrite the live
-summary with the save error, and release the stage charge before receiving
-an installation receipt.
+summary with the save error, and release the stage charge while installation
+is still pending.
 
 ### Implementation acceptance
 
@@ -3785,6 +3827,71 @@ model tries to drain an undiscovered candidate.
 cargo test --locked -p hoimin-core --test machine quint_ordered
 ```
 
+### Candidate dispatch proofs and Rust replay
+
+The [Lean dispatch model](../HoiminOracle/HoiminOracle/CandidateDispatch.lean)
+uses the same discovery transitions for ordered selection and
+[explicit streaming](#explicit-candidate-streaming). IDs are ranks in
+the lexical order of their strings. Explicit selection reports the
+lexically first missing ID. Top and sample report the first missing ID
+in request order. Repeated requests keep their first position. The Rust
+sample constructor requires nonempty, distinct IDs and matching provenance.
+
+The [proofs](../HoiminOracle/HoiminOracle/CandidateDispatchProofs.lean)
+cover arbitrary finite requests and input lists. Explicit dispatch follows
+the first occurrence of each selected ID in the stream. Ordered dispatch
+waits for EOF and complete discovery, then follows the requested order.
+An absent or mismatched indexed body cannot advance the queue. In either
+mode an ID is dispatched at most once. A complete schedule exists exactly
+when all requested IDs occur in the input. The witness supplies matching
+bodies, allows each explicit worker cycle to finish and assumes a free
+worker for every indexed read. The model ends at ordered handoff.
+
+The [interruption proofs](../HoiminOracle/HoiminOracle/CandidateDispatchDrain.lean)
+cover discovery, indexed reads and pending apply requests. They assume
+no apply has completed. Worker-owned bodies form the dispatched prefix.
+The model puts that prefix first in the report order. The unloaded
+suffix goes through indexed reads and start and finish acknowledgements.
+Together the prefix, acknowledged suffix reports and pending IDs are
+exactly the requested IDs seen so far, in request order, excluding failed
+indexed loads. A sequential read failure preserves every known candidate.
+A repeated stop can replace the read request while preserving the queue.
+Each other modeled queue step decreases the remaining work. This argument
+does not bound waiting time or the number of stops.
+
+The Lean audit checks all 21 committed histories across the three models
+(240 transitions), including scripted rejections. Eleven altered histories
+test the checker against incorrect ordering, identity, admission and
+reporting. The [generator](../HoiminOracle/CandidateDispatchAuditMain.lean)
+also enumerates 14 plans with 232 states and 788 enabled edges. The
+[Rust adapter](../../crates/hoimin-core/tests/machine/lean_dispatch.rs)
+visits every state and edge with strings `m1`, `m10` and `m2`. It follows
+every stream through four records for explicit and top selection, and
+uses each valid nonempty duplicate-free ordered input for sample as well.
+
+The public replay checks 12,701 dispatch transitions. From the eligible
+prefixes it also checks 15,178 [interrupted schedules](../../crates/hoimin-core/tests/machine/lean_dispatch_drain.rs)
+with a deadline or read failure and every combination of indexed body
+failures. In 2,720 schedules at least one worker has a pending apply.
+Rust checks both acknowledgements for those bodies without reloading
+them and probes their retired apply IDs. It compares requests, errors,
+acknowledged `NotRun` reports, summary counts and finalization effects.
+The tests use one explicit worker and up to three ordered workers. They
+provide finite evidence about Rust, and exclude stops after a successful
+apply callback. Each error probe uses its own copy of the source state.
+
+Run the following from the repository root. Replace `--check` with
+`--output` to regenerate the corpus.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --check corpus/candidate-dispatch.jsonl)
+(cd formal/HoiminOracle && lake exe generate_candidate_dispatch -- --sensitivity)
+cargo test --locked -p hoimin-core --test machine lean_dispatch
+cargo test --locked -p hoimin-core --test machine quint_explicit
+cargo test --locked -p hoimin-core --test machine quint_ordered
+```
+
 ## Resumed candidate lookup
 
 `ResumeCandidate` starts with one pending lookup in a resumed session. The
@@ -3808,63 +3915,205 @@ write failure and reaches a terminal state after the diagnostic and cleanup,
 with zero committed results and no final report or session finish request.
 Each history injects at most one cancellation or output failure.
 
-The Rust replay reaches lookup via public `transition` calls, compares emitted
-effects and exact errors, and checks counters after every transition. Lookup
-and cancellation histories end at a pending apply or the next sequential read.
-Output failure histories continue to termination. The SQLite models check
-durable lookup content separately.
+The [Lean model](../HoiminOracle/HoiminOracle/WorkerSettlementResume.lean)
+uses the same worker journal and output transitions as the stream model.
+The [proofs](../HoiminOracle/HoiminOracle/WorkerSettlementResumeProofs.lean)
+relate every reachable journal to a single-candidate result lifecycle.
+They also give exact reply counts when all subsequent requests succeed.
+
+| Interruption | Pending lookup | Pending start | Pending finish | Last state |
+| --- | ---: | ---: | ---: | --- |
+| Cancellation | 2 | 2 | 1 | Next sequential read |
+| Generic output failure | — | 6 | 5 | Finished with one count |
+| Report write failure | — | 2 | 2 | Finished with zero counts |
+
+The [stream correspondence proof](../HoiminOracle/HoiminOracle/WorkerSettlementResumeStream.lean)
+starts with one worker and a nonempty, uncapped stream. The first candidate's
+accepted lookup must match the planned row. Before any output failure,
+each resume transition maps to a stream transition or leaves the stream
+unchanged for a rejected callback. After cancellation, the next read begins
+a suffix of `n` unread candidates. With successful replies, the stream
+finishes in another `3 * n + 5` replies and retains the first candidate's
+count and matching finish. The five final replies cover EOF, verification,
+cleanup, reporting and session close.
+
+The [trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementResumeITF.lean)
+replays 12 Quint histories with 62 transitions. Nine altered snapshots
+test the checker. A separate corpus covers all 119 enabled state/input
+pairs across 83 reachable Lean states. It keeps different timings of
+the late callback, including after termination. A wrong identity leaves
+the lookup pending, so the generator exercises each such loop once with
+a matching retry. The model allows one late probe per interruption.
+
+The [Rust replay](../../crates/hoimin-core/tests/machine/quint_resume.rs)
+reaches lookup via public `transition` calls. It compares emitted effects,
+exact errors and counters after each transition in the Quint histories and
+the 66 generated histories (392 transitions). This covers one worker and
+one loaded candidate. The SQLite models check durable content separately.
 
 ```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-resume corpus/worker-resume.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
 cargo test --locked -p hoimin-core --test machine quint_resume
 ```
 
 ## Baseline restoration
 
 `BaselineRestoration` starts after a successful baseline with both the
-baseline output and worker reset pending. The two acknowledgements may arrive
-in either order. Only the reset releases one analysis request. The model
-also checks wrong worker and completion kinds, duplicate acknowledgements,
-and cancellation or effect failure before restoration. The negative model
-releases analysis on output acknowledgement and violates `Safety`.
+baseline output and worker reset pending. The acknowledgements may arrive in
+either order. A successful reset starts analysis for ordinary and explicit
+ID selection. For top and sample selection it requests the remaining
+budget. Both continuations are recorded in each snapshot. The negative
+control incorrectly starts work on output acknowledgement.
 
-Nine ITF histories replay the public transition with two workers and one
-target. They compare phase, pending and retired effect IDs, exact callback
-errors, exit status, and the initial analysis or finalization effect.
+The [restoration proof](../HoiminOracle/HoiminOracle/BaselineRestoration.lean)
+establishes that reaching either continuation requires exactly one accepted
+reset. Both acknowledgement orders reach the same state. The
+[Lean checker](../HoiminOracle/HoiminOracle/BaselineRestorationITF.lean)
+checks 14 histories with 216 transitions covering all 51 enabled state and
+input pairs in 11 states. The
+[Rust replay](../../crates/hoimin-core/tests/machine/quint_baseline.rs)
+runs each history with all four selections. It checks worker and completion
+mismatches, duplicate and retired IDs, cancellation, deadline and failure of
+either request before reset. This model ends at handoff or finalization.
 
 ## Ordered verification budget
 
 `VerifyBudgetGate` starts after restoration with one pending budget
-observation. For 30 selections on one worker and a 35-second effective
-timeout, the threshold is 1050 seconds. The model compares zero remaining
-time and the threshold at and within one millisecond on either side.
+observation. For 30 selections on one worker and a 17-second baseline,
+the automatic timeout is 35 seconds and the threshold is 1050 seconds.
+The ITF traces compare zero remaining time, exact equality and one
+nanosecond on either side of the threshold. Converting 1050 seconds to
+nanoseconds overflows TLC's integer range. For both the safety check and
+the negative control, TLC uses 0, 1049, 1050 and 1051 seconds. This
+preserves every comparison because the gate only tests order and equality.
 A shortfall emits a warning and waits for its acknowledgement before
 analysis. The warning preserves the successful exit status. Cancellation,
 deadline, or failure while waiting sends the run to finalization. The
 negative control warns at the exact threshold.
 
-Ten ITF histories compare the public phase, effects, warning fields,
-exit status, and duplicate or retired acknowledgement errors.
+The [Lean model](../HoiminOracle/HoiminOracle/VerifyBudgetGate.lean)
+uses the budget projection for each first observation. For positive jobs
+and the production time units and maximum, `analysis_order` relates any
+result satisfying the translated Creusot contracts to the accepted inputs
+before analysis. A shortfall requires an observation followed by a warning
+acknowledgement. Otherwise only the observation is accepted. Rejected
+callbacks preserve the state, and no callback can restart a stopped gate.
+These results allow arbitrary finite histories and nanosecond observations.
+They do not guarantee that a pending request eventually receives a reply.
+
+The [Lean checker](../HoiminOracle/HoiminOracle/VerifyBudgetITF.lean)
+and [Rust replay](../../crates/hoimin-core/tests/machine/quint_verify_budget.rs)
+use the same four random and thirteen scripted ITF histories. After each
+accepted input the scripts resend all four observations. A second reading
+can cross the threshold without changing the first decision. Failure
+completes the pending request, while cancellation and deadline retire it.
+
+Lean checks each snapshot, reply and command, then requires every enabled
+input at every visited state, including the last state of each history.
+The 252 transitions cover 83 distinct state and input pairs across 16
+reachable gate states. This count excludes the previous dispatch and reply
+from the state. Coverage applies to the four readings and this fixture.
+Rust checks the public effects, phase, warning fields, exit status and
+callback errors. The replay does not prove the full Rust state machine.
+
+### Baseline output pending during verification
+
+The [combined model](../HoiminOracle/HoiminOracle/BudgetOverlap.lean)
+starts with an ordered reset and keeps the baseline output ID separate
+from the warning ID. A baseline acknowledgement preserves the budget
+state. Failure of that output while waiting for a budget observation or
+warning retires the outstanding budget request. Failure of the budget
+request itself completes its own ID and retires any pending baseline output.
+
+For arbitrary finite interleavings, `Overlap.analysis_order` proves that
+the original warning rule still holds after projecting away baseline
+acknowledgements. Each accepted input increases the rank by one. There
+are at most three after reset, including the independent output. Rejected
+inputs preserve the whole modeled state.
+
+The [graph generator](../HoiminOracle/HoiminOracle/BudgetOverlapGraph.lean)
+enumerates the same four durations from a reset-first start. Its 35 states
+have 218 enabled transitions. Rust follows every order of accepted inputs,
+including paths that converge on one state. It checks rejected callbacks
+once per prefix for a total of 306 transitions per selection (top and
+sample). Analysis and finalization are boundaries for new work. The graph
+still checks outstanding acknowledgements and retries there.
+
+The graph also runs the [completion translation](../HoiminOracle/HoiminOracle/BudgetCompletionProofs.lean).
+With a positive baseline output ID and room for four allocations, the
+reset-first handoff establishes the ledger correspondence. Each subsequent
+enabled input preserves it and produces the expected completion replies.
+The four tracked IDs belong to the report, reset, observation and optional
+warning. Terminal analysis and finalization requests use the next free ID.
+Rust checks that offset and the number of out-of-order completions, and
+retries the completed reset at every accepted prefix.
+
+To regenerate the graph, replace `--check-overlap` with `--output-overlap`.
+Run the following from the repository root.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_top_budget_projection -- --check-overlap corpus/budget-overlap.jsonl)
+cargo test --locked -p hoimin-core --test machine quint_baseline
+cargo test --locked -p hoimin-core --test machine quint_verify_budget
+```
 
 ## Analysis diagnostics
 
-`AnalysisDiagnostics` starts with analysis of the last target in an ordinary
-run. It models absent, empty, populated, and truncated spools with lists of up
-to two warnings. Warnings are emitted in input order, including repeated
-messages, with one outstanding acknowledgement. The candidate read or final
-verification is released after the last acknowledgement. A duplicate reply
-leaves the next warning pending. Cancellation retires the outstanding warning
-and hands off to verification. A generic warning effect failure completes the
-failed request and hands off to the failure diagnostic.
+`AnalysisDiagnostics` starts at the last target of an ordinary run. It
+covers absent, empty, populated and truncated spools with up to two
+warnings. Twelve ITF histories contain 192 transitions, including retries
+and idle steps. Lean checks each snapshot and the scripted schedules.
+Rust compares warning content, sequence numbers, public requests, phase,
+exit status and exact errors. The negative Quint model releases the next
+request while the first warning still awaits acknowledgement.
 
-Ten ITF histories compare the public effects, warning content and sequence,
-exact errors, exit status, and phase. The fixtures use the same populated spool
-to check candidate reads after ordinary analysis and final verification after
-truncated analysis. The negative model advances past analysis while the first
-warning still awaits acknowledgement.
+The [Lean model](../HoiminOracle/HoiminOracle/AnalysisDiagnostics.lean)
+holds the analysis result until all warnings have been acknowledged.
+The [queue proofs](../HoiminOracle/HoiminOracle/AnalysisDiagnosticProofs.lean)
+cover arbitrary finite lists, including identical messages. At each
+waiting state exactly one warning remains outstanding. A successful
+handoff requires all acknowledgements in order. Every valid handoff has
+a path if the caller supplies those acknowledgements. There is no
+assumption that a caller will eventually respond.
+
+Cancellation and deadlines retire the pending warning. Delivery failure
+completes its ID before the machine requests an error diagnostic.
+The [completion proofs](../HoiminOracle/HoiminOracle/AnalysisDiagnosticCompletion.lean)
+relate these replies to the compact ledger. The proof starts after
+consuming the analysis request, assumes room for the warning IDs, and
+ends before allocating the successor request. An older output can
+complete between warnings without changing the warning IDs. An invalid
+spool can still fail validation after the final warning ID passes its
+completion check. Rust returns an error without a successor state. Each
+rejected edge is tested on a separate copy of the source state.
+
+The [generator](../HoiminOracle/AnalysisDiagnosticsAuditMain.lean) crosses
+selection, remaining targets, spool contents, truncation and five warning
+lists of length zero to four. Its 180 inputs share 27 distinct graphs
+with 5,260 enabled transitions counted across the inputs. For example,
+truncation sends an ordinary run to verification, while a selected run
+can still read a populated spool. With an empty spool, a nonempty
+selection reports a missing candidate.
+
+The [Rust replay](../../crates/hoimin-core/tests/machine/quint_analysis.rs)
+uses ordinary, explicit ID, top and sample runs, including empty explicit
+and top selections. It inserts the baseline acknowledgement at every
+possible position from analysis to the first successor, or leaves it
+pending. Across those schedules it checks 43,380 analysis transitions
+plus separate baseline callbacks. This is finite evidence for the public
+Rust transition function. It covers one worker and stops before completing
+the next analysis, candidate read, verification or failure diagnostic.
+
+Run these checks from the repository root. Replace `--check` with
+`--output` to regenerate the corpus.
 
 ```sh
-cargo test --locked -p hoimin-core --test machine quint_baseline
-cargo test --locked -p hoimin-core --test machine quint_verify_budget
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --check corpus/analysis-diagnostics.jsonl)
+(cd formal/HoiminOracle && lake exe generate_analysis_diagnostics -- --sensitivity)
 cargo test --locked -p hoimin-core --test machine quint_analysis
 ```
 
@@ -3881,10 +4130,26 @@ the same request following both errors. A deadline between targets retires
 the outstanding analysis request. The negative model reads candidates
 after truncation in an ordinary run.
 
-Ten ITF histories compare target paths, the final-target flag, the
-candidate spool token and record count, exit status, and exact callback
-errors via public transitions. They end at candidate reading or final
-verification.
+The [Lean scan](../HoiminOracle/HoiminOracle/AnalysisScan.lean) works
+for any positive number of targets. Its accepted target indices form a
+contiguous prefix. Completed targets always reject retries as duplicates.
+After a deadline, only the outstanding target returns a late reply.
+`report_iff` connects a successful scan step to the warning queue's
+release for any finite diagnostic list. The scan cursor omits exit status.
+The ITF adapter checks that field separately for the warning-free fixture.
+
+The same `--check-quint` command used for analysis diagnostics checks
+ten spool histories with 168 transitions. It requires both rejected
+reports before a corrected explicit selection succeeds. Four negative
+cases exercise a skipped target, an empty spool classified as absent,
+a lost completion and a deadline classified as completion.
+
+Rust replays those histories twice. The second pass adds two identical
+warnings to every report. Both acknowledgements must precede spool
+validation for a pending target. After a successful report with warnings,
+the run stays incomplete. Both passes compare target paths, the
+final-target flag, spool token and record count, exit status, and exact
+callback errors through the first candidate read or final verification.
 
 ```sh
 cargo test --locked -p hoimin-core --test machine quint_spool
@@ -3902,7 +4167,8 @@ Seven ITF histories compare effects, dispatch order, counts, and exact
 errors through public transitions. The `Complete` action groups one
 successful apply, killed execution, report acknowledgements, and reset.
 `partialStep` supplies a corrected reply to the same read after premature
-end of spool.
+end of spool. See [candidate dispatch proofs and Rust replay](#candidate-dispatch-proofs-and-rust-replay)
+for the connection to the ordered model and the generated cases.
 
 ## Mutant admission at the run limit
 
@@ -3937,9 +4203,1415 @@ output. A report write failure proceeds directly to the diagnostic and
 cleanup, then terminates with delivery suppressed. The negative model
 replaces a classified result with `NotRun`.
 
-Ten ITF histories compare effects, counts, exit status, and exact duplicate
-errors for retries of failed effects. They end at the next read on the
-normal path or after cleanup and reporting on the failure paths.
+The [Lean trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementFailureITF.lean)
+uses the stream model for admission and the same recovery transitions as
+the parallel replay below. It checks 168 transitions in ten Quint histories.
+Eight altered snapshots test the checker, including an idle step that must
+preserve a duplicate verdict. The Rust test checks effects, counts, exit
+status and exact errors on the same histories. Normal paths end at the
+next read. Failure paths reach termination.
+
+### Parallel failure recovery
+
+The [failure model](../HoiminOracle/HoiminOracle/WorkerSettlementFailure.lean)
+starts at any active state of the ordinary candidate stream. The failed
+request has completed, so retrying it gives `DuplicateEffect`. All other
+requests pending at that instant give `RetiredEffect`. The model assumes
+one failure and successful replies to the recovery requests.
+
+* On a generic failure, admission stops immediately. Only loaded candidates
+  drain, in spool order. Each receives exactly one count and matching finish.
+  A completed execution takes precedence even if its save was pending.
+  A previously accepted hit retains its cached status. Other candidates
+  receive `NotRun`. After draining, the machine emits one diagnostic, cleans
+  up and issues an incomplete report, followed by session close if enabled.
+* A report delivery failure leaves all journals unchanged. The only remaining
+  requests are the diagnostic and cleanup. This also leaves a sibling's
+  pending save uncounted if its count had not yet been committed.
+
+The [recovery proofs](../HoiminOracle/HoiminOracle/WorkerSettlementFailureProofs.lean)
+preserve execution, save and reuse records at each delivered position.
+The [capacity proof](../HoiminOracle/HoiminOracle/WorkerSettlementCapacity.lean)
+equates unfinished journals with occupied worker slots. A sequential read
+uses a slot but has no journal yet. Let `k = min(jobs, total)`, with
+`total` the number of candidates in the spool. A generic failure takes
+at most `2 * k + 3` further replies without a session and `2 * k + 4`
+with a session. The [worst-case proof](../HoiminOracle/HoiminOracle/WorkerSettlementPeak.lean)
+attains this bound for every plan with positive worker and candidate counts.
+Deliver the first `k` candidates, delay all their initial responses and fail
+one request. These bounds count replies, with no wall-clock guarantee.
+
+For a resumed first candidate on one worker, the
+[correspondence proof](../HoiminOracle/HoiminOracle/WorkerSettlementResumeFailure.lean)
+maps both kinds of output failure to this model. It checks the journal and
+pending stage after every number of acknowledgements, including attempts
+past termination. No unread candidate changes the recovery length.
+
+The [Rust stream test](../../crates/hoimin-core/tests/lean_worker_stream.rs)
+injects a generic failure at each of 18,722 pending requests across 7,611
+active states. At 5,770 output requests it also injects each of
+`ReportIo`, `ReportSerialization` and `ReportState`. Of the 36,032 runs,
+34,950 have another request outstanding. The test checks 159,105 recovery
+replies and 188,392 late callbacks immediately after failure and after
+termination. All 19 nonempty plans attain the predicted worst case.
+The [stream graph](#worker-reuse-and-unread-candidates) uses one Rust
+history per source state and shares identical recovery sequences. The
+replay uses public machine events and omits actual process and storage I/O.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-core --test machine quint_worker_failure
+cargo test --locked -p hoimin-core --test lean_worker_stream
+```
+
+### Failures during recovery
+
+The [recovery model](../HoiminOracle/HoiminOracle/WorkerSettlementRecovery.lean)
+also accepts failures on the recovery requests themselves. A generic
+failure on a replacement candidate output reissues that output. The
+diagnostic after the drain describes the latest failure. A delivery
+failure during the drain discards the outstanding suffix. Once delivery
+fails, no new final report or session close can follow.
+
+The [journal proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryJournals.lean)
+relates each prefix to the same number of successful candidate replies
+in the single-failure model. Retries leave the cursor fixed. Each
+original position keeps its execution, save and cache evidence. If all
+candidate outputs are acknowledged, every position has one count and
+one matching finish, even when cleanup or the report later fails.
+
+Let `r` count generic failures on replacement candidate outputs and
+`k = min(jobs, total)`. After the initial generic failure the
+[tight bound](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryLimit.lean)
+is `2 * k + 4 + r` replies without a session and `2 * k + 5 + r` with
+one. A failed or deferred cleanup adds one diagnostic. Failure of that
+diagnostic consumes it. Failure of the final report ends the run
+immediately. An initial delivery failure needs at most three replies.
+The model assumes fresh effect IDs and available sequence numbers.
+Repeated reissues allow arbitrarily long histories, so termination
+requires progress on those requests.
+
+[Late stops](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryStops.lean)
+can interleave with replies from cleanup onwards. Erasing these stops
+preserves the recovery steps and reply bound. During cleanup the first
+confirmed capacity observation wins if no disk stop is already recorded.
+The proof projects disk batches to ordered observations. Stops after
+cleanup cannot change that choice. The next model covers stops before
+cleanup.
+
+The [Rust replay](../../crates/hoimin-core/tests/support/worker_recovery.rs)
+expands each control stage and journal position once per distinct recovery
+sequence. At a join or retry loop it follows the incoming history to
+termination with successful replies. Across 1,462 sequences it visits
+41,122 such states and checks 268,328 replies, including 130,152 failures
+and 6,786 reissues. It checks each failed ID for a duplicate reply, all
+three delivery error types, diagnostic payloads and cleanup details.
+The [stop replay](../../crates/hoimin-core/tests/support/worker_recovery_stops.rs)
+takes one example of each reachable final stage per plan. It issues
+1,827 stops and follows 3,184 further replies. The schedules include
+two capacity observations behind a measurement error and a competing
+observation in a separate batch. Both replays use the stream commands
+above and cover finite histories of the public machine.
+
+### Interruptions before cleanup
+
+The [interrupt model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterrupt.lean)
+starts after a generic or delivery failure in an active stream with a
+workspace grant. Its inputs include cancellation, deadline and disk stops
+before the cleanup request. It assumes the initial failure did not already
+record a disk stop. The late-stop model takes over at cleanup.
+
+* Cancellation or deadline during a replacement output retires its ID
+  and issues the same candidate request under a fresh ID. During a failure
+  diagnostic these stops switch to original verification. If verification
+  fails, another diagnostic follows. Cancellation selects exit code 130.
+  Otherwise the infrastructure failure keeps exit code 2.
+* The first disk stop issues a diagnostic. Further stops leave that
+  diagnostic pending with its original ID and payload. After acknowledgement
+  the machine resumes the candidate drain or the finalization path. If
+  candidate delivery had failed mid-drain, the previous generic failure
+  can still be waiting for its diagnostic. This explains why two histories
+  with the same visible delivery error may resume differently.
+* A failed disk diagnostic goes directly to cleanup. A generic error on
+  that diagnostic can abandon candidate outputs while still allowing
+  an incomplete final report. The [journal proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptJournals.lean)
+  accounts separately for acknowledged, abandoned and pending outputs.
+
+Let `B = 2 * min(jobs, total) + (5 if session else 4)`. For an initial
+generic failure the [reply bound](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptBound.lean)
+is `B + r + d + i`. Here `r` counts generic failures on replacement
+candidate outputs, `d` counts stops that retire ordinary failure or
+verification diagnostics, and `i` is one if a disk stop arrived before
+cleanup and zero otherwise. Stop events themselves do not count as
+replies. The [construction](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptPeak.lean)
+attains this bound for every nonempty plan with workers and any values
+of these three parameters. The public machine admits arbitrarily many
+deadline and verification-failure cycles even after failure of the first
+read. This assumes fresh IDs and a caller that keeps sending deadlines.
+
+The [restricted proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptPolicy.lean)
+assumes at most one disk stop, no further cancellation or deadline,
+and delivery errors for all failed outputs before cleanup. Under these
+assumptions the bound is `B + 2` after a generic failure and five after
+an initial delivery failure. Without a disk stop these reduce to `B`
+and three. If delivery remains intact through the drain every loaded
+candidate has one matching count and finish at cleanup. These hypotheses
+reflect the [scheduler's](../../crates/hoimin-cli/src/shell.rs)
+`stop_signalled` and `disk_stop_delivered` checks and the
+[writer](../../crates/hoimin-cli/src/report/mod.rs) and
+[delivery adapter](../../crates/hoimin-cli/src/report/delivery.rs)
+error types. The proof is conditional. It does not verify the asynchronous
+scheduler or guarantee completion within its shutdown budget.
+
+The [Rust test](../../crates/hoimin-core/tests/support/worker_recovery_interrupt.rs)
+replays 1,086,104 transitions across 219,165 combinations of recovery
+sequence, control state and journal position. It checks 472,737 retired
+IDs, 90,204 retained requests and 13,572 restored diagnostics. One
+representative of each of 31,518 cleanup states continues with successful
+replies to termination. The same test follows 1,070 complete worst-case
+histories from the Lean constructions, including repeated verification
+failures and deferred cleanup. Run the stream check and Rust test above
+to reproduce the comparison. These CLI tests check the writer and
+delivery adapter separately, including failed writes and writer panics.
+
+```sh
+cargo test --locked -p hoimin-cli --test report_handler
+cargo test --locked -p hoimin-cli --lib report::delivery::tests
+```
+
+### Stops queued during serial recovery
+
+A stop can arrive while the [CLI](../../crates/hoimin-cli/src/shell.rs)
+waits for a serial session save or candidate write. If the operation
+fails within shutdown grace, the CLI submits the failure first. It puts
+the stop in `priority_event` for the next iteration. The restricted proof
+above assumes an empty queue. A failed save with one finish output left
+and a queued deadline already violates that assumption.
+
+The [scheduler model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptScheduler.lean)
+consumes one queued stop before polling the disk monitor. Once recovery
+starts, `stop_signalled` masks fresh cancellation and deadline requests.
+The monitor can still supply one disk stop if none has been delivered.
+A queued disk stop consumes that allowance. The remaining events satisfy
+the restricted policy.
+
+The [proofs](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerProofs.lean)
+cover finite schedules that reach cleanup. For a generic failure on a
+nonempty plan with workers, the reply bound remains `B` plus two if a disk
+stop precedes cleanup. An intact drain still counts and finishes each
+loaded candidate exactly once. For an initial delivery failure the bound
+is three, plus one for a queued cancellation or deadline, plus two for a
+disk stop before cleanup. Count replies after the initial failure and
+exclude stop events. The following sequence attains six.
+
+1. A queued cancellation starts verification. Verification fails.
+2. A disk stop retires the pending diagnostic. Its own diagnostic succeeds.
+3. Verification fails again and its diagnostic succeeds.
+4. Cleanup is deferred and the cleanup diagnostic succeeds.
+
+The [grace model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerGrace.lean)
+requires a completion strictly before the cutoff. For cancellation this
+cutoff is the earlier of the first request time and the run deadline,
+plus grace. When cancellation and the deadline are both ready, cancellation
+wins selection. A cancellation requested at or after the deadline keeps
+the total timeout budget. A disk stop starts its grace at observation.
+If the wait expires, the scheduler submits neither the failed completion
+nor the queued stop to the machine.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler.rs)
+compares 43 serial [Lean histories](../HoiminOracle/corpus/worker-scheduler.jsonl)
+and 183 transitions with the dispatch loop. It pauses a SQLite commit
+or a candidate start or finish write, then controls cancellation, the
+clock and disk measurements. It compares accepted events, subsequent
+requests, ID retirement, machine exit codes and disk stop presence.
+The longest cases edit a temporary input file to make both verifications
+fail. The machine retains code 130 for cancellation or 2 for deadline,
+and the outer CLI returns a deferred cleanup error. Twelve waits expire
+with no recovery transitions. The test checks the reason returned while
+the operation was still blocked. Five altered scheduler decisions test
+whether the generated histories distinguish changes in behavior.
+
+These examples use one worker, a fresh session and no disk stop recorded
+by the initial failure. The proofs assume representable clock arithmetic.
+The exact cutoff equality is checked in Lean. The CLI runs exercise both
+sides of the cutoff. They do not exhaust asynchronous interleavings or
+prove that shutdown finishes on time.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-scheduler corpus/worker-scheduler.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::
+```
+
+### Cancellation requests and process admission
+
+[`RunControl::cancel`](../../crates/hoimin-cli/src/shell.rs) records the
+first cancellation time before it acquires the shared
+[spawn lock](../../crates/hoimin-cli/src/process/mod.rs). The request
+becomes visible to dispatch when a caller sets the cancellation flag
+under that lock. Another caller can publish first. A timestamp alone
+does not close the gate.
+
+[CancellationGate](../HoiminOracle/HoiminOracle/CancellationGate.lean)
+tracks pending callers, dispatch, task insertion and the second check
+before spawning. The [proofs](../HoiminOracle/HoiminOracle/CancellationGateProofs.lean)
+cover arbitrary finite histories in this model. Dispatch holds the
+lock through task insertion. Once cancellation is published, neither
+the insertion count nor the spawn attempt count can increase. An
+already queued task can still return a cancellation. At most one
+insertion is unmatched because this model tracks one task at a time.
+The shutdown budget uses the first recorded time in the history,
+regardless of the order in which the callers publish.
+
+The [generator](../HoiminOracle/HoiminOracle/CancellationGateCases.lean)
+names two callers by recording order. It interleaves their record and
+publish operations with a single dispatch, insertion and spawn check.
+The [64 histories](../HoiminOracle/corpus/cancellation-gate.jsonl)
+contain seven dispatch refusals, 33 cancellations between insertion
+and spawn, and 24 spawn attempts. In 24 histories the second caller
+publishes first. The [Rust replay](../../crates/hoimin-cli/src/shell/tests/cancellation_gate.rs)
+checks 434 transitions for a baseline and repeats them for a mutant.
+It pauses real cancellation calls after recording. A paused Tokio
+clock supplies the timestamps while a separate runtime controls the
+first poll of the process task.
+The test checks the shared lock and flag, the timestamp at wakeup,
+waiters registered after each step, the task count, the process
+completion and the resulting shutdown budget.
+
+These internal fixtures exercise the dispatch and insertion boundary
+identified in [SHUT-03](../../docs/development/work/reports/2026-08-09-shutdown-orchestration-coverage-worksheet.md).
+They require private controls unavailable through the public CLI.
+The run deadline stays open during the spawn check and the independent
+process token is live. The model serializes lock acquisition and publication.
+It does not prove fairness, model the internals of Tokio notification,
+or cover arbitrary simultaneous process tasks. The
+[baseline shell runs](#baseline-warnings-and-shell-shutdown) also test
+two callers across a real run's deadline using a controlled clock.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-cancellation-gate corpus/cancellation-gate.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate
+```
+
+### Cancellation with multiple queued tasks
+
+[CancellationPool](../HoiminOracle/HoiminOracle/CancellationPool.lean)
+tracks distinct process effect IDs under one spawn lock. Each ID has
+one dispatch opportunity. Worker slots can be reused across effects
+outside the model. There is no fixed bound on queued tasks in the
+proofs. The [projection](../HoiminOracle/HoiminOracle/CancellationPoolProjection.lean)
+keeps all cancellation records and publications and drops actions on
+other IDs. Every projected run obeys the single-task rules above.
+Publication freezes each ID's insertion and spawn attempt counts.
+
+With the lock free, a [batch of spawn checks](../HoiminOracle/HoiminOracle/CancellationPoolDrain.lean)
+succeeds exactly when the IDs are distinct and queued. Permuting them
+preserves the result. Splitting a batch at the first publication gives
+attempts before publication and cancellations after it. Other tasks
+keep their states. These are finite history results. The proofs make
+no claim about when a waiting task will be scheduled.
+
+The [generator](../HoiminOracle/HoiminOracle/CancellationPoolCases.lean)
+emits [918 histories](../HoiminOracle/corpus/cancellation-pool.jsonl).
+For two tasks it names two callers by recording order and the tasks
+by dispatch order. A refused dispatch ends further dispatch. Across
+902 histories, 736 tasks attempt a spawn, 894 return a cancellation,
+167 are refused and seven stay idle. The other 16 histories queue
+four tasks, then place each possible subset before one caller's
+publication and the rest after it.
+
+The [Rust test](../../crates/hoimin-cli/src/shell/tests/cancellation_gate/pool.rs)
+pauses real mutant requests in setup. It releases each four-task
+subset together and matches completions by worker and effect ID in
+any order. It replays each split twice. The second replay holds the
+earlier tasks after child reap and before joining output. Later
+cancellations must arrive while those joins are still pending.
+The test uses a successful command, a live process token and an open
+run deadline at spawn. The test controls are internal to the CLI.
+
+[Outstanding ID proofs](../HoiminOracle/HoiminOracle/CancellationPoolOutstanding.lean)
+relate every generated checkpoint to an independent count of insertions
+and returns under the two completion schedules. After publication the
+set can only shrink. Rust checks the final row of each concurrent group
+and every individual step outside groups. Across 934 replays it compares
+9,045 sets of IDs and task counts. At the 5,075 checkpoints with pending
+work, a zero-budget drain must report both reap and output evidence
+incomplete. After all joins the test requires both flags and no errors.
+The proofs concern the gate and these observation schedules. They do
+not establish correctness of arbitrary child lifecycles or Tokio itself.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-cancellation-pool corpus/cancellation-pool.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::pool
+```
+
+### Two workers sharing a deadline and cancellation signals
+
+[TimedAdmission](../HoiminOracle/HoiminOracle/TimedAdmission.lean)
+starts after dispatch and insertion. The [process handler](../../crates/hoimin-cli/src/process/mod.rs)
+checks the shared process token and the run deadline at entry. It
+checks the external cancellation flag, the token and the deadline
+under the spawn gates after setup. Equality with the deadline counts
+as expiry. If cancellation and expiry coincide, the result depends
+on which signal the handler reads at that point. This table assumes
+that the signals remain stable throughout each check. The [individual
+reads](#inside-process-admission-checks) can also straddle a cancellation.
+
+| Signals at the cutoff | Entry | After successful setup |
+| --- | --- | --- |
+| Neither | Expired | Expired |
+| External flag only | Expired | Cancelled |
+| Process token, with or without the external flag | Cancelled | Cancelled |
+
+For any finite run in this model, publication, a token stop or expiry
+prevents further attempts. While the token stays live and time remains,
+[projection](../HoiminOracle/HoiminOracle/TimedAdmissionProjection.lean)
+erases setup and clock steps and recovers a valid shared pool run.
+An external cancellation records and publishes in one operation here.
+The [pool replay](#cancellation-with-multiple-queued-tasks) separately
+interleaves records and publications by different callers.
+
+The [enumeration proof](../HoiminOracle/HoiminOracle/TimedAdmissionCases.lean)
+covers two queued tasks, one optional publication and one optional token
+stop. Each task can enter once and reach the second check at most once.
+Enumeration stops when both outcomes are final. The search depth of six
+follows from the number of operations still available. Ticking once per
+operation with deadlines zero through seven yields
+[704 schedules](../HoiminOracle/corpus/timed-admission.jsonl).
+
+The [clock proof](../HoiminOracle/HoiminOracle/TimedAdmissionClock.lean)
+shows why these schedules also represent arbitrary nonnegative gaps
+between operations. For a fixed order, counting the observations
+strictly before the cutoff suffices to reproduce both tasks' phases at
+every step. Equal timestamps retain the listed order. The proof preserves
+admission decisions. Publication times and shutdown budgets can differ.
+
+The [Rust replay](../../crates/hoimin-cli/src/shell/tests/cancellation_gate/timed.rs)
+uses two worker workspaces and the shell's `worker_process_request` and
+`spawn_process`. Each schedule runs first at one nanosecond per step,
+then with every early operation at the origin and every other operation
+exactly at a one-second cutoff. Lean also proves this second timing
+preserves the emitted phases. Rust compares 7,004 observations across
+1,408 runs. A missing executable makes a spawn attempt observable as
+`process.spawn`. The test also checks effect and worker IDs, spool
+directory creation, task counts and final drain evidence.
+
+The tests pause each task before its entry checks and again if it
+reaches setup. The model treats each check as atomic. It omits setup failures,
+signals arriving between individual reads within a check, successful
+child execution and the rest of the shell event loop.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-timed-admission corpus/timed-admission.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::timed
+```
+
+### Inside process admission checks
+
+[AdmissionReads](../HoiminOracle/HoiminOracle/AdmissionReads.lean)
+follows one [owned process request](../../crates/hoimin-cli/src/process/mod.rs).
+Each row describes the state immediately before an operation. A refusal
+ends the trace at that operation.
+
+| Operation | Spawn locks already held | Reason to stop |
+| --- | --- | --- |
+| Read the process token on entry | Neither | Token set |
+| Read the entry clock | Neither | Deadline reached |
+| Acquire the external lock and read its flag | Neither | External flag set |
+| Acquire the token lock and read its flag | External | Token set |
+| Read the final clock | Both | Deadline reached |
+| Call `OwnedRoot::spawn` | Both | Attempt observed |
+
+**Entry can require two observations.** In one replay the token is live
+at 2 ns, cancellation takes effect at 3 ns and the entry clock reads the
+4 ns deadline. The handler returns `process.deadline.before_spawn`.
+Before 3 ns an atomic check would have allowed setup. From 3 ns onward
+it would have returned cancellation. Lean proves that no instantaneous
+entry check with token precedence can explain this sequence.
+
+More generally, let `first` be the token read, `signal` the time when
+the token becomes set and `second` the clock read. Assume that a read
+at `signal` sees the new value. The theorem `entry_linearizable` proves
+that a single observation between the two reads can explain the result
+exactly when the following ordering **does not** hold.
+
+```text
+first < signal <= deadline <= second
+```
+
+**The last clock sample determines admission.** Both locks prevent
+publication between each flag read and the spawn call. The decision
+agrees with the atomic spawn check in the [two-worker model](#two-workers-sharing-a-deadline-and-cancellation-signals).
+Time can still advance between the final sample and the call. In 12
+replays the final sample is early and the call reaches the cutoff.
+These are attempts to run a missing executable. They give no evidence
+of when a successful child would start.
+
+The [generator](../HoiminOracle/HoiminOracle/AdmissionReadsCases.lean)
+pairs seven choices for each signal (absent or one of six checkpoints)
+with eight deadline positions. A signal at a checkpoint runs before
+that operation if its lock is available. Signals scheduled beyond an
+early return are skipped. The [392 inputs](../HoiminOracle/corpus/admission-reads.jsonl)
+include repeated prefixes. For any nondecreasing clock, choosing the
+first checkpoint at or beyond the cutoff preserves the visited rows
+and the outcome. The [lock proof](../HoiminOracle/HoiminOracle/AdmissionReadLocks.lean)
+connects those rows to acquisition, waiting callers and the flags after
+the callers return.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads.rs)
+checks 1,142 observations with a paused Tokio clock. It advances two
+nanoseconds per operation, injecting requests halfway between samples.
+In 61 inputs a competing thread confirms that its lock is already
+held before it signals the driver to proceed. The test observes locks
+and flags while the worker is paused and checks the flags again after
+joining the callers. It also checks the error code and spool directory.
+The test controls the acquisition order. It does not measure scheduler
+fairness or time spent inside the operating system.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-admission-reads corpus/admission-reads.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads
+```
+
+### Process admission reads across workers
+
+[SharedAdmission](../HoiminOracle/HoiminOracle/SharedAdmission.lean)
+starts with distinct queued effects that share the external gate, process
+token and run deadline. Each worker advances through the six
+[admission checkpoints](#inside-process-admission-checks). An explicit
+owner holds the external mutex alone or both mutexes. A request can
+remain pending until its caller publishes the flag. Another worker may
+acquire the lock first.
+
+The [ownership and cutoff proofs](../HoiminOracle/HoiminOracle/SharedAdmissionProofs.lean)
+apply to finite histories with no fixed worker bound. Once either flag
+is published, no further spawn call is possible. Expiry alone permits
+at most one later call. Only the worker that already passed its final
+clock check and still holds both locks can make that call, and it can do
+so at most once. The [per-worker projection](../HoiminOracle/HoiminOracle/SharedAdmissionProjection.lean)
+reconstructs the same terminal checkpoint from the flag and clock
+samples that worker observed.
+
+For example, worker 0 can pass its final clock check and pause before
+calling spawn. The external caller requests cancellation and the deadline
+expires. Worker 0 can still attempt spawn. When it releases the locks,
+the next acquisition determines the outcome for a prepared worker 1.
+
+| Next to obtain the external mutex | Outcome for worker 1 |
+| --- | --- |
+| The cancellation caller | Worker 1 observes the external flag and returns cancellation. |
+| Worker 1 | With a live token, worker 1 reaches its clock check and returns expiry. |
+
+The [two-worker graph](../HoiminOracle/HoiminOracle/SharedAdmissionGraph.lean)
+keeps only whether the deadline has been reached. The
+[trace proofs](../HoiminOracle/HoiminOracle/SharedAdmissionTrace.lean)
+establish both directions of this reduction. An arbitrary clock advance
+leaves the frame unchanged or crosses the deadline. Conversely, every
+graph path has a witness with a unit deadline. The graph allows one
+request per channel. Once both workers finish, only pending publications
+remain in scope.
+
+The [enumerator](../HoiminOracle/HoiminOracle/SharedAdmissionCases.lean)
+visits 974 states, including 116 terminal states, and records 2,327
+edges in the [numbered table](../HoiminOracle/corpus/shared-admission.jsonl).
+The [table proof](../HoiminOracle/HoiminOracle/SharedAdmissionTable.lean)
+shows that, if the executable certificate passes, following indices from
+row zero agrees with model execution for any sequence of operations.
+The generator checks the table, then verifies rejection of a missing edge
+and an edge redirected to a different valid row.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads/shared.rs)
+uses two paused runtimes synchronized to the same deadline. Each real
+process handler can pause while the other advances. At the external
+lock checkpoint the worker also tries the mutex without blocking. The
+driver checks progress, lock ownership, clock class, pending callers,
+flags, effect IDs, error codes and spool creation. It selects 564 paths
+to visit every state and edge in 6,308 steps. This covers individual
+transitions across selected histories. It does not replay every path
+or prove that the runtime schedules every waiting caller. The commands
+use missing executables, so the model ends at the attempt or refusal.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shared-admission corpus/shared-admission.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads::shared
+```
+
+### From admission to child cleanup
+
+[ChildLifecycle](../HoiminOracle/HoiminOracle/ChildLifecycle.lean)
+follows one child through a successful spawn and supervisor attachment.
+Other workers can still take steps in the
+[shared admission model](#process-admission-reads-across-workers).
+The spawn call consumes its permission immediately. Both mutexes remain
+held through attachment. Between the two unlocks, a waiting token caller
+can publish while an external caller and competing spawns remain blocked.
+
+The [refinement proofs](../HoiminOracle/HoiminOracle/ChildLifecycleProofs.lean)
+project each valid finite history back to shared admission. They also show
+that dropping the waiter at any point preserves the rest of the execution
+except for the waiter flag. At a poll, the first ready branch wins.
+
+| Condition in priority order | Selection |
+| --- | --- |
+| Process token or output cancellation ready | Cancel |
+| Timer for the earlier local or run deadline ready | Time out |
+| Child wait ready | Take the wait result |
+| Nothing ready | Keep watching |
+
+The external start gate alone cannot cancel an attached child. A later
+token publication cannot revise a selection. The
+[history proof](../HoiminOracle/HoiminOracle/ChildLifecycleTrace.lean)
+reconstructs the admission samples and reads milestones from the event
+stream. Every settled trace releases the token lock and the external
+lock, starts watching, makes one selection, records process and output
+evidence in order and finishes the task. Until then, this request blocks
+a successful drain even after both completion guards have dropped.
+The two evidence bits remain independent at settlement.
+
+The [case generator](../HoiminOracle/HoiminOracle/ChildLifecycleCases.lean)
+covers all 16 poll inputs and 80 schedules. Each schedule combines an
+external request or none, five cancellation patterns, four clock patterns
+and two waiter lifetimes. The run deadline is four seconds from the
+origin. In one pattern the final admission read passes at zero and the
+clock advances to five seconds before the call. The child still starts.
+With no cancellation ready it times out on the first ready timer poll.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads/lifecycle.rs)
+reads the [generated cases](../HoiminOracle/corpus/child-lifecycle.jsonl).
+It tests the selector with controlled futures, then runs real subprocesses
+on the portable backend. It checks mutexes before and after attachment,
+publication flags, all three activity counters, the selected branch and
+shutdown reports. In 40 schedules the caller drops its future immediately
+after the first poll. The clock resumes after selection so cleanup retries
+can run. The replay observes 48 cancellations, 24 timeouts and 8 exits.
+
+The model takes timer and wait readiness as inputs. It makes no progress
+guarantee about the OS or Tokio. Process and output evidence are inputs
+from cleanup, and the real-child cases expect both to succeed. The model
+reports one request's contribution at a paused checkpoint. Concurrent
+drain snapshots, prior failures on a reused handler and backend close
+errors are outside this check.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-child-lifecycle corpus/child-lifecycle.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads::lifecycle
+```
+
+### Shared drain counters and shutdown observations
+
+[DrainAccounting](../HoiminOracle/HoiminOracle/DrainAccounting.lean)
+tracks a slot for each request using one process handler or its clones.
+Direct calls to `run` register on first poll. Shell workers register
+[at dispatch](#shell-dispatch-and-registration). The supervisor adds
+a second registration through resource destruction. The process and
+output guards use separate counters. Dropping either guard without
+completion sets its failure flag permanently for this handler.
+
+The [accounting proofs](../HoiminOracle/HoiminOracle/DrainAccountingProofs.lean)
+relate updates on three counters and two flags to the sum of the slots
+for any finite interleaving. A decrement always has a live registration.
+The aggregate report is the componentwise conjunction of the slot
+reports. Each [child history](#from-admission-to-child-cleanup) embeds
+in a slot with arbitrary other requests present. The model also covers
+early returns and a supervisor that outlives its task.
+
+| Observed state | Reap evidence | Output evidence | Backend close |
+| --- | --- | --- | --- |
+| Active work at an expired poll | No | No | Skipped |
+| Idle after a lost reap only | No | Yes | Subject to deadline |
+| Idle after a lost output join only | Yes | No | Subject to deadline |
+| Idle after both losses | No | No | Subject to deadline |
+| Idle without loss | Yes | Yes | Subject to deadline |
+
+The last four rows retain their evidence even when close times out.
+In the [reduce cleanup model](../HoiminOracle/HoiminOracle/ReduceShutdownCleanupModel.lean),
+authorization additionally requires successful backend close and a
+joined monitor. A later successful child cannot repair earlier loss.
+
+The [snapshot proof](../HoiminOracle/HoiminOracle/DrainSnapshot.lean)
+uses the order of the three counter loads and the two failure loads.
+After dispatch stops, a zero lifecycle count leaves no enabled move.
+A positive first count prevents success on that iteration even if
+every task finishes before the next load. With time remaining, the
+caller can retry. The proof assumes ordered observations of registered
+work and no counter overflow. It does not verify the compiler
+or Rust memory model.
+
+Dispatch must stop before draining. If a request registers just after
+a zero first load, a poll can still return both positive flags while
+the new request is queued. The Rust test pauses the actual drain
+between loads and checks this counterexample and the reverse order.
+It uses a zero budget to prevent backend close.
+
+The [case generator](../HoiminOracle/HoiminOracle/DrainAccountingCases.lean)
+encodes 26 local states and 39 transitions in the
+[table](../HoiminOracle/corpus/drain-accounting.jsonl). Each row gives
+the counters, failure flags and report alongside every second state.
+The [Rust replay](../../crates/hoimin-cli/src/process/drain_accounting.rs)
+uses real guards, blocking owners and the public drain across handler
+clones. It visits 676 ordered pairs and 2,028 edges. It exercises each
+edge from a constructed history, so this finite replay does not cover
+every schedule. A separate test seeds four combinations of completion
+evidence using guards, then holds two real requests at the output join
+and checks the evidence after they finish and across repeated drains.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl)
+cargo test --locked -p hoimin-cli --lib process::drain_accounting
+```
+
+### Shell dispatch and registration
+
+The [shell](../../crates/hoimin-cli/src/shell.rs) used to enqueue a
+wrapper before the first poll of `ProcessHandler::run` registered work.
+A drain between those events could see zero tasks. Requesting abort on
+the wrapper also leaves a window before the executor actually drops it.
+
+Both baseline and mutant submissions now call
+[`register_run`](../../crates/hoimin-cli/src/process/mod.rs) under
+the dispatch lock before insertion. The registration moves into the
+owned task on the first poll. Dropping an unpolled wrapper releases
+the registration. Once ownership transfers, dropping the waiter leaves
+the registration active until the owned task finishes. Direct public
+calls to `run` still register on their first poll.
+
+[DispatchRegistration](../HoiminOracle/HoiminOracle/DispatchRegistration.lean)
+projects a history of wrappers onto the
+[gate](#cancellation-requests-and-process-admission) and
+[drain counters](#shared-drain-counters-and-shutdown-observations).
+The number of lifecycle registrations equals the number of insertions.
+The model groups registration and insertion into one operation under
+the lock. Aborting, polling and completing previously inserted work
+cannot create another registration.
+
+The [shutdown proof](../HoiminOracle/HoiminOracle/DispatchRegistrationProofs.lean)
+covers two ways to stop dispatch. External cancellation publication
+excludes a held grant and prevents new grants. The scheduler can also
+stop offering work once there is no outstanding grant. Recording a
+cancellation timestamp alone is insufficient. In either case the
+ordered drain observation agrees with the first load under the same
+assumptions as the snapshot proof. The [scheduler proof](#shell-dispatch-during-drain)
+derives the stop condition for inner and outer drain entry.
+
+The [enumerator](../HoiminOracle/HoiminOracle/DispatchRegistrationCases.lean)
+covers every interleaving of three scripts per worker after a baseline
+and a mutant have been submitted. A wrapper can be dropped before its
+first poll, dropped after the handoff, or retained to receive a result.
+The [Rust replay](../../crates/hoimin-cli/src/shell/tests/dispatch_registration.rs)
+runs all [154 schedules](../HoiminOracle/corpus/dispatch-registration.jsonl)
+both with and without external publication. A shared process token
+cancels the requests before OS spawn. Two single-threaded runtimes
+control task progress independently. A third observes the exact
+lifecycle count and zero-budget drain report at 2,648 checkpoints.
+The replay covers wrapper ownership. Actual child processes are
+covered by the [child lifecycle replay](#from-admission-to-child-cleanup).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-dispatch-registration corpus/dispatch-registration.jsonl)
+cargo test --locked -p hoimin-cli --lib dispatch_registration
+```
+
+### Shell dispatch during drain
+
+The [scheduler](../../crates/hoimin-cli/src/shell.rs) can return to the
+effect queue after an inner drain, for example to handle a late disk
+stop. [ShellDrain](../HoiminOracle/HoiminOracle/ShellDrain.lean) tracks
+who can dispatch during that interval. The scheduler cannot enter the
+drain with an outstanding grant. While it awaits cleanup, workers can
+still make spawn decisions for requests already registered. The outer
+finalizer has no dispatch loop.
+
+The [proof](../HoiminOracle/HoiminOracle/ShellDrainProofs.lean) uses
+the raw disk transition before its invariant check. Recording either
+process result rules out every later guarded dispatch, even after the
+scheduler resumes. No accepted disk event can reset the result to
+pending. For any finite continuation from drain entry, the projected
+wrapper history contains no new registration. This supplies the stop
+condition for the [ordered poll](#shared-drain-counters-and-shutdown-observations)
+without requiring external cancellation.
+
+The [case generator](../HoiminOracle/HoiminOracle/ShellDrainCases.lean)
+pairs 15 prefixes of process, output and monitor results with eight
+fresh observations. The [Rust replay](../../crates/hoimin-cli/src/shell/tests/shell_drain.rs)
+checks the guard classification of analysis, baseline and mutant work
+and calls [execution finalization](../../crates/hoimin-cli/src/shell/finalization.rs)
+directly. Across [120 cases](../HoiminOracle/corpus/shell-drain.jsonl)
+it checks admission, counters, retained results and quiescence. Partial
+prefixes exercise recovery by seeding individual components. Some input
+pairs cannot arise in a normal run because the shell can reuse a
+successful drain. The measurement is quiescent throughout this replay.
+
+Separate [shell tests](../../crates/hoimin-cli/src/shell.rs) pause the
+final measurement after the inner process wait. They compare the
+guarded dispatch count at that point and at loop exit for a healthy
+sample, a late reserve breach and a measurement timeout. The proof
+assumes one scheduler, the modeled ordering of admission and grant,
+and no independent caller submitting through the same handler. The
+tests sample the asynchronous loop. They do not prove its call order
+or eventual worker completion.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shell-drain corpus/shell-drain.jsonl)
+cargo test --locked -p hoimin-cli --lib -- shell_drain final_disk_sample_observes_capacity expired_final_measurement_defers_cleanup
+```
+
+### Effect routing and registration order
+
+A configured run and a verified plan each move a fresh shell context
+into the [scheduler](../../crates/hoimin-cli/src/shell.rs). The public
+`execute_effect` adapter can run a worker directly with a mutable
+context. The scheduler uses a narrower `SerialEffect` type for futures
+it may interrupt. That type has no baseline or mutant variant. Worker
+submission instead passes through disk admission, environment
+preparation and the [dispatch lock](#shell-dispatch-and-registration).
+
+[EffectRouting](../HoiminOracle/HoiminOracle/EffectRouting.lean) covers
+all 18 `RunEffect` variants. The [renderer](../HoiminOracle/HoiminOracle/EffectRoutingRust.lean)
+produces the guard predicate and match arms from the same Lean functions
+used in the proofs. CI compares the resulting text byte for byte with the
+[Rust module](../../crates/hoimin-cli/src/shell/routing.rs).
+The match has no wildcard, so adding a core variant also requires a
+routing decision. To update the table, change the model, generate to a
+temporary path with `--output-effect-routing` and review the diff.
+
+The [proofs](../HoiminOracle/HoiminOracle/EffectRoutingProofs.lean) project
+each finite history onto the [drain model](#shell-dispatch-during-drain).
+Inserted IDs followed by any outstanding grant form a subsequence of
+the pending, prepared worker IDs. The number of registrations plus the
+outstanding grant is at most the disk dispatch count. A stale request,
+a preparation failure, a submitted baseline and a cancelled mutant give
+a concrete example with three disk admissions and one registration.
+
+During unit tests, [the handler](../../crates/hoimin-cli/src/process/mod.rs)
+records registration IDs across its clones. The [scheduler audit](../../crates/hoimin-cli/src/shell/tests/shell_drain.rs)
+compares them in order with actual submissions at inner drain entry,
+on entry to outer finalization and on its normal return. A negative
+test registers work through another clone and drops it without polling.
+The active count returns to zero, but the extra ID remains detectable.
+
+The model takes pending status and preparation outcomes as inputs.
+It treats gate operations during preparation as occurring before the
+offer. A disk check that interrupts the scheduler before admission
+can leave a requeued effect for a later offer. The source comparison covers classification. The renderer,
+the surrounding Rust control flow and the absence of other submission
+sources still require review and runtime checks.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-effect-routing ../../crates/hoimin-cli/src/shell/routing.rs)
+cargo test --locked -p hoimin-cli --lib -- shell_drain direct_baseline_effect direct_mutant_effect cancellation_under_the
+```
+
+### Pending effects and retries
+
+[EffectQueue](../HoiminOracle/HoiminOracle/EffectQueue.lean) derives the
+pending bit from the completion ledger at dequeue. A pop followed by
+a retry restores the same head before the next machine transition.
+A sweep removes stale entries without reordering the survivors.
+The [proofs](../HoiminOracle/HoiminOracle/EffectQueueProofs.lean)
+show that submissions, any held grant and the remaining queue have
+strictly increasing IDs. After retirement with no outstanding grant,
+no old ID can reach the dispatch lock or be inserted. This assumes
+that the machine returns each batch in fresh allocation order.
+
+The [replay](../HoiminOracle/HoiminOracle/EffectQueueReplay.lean)
+produces traces of that model. The [cases](../HoiminOracle/HoiminOracle/EffectQueueCases.lean)
+combine three early stops, one repeated late stop kind and two cleanup
+outcomes. A disk stop can protect an existing run_started request.
+Deferred cleanup puts the request back before reporting its failure.
+The [Rust driver](../../crates/hoimin-cli/src/shell/tests/effect_queue.rs)
+compares queue snapshots and retired IDs for [162 histories](../HoiminOracle/corpus/effect-queue.jsonl).
+The initial target request uses a placeholder ledger kind because it
+is always retired before any reply. Scheduler unit tests also reconstruct
+the queue from actual transition outputs, accepted completions and stop
+outcomes. These tests do not prove all asynchronous schedules.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-effect-queue corpus/effect-queue.jsonl)
+cargo test --locked -p hoimin-cli --lib effect_queue
+```
+
+### Shutdown budgets near the clock limit
+
+[ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
+models checked addition in whole ticks. When the sum fits, the cutoff
+agrees with the scheduler's grace model. If adding grace to the selected
+start time fails, the cutoff equals that start time. No completion
+sampled at or after it passes the strict check. The first established
+budget retains its deadline and cause throughout a finite event sequence.
+An unrelated event returns no budget and leaves the active one intact.
+
+The order of operations matters. Suppose the last tick is 10 and grace
+is 4. A run deadline of 6 gives cleanup a cutoff of 10. A measurement
+failure at 8 cannot add grace and has a cutoff of 8. The earlier cutoff
+wins, so the cause is failure. With a clock that can reach 12, cleanup
+wins at 10 and the cause is total timeout. Cleanup also wins ties.
+
+The [Rust test](../../crates/hoimin-cli/src/shell/tests/shutdown_window.rs)
+replays [186 inputs](../HoiminOracle/corpus/shutdown-window.jsonl)
+using one-second ticks. It runs each at an ordinary origin and ten
+seconds before the last representable whole-second tick relative to
+the current instant. Each run starts with either an empty budget or
+one of three existing budgets. The 1,488 comparisons check the
+returned budget and the retained state. They include delayed cancellation,
+measurement failure during cleanup and outer finalization. The test
+supplies the first cancellation time directly and calls the budget
+helpers. It does not advance the system clock or run a process near
+the platform limit.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shutdown-window corpus/shutdown-window.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::shutdown_window
+```
+
+### Recovery after disk admission refusal
+
+A write can fail because its projected size reaches the workspace limit
+or would leave too little free space. The machine records the refusal
+with a code and message. There is no measured byte count. The monitor
+may still publish an observation. Treating the presence of a primary
+error as proof of monitor delivery misses this transition.
+
+The [admission proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmission.lean)
+shows that a subsequent disk stop has the same effect on recovery as a
+deadline. It retires the current ID, reissues a pending candidate output
+or switches a pending notice to verification. It cannot add a separate
+disk diagnostic. Even with arbitrary stops and generic output retries,
+every loaded candidate has exactly one count and matching finish at
+cleanup if delivery remains intact.
+
+The [scheduler proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmissionBound.lean)
+tracks monitor delivery separately. Under the same restrictions on
+replies and queued stops as above, recovery takes at most `B + 1`
+replies on a nonempty plan with workers. In a history attaining this
+bound, the monitor interrupts the last diagnostic after all candidate
+outputs succeed. Verification fails, its diagnostic succeeds and cleanup
+reports a problem. The construction assumes the initial active request
+can return an admission failure. It does not establish that every CLI
+handler can return this error.
+
+The [evidence proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptAdmissionEvidence.lean)
+uses the existing projected stop and cleanup models. A later sample leaves
+the primary unchanged. Subsequent accepted errors extend the secondary
+list in order, omitting the primary and duplicates. The fixtures compare
+both code and message and use one code for ordinary failures.
+
+The [public machine replay](../../crates/hoimin-core/tests/support/worker_recovery_admission.rs)
+injects both refusal codes into 1,328 distinct ordinary recovery paths.
+It compares 355,486 replies and 387,942 stops across 153,510 states,
+checks 208 worst-case histories and follows 24,196 cleanup states to
+termination. For each refusal it also interrupts seven diagnostics with
+disk stops and fails each verification. It checks 18,592 secondary lists
+and the final report. These repeated stops exercise the public machine.
+The CLI monitor supplies at most one stop in this phase.
+
+### Report acknowledgement after cleanup
+
+The [CLI comparison](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler.rs)
+adds four histories to the 43 serial histories above. They use a real
+child process that writes up to 512 KiB only during mutant execution.
+A 128 KiB workspace limit causes the output spool to refuse a write.
+A test meter controls when the monitor reports a separate reserve breach.
+The report keeps the original refusal with no measured byte counts.
+
+The first comparison predicted that acknowledging the cleanup diagnostic
+would lead to two more replies after a deferred cleanup. The CLI wrote
+the report and returned an error before either reply. The
+[finalization proof](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalization.lean)
+now relates the submitted replies to the full machine history. It assumes
+successful diagnostic output, no unrelated finalization errors and a
+successful session commit when requested.
+
+| Execution cleanup | Report written | Output acknowledged | SQLite run |
+| --- | --- | --- | --- |
+| Clean | Yes | Yes | Finished, incomplete |
+| Failed with a known remaining root | Yes | Yes | Finished, incomplete |
+| Deferred | Yes | No | Unfinished, incomplete |
+
+The table assumes successful final capacity, write, flush and delivery
+cleanup checks. The execution root and delivery root have separate
+cleanup results. The two cases with a cleanup problem also change the
+original file before verification. A confirmed cleanup failure reaches
+the seven-reply bound for one pending finish with a session. A deferral
+ends after five replies. The CLI comparison checks all 212 submitted
+transitions in the 47 histories, including SQLite readback in the four
+spool cases. It supplies the two withheld replies only to a copy of the
+public machine. The sensitivity check covers seven changes, including
+masking the monitor and acknowledging a report after deferral.
+
+Run the scheduler commands above and the
+[parallel failure recovery commands](#parallel-failure-recovery) to
+repeat both comparisons.
+
+### Final JSONL write after a rejected save
+
+A single worker executes a candidate in a fresh session. SQLite rejects
+the candidate transaction at commit. The CLI reports the result and
+attempts to write the final summary. The [Lean model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalWrite.lean)
+tracks what a collecting writer has accepted and whether the report
+handler returned successfully.
+
+| First failure on the final record | Bytes accepted | Handler succeeded |
+| --- | --- | --- |
+| Body after the event tag | JSON fragment | No |
+| Newline | Complete JSON document without a newline | No |
+| Record flush | Complete JSONL line | No |
+| None | Complete JSONL line | Yes |
+
+The shell then tries to flush stdout and stderr, even if the record
+failed. When both explicit flushes fail, the returned error identifies
+stdout. The comparison checks the order of errors from deferred execution
+cleanup, the final capacity query, the record, the explicit flushes and
+delivery cleanup. Later attempts to flush a diagnostic after cleanup
+fall outside this sequence.
+
+The earlier delivery model uses handler success for its report flag.
+Lean proves that when the record flush fails, a reader can see a complete
+line even though that flag is absent. Mapping the detailed errors back
+to capacity, write, flush and cleanup preserves their order in the
+earlier model. Both models agree on the session flags when execution
+cleanup is clean or has a confirmed failure.
+Deferred execution cleanup also blocks acknowledgement.
+
+The [generator](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerFinalWriteCases.lean)
+covers every combination of the three execution cleanup results, capacity
+query, four record outcomes, both explicit flushes and delivery cleanup.
+It adds a rejected session commit only when the shell requests one.
+Lean proves this coverage condition. The [388 histories](../HoiminOracle/corpus/worker-final-write.jsonl)
+run each combination with and without a cancellation queued during
+the candidate commit. Eight altered predictions check sensitivity.
+
+The [CLI replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write.rs)
+checks 2,020 submitted transitions. In 380 histories it supplies two
+withheld replies to a separate machine copy. Of the eight histories
+that acknowledge output, four commit the incomplete run and four roll
+back the close. The CLI retains exit code 2 or 130 in both cases.
+No history saves the candidate. On resume, the test checks that the same
+run executes that candidate again and that SQLite stores its result.
+
+Each final delivery history starts a CLI session and a resume run with
+real child processes. The tests admit up to two histories at a time
+before starting their clocks. This bounds competition for host resources
+while preserving the barriers, timeouts and assertions within each run.
+
+The close failure fixture temporarily installs a deferred foreign key
+and trigger. Keeping a read-only connection open while removing them
+caused the resume preflight to report `session.open` on macOS. The test
+closes the reader first so the writer can checkpoint the restored schema.
+The model assumes a compatible database on resume, successful diagnostics
+and no timeout during delivery. The byte observations apply to this
+writer and give no guarantee about data reaching a remote reader.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-final-write corpus/worker-final-write.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::
+```
+
+### Waiting for the final JSONL record
+
+The [delivery wait model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerDeliveryWait.lean)
+starts after execution cleanup, with all executed results saved in a
+fresh session. One blocking task writes the final JSONL record and
+flushes that record. A second blocking task flushes stdout and stderr.
+The driver can stop waiting for either task.
+
+Lean relates the driver's cutoff to the report admission deadline. A
+cancellation recorded before the run deadline starts grace at the request.
+A later cancellation can win selection when both signals are ready, but
+it keeps the deadline's cutoff. At the cutoff the model selects expiry
+first. An active task retains the delivery child until it returns. Lean
+proves the release condition for arbitrary finite sequences of report
+admission events after abandonment. Starting another task cannot reclaim
+or extend that ownership.
+
+The [generator](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerDeliveryWaitCases.lean)
+covers five pause points, success and failure of the paused operation,
+and two candidate limits. The seven schedules include normal delivery
+and a release inside or after grace for cancellation, the run deadline
+and cancellation just after the deadline. Lean proves that this set
+covers the modeled combinations. CI checks eight altered predictions.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait.rs)
+uses a barrier in the writer and advances the runtime clock. It compares
+[140 histories](../HoiminOracle/corpus/worker-delivery-wait.jsonl) at
+the pause, at CLI return and after the writer drops. A weak reference
+observes the delivery child without prolonging its lifetime. The test
+checks the execution and delivery directories separately. The latter
+remains for later cleanup if the wait expires.
+
+| Wait expired during | Histories | What can still happen after CLI return |
+| --- | ---: | --- |
+| Body or newline | 24 | In 12 cases the writer completes a line. The other 12 retain the fragment or unterminated document. |
+| Record flush | 12 | The flush returns with the line already visible. No explicit flush task starts. |
+| Explicit stdout or stderr flush | 24 | A pending stdout flush continues to stderr even when stdout fails. |
+
+Lean proves exactly when the visible frame can change. Neither outcome
+of the detached operation can close the session. The test checks the
+database before and after release. A run with a candidate limit reports
+the unexecuted candidates as `NotRun`. Only executed outcomes have rows
+in SQLite. In all 70 limited histories the next invocation reuses the
+saved results and executes the rest. Of 70 histories with all candidates
+already executed, 50 resume without executing any candidate and 20 start
+a new run after successful delivery and close.
+
+The comparison assumes unchanged inputs, no archive, successful capacity
+and cleanup checks before delivery, and no further timeout or commit
+failure after a timely join. The barriers exercise both sides of grace.
+Exact equality at a selection point is a property of the Lean model.
+The test does not measure real scheduling latency or janitor progress.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-delivery-wait corpus/worker-delivery-wait.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::
+```
+
+### Named archives and session completion
+
+The [archive model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerArchive.lean)
+starts with a vacant destination and a fresh SQLite session. It relates
+the live writer to the delivery wait model above. The archive consumes
+stdout. A failed stderr flush prevents acknowledgement of the report,
+but the archive can still contain every byte of stdout. A destination
+collision after the run starts can prevent publication even after
+SQLite has closed the session. Lean proves the conditions for each
+outcome and shows that the collision leaves the resume decision intact.
+
+The [CLI test](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive.rs)
+pauses the live writer, introduces a competing file in half of the
+[264 histories](../HoiminOracle/corpus/worker-archive.jsonl) and checks
+the destination again after the writer settles. The schedules cover
+normal delivery, cancellation, the deadline and cancellation just
+after the deadline. They vary the candidate limit and include failed
+writes, flushes, capacity checks, delivery cleanup and session commits.
+In 120 histories the writer outlives the CLI wait.
+
+| SQLite session | Archive published | Archive absent or competitor preserved |
+| --- | ---: | ---: |
+| Closed | 4 | 12 |
+| Open | 16 | 232 |
+
+A closed session may still have candidates left to execute. The test
+reads the saved outcomes and resumes each run with unchanged inputs.
+It also decodes every published archive, compares it byte for byte with
+stdout and passes it through the progress reader.
+
+### Archive receipts after session close
+
+The [receipt model](../HoiminOracle/HoiminOracle/WorkerSettlementRecoveryInterruptSchedulerReceipt.lean)
+starts once SQLite has accepted or rejected the request to finish.
+The [replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs)
+pauses a blocking read, a direct installation or an exclusive rename
+that will report an unsupported operation. It varies
+cancellation, release before or after the wait cutoff, a destination
+collision, the candidate limit and the SQLite commit. Lean proves
+coverage of the [96 combinations](../HoiminOracle/corpus/worker-receipt.jsonl).
+The 32 rename fallback cases run on Linux and macOS.
+
+Stopping during readback prevents a later installation. When the
+direct installation has already been admitted, a timely success preserves
+the run result even after cancellation. The test observes the stage and
+SQLite at the pause, at return and after settlement, then checks resume.
+It compares the worker's actual save result separately from the result
+returned to the waiter.
+
+Within these 96 histories, Lean proves exactly when the stored session
+state, shell result and internal waiter result determine eventual publication
+(`confirmed_iff_known`). Every unconfirmed result admits two histories
+with identical observations. The direct installation succeeds at a
+vacant destination in one. The stopped retry leaves the same destination
+vacant in the other. This holds for either commit outcome, either
+candidate limit and either cancellation setting. The internal waiter
+result can carry more information than stderr when grace expires.
+
+In 32 histories the wait expires with installation unconfirmed.
+
+| Admitted operation | Later publication | Destination collision | Retry denied |
+| --- | ---: | ---: | ---: |
+| Direct installation | 8 | 8 | 0 |
+| Unsupported exclusive rename | 0 | 0 | 16 |
+
+If the exclusive rename returns `ENOSYS`, the worker clears the attempt
+flag and requests permission to create a hard link. Lean proves that
+the retry needs an open gate and a time strictly before the deadline.
+Once both the stop and the failed rename have occurred, in either order,
+no finite sequence of further requests can reopen the gate. Even if a
+competing file has appeared, these workers return a timeout before
+attempting the hard link.
+
+Rows 9 and 41 first exposed a mismatch. With a rejected commit and no
+cancellation, combining the numeric run and archive results predicted
+exit 2. The shell returned a shutdown grace error and deferred workspace
+cleanup. The failed commit had started the same grace period that
+limited the archive wait. The replay now checks both the original
+archive result and the shell result after resource close. When that
+window expires the shell cannot print the archive diagnostic. A recorded
+interrupt still takes precedence and returns 130.
+
+The timing proof assumes positive grace, a failure at least one grace
+period before the run deadline and cancellation no earlier than the
+failure. The schedules assume ordinary stage cleanup and no independent
+filesystem failures or worker panics. The direct cases assume that the
+file system supports the first installation method.
+The barriers establish an ordering without measuring scheduler latency.
+
+### Report graphs and CLI observations
+
+The [publication](../HoiminOracle/HoiminOracle/ReportPublication.lean),
+[staging](../HoiminOracle/HoiminOracle/ReportStaging.lean) and
+[export](../HoiminOracle/HoiminOracle/ReportExport.lean) machines give
+executable Lean transitions for the three Quint models. They separate
+validation of the exact file, ownership of the compressed bytes and the
+point when the caller stops waiting.
+
+The [proofs](../HoiminOracle/HoiminOracle/ReportExportProofs.lean) include
+a bound for every finite sequence of enabled staging actions from the
+empty ledger. Decoded bytes stay within the decoded limit. Staged,
+pending and published bytes together stay within the stored limit.
+A reservation needs both the shared ownership allowance and the sampled
+destination reserve. Settlement charges the written prefix. Publication
+requires the checked phase, a vacant destination, the expected file and
+a successful operation. Publication transfers the staged bytes without
+changing an earlier unconfirmed result. A cutoff during private cleanup
+preserves the worker's output, alias and charge. These theorems are about the
+Lean transitions. The staging proofs quantify over arbitrary natural
+byte counts and limits.
+
+#### Exhaustive finite comparison
+
+The [graph audit](../HoiminOracle/HoiminOracle/ReportExportAudit.lean)
+explores from the initial state until all successors are accounted for.
+It fails if the work queue exceeds 10,000 states, a safety or transition
+check fails, a terminal state is unexpected, or the graph has a cycle.
+The longest path counts transitions, including any settlement after
+return. The search depth counts the initial state as level one.
+
+| Quint model | States | Enabled actions across states | Distinct edges | Search depth | Longest path |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ReportPublication | 1,355 | 1,953 | 1,885 | 11 | 10 |
+| ReportStagingBudget | 176 | 556 | 364 | 8 | 11 |
+| ReportExport | 4,233 | 7,902 | 7,422 | 19 | 19 |
+
+Publication uses five report values and 31 action choices per state.
+Staging uses 24 choices with byte counts 1, 2 and 4, five capacity
+samples, decoded and stored limits of 3, an owned limit of 6 and a
+reserve of 2. Export uses 35 choices, two report values, unit writes
+and limits of 2, 2, 5 and 2 respectively. It starts after admission to
+an unoccupied destination. The graph covers the ordinary `step`
+relations. Route admission and deliberately broken variants have
+separate Quint tests.
+
+The [TLC comparison](../HoiminOracle/HoiminOracle/ReportExportTLC.lean)
+reads fresh DOT dumps. It matches the initial marking, each complete
+state label and every outgoing target with its multiplicity. State
+fingerprints identify endpoints within one dump. The audit uses the
+[shared encoding](../HoiminOracle/HoiminOracle/ReportExportWire.lean)
+to match values across models. It compares the transition relation,
+without assuming that each edge uniquely identifies an action.
+Swapping two targets preserves every node's incoming and outgoing
+counts. The checker must reject this change in each graph.
+
+An initial comparison counted 4,501 generated staging states against
+TLC's 4,981, including the initial state. For a failed one-byte write
+with one byte reserved, both alternatives in the settlement guard
+hold. The dump contains 30 copies of that edge at each of 32 sources
+instead of the 15 from the independent sample and byte choices alone.
+Counting both alternatives accounts for all 480 extra occurrences.
+This changes the comparison count only.
+
+The [history replay](../HoiminOracle/HoiminOracle/ReportExportITF.lean)
+checks 194 complete rows and 170 transitions in 24 committed ITF files.
+A transition must have an enabled witness from the computed predecessor.
+Twelve named schedules also require their prescribed actions. The checker
+rejects sixteen modified fields, a skipped first transition in eleven named
+schedules, and a full settlement substituted for the named failed
+prefix. The full settlement remains legal in the general machine.
+Likewise, two successive one-byte feeds can reach the same state as
+a single two-byte feed.
+
+#### Relating export to the CLI
+
+The [receipt correspondence](../HoiminOracle/HoiminOracle/ReportExportReceipts.lean)
+constructs an enabled export schedule for every trial in the
+[96-row corpus](../HoiminOracle/corpus/worker-receipt.jsonl).
+Lean checks the finite domain in the kernel. The theorem
+`projected_exit` establishes the final publication bit, the shell result
+after applying the session and interruption rules, and exactly when
+the standalone command or unconfirmed status already equals that result.
+
+| Observation | Mode | Evidence and scope |
+| --- | --- | --- |
+| State graph and histories | `model-only` | The three finite Quint graphs and their complete ITF rows agree with Lean. |
+| Stage and publication | `internal-fixture` | The [Rust replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs) pauses the worker, observes its reply and checks the actual files and decoded report. One model unit stands for the frame. |
+| Session, cancellation and return | `internal-fixture` | The [shell](../../crates/hoimin-cli/src/shell.rs) exposes the waiter result to tests. The replay controls SQLite commit rejection and cancellation and observes stderr, the shell result and resume. |
+
+The standalone result agrees directly in 64 trials. The other 32
+exercise inputs that the publication protocol alone does not receive.
+Each example below is a one-based row of the same Rust replay.
+
+| Additional shell input | Trials | Example | Standalone result | Shell result |
+| --- | ---: | --- | --- | --- |
+| Failed commit consumed the grace window while waiting | 12 | Row 9, paused read | 4 | Shutdown grace error |
+| Failed commit before timely publication | 8 | Row 1, limited run | 4 | 2 |
+| Interrupt during an admitted installation that fails in time | 12 | Row 53, competitor at destination | 2 | 130 |
+
+The combined prediction matches all 96 tested results. The protocol
+treats an unsupported rename followed by a refused retry as a failed
+installation. It cannot distinguish the retry's operating system error.
+A competitor arriving after a stopped read lies outside the finished
+publication protocol. Rust checks its bytes separately. These tests
+assume ordinary stage cleanup and the timing conditions above. They
+give no general guarantee for real scheduler delays, filesystem
+behavior or arbitrary Rust executions.
+
+#### Reproduction
+
+Use the repository Lean toolchain, Node 26, Python and a Java runtime
+as in CI. The [graph script](check-report-graphs.sh) uses the project's
+pinned Apalache installation. It limits each compile, TLC run and Lean
+comparison to 20 seconds and 2,048 MiB of process-tree RSS. A local
+run took 2.4 seconds and about 122 MiB for the graph comparison. The
+largest observed Quint compile step used about 901 MiB. CI checks nine
+altered archive predictions and eleven altered receipt predictions.
+
+```sh
+npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+(cd formal/HoiminOracle && lake build generate_worker_settlement)
+bash formal/quint/check-report-graphs.sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::
+```
+
+### Archive cleanup after installation
+
+The worker can finish publishing a report before the waiter receives
+its result. The [cleanup model](../HoiminOracle/HoiminOracle/ReportCleanup.lean)
+starts after a rename or a hard link attempt, including a collision. In
+[archive.rs](../../crates/hoimin-cli/src/report/archive.rs),
+`ArchiveOutput::finish` records the explicit cleanup result. If that
+unlink fails, `Stage::drop` tries again before the worker sends its reply.
+The reply keeps the first error even when the second unlink succeeds.
+
+Lean proves `accounting` for any frame size and any finite sequence of
+unlink outcomes. The sum of released and charged bytes stays equal to
+the original size. Only an unpublished frame with a surviving private
+name remains charged. For the two actual attempts, `indistinguishable`
+shows that the worker reply, waiter diagnostics and printed diagnostics
+can agree even when the final private names differ. Rows 33 and 65 of
+the [corpus](../HoiminOracle/corpus/worker-cleanup.jsonl) demonstrate
+this with a published file. Row 69 preserves a competing file and
+keeps the entire private frame charged after both unlinks fail.
+
+Two theorems characterize what can be inferred in this domain without
+examining the filesystem. Given the stored session, shell result, waiter
+result and both sets of diagnostic codes, `publication_known` proves that
+publication is determined exactly when the receipt arrived in time.
+If the worker reports only success or failure for each of save and cleanup,
+`private_name_known` proves that the fate of the private name is determined
+exactly when the explicit cleanup succeeded. Distinguishing a directory
+error from an unlink error adds information, as shown below.
+
+| Observation | Mode | Scope |
+| --- | --- | --- |
+| Worker and waiter projection | `model-only` | `Cases.projection` maps the pause, return and final state to enabled export transitions using one unit per frame. A remaining published alias maps to `retained`. A remaining unpublished frame maps to a failed stage still awaiting `discard`. |
+| Files and accounting | `internal-fixture` | The [cleanup replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt/cleanup.rs) runs a real exclusive rename or forces the hard link fallback on Linux and macOS. It checks competing bytes, device, inode, link count, directory contents and the external charge. |
+| Waiter and session | `internal-fixture` | The [shared replay](../../crates/hoimin-cli/src/shell/tests/recovery_scheduler/final_write/wait/archive/receipt.rs) checks the worker reply, ordered archive diagnostics, stderr, shell result, SQLite state, decoded frames and resume. |
+
+The [generator](../HoiminOracle/HoiminOracle/ReportCleanupCases.lean)
+crosses eleven schedules with the same 32 combinations of cancellation,
+cutoff, competition, candidate limit and commit as a direct install.
+The first 160 trials pause a file unlink. Three schedules pause the first
+unlink and cover success, recovery on retry and two failures. Two pause
+the retry and cover both outcomes.
+In 64 histories the private name survives. Half are aliases of published
+files. The other 32 keep the full charge.
+
+In 80 histories the waiter returns `report.archive.install_unconfirmed`
+while an unlink is paused. In 40 of these the report is already readable
+at the requested path. In the other 40 the competitor is still there.
+As with the earlier receipt trials, exhausted grace can suppress stderr.
+A timely receipt reports `cleanup_failed` after any `save_failed` without
+changing the save result or the exit code.
+
+The export graph distinguishes `stopWaiting` during installation from
+`stopDuringCleanup` after a successful link or a collision. The latter
+adds 48 distinct edges to states that could already be reached by
+stopping the wait before installation settled. Lean checks that the
+same export schedule explains the observed stage and the waiter's
+result for every trial. The shell projection applies SQLite and grace
+rules to that result. The graph collapses a failed unlink followed by
+a retry into one cleanup outcome. The Lean cleanup model distinguishes
+the two attempts and predicts the ordered diagnostics. For the fixed
+[alias](traces/report_export_aliasCutoffStep_0.itf.json) and
+[collision](traces/report_export_collisionCutoffStep_0.itf.json)
+histories, Lean compares the final three complete states against the
+pause, return and settlement projected from the corresponding CLI trial.
+
+#### Directory removal
+
+The remaining 192 trials pause `remove_open_dir`. They use a direct
+rename, a hard link fallback or a fallback followed by a successful
+unlink retry in `Drop`. Each route runs with an empty directory and with
+an unrelated file inserted during the pause. The test checks the exact
+directory contents. The unrelated file makes the OS refuse removal.
+
+The private report name is gone and the charge is zero at the pause,
+including when the destination contained a competing file. The export
+graph records a cutoff at this point with `stopDuringRemoval`. It adds
+36 edges without adding states. Lean checks the final two states in
+the [fixed rename trace](traces/report_export_removalCutoffStep_0.itf.json)
+against the pause and return. Directory removal leaves the exported
+file state unchanged. The separate cleanup model tracks the directory
+and its handle.
+
+| First cleanup result | Directory gone | Directory retained |
+| --- | ---: | ---: |
+| Success | 64 | 0 |
+| Directory removal failed | 0 | 64 |
+| Unlink failed and the retry succeeded | 32 | 32 |
+
+`directory_wait` proves that the worker has taken the handle before
+the removal answers. `spent` proves that after a directory error no
+finite sequence of further cleanup attempts changes the state. A Rust
+test removes the obstructing file before dropping the stage and verifies
+that the empty directory remains.
+
+Across all 352 trials, `possible_iff` characterizes the final contents
+using the stored session, shell result, waiter response and diagnostic
+codes. Without `cleanup_failed` or `install_unconfirmed` in the waiter's
+codes, both names are gone. Otherwise every such observation admits
+all three outcomes. Neither name survives in one, only the directory
+survives in another, and the directory still contains the private report
+in the third. These observations exclude the OS error message and any
+later inspection of the directory. Stderr alone may omit a waiter code.
+
+With access to the worker's error, `residue_known` proves when the failed
+operation determines which names survive. A directory error leaves only the
+directory, and a success leaves neither name. An unlink error allows
+all three outcomes. Rows 33, 65 and 321 illustrate a successful retry,
+two failed unlinks and a successful retry followed by a directory error.
+All three carry the original unlink error. A waiter that stops early
+cannot see that detail. In 96 of the directory trials it returns
+`install_unconfirmed` with the private report already gone.
+
+The tests assume a valid frame and successful accounting operations.
+They exclude crashes, later reclamation and competing filesystem
+changes beyond the modeled entries. CI checks the generated corpus and
+eleven altered predictions. Local guarded builds with dependencies
+ready took 2.4 and 11.3 seconds for the cleanup model and cases, with a
+peak of 868 MiB of process-tree RSS.
+
+```sh
+(cd formal/HoiminOracle && lake build generate_worker_settlement)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-cleanup corpus/worker-cleanup.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib shell::tests::recovery_scheduler::final_write::wait::archive::receipt::
+```
 
 ## Session process results
 
@@ -4093,6 +5765,114 @@ session, cancellation can arrive before the timeout's persistence acknowledgemen
 The 24-transition scenario bound lets each schedule reach session completion;
 fixture tests require that terminal state. Other models retain their existing
 scenario bounds.
+
+Lean's [worker model](../HoiminOracle/HoiminOracle/WorkerSettlement.lean)
+separates execution, successful persistence, summary counts and output
+acknowledgements. A stop while a save is pending counts the completed process
+once and leaves the save unacknowledged. The
+[lifecycle proof](../HoiminOracle/HoiminOracle/WorkerSettlementLifecycle.lean)
+replays each worker's transitions in an isolated `ResultLifecycle` instance
+with one fresh candidate. It covers all six execution outcomes, including
+out-of-memory, process-limit and error results.
+
+The [team proof](../HoiminOracle/HoiminOracle/WorkerSettlementTeamProofs.lean)
+allows arbitrary interleavings and worker counts with one already-loaded
+candidate per worker. At finalization each candidate has exactly one start,
+one count and one matching finish. After a stop in active mode,
+[`bounded_shutdown`](../HoiminOracle/HoiminOracle/WorkerSettlementProgress.lean)
+proves that successful replies to the pending requests reach completion in
+at most `2 * jobs + 6` replies. Each worker needs at most two output
+acknowledgements. The remaining six cover a disk diagnostic, EOF, verification,
+cleanup, final reporting and session close. The bound assumes no further
+interrupts or failures and gives no wall-clock guarantee.
+
+The [Lean trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementITF.lean)
+recomputes all states in 22 committed Quint histories (286 transitions).
+Eight corrupted controls exercise counting, timeouts, queue order, synthetic
+starts, diagnostic timing and cancellation precedence. The
+[graph generator](../HoiminOracle/WorkerSettlementAuditMain.lean) explores
+both session settings with two workers, ordinary dispatch, three process
+outcomes and EOF on the next read. Its command table also includes completion
+probes and disk measurements during cleanup. The Rust test compares 8,245
+edges across 3,138 states, including public pending effects, summary counts,
+output acknowledgements, rejection classes and exit codes. It checks the
+exact reply count for each of the 1,539 active stops. Each Lean state has
+one representative Rust history for outgoing edges. This leaves other
+histories reaching the same state and runs with additional candidates
+outside the graph check.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-quint ../quint/traces)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check corpus/worker-settlement.jsonl)
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --sensitivity)
+cargo test --locked -p hoimin-core --test quint_workers lean_worker_settlement
+```
+
+### Worker reuse and unread candidates
+
+The [stream model](../HoiminOracle/HoiminOracle/WorkerSettlementStream.lean)
+starts when analysis supplies a spool with a known record count. An empty
+spool goes directly to verification. Otherwise, each successful read adds
+one permanent journal at the candidate's position in the spool. Resetting
+a worker frees its physical slot for another read. A read already in flight
+keeps its slot even if a lower-numbered worker becomes available.
+
+The [ownership proof](../HoiminOracle/HoiminOracle/WorkerSettlementOwnership.lean)
+allows at most one outstanding sequential read and one owner of each
+candidate. [Stream accounting](../HoiminOracle/HoiminOracle/WorkerSettlementStreamProofs.lean)
+requires a journal for every candidate in a completed run. Each journal
+records one acknowledged start, one count and one matching finish.
+The [history proof](../HoiminOracle/HoiminOracle/WorkerSettlementHistory.lean)
+shows that each transition only appends to the existing journals. In every
+completed continuation, a previously accepted process result appears in
+the count and finish for its original candidate.
+
+After a stop, the machine reports the unfinished loaded candidates in
+sequence order. It then reads the rest on worker zero and reports each as
+`NotRun`. The [shutdown proof](../HoiminOracle/HoiminOracle/WorkerSettlementStreamProgress.lean)
+adds three replies per unread candidate to the cost for the loaded prefix.
+With successful replies and no further interruptions, completion takes at
+most `3 * total + 6` replies. The proof allows arbitrary worker and candidate
+counts. It assumes ordinary selection and a faithful sequential spool.
+
+The [admission proof](../HoiminOracle/HoiminOracle/WorkerSettlementPolicy.lean)
+places the mutant cap before session lookup. Even a reused result takes
+one position. Candidates beyond the cap receive no lookup, execution or
+save and finish as `NotRun`. The graph marks an otherwise successful run
+incomplete when a further candidate arrives beyond the cap. Reaching the
+cap exactly leaves that run complete.
+
+A lookup accepted before a stop can install a killed or survived result.
+Its journal retains the hit through shutdown without execution or a new
+save. An outstanding lookup at the stop contributes no hit. The
+[session proof](../HoiminOracle/HoiminOracle/WorkerSettlementSession.lean)
+assumes a successful lookup matching the plan and an unchanged session
+snapshot. A valid write for the same run and mutant then fails as a
+duplicate exactly for reusable rows. An absent or inconclusive row permits
+the write. The Rust stream tests supply lookup replies directly.
+
+The [stream graph](../HoiminOracle/HoiminOracle/WorkerSettlementStreamGraph.lean)
+covers worker and candidate counts (1, 4), (2, 0), (2, 3), (2, 4), (3, 2)
+and (3, 4), with and without a session. Nine additional configurations
+cover absent rows, all seven stored statuses, mixtures of hits and misses,
+and the cap boundaries. Process outcomes cycle through Killed, Survived
+and Timeout by candidate position. The
+[Rust replay](../../crates/hoimin-core/tests/lean_worker_stream.rs) compares
+public requests, summaries and exit codes for 37,063 replies and 22,833
+active stops across 26,720 states. It uses one incoming history per state
+to explore the next replies. Every stopped machine also runs to completion
+and checks the exact predicted reply count. Additional checks reject late
+callbacks, old process completions and stale lookup results after worker
+reuse. Six single-worker cancellations also test the resumed candidate
+handoff with zero or two unread candidates. They check the remaining reply
+count and retry the retired lookup, start or finish after session close.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl)
+cargo test --locked -p hoimin-core --test lean_worker_stream
+```
+
+### Live worker checks
 
 The public driver journals requests, typed callbacks, completed results and
 acknowledged outputs. Counts are derived from that history rather than updating
@@ -4253,6 +6033,58 @@ cargo test --locked -p hoimin-cli --lib output_growth_stops_before_exceeding_wor
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSpoolWriteBudgetModel:o')
 ```
 
+## Partial writes to process output
+
+[SpoolPartialWrite](../HoiminOracle/HoiminOracle/SpoolPartialWrite.lean)
+models the seeks and writes around the ring. An oversized chunk
+can skip its oldest bytes, seek beyond the end of the file and leave
+a zero-filled gap. For example, with an empty three-byte ring and four
+input bytes, the first accepted byte lands at offset one. The file
+then measures two bytes and the reservation still covers three.
+For any accepted prefix, Lean bounds the increase in file length by
+the reserved growth. This preserves both strict limits under the
+owned-byte and free-space assumptions used for admission.
+
+[SpoolRingRefinement](../HoiminOracle/HoiminOracle/SpoolRingRefinement.lean)
+proves that reading the physical ring from its logical cursor after
+any sequence of successful chunks yields the newest retained bytes.
+After a write error the logical model keeps the last confirmed bytes
+and drains the remaining chunks. The file may already contain part
+of the failed write.
+
+[SpoolCursor](../HoiminOracle/HoiminOracle/SpoolCursor.lean) proves
+that omitting a seek when the nonzero cursor is already aligned leaves
+the next write at the required offset. A successful exact fill ends at
+physical EOF with logical position zero. A write that wraps and fails
+just before the second segment has already sought to zero. Rust records
+every absolute seek and checks the shared descriptor offset after flushing.
+
+The [generated table](../HoiminOracle/corpus/process-spool-partial.jsonl)
+covers 88 inputs. For capacities zero through three it includes every
+fill level and full-ring cursor, with next chunks up to twice capacity
+plus one byte. Six larger cases exercise capacities eight and sixteen.
+Rust runs each input to success and injects both an error and a dropped
+future at each of 206 write boundaries and 38 flushes. The test flushes
+previously accepted bytes before injecting the interruption, reads back
+the real file and probes both budget limits for pending charges.
+
+[SpoolAcknowledgement](../HoiminOracle/HoiminOracle/SpoolAcknowledgement.lean)
+separates completion of the disk charge from delivery of the new cursor.
+Dropping the waiter while the flush is pending leaves the charge in place.
+After submission, a successful completion releases the charge even if
+the waiter has gone away. The caller only updates its retained count
+when it consumes the result. For each write that grows the file, Rust drops the waiter
+in two more schedules, with completion queued or already finished. A
+single blocking worker and a barrier enforce the order. These 76 schedules
+bring the total to 652 executions. The replay assumes a stable visible
+prefix and a working accounting lock. It does not check crash durability
+or arbitrary kernel write ordering.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-partial corpus/process-spool-partial.jsonl)
+cargo test --locked -p hoimin-cli --lib interrupted_ring_writes_match_lean
+```
+
 ## Process output ring finalization
 
 `output_ring_finalization.qnt` models the two ranges separated by the ring
@@ -4272,6 +6104,297 @@ pair of blocks written during a reversal.
 cargo test --locked -p hoimin-cli --lib quint_truncated_output_matches_the_rotated_ring
 cargo test --locked -p hoimin-cli --lib truncated_output_fits_in_its_spool_file
 (cd formal/HoiminOracle && lake build '+HoiminOracle.OutputRingFinalizationModel:o')
+```
+
+### Reversal loop and interruption
+
+[SpoolReversal](../HoiminOracle/HoiminOracle/SpoolReversal.lean) models
+the two reads and two writes in each iteration. The block width is the
+smaller of half the remaining range and half the scratch buffer. For
+any positive block limit, the loop reverses exactly the selected range
+and preserves the surrounding bytes. Every swap stays within the file.
+Interrupting either write can leave duplicate bytes or a partially
+reversed block. Lean proves that the file length stays unchanged even
+then, including during the final marker write. On I/O failure the
+collector propagates the error.
+
+[SpoolFinalization](../HoiminOracle/HoiminOracle/SpoolFinalization.lean)
+connects the three loops to the physical ring built from the input
+chunks. It retains the old count-only decision as a counterexample.
+At a scaled maximum and capacity of three, four bytes leave the counter
+at three and the unrotated file at `[4, 2, 3]`. The strict owned limit
+rules this case out for budgeted writes if the limit fits the counter
+and the accounting bounds cover the spool's old extent. The current
+collector also handles unbudgeted streams through a separate flag.
+
+[SpoolReversalCases](../HoiminOracle/HoiminOracle/SpoolReversalCases.lean)
+generates [86 transfer histories](../HoiminOracle/corpus/process-spool-reversal.jsonl).
+The Rust test runs the production loop with a synchronous temporary file
+behind the async interfaces. A single poll reaches the chosen boundary.
+The test compares file contents after errors and dropped futures at
+952 seeks, 626 read positions, 830 write positions and 86 final flushes.
+Together with successful runs this gives 5,074 executions. The injection
+controls which bytes are visible. It does not model kernel scheduling
+or power loss. Another 258 calls use the Tokio finalizer with its usual
+8 KiB blocks, checking each input at its original length and one byte
+shorter or longer. Both mismatches must fail before any rearrangement.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-reversal corpus/process-spool-reversal.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_reversal::
+```
+
+### Output counts at the 64-bit limit
+
+[SpoolCounter](../HoiminOracle/HoiminOracle/SpoolCounter.lean) checks
+the collector's truncation flag. Before adding a chunk to the saturated
+count, the collector compares its length with the space remaining in
+the ring. Once set, the flag stays true even across empty chunks. Under
+successful I/O this gives the reference bytes for every finite ordered
+stream at any representable capacity, including the counter maximum.
+
+[SpoolWords](../HoiminOracle/HoiminOracle/SpoolWords.lean) implements the
+counter, remaining space and cursor update with Lean `UInt64` operations.
+The proof relates them to the mathematical byte total and the physical
+ring. It covers the conditional subtraction used to avoid overflowing
+the cursor sum. The finalization theorem uses the computed cursor and
+truncation flag and assumes each individual chunk length fits in 64 bits.
+
+The [72 histories](../HoiminOracle/corpus/process-spool-counter.jsonl)
+use exact mathematical sums to predict 432 states. The generator checks
+the word-sized model against every prediction for counts, cursor and
+flag. Rust replays the increments with the collector's actual counter
+and checks what reaches the sink at every prefix. Thirteen states need
+truncation even though the saturated observed and retained counts agree.
+This is an arithmetic test with a recording sink. It never allocates
+the corresponding giant streams or assumes a host can store such files.
+
+[SpoolPartitions](../HoiminOracle/HoiminOracle/SpoolPartitions.lean)
+proves that any increment can be replaced by nonempty reads of at most
+8 KiB without changing the state after that increment. In particular,
+a sequence of such lengths totaling `u64::MAX` and the same sequence
+followed by one byte yield identical saturated counts at maximum capacity.
+Only the second sequence requires truncation. This witness concerns
+receive lengths and makes no assumption about host storage.
+
+The output reference still stores the two counts and the spool token.
+Both counts reach the maximum in 21 states. At this boundary an exact
+fill and a longer stream produce the same counts. Lean proves these
+are the only ambiguous counts. Rust checks the baseline diagnostic
+label for every state, including `truncated=unknown` at that boundary.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-counter corpus/process-spool-counter.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_counter::
+cargo test --locked -p hoimin-cli --test baseline_output --test process_handler
+```
+
+### Baseline output decoding
+
+The CLI reports the offset of the first **raw byte** in each diagnostic.
+A replacement character may stand for several bytes. Escaping a control
+character may add several visible characters. Neither changes the offset.
+
+[BaselineDecoder](../HoiminOracle/HoiminOracle/BaselineDecoder.lean)
+models lossy UTF-8 decoding. At most three bytes wait for a continuation.
+A bad continuation ends the previous sequence and starts a new attempt
+with that same byte. [BaselineStream](../HoiminOracle/HoiminOracle/BaselineStream.lean)
+proves that complete reads cover the retained bytes exactly once and
+produce the same text for every partition. An incomplete final sequence
+produces one replacement character when the declared length is reached.
+An earlier file end signals a read error. The emitted prefix stays valid
+for every extension of the pending bytes.
+
+[BaselineLoop](../HoiminOracle/HoiminOracle/BaselineLoop.lean) proves
+that the 64-bit offset and remaining count implement that stream model
+for nonempty reads of at most 16 KiB within the declared length. The
+offset, pending length and unread count always sum to the retained length.
+[BaselineUtf8](../HoiminOracle/HoiminOracle/BaselineUtf8.lean) proves that
+every string encoded by Lean's `String.toUTF8` decodes to its original
+scalars across arbitrary read boundaries.
+
+[BaselineTerminal](../HoiminOracle/HoiminOracle/BaselineTerminal.lean)
+connects successful spool finalization, including marker replacement,
+to the concatenated diagnostic bodies. Of the C0 and C1 controls and
+DEL, only LF and TAB pass through. Each body contains at most
+`6 × (16384 + 3)` Unicode scalars. The bound excludes the header and
+JSON serialization.
+
+The [corpus](../HoiminOracle/corpus/baseline-output.jsonl) contains 548
+schedules. It covers all 170 partitions of 27 short inputs with both
+complete and premature endings, plus 208 groups probing every next byte
+after 13 prefixes. The generator compares both Lean models. The Rust
+[replay](../../crates/hoimin-cli/src/baseline_output/oracle.rs) checks
+994 events, 12,345 two-part splits of complete inputs and the JSONL
+delivered by the report handler. Both models and the Rust replay also
+exercise premature endings with the maximum declared length. Rust
+injects 340 read errors and 1,075 diagnostic write failures.
+
+Rust checks every Unicode scalar and each proper nonempty prefix of
+its encoding. A CLI regression spans the marker and a 16 KiB read
+boundary.
+
+#### UTF-8 validation and error recovery
+
+[BaselineProbe](../HoiminOracle/HoiminOracle/BaselineProbe.lean)
+models the lead-byte dispatch and continuation ranges in
+`core::str::validations`. [BaselineValidate](../HoiminOracle/HoiminOracle/BaselineValidate.lean)
+groups consecutive valid scalars before the first error.
+[BaselinePrefix](../HoiminOracle/HoiminOracle/BaselinePrefix.lean)
+proves that the run ending at `valid_up_to()` is the longest prefix
+accepted by this validator. Revalidating that slice succeeds with the
+same scalar values. This is the condition for the CLI's second
+`from_utf8` call to succeed.
+
+[BaselineLossy](../HoiminOracle/HoiminOracle/BaselineLossy.lean)
+models the CLI retry loop. For a definite error it emits one replacement
+and skips the reported one, two or three bytes. For an incomplete suffix
+it waits unless the file has reached its declared length. For arbitrary
+input, both EOF states yield the same text, consumed byte count and
+remaining suffix as the byte-at-a-time decoder. The 64-bit loop uses the
+retry algorithm directly. The generator compares the algorithms on each
+read of all 548 schedules.
+
+[BaselineTransitions](../HoiminOracle/HoiminOracle/BaselineTransitions.lean)
+visits all 256 next bytes after the empty prefix and each of 17,651
+incomplete scalar prefixes. The [table](../HoiminOracle/corpus/baseline-utf8.jsonl)
+stores the 11 distinct rows. Starting at the last row, a positive
+entry selects a one-based child row. Zero accepts a scalar in code point
+order and a negative entry gives the negated error length.
+
+The [Rust test](../../crates/hoimin-cli/src/baseline_output/oracle/utf8.rs)
+expands all 4,518,912 decisions. It calls `std::str::from_utf8` directly
+and after a fixed valid prefix, checking the scalar or both error fields.
+It also runs the CLI retry loop with both EOF flags on all 3,389,197
+definite errors. These checks exhaust single-scalar decisions. The proof
+covers arbitrary sequences in Lean. The Rust library's optimized paths
+and arbitrary sequences of asynchronous I/O events remain outside it.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline corpus/baseline-output.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl)
+cargo test --locked -p hoimin-cli --lib baseline_output::oracle
+cargo test --locked -p hoimin-cli --test baseline_output
+```
+
+#### Baseline delivery and cancellation
+
+[BaselinePlan](../HoiminOracle/HoiminOracle/BaselinePlan.lean)
+records the header, reads and body diagnostics from the 64-bit loop.
+At any cut, the bytes covered by acknowledged bodies followed by the
+pending buffer equal the bytes read. The buffer holds at most 16,387
+bytes, and at most three when another read can begin.
+
+[BaselineDelivery](../HoiminOracle/HoiminOracle/BaselineDelivery.lean)
+distinguishes a queued operation, an active write, a partial JSONL line,
+a line awaiting flush, and a worker that has returned before the driver
+joins it. A line is visible once the writer has accepted its newline.
+This definition gives no durability guarantee.
+
+[BaselineCancellation](../HoiminOracle/HoiminOracle/BaselineCancellation.lean)
+proves that for any finite action sequence the acknowledged bodies are
+a prefix of the visible bodies, which are a prefix of the baseline
+transcript. Cancelling the stream freezes its accepted reads and
+acknowledgements. At most one more complete line can become visible.
+Adding a pending poll has no effect. A successful schedule exists for
+every complete legal input. No fairness assumption guarantees that a
+blocked worker will return.
+
+The [generator](../HoiminOracle/HoiminOracle/BaselineDeliveryCases.lean)
+uses eight inputs from the byte corpus and the existing report admission
+and recovery rules. The [Rust test](../../crates/hoimin-cli/src/baseline_output/oracle/delivery.rs)
+replays [728 schedules](../HoiminOracle/corpus/baseline-delivery.jsonl)
+with one blocking worker and controlled reads, writes and flushes.
+It checks the JSONL messages, any one-byte fragment, read count, ownership
+and final flush result. The four modes resume the wait, cancel the wait,
+expire admission after cancellation, or drop the driver. In 134 of the
+546 cancellation cases a further line arrives. These counts describe
+the selected schedules and have no probabilistic interpretation.
+
+The model starts after the file opens and ends at the return or
+cancellation of `stream_reader`. It abstracts partial records by their
+stage. It excludes OS read-ahead, the later read-error warning and
+subsequent shell output.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-delivery corpus/baseline-delivery.jsonl)
+cargo test --locked -p hoimin-cli --lib baseline_output::oracle::delivery
+```
+
+#### Baseline warnings and shell shutdown
+
+[BaselineHandoff](../HoiminOracle/HoiminOracle/BaselineHandoff.lean)
+follows the shell from spool lookup to the reply for `BaselineFinished`.
+A successful baseline skips diagnostics. For other terminations, an
+invalid token or missing file produces a read warning without a header.
+After a successful open, a short read that ends before the retained
+length produces a warning after the bodies already decoded.
+
+The [proofs](../HoiminOracle/HoiminOracle/BaselineHandoffProofs.lean)
+relate this ordering to the reader's operation list. The diagnostics
+visible after the worker returns form a prefix of the planned list.
+At most one more diagnostic can appear after the caller stops waiting.
+An ordinary write or flush error on stderr can cut the list short
+without changing the reply from stdout. Only the primary operation
+can acknowledge the request. A visible line can still fail its flush.
+
+The [effect test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff.rs)
+replays [198 cases](../HoiminOracle/corpus/baseline-handoff.jsonl)
+from the [generator](../HoiminOracle/HoiminOracle/BaselineHandoffCases.lean)
+through the shell using temporary files. The cases include all six
+termination categories, eight spool inputs, failures on either channel
+and paired I/O errors. They inject at most one fault per channel and
+no fresh fault on the recovery flush. The test checks the request ID,
+reply, output before and after the worker returns, and handler recovery.
+
+[BaselineSerial](../HoiminOracle/HoiminOracle/BaselineSerial.lean)
+separates a successful writer reply from the shell's decision to accept
+it. For any diagnostic sequence, acceptance requires the primary reply
+and a fresh time sample strictly before the cutoff. If the first sample
+is in time, a delay of at least the remaining grace prevents acceptance.
+The proofs use representable clock arithmetic. See
+[shutdown budgets near the clock limit](#shutdown-budgets-near-the-clock-limit)
+for the checked addition rule.
+
+The [shell test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff/serial.rs)
+runs a child that writes one byte and exits with code 7. It pauses
+writes and flushes at the header, body and primary event. The
+[126 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover six
+normal runs and five stop conditions at each pause. For each stop, one
+run holds the writer past expiry. In three others the writer returns
+successfully and the shell checks the time before the cutoff, exactly
+at it or one nanosecond later. The last two cases advance Tokio's paused
+clock between the reply and the comparison.
+
+The test matches the baseline request ID, accepted transitions, JSONL
+records on both channels, final report acknowledgement and delivery
+directory lifetime. Within grace the machine accepts the baseline
+before the queued stop. Cancellation yields 130, the run deadline
+leaves the baseline failure at 3 and a simulated disk reserve crossing
+adds a diagnostic and yields 2. When cancellation and the deadline are
+both ready, the cancellation event wins. If the first cancellation arrives
+after the deadline, the shell uses the total timeout budget and reports
+total timeout on expiry. Once grace expires, neither the baseline
+acknowledgement nor the queued stop reaches the machine, even when
+the entire baseline line is visible.
+
+In 24 runs the first cancellation caller pauses after recording its
+request before the deadline. A second caller publishes after the
+deadline. The first caller remains paused until the shell returns.
+The test reads the paused clock before the first call to calculate
+its expected cutoff. With five seconds of grace the window has expired
+when the shell observes the stop. With 120 seconds the test compares
+the actual cutoff with the first timestamp plus grace. Both use the
+cancellation cause because the first request predates the run deadline.
+
+These runs assume one blocked writer, no session or archive, and
+successful finalization when the output is accepted. They do not
+exhaust OS schedules or prove that every Rust execution conforms.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-handoff corpus/baseline-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-serial corpus/baseline-serial.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::baseline_handoff
 ```
 
 ## Reduce execution-output copy
@@ -5051,6 +7174,99 @@ cargo test --locked -p hoimin-cli --lib observed_spool_failure_matches_quint
 cargo test --locked -p hoimin-cli --lib output_join_keeps_known_create_failure_when_eof_stalls
 cargo test --locked -p hoimin-cli --lib deferred_file_write_error_still_drains_to_eof
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
+## Published spool failures and cleanup
+
+[The first-write table](../HoiminOracle/corpus/process-spool-failure.jsonl)
+combines three capacity and write outcomes, three results for each
+pipe, three collector schedules and two process results. All 162
+histories start with an empty spool. A two-byte write hits the owned
+limit, violates the free-space reserve or reaches a read-only file.
+The collector can return its error at EOF, be cancelled before the
+join, or miss its deadline with a sender still open.
+
+Rust uses the actual write budget, file sink and collector. The replay
+checks both pending charges before and after draining. It forces a
+fresh owned-byte scan and a separate refusal on the destination
+filesystem. Neither probe adds a charge. The two capacity refusals
+leave zero pending bytes. An admitted write that fails before
+acknowledgement leaves both charges in place, even if the collector
+joins. The fixture assumes more than three free bytes on the host.
+Lean proves the charge rule for unconfirmed writes and the preservation
+of prior charges across any sequence of such failures and refusals.
+
+A cancellation waiter reads the first published failure at wake time.
+Reversing publication and cancellation would leave the same final
+error but the waiter would miss it. A control test exercises that
+ordering. The replay checks the merged diagnostics and then the
+result after process termination. A refusal remains primary. A
+process failure can hide an ordinary write error.
+
+In 102 histories the final diagnostic sequence is compatible with
+both collector outcomes. Lean proves exactly when this happens and
+constructs witnesses for any finite list of modeled observations.
+The [pair table](../HoiminOracle/corpus/process-spool-pairs.jsonl)
+groups stdout and stderr errors as pipe failures after the individual
+checks. Its 21 rows and columns use the same order. Rust replays 729
+ordered pairs of representative outcomes through the handler's
+completion guards, shutdown report and execution cleanup gate.
+With reap, scan and monitor completion confirmed, 100 diagnostic pairs
+always permit cleanup, 185 always defer it and 156 allow either
+decision. For each null entry the test requires both outcomes.
+The table describes cleanup admission for already published failures.
+It does not model successful writes, host scheduling probabilities
+or the result of deleting a workspace.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl)
+cargo test --locked -p hoimin-cli --lib spool_oracle::
+```
+
+## Process output and shutdown evidence
+
+[The drain table](../HoiminOracle/corpus/process-output-drain.jsonl)
+covers 27 combinations of stdout, stderr and collector results. Each
+task has already returned success or an I/O error, or stays pending
+through the shared deadline. No previous spool error is recorded.
+
+Lean proves that aborting stderr after a definite stdout failure and
+folding the remaining results in reverse order selects the first
+definite failure, then the first timeout if no failure occurred.
+Success and a collector write error each establish that the collector
+joined. A pipe error or the shared timeout code leaves this question
+open. Across any list of completed drains, a later success cannot
+restore missing evidence.
+
+Rust runs the table through the selector and through Tokio tasks with
+a paused clock. It checks the selected error code, the mutant result
+after exit zero, and the handler's shutdown report after another
+successful completion. Four rows allow the run to continue with
+incomplete output even though the collector missed its deadline.
+Fourteen rows stop the run on an I/O error after the collector joined.
+
+The [final disk sample](#final-disk-sample-after-draining) model takes
+the accumulated collector evidence. Lean checks that all 16 combinations
+of reap, collector, measurement and monitor observations agree with
+the disk lifecycle and the extra measurement check in the shell.
+Once a collector misses its deadline, every accepted continuation of
+that lifecycle preserves the output failure. Neither a successful
+removal nor a failed removal attempt can be recorded for either root.
+The lifecycle can still record a deferral or retention.
+
+The Rust test passes the handler report to execution finalization
+with controlled measurement and monitor outcomes. Across the 216
+combinations, cleanup is admitted once in 18 and refused in 198.
+The test also checks that a second request cannot repeat admission and
+that fresh positive observations cannot undo an earlier failure.
+These checks cover permission to start removal. They do not exercise
+filesystem deletion or bound operating system scheduling delays.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl)
+cargo test --locked -p hoimin-cli --lib output_drain_failure_selection_matches_lean
+cargo test --locked -p hoimin-cli --lib output_join_evidence_matches_lean
 ```
 
 ## Process recovery after a failed termination signal
@@ -5878,7 +8094,9 @@ permits an expired attempt.
 The Rust replay holds the real handler in setup using the paused Tokio clock.
 A missing executable distinguishes an attempted spawn from a refused request.
 The replay also covers entry expiry and cancellation at the cutoff. Lean proves
-that spawn requires an open deadline and a live request.
+that the deadline must be open and the request live at admission.
+The [individual reads](#inside-process-admission-checks) separate that
+sample from the subsequent spawn call.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib process_spawn_uses_the_original_run_cutoff

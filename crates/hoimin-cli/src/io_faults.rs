@@ -3,6 +3,7 @@
 #[cfg(any(test, coverage_nightly))]
 mod enabled {
     use std::cell::RefCell;
+    use std::collections::VecDeque;
     use std::fs::File;
     use std::io::{self, Write};
 
@@ -13,11 +14,11 @@ mod enabled {
     }
 
     thread_local! {
-        static PENDING: RefCell<Option<Fault>> = const { RefCell::new(None) };
+        static PENDING: RefCell<VecDeque<Fault>> = const { RefCell::new(VecDeque::new()) };
     }
 
     #[cfg(test)]
-    pub(crate) struct Guard(&'static str);
+    pub(crate) struct Guard(&'static std::thread::LocalKey<RefCell<VecDeque<Fault>>>);
 
     #[cfg(test)]
     pub(crate) fn arm(point: &'static str) -> Guard {
@@ -39,46 +40,53 @@ mod enabled {
         skip: usize,
         action: impl FnOnce() -> io::Result<()> + 'static,
     ) -> Guard {
-        PENDING.with(|pending| {
-            assert!(
-                pending
-                    .replace(Some(Fault {
-                        point,
-                        skip,
-                        action: Box::new(action)
-                    }))
-                    .is_none(),
-                "nested I/O fault guard"
-            );
-        });
-        Guard(point)
+        PENDING.with_borrow(|pending| assert!(pending.is_empty(), "nested I/O fault guard"));
+        let guard = Guard(&PENDING);
+        guard.then_after(point, skip, action);
+        guard
     }
 
     #[cfg(test)]
     impl Guard {
+        // Each action must run before the next point can match, even
+        // when the same operation is retried during Drop.
+        pub(crate) fn then_after(
+            &self,
+            point: &'static str,
+            skip: usize,
+            action: impl FnOnce() -> io::Result<()> + 'static,
+        ) {
+            self.0.with_borrow_mut(|pending| {
+                pending.push_back(Fault {
+                    point,
+                    skip,
+                    action: Box::new(action),
+                });
+            });
+        }
+
         pub(crate) fn triggered(&self) -> bool {
-            PENDING.with(|pending| pending.borrow().as_ref().map(|fault| fault.point))
-                != Some(self.0)
+            self.0.with_borrow(VecDeque::is_empty)
         }
     }
 
     #[cfg(test)]
     impl Drop for Guard {
         fn drop(&mut self) {
-            PENDING.with(|pending| drop(pending.take()));
+            self.0.with(|pending| drop(pending.take()));
         }
     }
 
     pub(crate) fn check(point: &'static str) -> io::Result<()> {
         let action = PENDING.with(|pending| {
             let mut pending = pending.borrow_mut();
-            if let Some(fault) = pending.as_mut()
+            if let Some(fault) = pending.front_mut()
                 && fault.point == point
             {
                 if fault.skip != 0 {
                     fault.skip -= 1;
                 } else {
-                    return pending.take().map(|fault| fault.action);
+                    return pending.pop_front().map(|fault| fault.action);
                 }
             }
             None
@@ -112,10 +120,10 @@ mod enabled {
     }
 }
 
+#[cfg(test)]
+pub(crate) use enabled::{Guard, arm, arm_action, arm_after};
 #[cfg(any(test, coverage_nightly))]
 pub(crate) use enabled::{Writer, check};
-#[cfg(test)]
-pub(crate) use enabled::{arm, arm_action, arm_after};
 
 // Keep instrumented library and test expression shapes identical for LLVM's
 // per-function region maps. Ordinary builds evaluate the original I/O directly.

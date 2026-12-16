@@ -21,6 +21,18 @@ pub(crate) async fn emit(
     }
 }
 
+pub(crate) fn truncation_label(output: &hoimin_core::OutputSpoolRef) -> &'static str {
+    // The persisted counts alone cannot distinguish an exact fill from
+    // a longer stream once both reach the counter maximum.
+    if output.observed == u64::MAX && output.retained == u64::MAX {
+        "unknown"
+    } else if output.observed > output.retained {
+        "true"
+    } else {
+        "false"
+    }
+}
+
 async fn stream(
     process: &ProcessHandler,
     report: &mut ReportDelivery,
@@ -32,10 +44,18 @@ async fn stream(
     let mut file = tokio::fs::File::open(path)
         .await
         .map_err(|error| ExportError::Read(error.to_string()))?;
+    stream_reader(&mut file, report, baseline).await
+}
+
+async fn stream_reader(
+    file: &mut (impl tokio::io::AsyncRead + Unpin),
+    report: &mut ReportDelivery,
+    baseline: &BaselineFinished,
+) -> Result<(), ExportError> {
     diagnostic(report, baseline, "baseline.output", format!(
         "captured baseline stdout/stderr token={} retained={} observed={} truncated={} encoding=utf-8-lossy",
         baseline.output.token, baseline.output.retained, baseline.output.observed,
-        baseline.output.observed > baseline.output.retained,
+        truncation_label(&baseline.output),
     )).await?;
     let mut remaining = baseline.output.retained;
     let mut offset = 0_u64;
@@ -138,3 +158,6 @@ async fn diagnostic(
         .map(|_| ())
         .map_err(|_| ExportError::Write)
 }
+
+#[cfg(test)]
+mod oracle;

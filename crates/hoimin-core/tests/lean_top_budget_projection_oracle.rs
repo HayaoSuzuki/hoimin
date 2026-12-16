@@ -1,118 +1,16 @@
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]
-use std::collections::BTreeSet;
 use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use hoimin_budget_math::{MutantTimeout, project_top_budget};
 use hoimin_core::{CommandArg, RawRunConfig, RunConfig};
-use serde::Deserialize;
 
-const CORPUS: &str =
-    include_str!("../../../formal/HoiminOracle/corpus/top-budget-projection.jsonl");
-const NANOS_PER_SECOND: u128 = 1_000_000_000;
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct OracleCase {
-    schema: u64,
-    id: String,
-    mode: String,
-    selected: String,
-    jobs: String,
-    planned_total_timeout_ns: String,
-    baseline_ns: String,
-    timeout_mode: String,
-    fixed_timeout_ns: Option<String>,
-    remaining_ns: String,
-    duration_max_ns: String,
-    expected_effective_timeout_ns: String,
-    expected_waves: String,
-    expected_capacity_ns: String,
-    expected_shortfall: bool,
-}
-
-fn parse_corpus(input: &str) -> Result<Vec<OracleCase>, String> {
-    let mut ids = BTreeSet::new();
-    let mut cases = Vec::new();
-    for (index, line) in input.lines().enumerate() {
-        if line.is_empty() {
-            continue;
-        }
-        let item: OracleCase = serde_json::from_str(line)
-            .map_err(|error| format!("line {} is invalid JSON: {error}", index + 1))?;
-        validate_case(&item)?;
-        if !ids.insert(item.id.clone()) {
-            return Err(format!("duplicate case id {}", item.id));
-        }
-        cases.push(item);
-    }
-    if cases.is_empty() {
-        return Err("corpus contains no cases".to_owned());
-    }
-    Ok(cases)
-}
-
-fn validate_case(item: &OracleCase) -> Result<(), String> {
-    if item.schema != 1 {
-        return Err(format!(
-            "{} has unsupported schema {}",
-            item.id, item.schema
-        ));
-    }
-    if !matches!(item.mode.as_str(), "strict" | "model-only") || item.id.is_empty() {
-        return Err(format!("{} has an invalid identity or mode", item.id));
-    }
-    let jobs = parse_u128(&item.id, "jobs", &item.jobs)?;
-    if jobs == 0 {
-        return Err(format!("{} has zero jobs", item.id));
-    }
-    let duration_max = parse_u128(&item.id, "duration_max_ns", &item.duration_max_ns)?;
-    if duration_max != Duration::MAX.as_nanos() {
-        return Err(format!("{} has the wrong Duration::MAX", item.id));
-    }
-    for (field, value) in [
-        ("selected", &item.selected),
-        ("planned_total_timeout_ns", &item.planned_total_timeout_ns),
-        ("baseline_ns", &item.baseline_ns),
-        ("remaining_ns", &item.remaining_ns),
-        (
-            "expected_effective_timeout_ns",
-            &item.expected_effective_timeout_ns,
-        ),
-        ("expected_waves", &item.expected_waves),
-        ("expected_capacity_ns", &item.expected_capacity_ns),
-    ] {
-        let value = parse_u128(&item.id, field, value)?;
-        if field.ends_with("_ns") && value > Duration::MAX.as_nanos() {
-            return Err(format!("{} has {field} beyond Duration::MAX", item.id));
-        }
-    }
-    match (item.timeout_mode.as_str(), item.fixed_timeout_ns.as_deref()) {
-        ("auto", None) => {}
-        ("fixed", Some(value)) if parse_u128(&item.id, "fixed_timeout_ns", value)? > 0 => {}
-        _ => return Err(format!("{} has an inconsistent timeout mode", item.id)),
-    }
-    Ok(())
-}
-
-fn parse_u128(id: &str, field: &str, value: &str) -> Result<u128, String> {
-    value
-        .parse()
-        .map_err(|error| format!("{id} has invalid {field}: {error}"))
-}
-
-fn duration_from_nanos(value: u128) -> Result<Duration, String> {
-    if value > Duration::MAX.as_nanos() {
-        return Err(format!("duration {value} exceeds Duration::MAX"));
-    }
-    // The maximum-duration check above bounds seconds by u64::MAX.
-    let seconds =
-        u64::try_from(value / NANOS_PER_SECOND).expect("bounded duration seconds fit u64");
-    // A nanosecond remainder is strictly below one billion.
-    let nanos = u32::try_from(value % NANOS_PER_SECOND).expect("nanosecond remainder fits u32");
-    Ok(Duration::new(seconds, nanos))
-}
+#[path = "support/top_budget.rs"]
+mod top_budget;
+use top_budget::{
+    CORPUS, OracleCase, duration_from_nanos, parse_corpus, parse_u128, validate_case,
+};
 
 fn duration_field(item: &OracleCase, field: &str, value: &str) -> Result<Duration, String> {
     duration_from_nanos(parse_u128(&item.id, field, value)?)
@@ -142,8 +40,8 @@ fn timeout(item: &OracleCase) -> Result<MutantTimeout, String> {
 #[test]
 fn lean_top_budget_projection_corpus_is_valid() {
     let cases = parse_corpus(CORPUS).expect("Lean corpus must satisfy the adapter schema");
-    assert_eq!(cases.len(), 8);
-    assert_eq!(cases.iter().filter(|item| item.mode == "strict").count(), 8);
+    assert_eq!(cases.len(), 12);
+    assert!(cases.iter().all(|item| item.mode == "strict"));
 }
 
 #[test]
@@ -225,7 +123,10 @@ fn public_projection_matches_every_strict_lean_case() {
         );
         compared += 1;
     }
-    assert!(compared >= 7, "too few strict cases were comparable");
+    #[cfg(target_pointer_width = "32")]
+    assert_eq!(compared, 8);
+    #[cfg(not(target_pointer_width = "32"))]
+    assert_eq!(compared, cases.len());
 }
 
 #[rstest::rstest]

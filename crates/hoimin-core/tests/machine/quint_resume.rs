@@ -96,6 +96,8 @@ fn check_output(
                 other => panic!("unknown synthetic outcome {other}"),
             };
             assert_eq!(finished.outcome, expected_outcome);
+            assert!(finished.outcome.elapsed().is_zero());
+            assert!(finished.outcome.output().is_none());
             ("FinishPending", RunPhase::Mutants)
         }
         OutputEvent::Diagnostic(diagnostic) => {
@@ -158,6 +160,21 @@ fn check_state(state: &RunState, pending: Option<&RunEffect>, expected: &Value) 
     let summary = state.summary();
     assert_eq!([summary.killed, summary.survived, summary.not_run], counts);
     assert_eq!(summary.inconclusive, counts[2]);
+    assert_eq!(
+        [
+            summary.timeout,
+            summary.out_of_memory,
+            summary.process_limit,
+            summary.error,
+        ],
+        [0; 4]
+    );
+    let score = match counts {
+        [1, 0, 0] => Some(1.0),
+        [0, 1, 0] => Some(0.0),
+        _ => None,
+    };
+    assert_eq!(summary.score, score);
     assert_eq!(
         state.exit_code(),
         if expected["cancelled"] == true {
@@ -272,4 +289,17 @@ fn resume_history_matches_public_candidate_transition(#[case] trace: &str) {
     let history = quint::states(trace);
     assert!(history.len() > 1);
     replay(&history);
+}
+
+#[test]
+fn lean_resume_histories_match_public_candidate_transition() {
+    let corpus = include_str!("../../../../formal/HoiminOracle/corpus/worker-resume.jsonl");
+    let mut transitions = 0;
+    for line in corpus.lines() {
+        let history: Vec<Value> = serde_json::from_str(line).unwrap();
+        assert_eq!(history[0]["dispatch"]["tag"], "Init");
+        replay(&history);
+        transitions += history.len() - 1;
+    }
+    assert_eq!((corpus.lines().count(), transitions), (66, 392));
 }

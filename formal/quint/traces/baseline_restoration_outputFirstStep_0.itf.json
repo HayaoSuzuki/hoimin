@@ -15,11 +15,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Pending",
@@ -32,6 +35,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Pending",
@@ -58,11 +64,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -75,6 +84,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Pending",
@@ -95,17 +107,20 @@
         "index": 2
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongKind",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -114,19 +129,22 @@
           }
         },
         "phase": {
-          "tag": "Analyzing",
+          "tag": "Restoring",
           "value": {
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "KindMismatch",
           "value": {
             "#tup": []
           }
@@ -138,17 +156,20 @@
         "index": 3
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongWorker",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -157,19 +178,22 @@
           }
         },
         "phase": {
-          "tag": "Analyzing",
+          "tag": "Restoring",
           "value": {
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "0"
+        },
         "reset": {
-          "tag": "Completed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "WorkerMismatch",
           "value": {
             "#tup": []
           }
@@ -187,11 +211,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -205,6 +232,9 @@
             "#tup": []
           }
         },
+        "releases": {
+          "#bigint": "1"
+        },
         "reset": {
           "tag": "Completed",
           "value": {
@@ -212,7 +242,7 @@
           }
         },
         "result": {
-          "tag": "Duplicate",
+          "tag": "Accepted",
           "value": {
             "#tup": []
           }
@@ -224,17 +254,20 @@
         "index": 5
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongKind",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -247,6 +280,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -267,17 +303,20 @@
         "index": 6
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongWorker",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -290,6 +329,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -310,17 +352,20 @@
         "index": 7
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "Output",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -333,6 +378,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -359,11 +407,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -376,6 +427,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -396,17 +450,20 @@
         "index": 9
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongKind",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -419,6 +476,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -439,17 +499,20 @@
         "index": 10
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongWorker",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -462,6 +525,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -482,17 +548,20 @@
         "index": 11
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "Output",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -505,6 +574,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",
@@ -531,11 +603,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "1"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Observing",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Completed",
@@ -548,6 +623,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "1"
         },
         "reset": {
           "tag": "Completed",

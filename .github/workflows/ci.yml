@@ -641,6 +641,70 @@ jobs:
             HoiminOracle.ChangedTargetProofs
             HoiminOracle.ChangedContextProofs
             HoiminOracle.CleanupCapabilityProofs
+            HoiminOracle.CompletionCursor
+            HoiminOracle.CompletionLedger
+            HoiminOracle.CompletionRefinement
+            HoiminOracle.CompletionTrace
+            HoiminOracle.AnalysisDiagnostics
+            HoiminOracle.AnalysisDiagnosticProofs
+            HoiminOracle.AnalysisDiagnosticCompletion
+            HoiminOracle.AnalysisScan
+            HoiminOracle.CandidateDispatch
+            HoiminOracle.CandidateDispatchProofs
+            HoiminOracle.CandidateDispatchDrain
+            HoiminOracle.WorkerSettlement
+            HoiminOracle.WorkerSettlementProofs
+            HoiminOracle.WorkerSettlementLifecycle
+            HoiminOracle.WorkerSettlementTeam
+            HoiminOracle.WorkerSettlementTeamSteps
+            HoiminOracle.WorkerSettlementTeamProofs
+            HoiminOracle.WorkerSettlementProgress
+            HoiminOracle.WorkerSettlementStream
+            HoiminOracle.WorkerSettlementStreamProofs
+            HoiminOracle.WorkerSettlementFailure
+            HoiminOracle.WorkerSettlementFailureProofs
+            HoiminOracle.WorkerSettlementOwnership
+            HoiminOracle.WorkerSettlementCapacity
+            HoiminOracle.WorkerSettlementPeak
+            HoiminOracle.WorkerSettlementRecovery
+            HoiminOracle.WorkerSettlementRecoveryProofs
+            HoiminOracle.WorkerSettlementRecoveryLimit
+            HoiminOracle.WorkerSettlementRecoveryJournals
+            HoiminOracle.WorkerSettlementRecoveryStops
+            HoiminOracle.WorkerSettlementRecoveryInterrupt
+            HoiminOracle.WorkerSettlementRecoveryInterruptBound
+            HoiminOracle.WorkerSettlementRecoveryInterruptJournals
+            HoiminOracle.WorkerSettlementRecoveryInterruptPeak
+            HoiminOracle.WorkerSettlementRecoveryInterruptPolicy
+            HoiminOracle.WorkerSettlementRecoveryInterruptScheduler
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerProofs
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerGrace
+            HoiminOracle.WorkerSettlementRecoveryInterruptAdmission
+            HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionBound
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalization
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWrite
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerCases
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerFinalWriteCases
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWait
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerDeliveryWaitCases
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchive
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerArchiveCases
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceipt
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptCases
+            HoiminOracle.ReportPublication
+            HoiminOracle.ReportStaging
+            HoiminOracle.ReportExport
+            HoiminOracle.ReportExportProofs
+            HoiminOracle.ProjectedDiskStopModel
+            HoiminOracle.CleanupDiskStopModel
+            HoiminOracle.WorkerSettlementRecoveryInterruptAdmissionEvidence
+            HoiminOracle.WorkerSettlementRecoveryInterruptGraph
+            HoiminOracle.WorkerSettlementRecoveryGraph
+            HoiminOracle.WorkerSettlementHistory
+            HoiminOracle.WorkerSettlementPolicy
+            HoiminOracle.WorkerSettlementSession
+            HoiminOracle.WorkerSettlementStreamProgress
+            HoiminOracle.WorkerSettlementStreamGraph
             HoiminOracle.CompoundPatternGuardModel
             HoiminOracle.DiskGuardCases
             HoiminOracle.ExceptionMatchBindingModel
@@ -650,6 +714,8 @@ jobs:
             HoiminOracle.OutputRetentionProofs
             HoiminOracle.OutputRingFinalizationModel
             HoiminOracle.ProcessOutputProofs
+            HoiminOracle.SharedSpoolReservationsModel
+            HoiminOracle.ProcessSpoolFailure
             HoiminOracle.ProgressDecisionProofs
             HoiminOracle.Proofs
             HoiminOracle.ReportSequenceProofs
@@ -660,6 +726,35 @@ jobs:
             HoiminOracle.ShutdownProofs
             HoiminOracle.TimeoutLimitProofs
             HoiminOracle.TopBudgetProjectionProofs
+            HoiminOracle.TopBudgetRefinement
+            HoiminOracle.BaselineRestoration
+            HoiminOracle.VerifyBudgetGate
+            HoiminOracle.BudgetOverlap
+            HoiminOracle.TransitionTrace
+            HoiminOracle.ReportExportAudit
+            HoiminOracle.ReportExportWire
+            HoiminOracle.ReportExportITF
+            HoiminOracle.ReportExportReceipts
+            HoiminOracle.ReportCleanup
+            HoiminOracle.ReportCleanupCases
+            HoiminOracle.ReportExportTLC
+            HoiminOracle.AnalysisDiagnosticITF
+            HoiminOracle.AnalysisScanITF
+            HoiminOracle.CandidateDispatchITF
+            HoiminOracle.CandidateDispatchDrainITF
+            HoiminOracle.WorkerSettlementITF
+            HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerReceiptITF
+            HoiminOracle.WorkerSettlementFailureITF
+            HoiminOracle.WorkerSettlementResume
+            HoiminOracle.WorkerSettlementResumeProofs
+            HoiminOracle.WorkerSettlementResumeStream
+            HoiminOracle.WorkerSettlementResumeFailure
+            HoiminOracle.WorkerSettlementResumeITF
+            HoiminOracle.BaselineRestorationITF
+            HoiminOracle.VerifyBudgetITF
+            HoiminOracle.BudgetCompletion
+            HoiminOracle.BudgetCompletionProofs
+            HoiminOracle.BudgetOverlapGraph
             HoiminOracle.WorkspaceProofs
             HoiminOracle.AnnotationScopeProofs
             HoiminOracle.BindingFlowCases
@@ -791,7 +886,7 @@ jobs:
             HoiminOracle.NestedTryFlowCases
             MutationScoreExitPolicyAuditMain
             OutputRetentionAuditMain
-            ProcessOutputAuditMain
+            HoiminOracle.FinalDiskSampleModel
             ProgressDecisionAuditMain
             HoiminOracle.ProgressInputModel
             HoiminOracle.ProgressInputProofs
@@ -824,14 +919,10 @@ jobs:
             HoiminOracle.ReduceRootMarkerBudgetModel
             HoiminOracle.ShellRootMarkerBudgetModel
             HoiminOracle.CleanupReadyCapacityModel
-            HoiminOracle.SharedSpoolReservationsModel
             HoiminOracle.ReducePreparationCapacityModel
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
             HoiminOracle.ShellWorkerWriteCapacityModel
-            HoiminOracle.ProjectedDiskStopModel
-            HoiminOracle.CleanupDiskStopModel
-            HoiminOracle.FinalDiskSampleModel
             HoiminOracle.SessionWorkerCloseModel
             HoiminOracle.CleanupMeasurementEvidenceModel
             HoiminOracle.CleanupThreadAdmissionModel
@@ -870,11 +961,91 @@ jobs:
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReduceSpoolWriteBudgetModel
+            HoiminOracle.SpoolPartialWrite
+            HoiminOracle.SpoolRingRefinement
+            HoiminOracle.SpoolCursor
+            HoiminOracle.SpoolPartialCases
+            HoiminOracle.SpoolAcknowledgement
+            HoiminOracle.SpoolReversal
+            HoiminOracle.SpoolFinalization
+            HoiminOracle.SpoolCounter
+            HoiminOracle.SpoolWords
+            HoiminOracle.SpoolPartitions
+            HoiminOracle.SpoolCounterCases
+            HoiminOracle.SpoolReversalCases
+            HoiminOracle.BaselineDecoder
+            HoiminOracle.BaselineStream
+            HoiminOracle.BaselineTerminal
+            HoiminOracle.BaselineUtf8
+            HoiminOracle.BaselineProbe
+            HoiminOracle.BaselineValidate
+            HoiminOracle.BaselinePrefix
+            HoiminOracle.BaselineLossy
+            HoiminOracle.BaselineLoop
+            HoiminOracle.BaselinePlan
+            HoiminOracle.BaselineDelivery
+            HoiminOracle.BaselineCancellation
+            HoiminOracle.BaselineTransitions
+            HoiminOracle.BaselineCases
+            HoiminOracle.BaselineDeliveryCases
+            HoiminOracle.BaselineHandoff
+            HoiminOracle.BaselineHandoffProofs
+            HoiminOracle.BaselineHandoffCases
+            HoiminOracle.ShutdownWindow
+            HoiminOracle.CancellationGate
+            HoiminOracle.CancellationGateProofs
+            HoiminOracle.CancellationGateCases
+            HoiminOracle.CancellationPool
+            HoiminOracle.CancellationPoolProjection
+            HoiminOracle.CancellationPoolDrain
+            HoiminOracle.CancellationPoolOutstanding
+            HoiminOracle.CancellationPoolCases
+            HoiminOracle.TimedAdmission
+            HoiminOracle.TimedAdmissionProjection
+            HoiminOracle.TimedAdmissionCases
+            HoiminOracle.TimedAdmissionClock
+            HoiminOracle.AdmissionReads
+            HoiminOracle.AdmissionReadsCases
+            HoiminOracle.AdmissionReadLocks
+            HoiminOracle.SharedAdmission
+            HoiminOracle.SharedAdmissionProofs
+            HoiminOracle.SharedAdmissionProjection
+            HoiminOracle.SharedAdmissionGraph
+            HoiminOracle.SharedAdmissionTrace
+            HoiminOracle.SharedAdmissionCases
+            HoiminOracle.SharedAdmissionTable
+            HoiminOracle.ChildLifecycle
+            HoiminOracle.ChildLifecycleProofs
+            HoiminOracle.ChildLifecycleTrace
+            HoiminOracle.ChildLifecycleCases
+            HoiminOracle.DrainAccounting
+            HoiminOracle.DrainAccountingProofs
+            HoiminOracle.DrainSnapshot
+            HoiminOracle.DrainAccountingCases
+            HoiminOracle.DispatchRegistration
+            HoiminOracle.DispatchRegistrationProofs
+            HoiminOracle.DispatchRegistrationCases
+            HoiminOracle.ShellDrain
+            HoiminOracle.ShellDrainProofs
+            HoiminOracle.ShellDrainCases
+            HoiminOracle.EffectRouting
+            HoiminOracle.EffectRoutingProofs
+            HoiminOracle.EffectRoutingRust
+            HoiminOracle.EffectQueue
+            HoiminOracle.EffectQueueProofs
+            HoiminOracle.EffectQueueReplay
+            HoiminOracle.EffectQueueCases
+            HoiminOracle.BaselineSerial
+            ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
             HoiminOracle.BoundedFileReadCases
             TimeoutLimitAuditMain
+            AnalysisDiagnosticsAuditMain
+            CandidateDispatchAuditMain
+            WorkerSettlementAuditMain
+            CompletionAuditMain
             TopBudgetProjectionAuditMain
             WorkspaceAuditMain
             AnnotationScopeAuditMain
@@ -1063,6 +1234,10 @@ jobs:
             'generate_binding_flow|corpus/binding-flow-joins.jsonl|sensitivity'
             'generate_annotation_scope|corpus/annotation-scope-correspondence.jsonl|sensitivity'
             'generate_exception_match_binding|corpus/exception-match-binding-correspondence.jsonl|sensitivity'
+            'generate_analysis_diagnostics|corpus/analysis-diagnostics.jsonl|sensitivity'
+            'generate_candidate_dispatch|corpus/candidate-dispatch.jsonl|sensitivity'
+            'generate_worker_settlement|corpus/worker-settlement.jsonl|sensitivity'
+            'generate_completion|corpus/completion.jsonl|sensitivity'
             'generate_top_budget_projection|corpus/top-budget-projection.jsonl|sensitivity'
             'generate_progress_decision|corpus/progress-decision.jsonl|sensitivity'
             'generate_survivor_review|corpus/survivor-review.jsonl|sensitivity'
@@ -1189,6 +1364,36 @@ jobs:
                 lake exe "$executable" -- --sensitivity
             fi
           done
+          run_guard check-analysis-diagnostics-traces \
+            lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces
+          run_guard check-candidate-dispatch-traces \
+            lake exe generate_candidate_dispatch -- --check-quint ../quint/traces
+          run_guard check-worker-settlement-traces \
+            lake exe generate_worker_settlement -- --check-quint ../quint/traces
+          run_guard check-completion-traces \
+            lake exe generate_completion -- --check-quint ../quint/traces
+          run_guard check-worker-stream \
+            lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl
+          run_guard check-worker-resume \
+            lake exe generate_worker_settlement -- --check-resume corpus/worker-resume.jsonl
+          run_guard check-worker-scheduler \
+            lake exe generate_worker_settlement -- --check-scheduler corpus/worker-scheduler.jsonl
+          run_guard check-worker-final-write \
+            lake exe generate_worker_settlement -- --check-final-write corpus/worker-final-write.jsonl
+          run_guard check-worker-delivery-wait \
+            lake exe generate_worker_settlement -- --check-delivery-wait corpus/worker-delivery-wait.jsonl
+          run_guard check-worker-archive \
+            lake exe generate_worker_settlement -- --check-archive corpus/worker-archive.jsonl
+          run_guard check-worker-receipt \
+            lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl
+          run_guard check-worker-cleanup \
+            lake exe generate_worker_settlement -- --check-cleanup corpus/worker-cleanup.jsonl
+          run_guard check-top-budget-contracts \
+            lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
+          run_guard check-top-budget-traces \
+            lake exe generate_top_budget_projection -- --check-quint ../quint/traces
+          run_guard check-budget-overlap \
+            lake exe generate_top_budget_projection -- --check-overlap corpus/budget-overlap.jsonl
           run_guard check-release-recovery-traces \
             lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces
           run_guard check-release-recovery-graph \
@@ -1205,8 +1410,52 @@ jobs:
             lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl
           run_guard check-process-output-drain \
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
+          run_guard check-process-spool-failure \
+            lake exe generate_process_output -- --check-spool corpus/process-spool-failure.jsonl
+          run_guard check-process-spool-pairs \
+            lake exe generate_process_output -- --check-spool-pairs corpus/process-spool-pairs.jsonl
+          run_guard check-process-spool-partial \
+            lake exe generate_process_output -- --check-spool-partial corpus/process-spool-partial.jsonl
+          run_guard check-process-spool-reversal \
+            lake exe generate_process_output -- --check-spool-reversal corpus/process-spool-reversal.jsonl
+          run_guard check-process-spool-counter \
+            lake exe generate_process_output -- --check-spool-counter corpus/process-spool-counter.jsonl
+          run_guard check-baseline-output \
+            lake exe generate_process_output -- --check-baseline corpus/baseline-output.jsonl
+          run_guard check-baseline-delivery \
+            lake exe generate_process_output -- --check-baseline-delivery corpus/baseline-delivery.jsonl
+          run_guard check-baseline-handoff \
+            lake exe generate_process_output -- --check-baseline-handoff corpus/baseline-handoff.jsonl
+          run_guard check-baseline-serial \
+            lake exe generate_process_output -- --check-baseline-serial corpus/baseline-serial.jsonl
+          run_guard check-shutdown-window \
+            lake exe generate_process_output -- --check-shutdown-window corpus/shutdown-window.jsonl
+          run_guard check-cancellation-gate \
+            lake exe generate_process_output -- --check-cancellation-gate corpus/cancellation-gate.jsonl
+          run_guard check-cancellation-pool \
+            lake exe generate_process_output -- --check-cancellation-pool corpus/cancellation-pool.jsonl
+          run_guard check-timed-admission \
+            lake exe generate_process_output -- --check-timed-admission corpus/timed-admission.jsonl
+          run_guard check-admission-reads \
+            lake exe generate_process_output -- --check-admission-reads corpus/admission-reads.jsonl
+          run_guard check-shared-admission \
+            lake exe generate_process_output -- --check-shared-admission corpus/shared-admission.jsonl
+          run_guard check-child-lifecycle \
+            lake exe generate_process_output -- --check-child-lifecycle corpus/child-lifecycle.jsonl
+          run_guard check-drain-accounting \
+            lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl
+          run_guard check-dispatch-registration \
+            lake exe generate_process_output -- --check-dispatch-registration corpus/dispatch-registration.jsonl
+          run_guard check-shell-drain \
+            lake exe generate_process_output -- --check-shell-drain corpus/shell-drain.jsonl
+          run_guard check-effect-queue \
+            lake exe generate_process_output -- --check-effect-queue corpus/effect-queue.jsonl
+          run_guard check-baseline-utf8 \
+            lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \
             lake exe generate_process_output -- --check-resume corpus/process-output-resume.jsonl
+          run_guard check-effect-routing \
+            lake exe generate_process_output -- --check-effect-routing ../../crates/hoimin-cli/src/shell/routing.rs
           run_guard check-session-load-recheck \
             lake exe generate_session -- --depth 4 --check-load-recheck corpus/session-load-recheck.jsonl
           run_guard check-session-finish-wait \
@@ -1344,6 +1593,22 @@ jobs:
             --stats "$RUNNER_TEMP/lean-audit/release-sbom.json" \
             -- lake env lean --run ReleaseSbom.lean > "$RUNNER_TEMP/release-sbom-gate.csv"
           diff -u ../../tests/fixtures/release-sbom-gate.csv "$RUNNER_TEMP/release-sbom-gate.csv"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/formal/quint/_build/toolchain/apalache-dist-0.62.4
+          key: quint-apalache-0.62.4-8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2
+      - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+      - name: Compare report graphs from Lean and TLC
+        env:
+          QUINT_HOME: ${{ github.workspace }}/formal/quint/_build/toolchain
+        run: bash formal/quint/check-report-graphs.sh "$RUNNER_TEMP/lean-audit"
       - name: Upload Lean resource statistics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

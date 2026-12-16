@@ -103,6 +103,9 @@ use finalization::{DrainEvidence, ExecutionFinalization};
 #[path = "shell/owner_io_faults.rs"]
 mod owner_io_faults;
 mod preparation;
+mod routing;
+
+use routing::{is_disk_guarded_dispatch, route};
 
 // Production evaluates the unchanged owner operation directly. Tests can fail
 // one operation while its rollback guard and all earlier owners remain real.
@@ -310,6 +313,8 @@ enum RunPreparationCheckpoint {
 pub struct RunControl {
     request: ProcessStartGate,
     cancelled_at: Arc<std::sync::Mutex<Option<tokio::time::Instant>>>,
+    #[cfg(test)]
+    cancel_recorded: Option<tests::cancellation_gate::Pause>,
     max_process_tasks: Arc<AtomicUsize>,
     max_completion_in_flight: Arc<AtomicUsize>,
     #[cfg(test)]
@@ -337,7 +342,13 @@ pub struct RunControl {
     #[cfg(test)]
     managed_root_paths: Arc<std::sync::Mutex<Vec<Utf8PathBuf>>>,
     #[cfg(test)]
+    delivery_child: Arc<std::sync::Mutex<std::sync::Weak<ManagedChild>>>,
+    #[cfg(test)]
     finalization_events: Arc<std::sync::Mutex<Vec<&'static str>>>,
+    #[cfg(test)]
+    recovery_probe: Option<Arc<tests::recovery_scheduler::Probe>>,
+    #[cfg(test)]
+    baseline_probe: Option<Arc<tests::baseline_handoff::serial::Probe>>,
     #[cfg(test)]
     managed_parent: Arc<TempDir>,
     #[cfg(test)]
@@ -348,6 +359,10 @@ pub struct RunControl {
     end_available_override: TestEndAvailableOverride,
     #[cfg(test)]
     final_measurement_pause: Option<FinalMeasurementPause>,
+    #[cfg(test)]
+    archive_pause: Arc<std::sync::Mutex<Option<ArchivePause>>>,
+    #[cfg(test)]
+    archive_result: Arc<std::sync::Mutex<Option<ArchiveFinalization>>>,
     #[cfg(test)]
     session_finish_pause: Arc<std::sync::Mutex<Option<crate::session::SessionCommitPause>>>,
     #[cfg(test)]
@@ -477,6 +492,8 @@ impl RunControl {
         Self {
             request: ProcessStartGate::new(),
             cancelled_at: Arc::new(std::sync::Mutex::new(None)),
+            #[cfg(test)]
+            cancel_recorded: None,
             max_process_tasks: Arc::new(AtomicUsize::new(0)),
             max_completion_in_flight: Arc::new(AtomicUsize::new(0)),
             #[cfg(test)]
@@ -504,7 +521,13 @@ impl RunControl {
             #[cfg(test)]
             managed_root_paths: Arc::new(std::sync::Mutex::new(Vec::new())),
             #[cfg(test)]
+            delivery_child: Arc::default(),
+            #[cfg(test)]
             finalization_events: Arc::new(std::sync::Mutex::new(Vec::new())),
+            #[cfg(test)]
+            recovery_probe: None,
+            #[cfg(test)]
+            baseline_probe: None,
             #[cfg(test)]
             managed_parent: Arc::new(tempfile::tempdir().expect("test managed parent")),
             #[cfg(test)]
@@ -515,6 +538,10 @@ impl RunControl {
             end_available_override: Arc::new(std::sync::Mutex::new(None)),
             #[cfg(test)]
             final_measurement_pause: None,
+            #[cfg(test)]
+            archive_pause: Arc::default(),
+            #[cfg(test)]
+            archive_result: Arc::default(),
             #[cfg(test)]
             session_finish_pause: Arc::new(std::sync::Mutex::new(None)),
             #[cfg(test)]
@@ -572,6 +599,9 @@ impl RunControl {
 
     #[cfg(test)]
     fn observe_managed_roots(&self, roots: &ManagedShellRoots) {
+        if let Some(child) = roots.delivery_spool.lock().unwrap().as_ref() {
+            *self.delivery_child.lock().unwrap() = Arc::downgrade(child);
+        }
         *self
             .managed_root_paths
             .lock()
@@ -805,6 +835,10 @@ impl RunControl {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get_or_insert_with(tokio::time::Instant::now);
+        #[cfg(test)]
+        if let Some(pause) = &self.cancel_recorded {
+            pause.after_record();
+        }
         self.request.cancel();
     }
 
@@ -1098,19 +1132,6 @@ fn replay_candidate(
             error.to_string(),
         )),
     }
-}
-
-fn is_blocking_io_effect(effect: &RunEffect) -> bool {
-    matches!(
-        effect,
-        RunEffect::CreateWorker(_)
-            | RunEffect::Preflight(_)
-            | RunEffect::ReadCandidate(_)
-            | RunEffect::ApplyMutation(_)
-            | RunEffect::ResetWorker(_)
-            | RunEffect::VerifyOriginals(_)
-            | RunEffect::Cleanup(_)
-    )
 }
 
 fn prepare_session_artifacts(
@@ -1912,13 +1933,6 @@ fn begin_disk_monitor(
     .map_err(|error| format!("disk.measurement.failed: {error}"))
 }
 
-fn is_disk_guarded_dispatch(effect: &RunEffect) -> bool {
-    matches!(
-        effect,
-        RunEffect::AnalyzeFile(_) | RunEffect::RunBaseline(_) | RunEffect::RunMutant(_)
-    )
-}
-
 async fn observe_execution_disk(
     monitor: &DiskMonitor,
     control: &RunControl,
@@ -2558,70 +2572,56 @@ pub(crate) fn resource_backend(
     PortableBackend::new(config.allow_best_effort_memory).map(ResourceBackend::Portable)
 }
 
-pub async fn execute_effect(context: &mut ShellContext, effect: RunEffect) -> RunEvent {
-    if is_blocking_io_effect(&effect) {
-        return match prepare_blocking_effect(context, effect) {
-            Ok(task) => {
-                let id = task.id();
-                match run_blocking_io(id, move || task.execute()).await {
-                    Ok(completion) => accept_blocking_completion(context, completion),
-                    Err(error) => RunEvent::EffectFailed(error),
-                }
-            }
-            Err(error) => RunEvent::EffectFailed(error),
-        };
-    }
-    execute_effect_with_cancellation(context, effect, ProcessCancellation::new()).await
+// Keep payloads inline like RunEffect. Routing consumes the request once,
+// without allocating or cloning on the scheduler's dispatch path.
+#[allow(clippy::large_enum_variant)]
+enum Dispatch {
+    Baseline(RunProcess<hoimin_core::BaselineContext>),
+    Mutant(RunProcess<hoimin_core::MutantContext>),
+    Budget(ObserveRemainingBudget),
+    Blocking(RunEffect),
+    Serial(SerialEffect),
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "inline unreachable-dispatch guards keep the effect table together"
-)]
-async fn execute_effect_with_cancellation(
-    context: &mut ShellContext,
-    effect: RunEffect,
-    cancellation: ProcessCancellation,
-) -> RunEvent {
-    debug_assert!(!is_blocking_io_effect(&effect));
-    let id = effect.id();
-    let result: Result<RunEvent, EffectFailed> = match effect {
-        RunEffect::ResolveTargets(request) => match TargetHandler::handle_with_cancellation(
-            request,
-            cancellation.clone(),
-            &context.git,
-        )
-        .await
-        {
-            Ok(value) => {
-                context.resolved_targets = Some(value.targets.clone());
-                Ok(RunEvent::TargetsResolved(value))
-            }
-            Err(error) => Err(error),
-        },
-        RunEffect::Preflight(_)
-        | RunEffect::CreateWorker(_)
-        | RunEffect::ReadCandidate(_)
-        | RunEffect::ApplyMutation(_)
-        | RunEffect::ResetWorker(_)
-        | RunEffect::VerifyOriginals(_) => {
-            {
-                // The dispatch classifier sends exactly these variants to the
-                // owned blocking adapter; reaching this arm is a caller bug.
-                #[cfg(coverage_nightly)]
-                {
-                    (#[coverage(off)]
-                    || -> ! { unreachable!("blocking effect bypassed owned dispatch") })(
-                    )
+// A serial future can be dropped on interruption. It must never start
+// a process outside the scheduler's locked registration path.
+#[allow(clippy::large_enum_variant)]
+enum SerialEffect {
+    ResolveTargets(hoimin_core::ResolveTargets),
+    AnalyzeFile(hoimin_core::AnalyzeFile),
+    LoadSession(hoimin_core::LoadSession),
+    LookupStoredResult(hoimin_core::LookupStoredResult),
+    BeginSession(hoimin_core::BeginSession),
+    PersistResult(hoimin_core::PersistResult),
+    FinishSession(hoimin_core::FinishSession),
+    EmitOutput(EmitOutput),
+}
+
+pub async fn execute_effect(context: &mut ShellContext, effect: RunEffect) -> RunEvent {
+    let result = match route(effect) {
+        Dispatch::Blocking(effect) => {
+            return match prepare_blocking_effect(context, effect) {
+                Ok(task) => {
+                    let id = task.id();
+                    match run_blocking_io(id, move || task.execute()).await {
+                        Ok(completion) => accept_blocking_completion(context, completion),
+                        Err(error) => RunEvent::EffectFailed(error),
+                    }
                 }
-                #[cfg(not(coverage_nightly))]
-                {
-                    unreachable!("blocking effect bypassed owned dispatch")
-                }
-            }
+                Err(error) => RunEvent::EffectFailed(error),
+            };
         }
-        RunEffect::RunBaseline(request) => {
-            match worker_process_request(context, id, request, cancellation.clone(), None) {
+        Dispatch::Serial(effect) => {
+            return execute_serial(context, effect, ProcessCancellation::new()).await;
+        }
+        Dispatch::Baseline(request) => {
+            match worker_process_request(
+                context,
+                request.id,
+                request,
+                ProcessCancellation::new(),
+                None,
+            ) {
                 Ok(request) => context
                     .process
                     .run(request.request)
@@ -2630,13 +2630,14 @@ async fn execute_effect_with_cancellation(
                 Err(error) => Err(error),
             }
         }
-        RunEffect::AnalyzeFile(request) => context
-            .analyzer
-            .handle_with_cancellation(request, cancellation.clone())
-            .await
-            .map(RunEvent::AnalysisFinished),
-        RunEffect::RunMutant(request) => {
-            match worker_process_request(context, id, request, cancellation.clone(), None) {
+        Dispatch::Mutant(request) => {
+            match worker_process_request(
+                context,
+                request.id,
+                request,
+                ProcessCancellation::new(),
+                None,
+            ) {
                 Ok(request) => context
                     .process
                     .run(request.request)
@@ -2645,12 +2646,37 @@ async fn execute_effect_with_cancellation(
                 Err(error) => Err(error),
             }
         }
-        RunEffect::ObserveRemainingBudget(_) => Err(EffectFailed::other(
-            id,
+        Dispatch::Budget(request) => Err(EffectFailed::other(
+            request.id,
             "shell.budget.scheduler",
             "remaining budget observation must run in the scheduler",
         )),
-        RunEffect::EmitOutput(mut request) => {
+    };
+    result.unwrap_or_else(RunEvent::EffectFailed)
+}
+
+async fn execute_serial(
+    context: &mut ShellContext,
+    effect: SerialEffect,
+    cancellation: ProcessCancellation,
+) -> RunEvent {
+    let result: Result<RunEvent, EffectFailed> = match effect {
+        SerialEffect::ResolveTargets(request) => {
+            match TargetHandler::handle_with_cancellation(request, cancellation, &context.git).await
+            {
+                Ok(value) => {
+                    context.resolved_targets = Some(value.targets.clone());
+                    Ok(RunEvent::TargetsResolved(value))
+                }
+                Err(error) => Err(error),
+            }
+        }
+        SerialEffect::AnalyzeFile(request) => context
+            .analyzer
+            .handle_with_cancellation(request, cancellation)
+            .await
+            .map(RunEvent::AnalysisFinished),
+        SerialEffect::EmitOutput(mut request) => {
             if let OutputEvent::BaselineFinished(baseline) = &request.event
                 && baseline.termination != hoimin_core::ProcessTermination::Exit(0)
             {
@@ -2665,43 +2691,29 @@ async fn execute_effect_with_cancellation(
                 .await
                 .map(RunEvent::OutputEmitted)
         }
-        RunEffect::Cleanup(_) => {
-            // The dispatch classifier sends exactly these variants to the
-            // owned blocking adapter; reaching this arm is a caller bug.
-            #[cfg(coverage_nightly)]
-            {
-                (#[coverage(off)]
-                || -> ! { unreachable!("cleanup bypassed owned blocking dispatch") })(
-                )
-            }
-            #[cfg(not(coverage_nightly))]
-            {
-                unreachable!("cleanup bypassed owned blocking dispatch")
-            }
-        }
-        RunEffect::LoadSession(request) => match session(context, id).await {
+        SerialEffect::LoadSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.load(request).await.map(RunEvent::SessionLoaded),
             Err(error) => Err(error),
         },
-        RunEffect::LookupStoredResult(request) => match session(context, id).await {
+        SerialEffect::LookupStoredResult(request) => match session(context, request.id).await {
             Ok(handler) => handler
                 .lookup(request)
                 .await
                 .map(RunEvent::StoredResultLoaded),
             Err(error) => Err(error),
         },
-        RunEffect::BeginSession(request) => match session(context, id).await {
+        SerialEffect::BeginSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.begin(request).await.map(RunEvent::SessionStarted),
             Err(error) => Err(error),
         },
-        RunEffect::PersistResult(request) => match session(context, id).await {
+        SerialEffect::PersistResult(request) => match session(context, request.id).await {
             Ok(handler) => handler
                 .persist(request)
                 .await
                 .map(RunEvent::ResultPersisted),
             Err(error) => Err(error),
         },
-        RunEffect::FinishSession(request) => match session(context, id).await {
+        SerialEffect::FinishSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.finish(request).await.map(RunEvent::SessionFinished),
             Err(error) => Err(error),
         },
@@ -3432,6 +3444,8 @@ async fn run_loop_context(
     mut interrupts: crate::interrupt::InterruptMonitor,
     prepared_monitor: DiskMonitor,
 ) -> Result<i32, String> {
+    #[cfg(test)]
+    let mut routing_audit = tests::shell_drain::SchedulerAudit::start(&context.process);
     context.git = crate::target::git::GitRunner::for_run(control.start_gate(), timing.deadline);
     #[cfg(test)]
     if let Some(failure) = control.historical_git_failure {
@@ -3540,6 +3554,8 @@ async fn run_loop_context(
             }
             metrics = Some(collector);
         }
+        #[cfg(test)]
+        let mut queue_audit = tests::effect_queue::QueueAudit::start(&state, &initial);
         let mut effects = VecDeque::from(initial);
         record_ready_processes(&effects, &mut metrics, &mut metrics_warnings);
         let cancellation = ProcessCancellation::new();
@@ -3618,6 +3634,8 @@ async fn run_loop_context(
                     break;
                 }
                 if !state.is_effect_pending(effect.id()) {
+                    #[cfg(test)]
+                    queue_audit.take(&effect, false);
                     cancel_queued_effect(&effect, &mut metrics, &mut metrics_warnings);
                     continue;
                 }
@@ -3647,6 +3665,8 @@ async fn run_loop_context(
                 }
                 let cleaning = matches!(effect, RunEffect::Cleanup(_));
                 if cleaning && finalization.inner_drains_pending() {
+                    #[cfg(test)]
+                    routing_audit.drain(&context.process, &finalization);
                     let monitor = disk_monitor
                         .as_ref()
                         .expect("disk monitor started before cleanup");
@@ -3827,7 +3847,10 @@ async fn run_loop_context(
                         );
                     }
                     #[cfg(test)]
-                    control.observe_effect_dispatch();
+                    {
+                        routing_audit.admit(&effect);
+                        control.observe_effect_dispatch();
+                    }
                 }
                 #[cfg(test)]
                 if matches!(&effect, RunEffect::FinishSession(_)) {
@@ -3842,8 +3865,10 @@ async fn run_loop_context(
                 {
                     context.session.as_ref().expect("session was started").pause_persist_before_commit(pause, reject);
                 }
-                match effect {
-                    RunEffect::RunBaseline(request) => {
+                #[cfg(test)]
+                queue_audit.take(&effect, true);
+                match route(effect) {
+                    Dispatch::Baseline(request) => {
                         let id = request.id;
                         match worker_process_request(
                             &context,
@@ -3867,8 +3892,10 @@ async fn run_loop_context(
                                     priority_event = Some(event);
                                     break;
                                 };
+                                #[cfg(test)]
+                                routing_audit.submit(id);
                                 spawn_process(
-                                    Arc::clone(&context.process),
+                                    &context.process,
                                     request,
                                     completion_tx.clone(),
                                     &mut process_tasks,
@@ -3890,7 +3917,7 @@ async fn run_loop_context(
                             control.observe_completion_in_flight(in_flight);
                         }
                     }
-                    RunEffect::RunMutant(request) => {
+                    Dispatch::Mutant(request) => {
                         let id = request.id;
                         let worker = request.context.worker;
                         match worker_process_request(
@@ -3920,8 +3947,10 @@ async fn run_loop_context(
                                     priority_event = Some(event);
                                     break;
                                 };
+                                #[cfg(test)]
+                                routing_audit.submit(id);
                                 spawn_process(
-                                    Arc::clone(&context.process),
+                                    &context.process,
                                     request,
                                     completion_tx.clone(),
                                     &mut process_tasks,
@@ -3944,7 +3973,7 @@ async fn run_loop_context(
                             control.observe_completion_in_flight(in_flight);
                         }
                     }
-                    effect if is_blocking_io_effect(&effect) => {
+                    Dispatch::Blocking(effect) => {
                         match prepare_blocking_effect(&mut context, effect) {
                             Ok(task) => {
                                 spawn_blocking_effect(
@@ -3966,7 +3995,7 @@ async fn run_loop_context(
                     }
                     // Wall-clock observation is scheduler-owned so it reads the same absolute
                     // deadline that enforces the total timeout, without spawning worker work.
-                    RunEffect::ObserveRemainingBudget(request) => {
+                    Dispatch::Budget(request) => {
                         serial_completion = Some(ShellCompletion::Serial(
                             RunEvent::RemainingBudgetObserved(remaining_budget_observed(
                                 &request,
@@ -3975,7 +4004,7 @@ async fn run_loop_context(
                             )),
                         ));
                     }
-                    RunEffect::EmitOutput(mut request)
+                    Dispatch::Serial(SerialEffect::EmitOutput(mut request))
                         if matches!(&request.event, OutputEvent::RunFinished(_)) =>
                     {
                         if let Err(error) = finalization.observe_end_available(|| {
@@ -4074,6 +4103,8 @@ async fn run_loop_context(
                                         return Err(limit.expiry_error(process_tasks.len(), io_tasks.len() + 1));
                                     }
                                     () = control.cancelled(), if !stop_signalled => {
+                                        #[cfg(test)]
+                                        control.observe_finalization_event("final_report_cancel_observed");
                                         cancellation.cancel();
                                         stop_signalled = true;
                                         control.establish_event_shutdown_budget(
@@ -4228,7 +4259,7 @@ async fn run_loop_context(
                         );
                         serial_completion = Some(ShellCompletion::Serial(event));
                     }
-                    effect => {
+                    Dispatch::Serial(effect) => {
                         let stopping = stop_signalled;
                         let event = if stopping {
                             let budget = shutdown_budget
@@ -4239,7 +4270,7 @@ async fn run_loop_context(
                                     || "stopping run has no shutdown budget".to_owned(),
                                 )?;
                             report_admission.restrict_to(budget.deadline());
-                            let mut execution = Box::pin(execute_effect_with_cancellation(
+                            let mut execution = Box::pin(execute_serial(
                                 &mut context,
                                 effect,
                                 cancellation.clone(),
@@ -4273,7 +4304,7 @@ async fn run_loop_context(
                                     signal_failure: Option<String>,
                                 },
                             }
-                            let mut execution = Box::pin(execute_effect_with_cancellation(
+                            let mut execution = Box::pin(execute_serial(
                                 &mut context,
                                 effect,
                                 cancellation.clone(),
@@ -4405,7 +4436,12 @@ async fn run_loop_context(
                                     signal_failure: pending_signal_failure,
                                 } => {
                                     report_admission.restrict_to(budget.deadline());
-                                    let completed = match budget.wait(&mut execution).await {
+                                    let result = budget.wait(&mut execution).await;
+                                    #[cfg(test)]
+                                    if let (Some(probe), Ok(reply)) = (&control.baseline_probe, &result) {
+                                        probe.before_sample(reply, budget.deadline()).await;
+                                    }
+                                    let completed = match result {
                                         Ok(completed) if tokio::time::Instant::now() < budget.deadline() => completed,
                                         _ => {
                                             drop(execution);
@@ -4938,6 +4974,14 @@ async fn run_loop_context(
                 cancellation.cancel();
                 stop_signalled = true;
             }
+            #[cfg(test)]
+            let observed = (control.recovery_probe.is_some() || control.baseline_probe.is_some())
+                .then(|| event.clone());
+            #[cfg(test)]
+            let (completed_id, sweep) = {
+                queue_audit.check(&effects);
+                tests::effect_queue::receipt(&event)
+            };
             let transition_result =
                 transition(*state, event).map(|(next, produced)| (Box::new(next), produced));
             let (next, produced) = match transition_result {
@@ -4971,6 +5015,16 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            #[cfg(test)]
+            queue_audit.advance(&state, completed_id, sweep, &produced);
+            #[cfg(test)]
+            if let (Some(probe), Some(event)) = (&control.baseline_probe, &observed) {
+                probe.record(event, &produced);
+            }
+            #[cfg(test)]
+            if let (Some(probe), Some(observed)) = (&control.recovery_probe, observed) {
+                probe.observe(&control, &observed, &state, &produced, &disk_stop).await;
+            }
             if state.disk_summary().stop.is_some() && let Some(reason) = proposed_disk_primary {
                 finalization.record_disk_primary(&reason);
             }
@@ -5130,6 +5184,8 @@ async fn run_loop_context(
             }
             record_ready_processes(&produced, &mut metrics, &mut metrics_warnings);
             effects.extend(produced);
+            #[cfg(test)]
+            queue_audit.check(&effects);
         }
         if let Some(metrics) = metrics.as_mut() {
             metrics.set_run_id(state.run_id());
@@ -5137,6 +5193,8 @@ async fn run_loop_context(
         Ok((state.exit_code(), state.run_id().to_owned()))
     }
     .await;
+    #[cfg(test)]
+    routing_audit.drain(&context.process, &finalization);
     let outer_finalization = async |interrupts: &mut crate::interrupt::InterruptMonitor| {
         let mut post_report_output = false;
         ensure_outer_finalization_budget(
@@ -5221,6 +5279,10 @@ async fn run_loop_context(
                 budget.cause() == ShutdownCause::Cancellation,
             )
             .await;
+            #[cfg(test)]
+            {
+                *control.archive_result.lock().unwrap() = Some(settled.clone());
+            }
             for (code, message) in settled.diagnostics {
                 if !context.report.is_quiescent()
                     || tokio::time::Instant::now() >= budget.deadline()
@@ -5654,6 +5716,8 @@ async fn run_loop_context(
         {
             let _ = budget.wait(context.report.flush()).await;
         }
+        #[cfg(test)]
+        routing_audit.drain(&context.process, &finalization);
         match (result, archive_exit) {
             (_, Some(130)) | (Ok(130), _) => Ok(130),
             (Ok(2), _) => Ok(2),
@@ -5665,6 +5729,7 @@ async fn run_loop_context(
 }
 
 #[derive(Default)]
+#[cfg_attr(test, derive(Clone, Debug))]
 struct ArchiveFinalization {
     exit: Option<i32>,
     diagnostics: Vec<(&'static str, String)>,
@@ -5676,6 +5741,21 @@ impl ArchiveFinalization {
             exit: Some(code),
             diagnostics: vec![("report.archive.save_failed", message.into())],
         }
+    }
+}
+
+#[cfg(test)]
+type ArchiveObserver = Box<dyn FnOnce(&crate::report::archive::Receipt)>;
+
+#[cfg(test)]
+struct ArchivePause(
+    Box<dyn FnOnce(&crate::report::archive::ArchiveOutput) -> ArchiveObserver + Send>,
+);
+
+#[cfg(test)]
+impl std::fmt::Debug for ArchivePause {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ArchivePause")
     }
 }
 
@@ -5706,7 +5786,18 @@ async fn settle_named_archive(
         wait.0.stop();
     }
     let gate = Arc::clone(&wait.0);
-    let mut work = tokio::task::spawn_blocking(move || archive.finish(&gate));
+    #[cfg(test)]
+    let pause = control.archive_pause.lock().unwrap().take();
+    let mut work = tokio::task::spawn_blocking(move || {
+        #[cfg(test)]
+        let observe = pause.map(|pause| (pause.0)(&archive));
+        let receipt = archive.finish(&gate);
+        #[cfg(test)]
+        if let Some(observe) = observe {
+            observe(&receipt);
+        }
+        receipt
+    });
     wait_for_archive_installation(&mut work, &wait.0, cutoff, control, interrupts, interrupted)
         .await
 }
@@ -5738,6 +5829,8 @@ async fn wait_for_archive_installation(
             }
             () = control.cancelled(), if !interrupted => {
                 gate.stop();
+                #[cfg(test)]
+                control.observe_finalization_event("archive_cancel_observed");
                 interrupted = true;
                 wait_until = shortened();
             }
@@ -5945,17 +6038,20 @@ fn first_interrupt_event(signal: Result<(), String>) -> Result<RunEvent, String>
 }
 
 fn spawn_process(
-    process: Arc<ProcessHandler>,
+    process: &ProcessHandler,
     prepared: PreparedWorkerProcess,
     sender: mpsc::Sender<ShellCompletion>,
     tasks: &mut JoinSet<()>,
     _dispatch: std::sync::MutexGuard<'_, ()>,
     #[cfg(test)] completion_panic: bool,
 ) {
+    // A drain can follow an abort request before the executor polls or
+    // drops this task. Account for the request while dispatch is locked.
+    let PreparedWorkerProcess { request, context } = prepared;
+    let execution = process.register_run(request);
     tasks.spawn(
         async move {
-            let PreparedWorkerProcess { request, context } = prepared;
-            let event = match process.run(request).await {
+            let event = match execution.await {
                 Ok(value) => match context {
                     WorkerProcessContext::Baseline(_) => RunEvent::BaselineFinished(value),
                     WorkerProcessContext::Mutant(_) => RunEvent::MutantFinished(value),
@@ -6378,9 +6474,58 @@ fn combine_close_results(
 }
 
 #[cfg(test)]
+pub(crate) fn drain_cleanup_admitted(
+    report: &crate::process::ProcessDrainReport,
+    scan_joined: bool,
+    monitor_joined: bool,
+) -> bool {
+    let mut state = ExecutionFinalization::new().unwrap();
+    let measurement = if scan_joined {
+        Ok(Ok(0))
+    } else {
+        Err(CleanupThreadFailure::TimedOut)
+    };
+    assert_eq!(state.observe_measurement(measurement).is_ok(), scan_joined);
+    let admitted = state
+        .observe_inner_drains(DrainEvidence {
+            process_reaped: report.all_reaped,
+            output_drained: report.output_drains_joined,
+            monitor_joined,
+        })
+        .unwrap();
+    if admitted {
+        assert!(state.request_cleanup());
+        assert!(!state.request_cleanup());
+    } else {
+        state.defer_without_attempt(Utf8PathBuf::from("execution"));
+        assert!(!state.cleanup_attempted());
+        // A later positive observation cannot replace the recorded failure.
+        let mut errors = Vec::new();
+        assert!(!state.observe_outer_drains(
+            DrainEvidence {
+                process_reaped: true,
+                output_drained: true,
+                monitor_joined: true,
+            },
+            &mut errors
+        ));
+        assert_eq!(errors, Vec::<String>::new());
+        assert!(!state.request_cleanup());
+    }
+    admitted
+}
+
+#[cfg(test)]
 mod tests {
+    pub(super) mod baseline_handoff;
+    pub(super) mod cancellation_gate;
+    mod dispatch_registration;
+    pub(super) mod effect_queue;
     mod fingerprint_preflight_oracle;
+    pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
+    pub(super) mod shell_drain;
+    mod shutdown_window;
 
     use super::*;
     use crate::test_writer::CollectingWriter;
@@ -7236,15 +7381,20 @@ mod tests {
         );
         let (hook, pause) = FinalMeasurementPause::new();
         control.final_measurement_pause = Some(hook);
+        let during_drain = control.clone();
         let writer = std::thread::spawn(move || {
             pause.wait_until_entered().unwrap();
+            let dispatched = during_drain.dispatched_effect_count();
             stop.store(crosses_during_scan, Ordering::Release);
             pause.release().unwrap();
+            dispatched
         });
         let observed = control.clone();
         let stdout = CollectingWriter::default();
         let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
-        writer.join().unwrap();
+        let dispatched = writer.join().unwrap();
+        assert!(dispatched > 0);
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
 
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
         let disk = &report["summary"]["disk"];
@@ -8112,18 +8262,21 @@ mod tests {
         control.shutdown_grace = Duration::from_millis(30);
         let observed = control.clone();
         let stdout = CollectingWriter::default();
+        let during_drain = control.clone();
         let release = std::thread::spawn(move || {
             pause.wait_until_entered().map_err(
                 // Only evaluated when the fixture fails to synchronize.
                 #[cfg_attr(coverage_nightly, coverage(off))]
                 |error| format!("wait for final measurement pause: {error}"),
             )?;
+            let dispatched = during_drain.dispatched_effect_count();
             std::thread::sleep(Duration::from_millis(100));
             pause.release().map_err(
                 // Only evaluated when the fixture fails to synchronize.
                 #[cfg_attr(coverage_nightly, coverage(off))]
                 |error| format!("release final measurement pause: {error}"),
-            )
+            )?;
+            Ok::<usize, String>(dispatched)
         });
 
         let error = run_loop_with_control(config, stdout.clone(), Vec::new(), control)
@@ -8140,7 +8293,8 @@ mod tests {
             )),
             "{error}"
         );
-        release_result.expect("final measurement pause releaser completed");
+        let dispatched = release_result.expect("final measurement pause releaser completed");
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
         let roots = observed.managed_root_paths();
         assert_eq!(roots.len(), 2);
         assert!(
@@ -9785,7 +9939,7 @@ mod tests {
         exit_code: Option<i32>,
     }
 
-    #[derive(serde::Deserialize)]
+    #[derive(Debug, serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     struct ResumeDeliveryExpectation {
         resumes_prior: bool,
@@ -9833,6 +9987,25 @@ mod tests {
         assert_eq!(ids.len(), 34);
     }
 
+    fn delivery_events(observed: &RunControl) -> Vec<&'static str> {
+        observed
+            .finalization_events()
+            .into_iter()
+            .filter(|event| {
+                matches!(
+                    *event,
+                    "run_finished_written"
+                        | "delivery_cleanup_requested_once"
+                        | "delivery_root_absent"
+                        | "output_acknowledged"
+                        | "session_finish_requested"
+                        | "session_finished"
+                        | "session_finish_commit_failed"
+                )
+            })
+            .collect()
+    }
+
     async fn replay_final_delivery(case: FinalDeliveryCase) {
         let id = &case.id;
         let project = tempfile::tempdir().unwrap();
@@ -9855,22 +10028,7 @@ mod tests {
         };
 
         let result = run_loop_with_control(config.clone(), writer, Vec::new(), control).await;
-        let events = observed
-            .finalization_events()
-            .into_iter()
-            .filter(|event| {
-                matches!(
-                    *event,
-                    "run_finished_written"
-                        | "delivery_cleanup_requested_once"
-                        | "delivery_root_absent"
-                        | "output_acknowledged"
-                        | "session_finish_requested"
-                        | "session_finished"
-                        | "session_finish_commit_failed"
-                )
-            })
-            .collect::<Vec<_>>();
+        let events = delivery_events(&observed);
         assert_eq!(events, case.expected_events, "{id}");
         if let Err(error) = &result {
             assert_eq!(
@@ -9901,7 +10059,13 @@ mod tests {
                 .expect("original delivery root");
             assert!(original.exists(), "{id}: original delivery root");
         }
-        resume_after_final_delivery(config, &session, &prior, &case).await;
+        if !case.commit_ok {
+            rusqlite::Connection::open(&session)
+                .unwrap()
+                .execute_batch("DROP TRIGGER reject_finish; DROP TABLE finish_fault;")
+                .unwrap();
+        }
+        resume_after_final_delivery(config, &session, &prior, id, &case.expected_resume).await;
     }
 
     fn delivery_session_test_config(
@@ -10049,16 +10213,9 @@ mod tests {
         config: RunConfig<hoimin_core::EnvironmentRequest>,
         session: &Utf8Path,
         prior: &StoredDeliveryRun,
-        case: &FinalDeliveryCase,
+        id: &str,
+        expected: &ResumeDeliveryExpectation,
     ) {
-        let id = &case.id;
-        let expected = &case.expected_resume;
-        if !case.commit_ok {
-            rusqlite::Connection::open(session)
-                .unwrap()
-                .execute_batch("DROP TRIGGER reject_finish; DROP TABLE finish_fault;")
-                .unwrap();
-        }
         let mut config = config.into_data();
         config.session = hoimin_core::SessionMode::Resume(hoimin_core::SessionConfig {
             path: session.to_owned(),
@@ -10067,14 +10224,20 @@ mod tests {
         let metrics_path = session.with_file_name("resume-metrics.json");
         config.output.metrics = Some(metrics_path.clone());
         let stdout = CollectingWriter::default();
+        let control = delivery_test_control(true);
         let result = run_loop_with_control(
             RunConfig::try_from(config).unwrap(),
             stdout.clone(),
             Vec::new(),
-            delivery_test_control(true),
+            control.clone(),
         )
         .await;
-        assert_eq!(result, Ok(0), "{id}: resume run");
+        assert_eq!(
+            result,
+            Ok(0),
+            "{id}: resume finalization {:?}",
+            control.finalization_events()
+        );
         let bytes = stdout.snapshot();
         let Some(OutputEvent::RunStarted(header)) = complete_delivery_events(&bytes).next() else {
             panic!("{id}: expected resume run header");
@@ -10113,7 +10276,7 @@ mod tests {
                 "{id}"
             );
         }
-        let executed = assert_delivery_resume_outcomes(&bytes, prior, &current, case);
+        let executed = assert_delivery_resume_outcomes(&bytes, prior, &current, id, expected);
         let metrics: hoimin_core::RunMetrics =
             serde_json::from_slice(&std::fs::read(metrics_path).unwrap()).unwrap();
         assert_eq!(metrics.run_id, current.run_id, "{id}");
@@ -10125,9 +10288,9 @@ mod tests {
         stdout: &[u8],
         prior: &StoredDeliveryRun,
         current: &StoredDeliveryRun,
-        case: &FinalDeliveryCase,
+        id: &str,
+        expected: &ResumeDeliveryExpectation,
     ) -> u64 {
-        let id = &case.id;
         let mut reported = BTreeMap::new();
         let mut reused = BTreeSet::new();
         let mut executed = 0;
@@ -10156,7 +10319,7 @@ mod tests {
             };
             assert!(reported.insert(mutant, stored).is_none(), "{id}");
         }
-        let expected_reuse = if case.expected_resume.resumes_prior {
+        let expected_reuse = if expected.resumes_prior {
             prior.outcomes.keys().cloned().collect()
         } else {
             BTreeSet::new()
@@ -11374,6 +11537,18 @@ mod tests {
         MutationCandidate,
         CreateWorker,
     ) {
+        context_with_workers(1).await
+    }
+
+    async fn context_with_workers(
+        count: u32,
+    ) -> (
+        TempDir,
+        TempDir,
+        ShellContext,
+        MutationCandidate,
+        CreateWorker,
+    ) {
         let project = tempfile::tempdir().unwrap();
         let managed_parent = tempfile::tempdir().unwrap();
         std::fs::create_dir(project.path().join("pkg")).unwrap();
@@ -11383,6 +11558,8 @@ mod tests {
             OsString::from("run"),
             OsString::from("--root"),
             project.path().as_os_str().to_owned(),
+            OsString::from("--jobs"),
+            OsString::from(count.to_string()),
             OsString::from("--file"),
             OsString::from("pkg/a.py"),
             OsString::from("--allow-best-effort-memory"),
@@ -11412,10 +11589,13 @@ mod tests {
             processes: 1,
         });
         let grant = reserve_workspace_copy(&mut ledger, &completed).unwrap();
-        context
-            .workspace_mut()
-            .handle_create_worker(grant.create_worker(EffectId(2), 0).unwrap())
-            .unwrap();
+        for worker in 0..count {
+            let id = EffectId(2 + u64::from(worker));
+            context
+                .workspace_mut()
+                .handle_create_worker(grant.create_worker(id, worker).unwrap())
+                .unwrap();
+        }
         let hash = context
             .workspace()
             .worker(0)
@@ -11733,8 +11913,12 @@ mod tests {
             }),
         ];
 
-        assert!(effects.iter().all(is_blocking_io_effect));
-        assert!(!is_blocking_io_effect(&process_effect(0)));
+        assert!(
+            effects
+                .into_iter()
+                .all(|effect| matches!(route(effect), Dispatch::Blocking(_)))
+        );
+        assert!(matches!(route(process_effect(0)), Dispatch::Mutant(_)));
     }
 
     fn candidate_read_effect(
@@ -14304,7 +14488,7 @@ mod tests {
         let (sender, mut receiver) = mpsc::channel(1);
         let mut tasks = JoinSet::new();
 
-        spawn_process(process, request, sender, &mut tasks, dispatch, false);
+        spawn_process(&process, request, sender, &mut tasks, dispatch, false);
         let completion = tokio::time::timeout(Duration::from_secs(10), receiver.recv())
             .await
             .expect("spawned process must complete")

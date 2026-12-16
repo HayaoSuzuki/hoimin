@@ -2,6 +2,10 @@ import Std
 
 namespace HoiminOracle.TopBudgetProjection
 
+def ticksPerSecond : Nat := 1000000000
+
+def durationMax : Nat := 18446744073709551615999999999
+
 inductive TimeoutMode
   | auto
   | fixed (ticks : Nat)

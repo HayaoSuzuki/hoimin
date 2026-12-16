@@ -15,11 +15,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Pending",
@@ -32,6 +35,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Pending",
@@ -52,17 +58,118 @@
         "index": 1
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongKind",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "KindMismatch",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongWorker",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "WorkerMismatch",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
         "tag": "Cancel",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -75,6 +182,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -92,50 +202,7 @@
     },
     {
       "#meta": {
-        "index": 2
-      },
-      "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
-        "value": {
-          "#tup": []
-        }
-      },
-      "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
-        "exit": {
-          "#bigint": "130"
-        },
-        "output": {
-          "tag": "Retired",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Verifying",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reset": {
-          "tag": "Retired",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Late",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
+        "index": 4
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
         "tag": "Reset",
@@ -144,11 +211,14 @@
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -162,48 +232,8 @@
             "#tup": []
           }
         },
-        "reset": {
-          "tag": "Retired",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Late",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
-        "value": {
-          "#tup": []
-        }
-      },
-      "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
+        "releases": {
           "#bigint": "0"
-        },
-        "exit": {
-          "#bigint": "130"
-        },
-        "output": {
-          "tag": "Retired",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Verifying",
-          "value": {
-            "#tup": []
-          }
         },
         "reset": {
           "tag": "Retired",
@@ -224,17 +254,20 @@
         "index": 5
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongKind",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -247,6 +280,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -267,17 +303,20 @@
         "index": 6
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
+        "tag": "WrongWorker",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -290,6 +329,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -310,17 +352,20 @@
         "index": 7
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "Output",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -333,6 +378,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -353,17 +401,20 @@
         "index": 8
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
+        "tag": "Reset",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -376,6 +427,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -396,17 +450,20 @@
         "index": 9
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "WrongKind",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -419,6 +476,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -439,17 +499,20 @@
         "index": 10
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
+        "tag": "WrongWorker",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -462,6 +525,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -482,17 +548,20 @@
         "index": 11
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Reset",
+        "tag": "Output",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -505,6 +574,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",
@@ -525,17 +597,20 @@
         "index": 12
       },
       "BaselineRestoration::BaselineRestorationModel::dispatch": {
-        "tag": "Output",
+        "tag": "Reset",
         "value": {
           "#tup": []
         }
       },
       "BaselineRestoration::BaselineRestorationModel::s": {
-        "analyses": {
-          "#bigint": "0"
-        },
         "exit": {
           "#bigint": "130"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
         },
         "output": {
           "tag": "Retired",
@@ -548,6 +623,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "releases": {
+          "#bigint": "0"
         },
         "reset": {
           "tag": "Retired",

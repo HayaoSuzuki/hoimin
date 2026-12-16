@@ -125,6 +125,14 @@ impl ProcessStartGate {
     }
 
     #[cfg(test)]
+    pub(crate) fn spawn_gate_held_for_tests(&self) -> bool {
+        matches!(
+            self.state.spawn_gate.try_lock(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
+
+    #[cfg(test)]
     pub(crate) fn cancel_under_held_spawn_gate_for_tests(&self) {
         assert!(self.state.spawn_gate.try_lock().is_err());
         self.state.cancelled.store(true, Ordering::Release);
@@ -244,6 +252,8 @@ impl ProcessRequest {
     }
 
     /// Caps spawn admission and the running child's wait by the original run deadline.
+    /// Admission samples the clock while holding the spawn locks. The clock can
+    /// advance before the OS receives the spawn call.
     pub(crate) fn with_run_deadline(mut self, deadline: tokio::time::Instant) -> Self {
         self.run_deadline = Some(deadline);
         self
@@ -330,6 +340,8 @@ pub struct ProcessHandler {
     output_dir: Utf8PathBuf,
     output_budget: Option<Arc<DiskWriteBudget>>,
     active_lifecycles: Arc<AtomicUsize>,
+    #[cfg(test)]
+    registrations: Arc<std::sync::OnceLock<Mutex<Vec<EffectId>>>>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
@@ -337,16 +349,24 @@ pub struct ProcessHandler {
     #[cfg(test)]
     collector_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
+    admission_probe: Option<admission_reads::Probe>,
+    #[cfg(test)]
+    entry_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
     setup_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    before_output_join: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    after_lifecycle_read: Option<Arc<ProcessPause>>,
     #[cfg(test)]
     close_pause: Option<Arc<BackendClosePause>>,
 }
 
 #[cfg(test)]
 #[derive(Debug, Default)]
-struct ProcessPause {
-    entered: Notify,
-    release: Notify,
+pub(crate) struct ProcessPause {
+    pub(crate) entered: Notify,
+    pub(crate) release: Notify,
 }
 
 #[cfg(test)]
@@ -405,9 +425,19 @@ struct CompletionGuard<'a> {
     completed: bool,
 }
 
+#[cfg_attr(test, derive(Clone))]
 struct OutputDrainOutcome {
     result: Result<OutputSpoolRef, EffectFailed>,
     quiescent: bool,
+}
+
+impl OutputDrainOutcome {
+    fn finish(self, mut guard: CompletionGuard<'_>) -> Result<OutputSpoolRef, EffectFailed> {
+        if self.quiescent {
+            guard.complete();
+        }
+        self.result
+    }
 }
 
 impl<'a> CompletionGuard<'a> {
@@ -447,6 +477,8 @@ impl ProcessHandler {
             output_dir,
             output_budget: None,
             active_lifecycles: Arc::new(AtomicUsize::new(0)),
+            #[cfg(test)]
+            registrations: Arc::default(),
             active_processes: Arc::new(AtomicUsize::new(0)),
             active_output_drains: Arc::new(AtomicUsize::new(0)),
             process_reap_failed: Arc::new(AtomicBool::new(false)),
@@ -454,7 +486,15 @@ impl ProcessHandler {
             #[cfg(test)]
             collector_pause: None,
             #[cfg(test)]
+            admission_probe: None,
+            #[cfg(test)]
+            entry_pause: None,
+            #[cfg(test)]
             setup_pause: None,
+            #[cfg(test)]
+            before_output_join: None,
+            #[cfg(test)]
+            after_lifecycle_read: None,
             #[cfg(test)]
             close_pause: None,
         }
@@ -463,6 +503,35 @@ impl ProcessHandler {
     pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
         self.output_budget = Some(budget);
         self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn observe_registrations_for_tests(&self) -> &Mutex<Vec<EffectId>> {
+        self.registrations.get_or_init(Mutex::default)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn active_lifecycles_for_tests(&self) -> usize {
+        self.active_lifecycles.load(Ordering::Acquire)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_entry_for_tests(&mut self) -> Arc<ProcessPause> {
+        let pause = Arc::new(ProcessPause::default());
+        self.entry_pause = Some(Arc::clone(&pause));
+        pause
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_setup_for_tests(&mut self) -> Arc<ProcessPause> {
+        let pause = Arc::new(ProcessPause::default());
+        self.setup_pause = Some(Arc::clone(&pause));
+        pause
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_before_output_join_for_tests(&mut self, pause: Arc<ProcessPause>) {
+        self.before_output_join = Some(pause);
     }
 
     #[cfg(test)]
@@ -510,7 +579,8 @@ impl ProcessHandler {
     ///
     /// The caller must stop new dispatch and request cancellation as needed before
     /// calling. Owned tasks count as active from the first poll of `run`, including
-    /// queued work and setup. A detached supervisor stays active through destruction.
+    /// queued work and setup. The shell registers earlier, before submitting its
+    /// worker task. A detached supervisor stays active through destruction.
     /// This method neither cancels requests nor seals the handler against later runs.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
@@ -531,6 +601,11 @@ impl ProcessHandler {
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
         loop {
             let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
+            #[cfg(test)]
+            if let Some(pause) = &self.after_lifecycle_read {
+                pause.entered.notify_one();
+                pause.release.notified().await;
+            }
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
             if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
@@ -637,16 +712,37 @@ impl ProcessHandler {
     /// resource setup, lifecycle task failure, process I/O, termination or output
     /// collection errors. Cancellation after spawn can instead return a
     /// [`ProcessFinished`] with [`ProcessTermination::Cancelled`].
-    #[tracing::instrument(name = "test_process", level = "debug", skip_all, fields(effect_id = request.process.id.0, worker = request.process.context.worker(), mutant_id = request.process.context.mutant_id()))]
     pub async fn run(&self, request: ProcessRequest) -> Result<ProcessFinished, EffectFailed> {
-        let id = request.process.id;
-        let handler = self.clone();
+        self.register_run(request).await
+    }
+
+    /// Register work under the shell's dispatch lock. Dropping the unpolled
+    /// future releases the registration. Its first poll transfers the same
+    /// guard into the owned lifecycle, which can outlive the waiting task.
+    pub(crate) fn register_run(
+        &self,
+        request: ProcessRequest,
+    ) -> impl Future<Output = Result<ProcessFinished, EffectFailed>> + Send + 'static + use<> {
         let activity = ActiveCounter::enter(Arc::clone(&self.active_lifecycles));
+        #[cfg(test)]
+        if let Some(ids) = self.registrations.get() {
+            ids.lock().unwrap().push(request.process.id);
+        }
+        self.clone().run_registered(request, activity)
+    }
+
+    #[tracing::instrument(name = "test_process", level = "debug", skip_all, fields(effect_id = request.process.id.0, worker = request.process.context.worker(), mutant_id = request.process.context.mutant_id()))]
+    async fn run_registered(
+        self,
+        request: ProcessRequest,
+        activity: ActiveCounter<Arc<AtomicUsize>>,
+    ) -> Result<ProcessFinished, EffectFailed> {
+        let id = request.process.id;
         tracing::debug!("starting test process");
         match tokio::spawn(
             async move {
                 let _activity = activity;
-                handler.run_owned(request).await
+                self.run_owned(request).await
             }
             .in_current_span(),
         )
@@ -673,6 +769,13 @@ impl ProcessHandler {
             output_budget,
         } = request;
         let id = process.id;
+        #[cfg(test)]
+        if let Some(pause) = &self.entry_pause {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::EntryToken);
         if cancellation.is_cancelled() {
             return Err(EffectFailed::other(
                 id,
@@ -680,6 +783,8 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::EntryClock);
         check_run_deadline(id, run_deadline)?;
         let argv = native_argv(&process.argv)
             .map_err(|message| EffectFailed::other(id, "process.argv.invalid", message))?;
@@ -761,6 +866,8 @@ impl ProcessHandler {
         let started = Instant::now();
         let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
         let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::ExternalLock);
         let start_guard = start_gate.as_ref().map(ProcessStartGate::begin_spawn);
         if start_gate
             .as_ref()
@@ -772,6 +879,8 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::TokenLock);
         let spawn_guard = cancellation.begin_spawn();
         if cancellation.is_cancelled() {
             return Err(EffectFailed::other(
@@ -780,9 +889,13 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::FinalClock);
         check_run_deadline(id, run_deadline)?;
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::Spawn);
         let mut child = match OwnedRoot::spawn(&mut command) {
             Ok(child) => child,
             Err(error) => {
@@ -796,6 +909,8 @@ impl ProcessHandler {
                 ));
             }
         };
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Spawned);
         if let Err(error) = supervisor.value_mut(id)?.attach(&child.child) {
             let signal = child.kill_root();
             drop(spawn_guard);
@@ -821,8 +936,14 @@ impl ProcessHandler {
         }
         #[cfg(unix)]
         child.set_fallback_group(supervisor.value_mut(id)?.attached_portable_group());
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Attaching);
         drop(spawn_guard);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Outer);
         drop(start_guard);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Attached);
 
         // Backends configure supervision without changing stdio; this freshly spawned
         // child has not exposed either pipe to another owner.
@@ -846,7 +967,7 @@ impl ProcessHandler {
             .spool_path(&output_ref)
             .expect("spool reference contains the UUID generated immediately above");
         let (sender, receiver) = output::pipe_channel();
-        let mut active_output_drain =
+        let active_output_drain =
             CompletionGuard::enter(&self.active_output_drains, &self.output_drain_failed);
         let stdout_task = tokio::spawn(output::drain_pipe(stdout, sender.clone()));
         let stderr_task = tokio::spawn(output::drain_pipe(stderr, sender));
@@ -878,6 +999,8 @@ impl ProcessHandler {
             .await
         });
 
+        #[cfg(test)]
+        self.observe_watch(&output_cancellation);
         let (mut process_result, mut process_reaped) = match select_process_result(
             child.wait(),
             async {
@@ -892,6 +1015,8 @@ impl ProcessHandler {
         {
             ProcessSelection::Exited(status) => match status {
                 Ok(status) => {
+                    #[cfg(test)]
+                    self.observe_child(admission_reads::Stage::Exited);
                     classify_and_terminate(id, &mut supervisor, exit_termination(status)).await
                 }
                 Err(error) => {
@@ -899,10 +1024,14 @@ impl ProcessHandler {
                 }
             },
             ProcessSelection::Cancelled => {
+                #[cfg(test)]
+                self.observe_child(admission_reads::Stage::Cancelled);
                 let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
                 (result.map(|()| ProcessTermination::Cancelled), reaped)
             }
             ProcessSelection::Timeout => {
+                #[cfg(test)]
+                self.observe_child(admission_reads::Stage::Timeout);
                 let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
                 (result.map(|()| ProcessTermination::Timeout), reaped)
             }
@@ -917,6 +1046,15 @@ impl ProcessHandler {
             active_process.complete();
         }
         drop(active_process);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Output);
+
+        // Observe outstanding output work after reap, before starting the join timeout.
+        #[cfg(test)]
+        if let Some(pause) = &self.before_output_join {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
 
         let output_outcome = await_output(
             id,
@@ -927,16 +1065,14 @@ impl ProcessHandler {
             Some(&output_failure),
         )
         .await;
-        if output_outcome.quiescent {
-            active_output_drain.complete();
-        }
-        drop(active_output_drain);
         let (termination, output, output_state) = combine_process_and_output(
             process_result,
-            output_outcome.result,
+            output_outcome.finish(active_output_drain),
             &process.context,
             output_ref,
         )?;
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Joined);
         contract_ensure!(
             "process.output.post",
             output.retained <= process.limits.max_output_bytes
@@ -2024,11 +2160,24 @@ mod tests {
     #[serde(deny_unknown_fields)]
     struct DrainCase {
         schema: u64,
+        cleanup: [CleanupCase; 8],
         stdout: String,
         stderr: String,
         collector: String,
+        collector_joined: bool,
+        mutant_continues: bool,
+        mutant_incomplete: bool,
         expected_source: Option<String>,
         expected_error: Option<String>,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct CleanupCase {
+        reaped: bool,
+        scan: bool,
+        monitor: bool,
+        requests: u8,
     }
 
     fn drain_fixture_result<T>(source: &str, kind: &str, value: T) -> Result<T, EffectFailed> {
@@ -2041,8 +2190,7 @@ mod tests {
         Err(EffectFailed::other(EffectId(48), code, source))
     }
 
-    #[test]
-    fn output_drain_failure_selection_matches_lean() {
+    fn drain_cases() -> Vec<DrainCase> {
         let cases: Vec<DrainCase> =
             include_str!("../../../../formal/HoiminOracle/corpus/process-output-drain.jsonl")
                 .lines()
@@ -2055,7 +2203,20 @@ mod tests {
             .collect();
         assert_eq!(inputs.len(), 27);
         for case in &cases {
-            assert_eq!(case.schema, 1);
+            assert_eq!(case.schema, 3);
+            let inputs: BTreeSet<_> = case
+                .cleanup
+                .iter()
+                .map(|row| (row.reaped, row.scan, row.monitor))
+                .collect();
+            assert_eq!(inputs.len(), 8);
+        }
+        cases
+    }
+
+    #[test]
+    fn output_drain_failure_selection_matches_lean() {
+        for case in drain_cases() {
             let actual = select_output_result(
                 drain_fixture_result("stdout", &case.stdout, ()),
                 drain_fixture_result("stderr", &case.stderr, ()),
@@ -2067,6 +2228,110 @@ mod tests {
                 _ => panic!("incomplete expected drain failure: {case:?}"),
             };
             assert_eq!(actual, expected, "{case:?}");
+        }
+    }
+
+    pub(super) fn drain_task<T: Send + 'static>(
+        source: &'static str,
+        kind: &str,
+        value: T,
+    ) -> tokio::task::JoinHandle<std::io::Result<T>> {
+        match kind {
+            "complete" => tokio::spawn(ready(Ok(value))),
+            "failed" => tokio::spawn(ready(Err(std::io::Error::other(source)))),
+            "close_timed_out" => tokio::spawn(pending()),
+            other => panic!("unknown drain outcome {other}"),
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn output_join_evidence_matches_lean() {
+        let output = tempfile::tempdir().unwrap();
+        let path = camino::Utf8Path::from_path(output.path()).unwrap();
+        for case in drain_cases() {
+            for reaped in [true, false] {
+                replay_output_join(&case, reaped, path).await;
+            }
+        }
+    }
+
+    async fn replay_output_join(case: &DrainCase, reaped: bool, path: &camino::Utf8Path) {
+        let handler = ProcessHandler::new(
+            ResourceBackend::Portable(PortableBackend::for_tests()),
+            path.to_owned(),
+        );
+        let mut process =
+            CompletionGuard::enter(&handler.active_processes, &handler.process_reap_failed);
+        if reaped {
+            process.complete();
+        }
+        drop(process);
+        let enter =
+            || CompletionGuard::enter(&handler.active_output_drains, &handler.output_drain_failed);
+        let guard = enter();
+        let stdout = drain_task("stdout", &case.stdout, ());
+        let stderr = drain_task("stderr", &case.stderr, ());
+        let collector = drain_task("collector", &case.collector, output_ref());
+        // Each task is already finished or pending for the full shared grace period.
+        while (case.stdout != "close_timed_out" && !stdout.is_finished())
+            || (case.stderr != "close_timed_out" && !stderr.is_finished())
+            || (case.collector != "close_timed_out" && !collector.is_finished())
+        {
+            tokio::task::yield_now().await;
+        }
+        let outcome = await_output(
+            EffectId(48),
+            stdout,
+            stderr,
+            collector,
+            tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            None,
+        )
+        .await;
+        assert_eq!(outcome.quiescent, case.collector_joined, "{case:?}");
+        let result = outcome.finish(guard);
+        let code = match (
+            case.expected_source.as_deref(),
+            case.expected_error.as_deref(),
+        ) {
+            (None, None) => None,
+            (Some(_), Some("close_timed_out")) => Some(PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE),
+            (Some("stdout"), Some("failed")) => Some("process.stdout.read"),
+            (Some("stderr"), Some("failed")) => Some("process.stderr.read"),
+            (Some("collector"), Some("failed")) => Some("process.output.write"),
+            _ => panic!("invalid drain error: {case:?}"),
+        };
+        assert_eq!(
+            result.as_ref().err().map(|err| err.failure.code()),
+            code,
+            "{case:?}"
+        );
+        let combined = combine_process_and_output(
+            Ok(ProcessTermination::Exit(0)),
+            result,
+            &execution_context("mutant"),
+            output_ref(),
+        );
+        assert_eq!(combined.is_ok(), case.mutant_continues, "{case:?}");
+        assert_eq!(
+            matches!(combined, Ok((_, _, ProcessOutputState::CloseTimedOut))),
+            case.mutant_incomplete,
+            "{case:?}"
+        );
+
+        // A later successful collector must preserve any earlier loss of evidence.
+        let mut later = enter();
+        later.complete();
+        drop(later);
+        let report = handler.drain_for_shutdown(Duration::from_secs(1)).await;
+        assert_eq!(report.all_reaped, reaped, "{case:?}");
+        assert_eq!(
+            report.output_drains_joined, case.collector_joined,
+            "{case:?}"
+        );
+        for row in case.cleanup.iter().filter(|row| row.reaped == reaped) {
+            let admitted = crate::shell::drain_cleanup_admitted(&report, row.scan, row.monitor);
+            assert_eq!(u8::from(admitted), row.requests, "{case:?} {row:?}");
         }
     }
 
@@ -2337,7 +2602,7 @@ mod tests {
         );
     }
 
-    fn output_ref() -> OutputSpoolRef {
+    pub(super) fn output_ref() -> OutputSpoolRef {
         OutputSpoolRef {
             token: "output".to_owned(),
             retained: 0,
@@ -2423,7 +2688,7 @@ mod tests {
         cases
     }
 
-    fn execution_context(purpose: &str) -> ExecutionContext {
+    pub(super) fn execution_context(purpose: &str) -> ExecutionContext {
         match purpose {
             "probe" => ExecutionContext::Probe(hoimin_core::ProbeContext),
             "baseline" => ExecutionContext::Baseline(hoimin_core::BaselineContext {
@@ -2975,6 +3240,12 @@ mod tests {
         assert!(rejected);
     }
 }
+
+#[cfg(test)]
+mod admission_reads;
+
+#[cfg(test)]
+mod drain_accounting;
 
 #[cfg(test)]
 mod context_tests;

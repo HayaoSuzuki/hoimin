@@ -1,0 +1,649 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Init",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongKind",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "KindMismatch",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongWorker",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "0"
+        },
+        "orderedPhase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Restoring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "WorkerMismatch",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Deadline",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Reset",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongKind",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongWorker",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Output",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Reset",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongKind",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "WrongWorker",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Output",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "BaselineRestoration::BaselineRestorationModel::dispatch": {
+        "tag": "Reset",
+        "value": {
+          "#tup": []
+        }
+      },
+      "BaselineRestoration::BaselineRestorationModel::s": {
+        "exit": {
+          "#bigint": "4"
+        },
+        "orderedPhase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "releases": {
+          "#bigint": "0"
+        },
+        "reset": {
+          "tag": "Retired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Late",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "BaselineRestoration::BaselineRestorationModel::s",
+    "BaselineRestoration::BaselineRestorationModel::dispatch"
+  ]
+}

@@ -4,9 +4,9 @@ use super::{
     test_resource_control, waiting_for_baseline_with_targets,
 };
 use hoimin_core::{
-    AnalysisFinished, CandidateReadTarget, CandidateSpoolRef, EffectId, IntegrityCheckpoint,
-    MachineError, OutputEmitted, OutputEvent, ProcessTermination, RunEffect, RunEvent, RunPhase,
-    RunSelection, RunState, TargetSlice, transition,
+    AnalysisDiagnostic, AnalysisFinished, CandidateReadTarget, CandidateSpoolRef, EffectId,
+    IntegrityCheckpoint, MachineError, OutputEmitted, OutputEvent, ProcessTermination, RunEffect,
+    RunEvent, RunPhase, RunSelection, RunState, TargetSlice, transition,
 };
 use serde_json::Value;
 
@@ -73,6 +73,7 @@ fn check(
     pending: &RunEffect,
     requests: &[Option<EffectId>; 2],
     expected: &Value,
+    warned: bool,
 ) {
     let phase = expected["phase"]["tag"].as_str().unwrap();
     let current = index(&expected["target"]);
@@ -99,7 +100,11 @@ fn check(
     assert!(state.is_effect_pending(pending.id()));
     assert_eq!(
         u64::try_from(state.exit_code()).unwrap(),
-        quint::number(&expected["exit"])
+        if warned {
+            4
+        } else {
+            quint::number(&expected["exit"])
+        }
     );
     let completed = quint::set(&expected["completed"]);
     for (target, request) in requests.iter().enumerate() {
@@ -134,7 +139,48 @@ fn analysis_finished(input: &Value, requests: &[Option<EffectId>; 2]) -> Analysi
     }
 }
 
-fn replay(history: &[Value]) {
+// Expand each report into two identical diagnostics. The cursor projection
+// should be unchanged after both acknowledgements, even when validation
+// then rejects the spool. A successful expansion makes incompleteness sticky.
+fn with_warnings(
+    state: RunState,
+    mut report: AnalysisFinished,
+) -> Result<(RunState, Vec<RunEffect>), MachineError> {
+    let warning = AnalysisDiagnostic {
+        code: "fixture.scan".into(),
+        message: "repeated warning".into(),
+    };
+    report.diagnostics = vec![warning.clone(), warning.clone()];
+    let id = report.id;
+    let current = state.is_effect_pending(id);
+    let result = transition(state, RunEvent::AnalysisFinished(report));
+    if !current {
+        return result;
+    }
+
+    let acknowledge = |(state, effects): (RunState, Vec<RunEffect>), offset: u64| {
+        let RunEffect::EmitOutput(output) = one(effects) else {
+            panic!("expected warning {offset}");
+        };
+        let OutputEvent::Diagnostic(event) = output.event else {
+            panic!("expected diagnostic output");
+        };
+        assert_eq!(output.id.0, id.0 + offset);
+        assert_eq!(event.level, "warning");
+        assert_eq!(event.code, warning.code);
+        assert_eq!(event.message, warning.message);
+        assert_eq!(state.phase(), RunPhase::Analyze);
+        assert_eq!(state.pending_count(), 1);
+        assert!(state.is_effect_pending(output.id));
+        let ack = RunEvent::OutputEmitted(OutputEmitted { id: output.id });
+        transition(state, ack)
+    };
+    let first = result.expect("spool validation must wait for warnings");
+    let second = acknowledge(first, 1).expect("second warning must precede validation");
+    acknowledge(second, 2)
+}
+
+fn replay(history: &[Value], expand: bool) {
     let [_, initial, commands @ ..] = history else {
         panic!("expected a configured run");
     };
@@ -142,7 +188,8 @@ fn replay(history: &[Value]) {
     assert_eq!(start["tag"], "Start");
     let (mut state, mut pending) = bootstrap(start["value"]["tag"].as_str().unwrap());
     let mut requests = [Some(pending.id()), None];
-    check(&state, &pending, &requests, &initial["s"]);
+    let mut warned = false;
+    check(&state, &pending, &requests, &initial["s"], warned);
 
     for row in commands {
         let dispatch = &row["dispatch"];
@@ -156,10 +203,14 @@ fn replay(history: &[Value]) {
             other => panic!("unknown spool input {other}"),
         };
         let expected = &row["s"];
-        let outcome = transition(state.clone(), event);
+        let outcome = match event {
+            RunEvent::AnalysisFinished(report) if expand => with_warnings(state.clone(), report),
+            other => transition(state.clone(), other),
+        };
         match expected["result"]["tag"].as_str().unwrap() {
             "Accepted" => {
                 let (updated, effects) = outcome.unwrap();
+                warned |= expand && callback.is_some();
                 pending = one(effects);
                 if expected["phase"]["tag"] == "Analyzing" {
                     assert!(requests[1].replace(pending.id()).is_none());
@@ -181,7 +232,7 @@ fn replay(history: &[Value]) {
             ),
             other => panic!("unknown spool result {other}"),
         }
-        check(&state, &pending, &requests, expected);
+        check(&state, &pending, &requests, expected, warned);
     }
 }
 
@@ -199,5 +250,6 @@ fn replay(history: &[Value]) {
 fn spool_history_matches_public_transition(#[case] trace: &str) {
     let history = quint::states(trace);
     assert!(history.len() > 2);
-    replay(&history);
+    replay(&history, false);
+    replay(&history, true);
 }

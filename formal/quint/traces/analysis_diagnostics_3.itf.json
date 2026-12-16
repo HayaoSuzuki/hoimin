@@ -52,9 +52,16 @@
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
         "tag": "Finish",
         "value": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
@@ -66,20 +73,31 @@
           "#bigint": "0"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "4"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "Warning",
           "value": {
             "#tup": []
           }
@@ -97,30 +115,44 @@
         "index": 2
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "4"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "Warning",
           "value": {
             "#tup": []
           }
@@ -138,30 +170,44 @@
         "index": 3
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "FailOutput",
         "value": {
           "#tup": []
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
@@ -179,36 +225,50 @@
         "index": 4
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -220,36 +280,50 @@
         "index": 5
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -261,36 +335,50 @@
         "index": 6
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -302,36 +390,50 @@
         "index": 7
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -343,36 +445,50 @@
         "index": 8
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -384,36 +500,50 @@
         "index": 9
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -425,36 +555,50 @@
         "index": 10
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -466,36 +610,50 @@
         "index": 11
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -507,36 +665,50 @@
         "index": 12
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -548,36 +720,50 @@
         "index": 13
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -589,36 +775,50 @@
         "index": 14
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -630,36 +830,50 @@
         "index": 15
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -671,36 +885,50 @@
         "index": 16
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -712,36 +940,50 @@
         "index": 17
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -753,36 +995,50 @@
         "index": 18
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -794,36 +1050,50 @@
         "index": 19
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -835,36 +1105,50 @@
         "index": 20
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -876,36 +1160,50 @@
         "index": 21
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -917,36 +1215,50 @@
         "index": 22
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -958,36 +1270,50 @@
         "index": 23
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "0"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }
@@ -999,36 +1325,50 @@
         "index": 24
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::dispatch": {
-        "tag": "Idle",
+        "tag": "Ack",
         "value": {
-          "#tup": []
+          "#bigint": "1"
         }
       },
       "AnalysisDiagnostics::AnalysisDiagnosticsModel::s": {
         "acknowledged": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "analysis": {
-          "diagnostics": [],
+          "diagnostics": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "1"
+            }
+          ],
           "spool": {
-            "tag": "Empty",
+            "tag": "Absent",
             "value": {
               "#tup": []
             }
           }
         },
         "exit": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
-        "issued": [],
+        "issued": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "phase": {
-          "tag": "Verifying",
+          "tag": "ReportingFailure",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Accepted",
+          "tag": "Duplicate",
           "value": {
             "#tup": []
           }

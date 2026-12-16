@@ -121,9 +121,9 @@ fn retained_growth(capacity: u64, retained: u64, chunk: u64) -> u64 {
 }
 
 impl SpoolAdmission {
-    async fn write_ring(
+    async fn write_ring<F: AsyncSeek + AsyncWrite + Unpin>(
         &mut self,
-        file: &mut File,
+        file: &mut F,
         capacity: u64,
         position: u64,
         chunk: &[u8],
@@ -195,11 +195,11 @@ async fn collect_output_with_sink<S: OutputSink>(
     {
         failure.record(error);
     }
-    let mut observed = 0_u64;
+    let mut count = OutputCount::new(max_retained);
     let mut ring_position = 0_u64;
     while let Some(chunk) = receiver.recv().await {
         let chunk_len = u64::try_from(chunk.len()).unwrap_or(u64::MAX);
-        observed = add_observed(observed, chunk_len);
+        count.observe(chunk_len);
         if let Ok(file) = &mut spool {
             match file.write_ring(max_retained, ring_position, &chunk).await {
                 Ok(position) => ring_position = position,
@@ -214,15 +214,46 @@ async fn collect_output_with_sink<S: OutputSink>(
     }
     // Propagate sink errors only after draining the pipes through EOF.
     let mut spool = spool?;
-    spool
-        .finalize(max_retained, ring_position, observed > max_retained)
-        .await?;
-    let retained = observed.min(max_retained);
-    Ok(OutputSpoolRef {
-        token,
-        retained,
-        observed,
-    })
+    count.finish(token, ring_position, &mut spool).await
+}
+
+struct OutputCount {
+    capacity: u64,
+    observed: u64,
+    truncated: bool,
+}
+
+impl OutputCount {
+    fn new(capacity: u64) -> Self {
+        Self {
+            capacity,
+            observed: 0,
+            truncated: false,
+        }
+    }
+
+    fn observe(&mut self, chunk_len: u64) {
+        // At u64::MAX the saturated sum cannot distinguish an exact fill
+        // from a wrap. Remember the first byte beyond the remaining space.
+        self.truncated |= chunk_len > self.capacity.saturating_sub(self.observed);
+        self.observed = add_observed(self.observed, chunk_len);
+    }
+
+    async fn finish(
+        &self,
+        token: String,
+        position: u64,
+        spool: &mut impl OutputSink,
+    ) -> io::Result<OutputSpoolRef> {
+        spool
+            .finalize(self.capacity, position, self.truncated)
+            .await?;
+        Ok(OutputSpoolRef {
+            token,
+            retained: self.observed.min(self.capacity),
+            observed: self.observed,
+        })
+    }
 }
 
 async fn write_ring<F: AsyncSeek + AsyncWrite + Unpin>(
@@ -287,9 +318,21 @@ async fn finalize_truncated(
             "output ring length changed before finalization",
         ));
     }
+    reorder_truncated(spool, capacity, ring_position, marker, PIPE_CHUNK_BYTES).await
+}
+
+async fn reorder_truncated<F: AsyncRead + AsyncWrite + AsyncSeek + Unpin>(
+    spool: &mut F,
+    capacity: u64,
+    ring_position: u64,
+    marker: &[u8],
+    block: usize,
+) -> io::Result<()> {
     if ring_position != 0 {
         // Bring the oldest retained byte to offset zero without extending the spool.
-        let mut scratch = vec![0; 2 * PIPE_CHUNK_BYTES];
+        // A zero-width block would keep both reversal bounds unchanged.
+        assert!(block > 0 && block <= usize::MAX / 2);
+        let mut scratch = vec![0; 2 * block];
         reverse_range(spool, 0, ring_position, &mut scratch).await?;
         reverse_range(spool, ring_position, capacity, &mut scratch).await?;
         reverse_range(spool, 0, capacity, &mut scratch).await?;
@@ -301,8 +344,8 @@ async fn finalize_truncated(
     spool.flush().await
 }
 
-async fn reverse_range(
-    spool: &mut File,
+async fn reverse_range<F: AsyncRead + AsyncWrite + AsyncSeek + Unpin>(
+    spool: &mut F,
     mut left: u64,
     mut right: u64,
     scratch: &mut [u8],
@@ -1267,6 +1310,22 @@ mod tests {
         assert_eq!(retained_chunk_len(u64::MAX, 16), 16);
     }
 }
+
+#[cfg(test)]
+#[path = "spool_counter.rs"]
+mod spool_counter;
+
+#[cfg(test)]
+#[path = "spool_reversal.rs"]
+mod spool_reversal;
+
+#[cfg(test)]
+#[path = "spool_partial.rs"]
+mod spool_partial;
+
+#[cfg(test)]
+#[path = "spool_oracle.rs"]
+mod spool_oracle;
 
 #[cfg(test)]
 #[path = "output_io_tests.rs"]

@@ -1,6 +1,6 @@
-// One worker, 30 selected candidates, and 35 seconds per candidate.
 module VerifyBudgetGateModel {
   const WARN_AT_EQUALITY: bool
+  const TICKS_PER_SECOND: int
   type Phase = Observing | Warning | Analyzing | Verifying | ReportingFailure
   type Slot = Absent | Pending | Completed | Retired
   type Command = Init | Observe(int) | Ack | Cancel | Deadline | FailRequest
@@ -9,7 +9,8 @@ module VerifyBudgetGateModel {
   var s:Snapshot
   var dispatch:Command
 
-  pure val projected = 30 * 35 * 1000
+  // One worker, 30 selections, automatic timeout from a 17-second baseline.
+  pure val projected = 30 * (2 * 17 + 1) * TICKS_PER_SECOND
 
   action init = all {
     s' = {phase:Observing, observation:Pending, warning:Absent,
@@ -59,28 +60,61 @@ module VerifyBudgetGateModel {
     stop(command),
   }
 
-  action belowStep =
-    if (s.phase == Observing) observe(projected-1)
-    else if (dispatch == Observe(projected-1) and s.result == Accepted) observe(projected-1)
-    else acknowledge
-  action equalStep = observe(projected)
-  action aboveStep = observe(projected+1)
-  action cancelWarningStep =
-    if (s.phase == Observing) observe(0) else if (s.phase == Warning) stop(Cancel) else acknowledge
-  action deadlineObservationStep =
-    if (s.phase == Observing) stop(Deadline) else observe(projected)
-  action failWarningStep =
-    if (s.phase == Observing) observe(0)
-    else if (s.phase == Warning) stop(FailRequest) else acknowledge
+  // After each accepted command, resend all four observations. While
+  // waiting for a warning, finish it only after those duplicate callbacks.
+  // Once the gate closes, retry the acknowledgement if one was issued.
+  action callbacks(finish: Command): bool =
+    if (s.result == Accepted) observe(projected+1)
+    else if (dispatch == Observe(projected+1)) observe(0)
+    else if (dispatch == Observe(0)) observe(projected)
+    else if (dispatch == Observe(projected)) observe(projected-1)
+    else if (s.phase == Warning and finish != Ack) stop(finish)
+    else if (s.warning != Absent) acknowledge
+    else observe(projected+1)
+
+  action observed(ticks: int, finish: Command): bool =
+    if (s.phase == Observing) observe(ticks) else callbacks(finish)
+  action interrupted(reason: Command): bool =
+    if (s.phase == Observing) stop(reason) else callbacks(Ack)
+
+  action belowStep = observed(projected-1, Ack)
+  action equalStep = observed(projected, Ack)
+  action aboveStep = observed(projected+1, Ack)
+  action zeroStep = observed(0, Ack)
+  action cancelWarningStep = observed(0, Cancel)
+  action deadlineWarningStep = observed(projected-1, Deadline)
+  action failWarningStep = observed(0, FailRequest)
+  action cancelBelowStep = observed(projected-1, Cancel)
+  action deadlineZeroStep = observed(0, Deadline)
+  action failBelowStep = observed(projected-1, FailRequest)
+  action cancelObservationStep = interrupted(Cancel)
+  action deadlineObservationStep = interrupted(Deadline)
+  action failObservationStep = interrupted(FailRequest)
 
   val Safety = all {
+    (s.phase == Observing) iff (s.observation == Pending),
+    (s.phase == Warning) iff (s.warning == Pending),
+    (s.phase == Verifying) iff s.exit.in(Set(4, 130)),
+    (s.phase == ReportingFailure) iff s.exit == 2,
+    s.warning != Absent implies (s.observation == Completed and s.remaining < projected),
     s.phase == Warning implies
       s.warning == Pending and s.observation == Completed and s.remaining < projected,
-    s.phase == Analyzing implies s.exit == 0 and s.observation == Completed and
-      (if (s.remaining < projected) s.warning == Completed else s.warning == Absent),
+    s.phase == Analyzing implies (s.exit == 0 and s.observation == Completed and
+      (if (s.remaining < projected) s.warning == Completed else s.warning == Absent)),
     s.exit != 0 implies s.observation != Pending and s.warning != Pending,
   }
 }
 
-module VerifyBudgetGate { import VerifyBudgetGateModel(WARN_AT_EQUALITY=false).* }
-module VerifyBudgetGateWarnsAtEquality { import VerifyBudgetGateModel(WARN_AT_EQUALITY=true).* }
+// ITF replay uses production nanoseconds.
+module VerifyBudgetGate {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=false, TICKS_PER_SECOND=1000000000).*
+}
+
+// TLC cannot represent 1050 seconds in nanoseconds. Both checks only need
+// the order and equality of 0, projected-1, projected, and projected+1.
+module VerifyBudgetGateSeconds {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=false, TICKS_PER_SECOND=1).*
+}
+module VerifyBudgetGateWarnsAtEquality {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=true, TICKS_PER_SECOND=1).*
+}

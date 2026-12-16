@@ -2,10 +2,6 @@ import HoiminOracle.TopBudgetProjectionProofs
 
 namespace HoiminOracle.TopBudgetProjection
 
-def ticksPerSecond : Nat := 1000000000
-
-def durationMax : Nat := 18446744073709551615999999999
-
 structure Expected where
   effectiveMutantTimeout : Nat
   waves : Nat
@@ -34,6 +30,10 @@ def input
   durationMax
   ticksPerSecond
 }
+
+-- With an odd Duration::MAX and an even increment, the two adjacent
+-- baselines give exact mathematical totals MAX - 1 and MAX + 1.
+private def lastExact : Nat := (durationMax - ticksPerSecond) / 2
 
 def cases : List OracleCase := [
   { schema := 1
@@ -100,6 +100,42 @@ def cases : List OracleCase := [
       projectedCapacity := 4294967296
       shortfall := true } },
   { schema := 1
+    id := "auto_before_saturation"
+    mode := "strict"
+    input := input 1 1 lastExact (durationMax - 1) .auto
+    expected := {
+      effectiveMutantTimeout := durationMax - 1
+      waves := 1
+      projectedCapacity := durationMax - 1
+      shortfall := false } },
+  { schema := 1
+    id := "auto_increment_saturates"
+    mode := "strict"
+    input := input 1 1 (lastExact + 1) (durationMax - 1) .auto
+    expected := {
+      effectiveMutantTimeout := durationMax
+      waves := 1
+      projectedCapacity := durationMax
+      shortfall := true } },
+  { schema := 1
+    id := "ceiling_numerator_exceeds_usize"
+    mode := "strict"
+    input := input (2^64 - 1) 2 0 (2^63) (.fixed 1)
+    expected := {
+      effectiveMutantTimeout := 1
+      waves := 2^63
+      projectedCapacity := 2^63
+      shortfall := false } },
+  { schema := 1
+    id := "auto_double_and_u128_product_overflow"
+    mode := "strict"
+    input := input (2^64 - 1) 1 durationMax durationMax .auto
+    expected := {
+      effectiveMutantTimeout := durationMax
+      waves := 2^64 - 1
+      projectedCapacity := durationMax
+      shortfall := false } },
+  { schema := 1
     id := "duration_saturation"
     mode := "strict"
     input := input 10000000000 1 1 durationMax (.fixed 3153600000000000000)
@@ -122,6 +158,7 @@ def caseSafe (item : OracleCase) : Bool :=
     item.mode == "strict" &&
     item.input.jobs > 0 &&
     item.input.durationMax == durationMax &&
+    item.input.ticksPerSecond == ticksPerSecond &&
     observed item.input == item.expected
 
 def brokenFloorWaves (selected jobs : Nat) : Nat := selected / jobs
