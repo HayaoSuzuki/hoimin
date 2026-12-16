@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 1a4dd57ae43096c1b914ae7a4dcf37b4d0512af9
+  revision: f08e938524ba36b1cc19ea5884f377b17bc2b1b3
   working_tree: clean
-  sha256: 9717ba1d1dbc053b922056a669ef7a5ca2bf7e3869c52072d799037e479e888f
+  sha256: 77b3b3ae52a9f2efe0f899b680872ad5c90ff473251150e800cf7210c35fe5d9
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 1a4dd57ae43096c1b914ae7a4dcf37b4d0512af9
+  revision: f08e938524ba36b1cc19ea5884f377b17bc2b1b3
   working_tree: clean
-  sha256: 3c8e174581647ce6a5949548d82d6dfeacb3b26efd5f99183189f989d5ba1538
+  sha256: be9ae307dd734315e56d19779fd86dc836d6c4781c812b373edc22f759a944a8
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -300,6 +300,15 @@ tests replay 7,004 steps using nanosecond intervals and tied observations
 at the origin and cutoff. A missing executable distinguishes attempts
 from entry and spawn refusals. The model treats each check as atomic
 and assumes setup succeeds for requests that pass entry.[^ci][^recovery]
+
+The [admission read audit](../../../formal/quint/README.md#inside-process-admission-checks)
+separates token and clock reads for one request. Lean characterizes
+when the entry outcome has no equivalent single observation and proves
+that both spawn locks preserve the final cancellation decision. Rust
+checks 1,142 observations across 392 inputs, including contention in 61
+inputs. In 12 cases the clock reaches the deadline between admission
+and a call to spawn a missing executable. The audit covers the decision
+to attempt a spawn and makes no guarantee about OS start time.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
