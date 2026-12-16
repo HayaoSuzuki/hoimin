@@ -6499,6 +6499,7 @@ mod tests {
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
+    mod shutdown_window;
 
     use super::*;
     use crate::test_writer::CollectingWriter;
