@@ -2056,6 +2056,16 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         ["lake", "exe", "generate_process_output", "--", flag, corpus]
         for flag, corpus in process_companions.items()
     )
+    expected_remaining.append(
+        [
+            "lake",
+            "exe",
+            "generate_process_output",
+            "--",
+            "--check-effect-routing",
+            "../../crates/hoimin-cli/src/shell/routing.rs",
+        ]
+    )
     session_companions = {
         "--check-load-recheck": "corpus/session-load-recheck.jsonl",
         "--check-finish-wait": "corpus/session-finish-wait.jsonl",
