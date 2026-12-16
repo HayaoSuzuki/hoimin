@@ -1,10 +1,12 @@
 //! Interrupt a real failed baseline during a diagnostic or the outer event.
 use std::ffi::OsString;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::*;
 use crate::shell::tests::{
-    RunControl, advance_test_clock, coverage_tests::wait_for_finalization_event,
-    parse_host_independent_shell_test_config, run_loop_with_control,
+    RunControl, SwitchingDiskMeter, advance_test_clock,
+    coverage_tests::wait_for_finalization_event, parse_host_independent_shell_test_config,
+    run_loop_with_control,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -23,6 +25,50 @@ enum Timing {
     CancelLate,
     DeadlineEarly,
     DeadlineLate,
+    DiskEarly,
+    DiskLate,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum Step {
+    Baseline,
+    Cancel,
+    Deadline,
+    Disk,
+}
+
+#[derive(Debug, Default)]
+struct History {
+    request: Option<EffectId>,
+    steps: Vec<Step>,
+}
+
+#[derive(Debug, Default)]
+pub(in crate::shell) struct Probe(Mutex<History>);
+
+impl Probe {
+    // Called after a successful transition. Match the baseline by effect
+    // ID so the start, disk diagnostic and final report cannot stand in for it.
+    pub(in crate::shell) fn record(&self, event: &RunEvent, produced: &[RunEffect]) {
+        let mut history = self.0.lock().unwrap();
+        match event {
+            RunEvent::OutputEmitted(ack) if Some(ack.id) == history.request => {
+                history.steps.push(Step::Baseline);
+            }
+            RunEvent::CancellationRequested => history.steps.push(Step::Cancel),
+            RunEvent::DeadlineReached => history.steps.push(Step::Deadline),
+            RunEvent::DiskStopRequested(_) => history.steps.push(Step::Disk),
+            _ => {}
+        }
+        for effect in produced {
+            if let RunEffect::EmitOutput(output) = effect
+                && matches!(&output.event, OutputEvent::BaselineFinished(_))
+            {
+                assert!(history.request.replace(output.id).is_none());
+            }
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -33,6 +79,8 @@ struct Scenario {
     flush: bool,
     timing: Timing,
     exit: Option<i32>,
+    disk_code: Option<String>,
+    steps: Vec<Step>,
     diagnostics: usize,
     baseline: bool,
     settled_diagnostics: usize,
@@ -70,10 +118,23 @@ impl Scenario {
             assert_eq!(line["termination"]["Exit"], 7);
             assert_eq!(line["run_id"], first["run_id"]);
         }
+        if let Some(code) = &self.disk_code {
+            let (stdout, line) = lines.next().unwrap();
+            assert!(!stdout, "{self:?}: {line}");
+            assert_eq!(line["kind"], "diagnostic");
+            assert_eq!(line["run_id"], first["run_id"]);
+            assert_eq!(line["level"], "error");
+            assert_eq!(line["code"], code.as_str());
+        }
         if self.exit.is_some() {
             let (stdout, line) = lines.next().unwrap();
             assert!(*stdout);
             assert_eq!(line["kind"], "run_finished");
+            assert_eq!(
+                line["disk"]["stop"]["code"].as_str(),
+                self.disk_code.as_deref(),
+                "{line}"
+            );
             assert_eq!(line["run_id"], first["run_id"]);
         }
         assert_eq!(lines.next(), None, "{self:?}");
@@ -84,6 +145,7 @@ async fn stop(
     c: &Scenario,
     control: &RunControl,
     timeout: Duration,
+    disk: &AtomicBool,
     run: &mut (impl Future<Output = Result<i32, String>> + Unpin),
 ) {
     let marker = match c.timing {
@@ -91,6 +153,10 @@ async fn stop(
         Timing::CancelEarly | Timing::CancelLate => {
             control.cancel();
             "serial_stop_observed"
+        }
+        Timing::DiskEarly | Timing::DiskLate => {
+            disk.store(true, Ordering::Release);
+            "serial_disk_stop_observed"
         }
         Timing::DeadlineEarly | Timing::DeadlineLate => {
             advance_test_clock(timeout).await;
@@ -125,8 +191,9 @@ impl Drop for Watched {
     }
 }
 
-async fn run_case(c: &Scenario) {
-    let project = tempfile::tempdir().unwrap();
+fn failed_baseline_config(
+    project: &tempfile::TempDir,
+) -> hoimin_core::RunConfig<hoimin_core::EnvironmentRequest> {
     std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
     let mut args = vec![
         OsString::from("hoimin"),
@@ -144,11 +211,24 @@ async fn run_case(c: &Scenario) {
     args.extend(["/bin/sh", "-c", "printf A; exit 7"].map(OsString::from));
     #[cfg(windows)]
     args.extend(["cmd.exe", "/C", "<nul set /p =A& exit 7"].map(OsString::from));
-    let config = parse_host_independent_shell_test_config(args);
+    parse_host_independent_shell_test_config(args)
+}
+
+async fn run_case(c: &Scenario) {
+    let project = tempfile::tempdir().unwrap();
+    let config = failed_baseline_config(&project);
     let timeout = config.limits.total_timeout.get();
-    let mut control = RunControl::new();
+    let disk = Arc::new(AtomicBool::new(false));
+    let mut control = RunControl::with_disk_meter_and_interval(
+        SwitchingDiskMeter {
+            stop: Arc::clone(&disk),
+        },
+        Duration::from_millis(5),
+    );
     let grace = Duration::from_secs(5);
     control.shutdown_grace = grace;
+    let probe = Arc::new(Probe::default());
+    control.baseline_probe = Some(probe.clone());
     let observed = control.clone();
     let log = Log::default();
     let (entered, ready) = oneshot::channel();
@@ -179,9 +259,12 @@ async fn run_case(c: &Scenario) {
         result = &mut run => panic!("missed barrier {c:?}: {result:?}, {:?}", log.lock().unwrap()),
         reached = tokio::time::timeout(Duration::from_secs(10), ready) => reached.unwrap().unwrap(),
     }
-    stop(c, &observed, timeout, &mut run).await;
+    stop(c, &observed, timeout, &disk, &mut run).await;
     let mut release = Some(release);
-    if matches!(c.timing, Timing::CancelLate | Timing::DeadlineLate) {
+    if matches!(
+        c.timing,
+        Timing::CancelLate | Timing::DeadlineLate | Timing::DiskLate
+    ) {
         advance_test_clock(grace + Duration::from_millis(1)).await;
     } else {
         release.take().unwrap().send(()).unwrap();
@@ -213,6 +296,9 @@ async fn run_case(c: &Scenario) {
     .await
     .unwrap();
     c.check(&log, true);
+    let history = probe.0.lock().unwrap();
+    assert!(history.request.is_some());
+    assert_eq!(history.steps, c.steps, "{c:?}");
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -226,5 +312,5 @@ async fn failed_baseline_output_across_shutdown_grace_matches_lean() {
         assert!(seen.insert((case.site, case.flush, case.timing)));
         run_case(&case).await;
     }
-    assert_eq!(seen.len(), 30);
+    assert_eq!(seen.len(), 42);
 }

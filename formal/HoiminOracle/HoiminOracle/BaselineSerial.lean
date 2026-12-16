@@ -39,7 +39,7 @@ inductive Site where
   deriving DecidableEq
 
 inductive Timing where
-  | normal | cancelEarly | cancelLate | deadlineEarly | deadlineLate
+  | normal | cancelEarly | cancelLate | deadlineEarly | deadlineLate | diskEarly | diskLate
   deriving DecidableEq, BEq
 
 def Timing.inside : Timing → Bool
@@ -48,6 +48,8 @@ def Timing.inside : Timing → Bool
   | .cancelLate => accepted .cancel 60 10 5 none
   | .deadlineEarly => accepted .deadline 60 60 5 (some 61)
   | .deadlineLate => accepted .deadline 60 60 5 none
+  | .diskEarly => accepted .disk 60 10 5 (some 11)
+  | .diskLate => accepted .disk 60 10 5 none
 
 structure Scenario where
   site : Site
@@ -63,21 +65,47 @@ def Scenario.trace (c : Scenario) : Trace :=
   | .body => dispatch .ok (fun i => if i = 1 then result else .ok) 0 ns
   | .primary => dispatch result (fun _ => .ok) 0 ns
 
--- One failed baseline, no other failures, no session or archive, and
+-- Project only accepted baseline acknowledgements and stop events.
+-- Observation in the selector does not yet deliver a stop to the machine.
+inductive Step where
+  | baseline | cancel | deadline | disk
+  deriving DecidableEq, BEq
+
+def Timing.queued : Timing → List Step
+  | .normal => []
+  | .cancelEarly | .cancelLate => [.cancel]
+  | .deadlineEarly | .deadlineLate => [.deadline]
+  | .diskEarly | .diskLate => [.disk]
+
+def Scenario.steps (c : Scenario) : List Step :=
+  if c.timing.inside && c.trace.reply == .acknowledged then
+    .baseline :: c.timing.queued
+  else []
+
+def Scenario.diskDiagnostic (c : Scenario) : Bool := c.steps.contains .disk
+
+-- One failed baseline, optional disk stop, no session or archive, and
 -- successful finalization if the serial result is accepted.
 def Scenario.exit (c : Scenario) : Option Nat :=
-  if c.timing.inside && c.trace.reply == .acknowledged then
+  if c.steps.contains .baseline then
     some (exitCode {
       baselineFailed := true
-      interrupted := c.timing == .cancelEarly
-      incomplete := c.timing == .deadlineEarly })
+      infrastructureError := c.diskDiagnostic
+      interrupted := c.steps.contains .cancel
+      incomplete := c.steps.contains .deadline || c.diskDiagnostic })
   else none
 
 def scenarios : List Scenario :=
   [.header, .body, .primary].flatMap fun site =>
     [false, true].flatMap fun flush =>
-      [.normal, .cancelEarly, .cancelLate, .deadlineEarly, .deadlineLate].map
+      [.normal, .cancelEarly, .cancelLate, .deadlineEarly, .deadlineLate, .diskEarly, .diskLate].map
         fun timing => ⟨site, flush, timing⟩
+
+theorem step_order (site : Site) (flush : Bool) (timing : Timing) :
+    let c := Scenario.mk site flush timing
+    c.steps = (if timing.inside then .baseline :: timing.queued else []) ∧
+      (c.steps ≠ [] → c.trace.stdout = true) := by
+  cases timing <;> cases site <;> cases flush <;> decide +kernel
 
 theorem failed_baseline (site : Site) (flush : Bool) :
     (Scenario.mk site flush .normal).exit = some 3 ∧
@@ -86,5 +114,16 @@ theorem failed_baseline (site : Site) (flush : Bool) :
     (Scenario.mk site flush .cancelLate).exit = none ∧
     (Scenario.mk site flush .deadlineLate).exit = none := by
   cases site <;> cases flush <;> decide +kernel
+
+theorem disk_stop (site : Site) (flush : Bool) :
+    let early := Scenario.mk site flush .diskEarly
+    let late := Scenario.mk site flush .diskLate
+    early.trace.stdout = true ∧ early.diskDiagnostic = true ∧ early.exit = some 2 ∧
+      late.diskDiagnostic = false ∧ late.exit = none := by
+  cases site <;> cases flush <;> decide +kernel
+
+theorem disk_bound (deadline observed grace now : Nat) :
+    accepted .disk deadline observed grace (some now) = true ↔ now < observed + grace := by
+  simp [accepted, Grace.window]
 
 end HoiminOracle.BaselineOutput.Handoff.Serial

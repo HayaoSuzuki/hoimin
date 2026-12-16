@@ -343,6 +343,8 @@ pub struct RunControl {
     #[cfg(test)]
     recovery_probe: Option<Arc<tests::recovery_scheduler::Probe>>,
     #[cfg(test)]
+    baseline_probe: Option<Arc<tests::baseline_handoff::serial::Probe>>,
+    #[cfg(test)]
     managed_parent: Arc<TempDir>,
     #[cfg(test)]
     sabotage_delivery_cleanup: Arc<AtomicBool>,
@@ -517,6 +519,8 @@ impl RunControl {
             finalization_events: Arc::new(std::sync::Mutex::new(Vec::new())),
             #[cfg(test)]
             recovery_probe: None,
+            #[cfg(test)]
+            baseline_probe: None,
             #[cfg(test)]
             managed_parent: Arc::new(tempfile::tempdir().expect("test managed parent")),
             #[cfg(test)]
@@ -4960,7 +4964,8 @@ async fn run_loop_context(
                 stop_signalled = true;
             }
             #[cfg(test)]
-            let observed = control.recovery_probe.as_ref().map(|_| event.clone());
+            let observed = (control.recovery_probe.is_some() || control.baseline_probe.is_some())
+                .then(|| event.clone());
             let transition_result =
                 transition(*state, event).map(|(next, produced)| (Box::new(next), produced));
             let (next, produced) = match transition_result {
@@ -4994,6 +4999,10 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            #[cfg(test)]
+            if let (Some(probe), Some(event)) = (&control.baseline_probe, &observed) {
+                probe.record(event, &produced);
+            }
             #[cfg(test)]
             if let (Some(probe), Some(observed)) = (&control.recovery_probe, observed) {
                 probe.observe(&control, &observed, &state, &produced, &disk_stop).await;
@@ -6481,7 +6490,7 @@ pub(crate) fn drain_cleanup_admitted(
 
 #[cfg(test)]
 mod tests {
-    mod baseline_handoff;
+    pub(super) mod baseline_handoff;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
