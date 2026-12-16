@@ -256,6 +256,9 @@ import HoiminOracle.BaselineHandoffProofs
 import HoiminOracle.BaselineHandoffCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.ShutdownWindow
+import HoiminOracle.CancellationGate
+import HoiminOracle.CancellationGateProofs
+import HoiminOracle.CancellationGateCases
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel

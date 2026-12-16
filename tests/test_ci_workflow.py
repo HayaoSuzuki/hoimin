@@ -2040,6 +2040,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         "--check-baseline-handoff": "corpus/baseline-handoff.jsonl",
         "--check-baseline-serial": "corpus/baseline-serial.jsonl",
         "--check-shutdown-window": "corpus/shutdown-window.jsonl",
+        "--check-cancellation-gate": "corpus/cancellation-gate.jsonl",
         "--check-utf8": "corpus/baseline-utf8.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
     }
