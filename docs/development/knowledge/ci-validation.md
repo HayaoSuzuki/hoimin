@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: b9e2b57d494bf4cae89ba3d1c507d0f988d8415e
+  revision: bafb19e8d672faf99bf70fe111a180ae35258e6f
   working_tree: clean
-  sha256: 0d12eaf5ab98b010ed743d984dc1e0ab45553e7501b6b945261e3235013387e2
+  sha256: 02e211d45f2468da88d5508598b2d09af7334a93e7e2afed22d6a1189554a9ce
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: b9e2b57d494bf4cae89ba3d1c507d0f988d8415e
+  revision: bafb19e8d672faf99bf70fe111a180ae35258e6f
   working_tree: clean
-  sha256: d9d6a85235aa13dbaa4f3a3e3c2bf106dca3872a5cac7f1e2b984c3b9d519a0a
+  sha256: 978423ff025443e16bd4e9ea89db3cb4626e65ae4a4427be2a16c7a40546af62
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -326,6 +326,15 @@ Rust checks 16 combinations of ready futures and 80 real child schedules
 on the portable backend, including 40 detached waiters. These schedules
 assume successful attachment and cleanup. The model accepts independent
 process and output evidence and checks both at settlement.[^ci][^recovery]
+
+The [shared drain audit](../../../formal/quint/README.md#shared-drain-counters-and-shutdown-observations)
+checks guard accounting across clones of one handler. Lean relates
+counter updates to per-request histories for any finite worker count
+and proves the ordered poll rule once dispatch stops. Rust visits
+676 ordered pairs and 2,028 transitions, checks earlier failure flags
+after successful children and reproduces a stale report when dispatch
+resumes between loads. The model assumes ordered observations and no
+counter overflow.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
