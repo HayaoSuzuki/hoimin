@@ -345,6 +345,8 @@ pub struct ProcessHandler {
     #[cfg(test)]
     collector_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
+    admission_probe: Option<admission_reads::Probe>,
+    #[cfg(test)]
     entry_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
     setup_pause: Option<Arc<ProcessPause>>,
@@ -475,6 +477,8 @@ impl ProcessHandler {
             output_drain_failed: Arc::new(AtomicBool::new(false)),
             #[cfg(test)]
             collector_pause: None,
+            #[cfg(test)]
+            admission_probe: None,
             #[cfg(test)]
             entry_pause: None,
             #[cfg(test)]
@@ -723,6 +727,8 @@ impl ProcessHandler {
             pause.entered.notify_one();
             pause.release.notified().await;
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::EntryToken);
         if cancellation.is_cancelled() {
             return Err(EffectFailed::other(
                 id,
@@ -730,6 +736,8 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::EntryClock);
         check_run_deadline(id, run_deadline)?;
         let argv = native_argv(&process.argv)
             .map_err(|message| EffectFailed::other(id, "process.argv.invalid", message))?;
@@ -811,6 +819,8 @@ impl ProcessHandler {
         let started = Instant::now();
         let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
         let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::ExternalLock);
         let start_guard = start_gate.as_ref().map(ProcessStartGate::begin_spawn);
         if start_gate
             .as_ref()
@@ -822,6 +832,8 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::TokenLock);
         let spawn_guard = cancellation.begin_spawn();
         if cancellation.is_cancelled() {
             return Err(EffectFailed::other(
@@ -830,9 +842,13 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::FinalClock);
         check_run_deadline(id, run_deadline)?;
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
+        #[cfg(test)]
+        self.observe_admission(admission_reads::Point::Spawn);
         let mut child = match OwnedRoot::spawn(&mut command) {
             Ok(child) => child,
             Err(error) => {
@@ -3157,6 +3173,9 @@ mod tests {
         assert!(rejected);
     }
 }
+
+#[cfg(test)]
+mod admission_reads;
 
 #[cfg(test)]
 mod context_tests;

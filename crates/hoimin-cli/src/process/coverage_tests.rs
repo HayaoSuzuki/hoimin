@@ -31,7 +31,7 @@ use super::*;
 use crate::resource::{PortableBackend, ResourceBackend};
 use hoimin_core::{ProbeContext, ProcessLimits};
 
-fn handler(directory: &std::path::Path) -> ProcessHandler {
+pub(super) fn handler(directory: &std::path::Path) -> ProcessHandler {
     ProcessHandler::new(
         ResourceBackend::Portable(PortableBackend::for_tests()),
         Utf8PathBuf::from_path_buf(directory.to_path_buf()).unwrap(),
@@ -53,7 +53,7 @@ fn typed_request(argv: Vec<CommandArg>) -> RunProcess<ProbeContext> {
     }
 }
 
-fn request(argv: Vec<CommandArg>) -> ProcessRequest {
+pub(super) fn request(argv: Vec<CommandArg>) -> ProcessRequest {
     typed_request(argv).into()
 }
 
