@@ -4541,6 +4541,65 @@ not establish correctness of arbitrary child lifecycles or Tokio itself.
 cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::pool
 ```
 
+### Two workers sharing a deadline and cancellation signals
+
+[TimedAdmission](../HoiminOracle/HoiminOracle/TimedAdmission.lean)
+starts after dispatch and insertion. The [process handler](../../crates/hoimin-cli/src/process/mod.rs)
+checks the shared process token and the run deadline at entry. It
+checks the external cancellation flag, the token and the deadline
+under the spawn gates after setup. Equality with the deadline counts
+as expiry. If cancellation and expiry coincide, the result depends
+on which signal the handler reads at that point.
+
+| Signals at the cutoff | Entry | After successful setup |
+| --- | --- | --- |
+| Neither | Expired | Expired |
+| External flag only | Expired | Cancelled |
+| Process token, with or without the external flag | Cancelled | Cancelled |
+
+For any finite run in this model, publication, a token stop or expiry
+prevents further attempts. While the token stays live and time remains,
+[projection](../HoiminOracle/HoiminOracle/TimedAdmissionProjection.lean)
+erases setup and clock steps and recovers a valid shared pool run.
+An external cancellation records and publishes in one operation here.
+The [pool replay](#cancellation-with-multiple-queued-tasks) separately
+interleaves records and publications by different callers.
+
+The [enumeration proof](../HoiminOracle/HoiminOracle/TimedAdmissionCases.lean)
+covers two queued tasks, one optional publication and one optional token
+stop. Each task can enter once and reach the second check at most once.
+Enumeration stops when both outcomes are final. The search depth of six
+follows from the number of operations still available. Ticking once per
+operation with deadlines zero through seven yields
+[704 schedules](../HoiminOracle/corpus/timed-admission.jsonl).
+
+The [clock proof](../HoiminOracle/HoiminOracle/TimedAdmissionClock.lean)
+shows why these schedules also represent arbitrary nonnegative gaps
+between operations. For a fixed order, counting the observations
+strictly before the cutoff suffices to reproduce both tasks' phases at
+every step. Equal timestamps retain the listed order. The proof preserves
+admission decisions. Publication times and shutdown budgets can differ.
+
+The [Rust replay](../../crates/hoimin-cli/src/shell/tests/cancellation_gate/timed.rs)
+uses two worker workspaces and the shell's `worker_process_request` and
+`spawn_process`. Each schedule runs first at one nanosecond per step,
+then with every early operation at the origin and every other operation
+exactly at a one-second cutoff. Lean also proves this second timing
+preserves the emitted phases. Rust compares 7,004 observations across
+1,408 runs. A missing executable makes a spawn attempt observable as
+`process.spawn`. The test also checks effect and worker IDs, spool
+directory creation, task counts and final drain evidence.
+
+The tests pause each task before its entry checks and again if it
+reaches setup. The model treats each check as atomic. It omits setup failures,
+signals arriving between individual reads within a check, successful
+child execution and the rest of the shell event loop.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-timed-admission corpus/timed-admission.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::timed
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
