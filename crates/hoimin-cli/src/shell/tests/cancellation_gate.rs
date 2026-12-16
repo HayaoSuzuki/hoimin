@@ -25,8 +25,13 @@ pub(in crate::shell) struct Pause(sync::Sender<sync::Sender<()>>);
 impl Pause {
     pub(in crate::shell) fn after_record(&self) {
         let (release, wait) = sync::channel();
-        self.0.send(release).unwrap();
-        wait.recv_timeout(WAIT).unwrap();
+        // The driver drops the channel when an earlier assertion fails.
+        if self.0.send(release).is_ok() {
+            assert_ne!(
+                wait.recv_timeout(WAIT),
+                Err(sync::RecvTimeoutError::Timeout)
+            );
+        }
     }
 }
 
@@ -44,7 +49,7 @@ impl Caller {
         let task = std::thread::spawn(move || {
             let _clock = handle.enter();
             control.cancel();
-            done.send(()).unwrap();
+            let _ = done.send(());
         });
         let release = ready.recv_timeout(WAIT).unwrap();
         Self {

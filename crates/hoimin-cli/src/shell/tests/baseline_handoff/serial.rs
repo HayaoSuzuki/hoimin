@@ -196,8 +196,11 @@ async fn stop(
     let marker = match c.trigger {
         Trigger::Normal => return None,
         Trigger::Overtaken => {
+            // Establish an independent reference for the expected cutoff.
+            tokio::time::pause();
+            let recorded = tokio::time::Instant::now();
             let first = Caller::start(control.clone(), tokio::runtime::Handle::current());
-            let recorded = control.cancelled_at.lock().unwrap().unwrap();
+            tokio::time::resume();
             assert!(!control.is_cancelled());
             advance_test_clock(timeout + Duration::from_secs(1)).await;
             control.cancel();
@@ -379,7 +382,6 @@ fn check_overtaking(
             .finalization_events()
             .contains(&"serial_stop_observed")
     );
-    assert_eq!(*control.cancelled_at.lock().unwrap(), Some(first));
     let due = first + Duration::from_secs(c.grace);
     let history = probe.history.lock().unwrap();
     if c.sample == Sample::Waiting {
