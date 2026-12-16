@@ -352,9 +352,9 @@ pub struct ProcessHandler {
 
 #[cfg(test)]
 #[derive(Debug, Default)]
-struct ProcessPause {
-    entered: Notify,
-    release: Notify,
+pub(crate) struct ProcessPause {
+    pub(crate) entered: Notify,
+    pub(crate) release: Notify,
 }
 
 #[cfg(test)]
@@ -481,6 +481,13 @@ impl ProcessHandler {
     pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
         self.output_budget = Some(budget);
         self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_setup_for_tests(&mut self) -> Arc<ProcessPause> {
+        let pause = Arc::new(ProcessPause::default());
+        self.setup_pause = Some(Arc::clone(&pause));
+        pause
     }
 
     #[cfg(test)]

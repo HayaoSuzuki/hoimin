@@ -17,6 +17,8 @@ use super::{
     worker_dispatch_requests,
 };
 
+mod pool;
+
 const WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Debug)]
@@ -74,20 +76,20 @@ struct AtWake {
 }
 
 impl AtWake {
-    fn check(&self, row: &Row, origin: Instant) {
-        let first = row.first.map(|n| origin + Duration::from_secs(n));
-        assert_eq!(*self.control.cancelled_at.lock().unwrap(), first, "{row:?}");
-        assert_eq!(self.control.is_cancelled(), row.published);
+    fn check(&self, recorded: Option<u64>, published: bool, origin: Instant) {
+        let first = recorded.map(|n| origin + Duration::from_secs(n));
+        assert_eq!(*self.control.cancelled_at.lock().unwrap(), first);
+        assert_eq!(self.control.is_cancelled(), published);
         assert_eq!(
             self.first.get().copied(),
-            row.published.then_some((true, true, first))
+            published.then_some((true, true, first))
         );
         let mut late = Box::pin(self.control.cancelled());
         assert_eq!(
             late.as_mut()
                 .poll(&mut Context::from_waker(Waker::noop()))
                 .is_ready(),
-            row.published
+            published
         );
     }
 }
@@ -150,7 +152,7 @@ struct Case {
     budget: Budget,
 }
 
-fn check_budget(control: &RunControl, origin: Instant, expected: &Budget) {
+fn check_budget(control: &RunControl, origin: Instant, observed: u64, expected: &Budget) {
     let cause = match expected.cause.as_str() {
         "cancellation" => ShutdownCause::Cancellation,
         "timeout" => ShutdownCause::TotalTimeout,
@@ -161,7 +163,7 @@ fn check_budget(control: &RunControl, origin: Instant, expected: &Budget) {
         &mut active,
         &RunEvent::CancellationRequested,
         origin + Duration::from_secs(5),
-        origin + Duration::from_secs(10),
+        origin + Duration::from_secs(observed),
         Duration::from_secs(3),
     );
     assert_eq!(
@@ -290,7 +292,7 @@ fn replay(case: &Case, mut prepared: PreparedWorkerProcess, jobs: &Runtime, cloc
         assert_eq!(pending, row.pending);
         assert_eq!(gate.is_cancelled(), row.published);
         assert_eq!(gate.spawn_gate_held_for_tests(), row.stage == Stage::Held);
-        notice.check(row, origin);
+        notice.check(row.first, row.published, origin);
     }
     assert!(
         waiter
@@ -300,7 +302,7 @@ fn replay(case: &Case, mut prepared: PreparedWorkerProcess, jobs: &Runtime, cloc
     );
     assert!(guard.is_none());
     assert!(control.begin_dispatch().is_none());
-    check_budget(&control, origin, &case.budget);
+    check_budget(&control, origin, 10, &case.budget);
 }
 
 #[test]
