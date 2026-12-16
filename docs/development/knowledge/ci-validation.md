@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: d29a6ba24a130d803b71961c9cd314d90ff6cabf
+  revision: 5d2bf4e3ac38971c3767ac40cf91a6ac0f12a311
   working_tree: clean
-  sha256: 452b5b43bd908f00e0e05c15ca0e0d83f1a5db20e16483238d38de1d9d6afc39
+  sha256: 34b46379e838e9519f4022368899ed34359c24236d39f51ba1ac31e7b6acb57d
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: d29a6ba24a130d803b71961c9cd314d90ff6cabf
+  revision: 5d2bf4e3ac38971c3767ac40cf91a6ac0f12a311
   working_tree: clean
-  sha256: 4dde8fe8d9a5c5f6ffbd2bb5b49fd358b105db881e3cf6a5dda6f096c3851419
+  sha256: 47d588f75bdf5fda58ea5266f95fd972643779b6c3d7577e4b52a32c47fa7c28
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -266,13 +266,22 @@ action sequences inside the reader, excluding later shell warnings and
 operating system read-ahead.[^ci][^recovery]
 
 The [baseline shell audit](../../../formal/quint/README.md#baseline-warnings-and-shell-shutdown)
-checks 198 output effects and 102 full shell runs against Lean predictions.
+checks 198 output effects and 126 full shell runs against Lean predictions.
 The effect tests compare read warnings, output failures, late writes and
 acknowledgements. The shell tests match the baseline request ID to the
 accepted transition and check its order relative to cancellation, the run
 deadline or a disk reserve stop. They sample the clock exactly at the
 cutoff and one nanosecond later, after a successful writer reply. The
 runs use one failing child and no session or archive.[^ci][^recovery]
+
+The [cancellation gate audit](../../../formal/quint/README.md#cancellation-requests-and-process-admission)
+checks 64 interleavings of two cancellation callers and a single task.
+The CLI tests replay 434 transitions for each of the baseline and mutant
+dispatch paths. They observe the recorded time, lock and notification,
+then check admission, process completion and the shutdown budget. These
+internal fixtures keep the run deadline open during spawn. The shell
+audit separately covers a second caller publishing after the deadline
+while the first caller remains paused.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
