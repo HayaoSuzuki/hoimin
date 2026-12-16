@@ -1000,6 +1000,8 @@ jobs:
             HoiminOracle.CancellationPoolDrain
             HoiminOracle.CancellationPoolOutstanding
             HoiminOracle.CancellationPoolCases
+            HoiminOracle.TimedAdmission
+            HoiminOracle.TimedAdmissionProjection
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
