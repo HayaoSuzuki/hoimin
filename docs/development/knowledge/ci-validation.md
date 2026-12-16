@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: c03060025744c3a2b2556106d95717d034770deb
+  revision: b9e2b57d494bf4cae89ba3d1c507d0f988d8415e
   working_tree: clean
-  sha256: 4b4f8a119a016f23df57174f9289beea491fea3031d5777088787f93407cf368
+  sha256: 0d12eaf5ab98b010ed743d984dc1e0ab45553e7501b6b945261e3235013387e2
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: c03060025744c3a2b2556106d95717d034770deb
+  revision: b9e2b57d494bf4cae89ba3d1c507d0f988d8415e
   working_tree: clean
-  sha256: a2d4700b087be0d72717f297092b3ae82557a675a1eeccbe9093ab530c428244
+  sha256: d9d6a85235aa13dbaa4f3a3e3c2bf106dca3872a5cac7f1e2b984c3b9d519a0a
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -318,6 +318,14 @@ edge and a wrong destination. Rust exercises all edges on 564 paths,
 including cases where a worker wins the next lock ahead of a pending
 caller. The general model permits at most one already authorized spawn
 after expiry and none after publication.[^ci][^recovery]
+
+The [child lifecycle audit](../../../formal/quint/README.md#from-admission-to-child-cleanup)
+connects a permitted spawn to supervision, wait selection and drain
+evidence. Lean proves the order of milestones for every settled trace.
+Rust checks 16 combinations of ready futures and 80 real child schedules
+on the portable backend, including 40 detached waiters. These schedules
+assume successful attachment and cleanup. The model accepts independent
+process and output evidence and checks both at settlement.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
