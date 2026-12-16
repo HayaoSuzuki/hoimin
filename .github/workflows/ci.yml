@@ -1013,6 +1013,7 @@ jobs:
             HoiminOracle.SharedAdmissionGraph
             HoiminOracle.SharedAdmissionTrace
             HoiminOracle.SharedAdmissionCases
+            HoiminOracle.SharedAdmissionTable
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel

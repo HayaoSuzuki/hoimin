@@ -14,7 +14,7 @@ import HoiminOracle.CancellationPoolCases
 import HoiminOracle.CancellationPoolOutstanding
 import HoiminOracle.TimedAdmissionCases
 import HoiminOracle.AdmissionReadsCases
-import HoiminOracle.SharedAdmissionCases
+import HoiminOracle.SharedAdmissionTable
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -528,7 +528,8 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless HoiminOracle.AdmissionReads.audit && HoiminOracle.AdmissionReads.sensitive do
     IO.eprintln "process admission read order or lock observations changed"
     return .error 2
-  unless HoiminOracle.SharedAdmission.Graph.audit && HoiminOracle.SharedAdmission.Graph.sensitive do
+  unless HoiminOracle.SharedAdmission.Graph.audit && HoiminOracle.SharedAdmission.Graph.sensitive &&
+      HoiminOracle.SharedAdmission.Graph.checkedTable do
     IO.eprintln "shared process admission graph or lock ownership changed"
     return .error 2
   unless resumeCases.length == 12 do

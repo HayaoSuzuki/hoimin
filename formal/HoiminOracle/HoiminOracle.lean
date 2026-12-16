@@ -276,6 +276,7 @@ import HoiminOracle.SharedAdmissionProjection
 import HoiminOracle.SharedAdmissionGraph
 import HoiminOracle.SharedAdmissionTrace
 import HoiminOracle.SharedAdmissionCases
+import HoiminOracle.SharedAdmissionTable
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
