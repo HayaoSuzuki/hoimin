@@ -1,4 +1,5 @@
 import HoiminOracle.BaselineHandoffCases
+import HoiminOracle.CancellationGateProofs
 import HoiminOracle.MutationScoreExitPolicyModel
 import HoiminOracle.WorkerSettlementRecoveryInterruptSchedulerGrace
 
@@ -84,20 +85,38 @@ theorem fresh_sample (trace : Trace) (ready : trace.reply = .acknowledged)
   · simp [deliver, accepted, ready]
     omega
 
+-- The first caller is paused after recording. The second caller
+-- publishes after the run deadline, before the first has returned.
+def overtakenGate : CancellationGate.State :=
+  (CancellationGate.run {} [.record 0 10, .record 1 61, .publish 1]).getD {}
+
+theorem overtaken_budget (grace : Nat) :
+    overtakenGate.published = true ∧ overtakenGate.pending = [0] ∧
+    overtakenGate.shutdown (61 + grace) 60 61 grace =
+      some ⟨.cancellation, 10 + grace⟩ := by
+  have recorded : overtakenGate.first = some 10 := by decide +kernel
+  have published : overtakenGate.published = true := by decide +kernel
+  refine ⟨published, by decide +kernel, ?_⟩
+  have fits : 10 + grace ≤ 61 + grace := by omega
+  simp [CancellationGate.State.shutdown, recorded, published, ShutdownWindow.Input.candidate,
+    ShutdownWindow.budget, ShutdownWindow.checkedDue, ShutdownWindow.anchor,
+    ShutdownWindow.cause, Grace.window, fits]
+
 inductive Trigger where
-  | normal | cancel | deadline | disk | lateCancel
+  | normal | cancel | deadline | disk | lateCancel | overtaken
   deriving DecidableEq, BEq
 
 -- lateCancel makes both the deadline and cancellation ready before polling.
 def Trigger.stop (t : Trigger) : Queue :=
   priority false none false {
     monitor := t == .disk
-    cancel := t == .cancel || t == .lateCancel
-    deadline := t == .deadline || t == .lateCancel }
+    cancel := t == .cancel || t == .lateCancel || (t == .overtaken && overtakenGate.published)
+    deadline := t == .deadline || t == .lateCancel || t == .overtaken }
 
 def Trigger.observed : Trigger → Nat
   | .deadline => 60
   | .lateCancel => 61
+  | .overtaken => overtakenGate.first.getD 61
   | _ => 10
 
 inductive Sample where
@@ -126,13 +145,18 @@ def Scenario.trace (c : Scenario) : Trace :=
   | .body => dispatch .ok (fun i => if i = 1 then result else .ok) 0 ns
   | .primary => dispatch result (fun _ => .ok) 0 ns
 
+-- A held writer exhausts the short grace before the second call.
+-- The longer grace keeps the window open for the three reply samples.
+def Scenario.grace (c : Scenario) : Nat :=
+  if c.trigger == .overtaken && c.sample != .waiting then 120 else 5
+
 def Scenario.window (c : Scenario) (stop : Team.Cause) : Grace.Window :=
-  Grace.window stop 60 c.trigger.observed 5
+  Grace.window stop 60 c.trigger.observed c.grace
 
 def Scenario.steps (c : Scenario) : List Step :=
   match c.trigger.stop with
   | none => if c.trace.reply == .acknowledged then [.baseline] else []
-  | some stop => deliver c.trace stop 60 c.trigger.observed 5 (c.sample.time (c.window stop).due)
+  | some stop => deliver c.trace stop 60 c.trigger.observed c.grace (c.sample.time (c.window stop).due)
 
 def Scenario.expiry (c : Scenario) : Option Team.Cause := do
   let stop ← c.trigger.stop
@@ -155,7 +179,7 @@ def scenarios : List Scenario :=
   [.header, .body, .primary].flatMap fun site =>
     [false, true].flatMap fun flush =>
       { site, flush, trigger := .normal, sample := .early : Scenario } ::
-        [.cancel, .deadline, .disk, .lateCancel].flatMap fun trigger =>
+        [.cancel, .deadline, .disk, .lateCancel, .overtaken].flatMap fun trigger =>
           [.early, .waiting, .exact, .after].map fun sample => ⟨site, flush, trigger, sample⟩
 
 theorem step_order (site : Site) (flush : Bool) (trigger : Trigger) (sample : Sample)
@@ -185,6 +209,15 @@ theorem ready_at_cutoff (site : Site) (flush : Bool) (trigger : Trigger)
 theorem late_cancel_expiry (site : Site) (flush : Bool) :
     (Scenario.mk site flush .lateCancel .early).steps = [.baseline, .cancel] ∧
     (Scenario.mk site flush .lateCancel .exact).expiry = some .deadline := by
+  cases site <;> cases flush <;> decide +kernel
+
+theorem overtaken_cases (site : Site) (flush : Bool) :
+    let early := Scenario.mk site flush .overtaken .early
+    let waiting := Scenario.mk site flush .overtaken .waiting
+    let exact := Scenario.mk site flush .overtaken .exact
+    early.steps = [.baseline, .cancel] ∧ early.exit = some 130 ∧
+      (waiting.window .cancel).due < 61 ∧ waiting.expiry = some .cancel ∧
+      61 < (exact.window .cancel).due ∧ exact.expiry = some .cancel := by
   cases site <;> cases flush <;> decide +kernel
 
 theorem disk_bound (deadline observed grace now : Nat) :

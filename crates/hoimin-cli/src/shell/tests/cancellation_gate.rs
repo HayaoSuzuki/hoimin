@@ -30,18 +30,17 @@ impl Pause {
     }
 }
 
-struct Caller {
+pub(super) struct Caller {
     release: sync::Sender<()>,
     returned: sync::Receiver<()>,
     task: std::thread::JoinHandle<()>,
 }
 
 impl Caller {
-    fn start(mut control: RunControl, clock: &Runtime) -> Self {
+    pub(super) fn start(mut control: RunControl, handle: tokio::runtime::Handle) -> Self {
         let (recorded, ready) = sync::channel();
         let (done, returned) = sync::channel();
         control.cancel_recorded = Some(Pause(recorded));
-        let handle = clock.handle().clone();
         let task = std::thread::spawn(move || {
             let _clock = handle.enter();
             control.cancel();
@@ -55,7 +54,7 @@ impl Caller {
         }
     }
 
-    fn publish(self) {
+    pub(super) fn publish(self) {
         self.release.send(()).unwrap();
         self.returned.recv_timeout(WAIT).unwrap();
         self.task.join().unwrap();
@@ -247,7 +246,7 @@ fn replay(case: &Case, mut prepared: PreparedWorkerProcess, jobs: &Runtime, cloc
             } => {
                 assert_eq!(recorded, tick);
                 assert!(callers[caller].is_none());
-                callers[caller] = Some(Caller::start(control.clone(), clock));
+                callers[caller] = Some(Caller::start(control.clone(), clock.handle().clone()));
             }
             Action::Publish { caller } => {
                 assert!(guard.is_none());

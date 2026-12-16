@@ -3,6 +3,7 @@ use std::ffi::OsString;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::*;
+use crate::shell::tests::cancellation_gate::Caller;
 use crate::shell::tests::{
     RunControl, SwitchingDiskMeter, advance_test_clock,
     coverage_tests::wait_for_finalization_event, parse_host_independent_shell_test_config,
@@ -25,6 +26,7 @@ enum Trigger {
     Deadline,
     Disk,
     LateCancel,
+    Overtaken,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -48,7 +50,7 @@ enum Step {
 #[derive(Debug, Default)]
 struct History {
     request: Option<EffectId>,
-    returned: bool,
+    returned_due: Option<tokio::time::Instant>,
     steps: Vec<Step>,
 }
 
@@ -72,8 +74,7 @@ impl Probe {
         {
             let mut history = self.history.lock().unwrap();
             assert_eq!(Some(ack.id), history.request);
-            assert!(!history.returned);
-            history.returned = true;
+            assert!(history.returned_due.replace(due).is_none());
         }
         let target = match self.sample {
             Sample::Early => return,
@@ -118,6 +119,7 @@ struct Scenario {
     site: Site,
     flush: bool,
     trigger: Trigger,
+    grace: u64,
     sample: Sample,
     expiry: Option<String>,
     exit: Option<i32>,
@@ -189,9 +191,25 @@ async fn stop(
     timeout: Duration,
     disk: &AtomicBool,
     run: &mut (impl Future<Output = Result<i32, String>> + Unpin),
-) {
+) -> Option<(Caller, tokio::time::Instant)> {
+    let mut pending = None;
     let marker = match c.trigger {
-        Trigger::Normal => return,
+        Trigger::Normal => return None,
+        Trigger::Overtaken => {
+            let first = Caller::start(control.clone(), tokio::runtime::Handle::current());
+            let recorded = control.cancelled_at.lock().unwrap().unwrap();
+            assert!(!control.is_cancelled());
+            advance_test_clock(timeout + Duration::from_secs(1)).await;
+            control.cancel();
+            assert!(control.is_cancelled());
+            pending = Some((first, recorded));
+            if c.sample == Sample::Waiting {
+                // The first request's short grace has already elapsed.
+                // The run can return on the same poll that observes the stop.
+                return pending;
+            }
+            "serial_stop_observed"
+        }
         Trigger::Cancel | Trigger::LateCancel => {
             if c.trigger == Trigger::LateCancel {
                 // Make both branches ready before the next poll.
@@ -213,6 +231,7 @@ async fn stop(
         result = run => panic!("returned before stop {c:?}: {result:?}"),
         () = wait_for_finalization_event(control, marker) => {}
     }
+    pending
 }
 
 // Wait for both writers to be dropped, including a worker that returns
@@ -271,7 +290,7 @@ async fn run_case(c: &Scenario) {
         },
         Duration::from_millis(5),
     );
-    let grace = Duration::from_secs(5);
+    let grace = Duration::from_secs(c.grace);
     control.shutdown_grace = grace;
     let probe = Arc::new(Probe {
         history: Mutex::default(),
@@ -308,19 +327,69 @@ async fn run_case(c: &Scenario) {
         result = &mut run => panic!("missed barrier {c:?}: {result:?}, {:?}", log.lock().unwrap()),
         reached = tokio::time::timeout(Duration::from_secs(10), ready) => reached.unwrap().unwrap(),
     }
-    stop(c, &observed, timeout, &disk, &mut run).await;
+    let pending = stop(c, &observed, timeout, &disk, &mut run).await;
     let mut release = Some(release);
     if c.sample == Sample::Waiting {
-        advance_test_clock(grace + Duration::from_millis(1)).await;
+        if pending.is_none() {
+            advance_test_clock(grace + Duration::from_millis(1)).await;
+        }
     } else {
         release.take().unwrap().send(()).unwrap();
     }
-    let result = tokio::time::timeout(Duration::from_secs(12), run)
+    let result = tokio::time::timeout(grace + Duration::from_secs(12), run)
         .await
         .unwrap();
     if matches!(c.sample, Sample::Exact | Sample::After) {
         tokio::time::resume();
     }
+    if let Some((caller, first)) = pending {
+        check_overtaking(c, &observed, &probe, first);
+        caller.publish();
+    }
+    check_result(c, &observed, result);
+    c.check(&log, false);
+    if let Some(tx) = release {
+        tx.send(()).unwrap();
+    }
+    tokio::time::timeout(Duration::from_secs(5), async {
+        out_done.await.unwrap();
+        err_done.await.unwrap();
+    })
+    .await
+    .unwrap();
+    c.check(&log, true);
+    let history = probe.history.lock().unwrap();
+    assert!(history.request.is_some());
+    assert_eq!(
+        history.returned_due.is_some(),
+        c.trigger != Trigger::Normal && c.sample != Sample::Waiting,
+        "{c:?}"
+    );
+    assert_eq!(history.steps, c.steps, "{c:?}");
+}
+
+fn check_overtaking(
+    c: &Scenario,
+    control: &RunControl,
+    probe: &Probe,
+    first: tokio::time::Instant,
+) {
+    assert!(
+        control
+            .finalization_events()
+            .contains(&"serial_stop_observed")
+    );
+    assert_eq!(*control.cancelled_at.lock().unwrap(), Some(first));
+    let due = first + Duration::from_secs(c.grace);
+    let history = probe.history.lock().unwrap();
+    if c.sample == Sample::Waiting {
+        assert!(due < tokio::time::Instant::now());
+    } else {
+        assert_eq!(history.returned_due, Some(due), "{c:?}");
+    }
+}
+
+fn check_result(c: &Scenario, observed: &RunControl, result: Result<i32, String>) {
     if let Some(code) = c.exit {
         assert_eq!(result, Ok(code), "{c:?}");
     } else {
@@ -338,25 +407,6 @@ async fn run_case(c: &Scenario) {
         c.exit.is_some()
     );
     assert_eq!(observed.managed_root_paths()[1].exists(), c.exit.is_none());
-    c.check(&log, false);
-    if let Some(tx) = release {
-        tx.send(()).unwrap();
-    }
-    tokio::time::timeout(Duration::from_secs(5), async {
-        out_done.await.unwrap();
-        err_done.await.unwrap();
-    })
-    .await
-    .unwrap();
-    c.check(&log, true);
-    let history = probe.history.lock().unwrap();
-    assert_eq!(
-        history.returned,
-        c.trigger != Trigger::Normal && c.sample != Sample::Waiting,
-        "{c:?}"
-    );
-    assert!(history.request.is_some());
-    assert_eq!(history.steps, c.steps, "{c:?}");
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -366,11 +416,11 @@ async fn failed_baseline_output_across_shutdown_grace_matches_lean() {
         include_str!("../../../../../../formal/HoiminOracle/corpus/baseline-serial.jsonl").lines()
     {
         let case: Scenario = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 2);
+        assert_eq!(case.schema, 3);
         assert_ne!(case.exit.is_some(), case.expiry.is_some());
         assert!(case.trigger != Trigger::Normal || case.sample == Sample::Early);
         assert!(seen.insert((case.site, case.flush, case.trigger, case.sample)));
         run_case(&case).await;
     }
-    assert_eq!(seen.len(), 102);
+    assert_eq!(seen.len(), 126);
 }

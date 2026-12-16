@@ -991,11 +991,11 @@ jobs:
             HoiminOracle.BaselineHandoff
             HoiminOracle.BaselineHandoffProofs
             HoiminOracle.BaselineHandoffCases
-            HoiminOracle.BaselineSerial
             HoiminOracle.ShutdownWindow
             HoiminOracle.CancellationGate
             HoiminOracle.CancellationGateProofs
             HoiminOracle.CancellationGateCases
+            HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
