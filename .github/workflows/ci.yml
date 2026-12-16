@@ -1007,6 +1007,9 @@ jobs:
             HoiminOracle.AdmissionReads
             HoiminOracle.AdmissionReadsCases
             HoiminOracle.AdmissionReadLocks
+            HoiminOracle.SharedAdmission
+            HoiminOracle.SharedAdmissionProofs
+            HoiminOracle.SharedAdmissionProjection
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel

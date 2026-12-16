@@ -270,6 +270,9 @@ import HoiminOracle.TimedAdmissionClock
 import HoiminOracle.AdmissionReads
 import HoiminOracle.AdmissionReadsCases
 import HoiminOracle.AdmissionReadLocks
+import HoiminOracle.SharedAdmission
+import HoiminOracle.SharedAdmissionProofs
+import HoiminOracle.SharedAdmissionProjection
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
