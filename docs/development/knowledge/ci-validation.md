@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 7349814a5e8d2f14e9a4e85e0ad1af4b83169d64
+  revision: fc76eabb2ab9e94e73979292a3889b87dc5e8e59
   working_tree: clean
-  sha256: 19d77108c57499574ba6fbf807c566fda12c244853de9842e5bca40e2b4f5539
+  sha256: 4d45c8fc7c8d2df767a4ed0282c6dd3e326902e8a8fa00fef44e37876efff055
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 7349814a5e8d2f14e9a4e85e0ad1af4b83169d64
+  revision: fc76eabb2ab9e94e73979292a3889b87dc5e8e59
   working_tree: clean
-  sha256: 466973cc321b31d44bf1a3bb0d47825f739564123656bc79a2b8c5e6c3fb3bbe
+  sha256: cc415fb37fd437b3e22e399faf6a7771982fab23477c88b623d6847a5913f46c
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -344,6 +344,14 @@ after publication or scheduler stop without a held grant. Rust checks
 publication. The replay distinguishes an abort request from actual
 wrapper destruction. It also checks that a detached waiter leaves
 already transferred work active.[^ci][^recovery]
+
+The [shell drain audit](../../../formal/quint/README.md#shell-dispatch-during-drain)
+derives the scheduler stop condition from drain entry and the disk
+admission rule. Either process result keeps dispatch closed after
+the loop resumes. Rust compares 120 combinations of prior and fresh
+evidence and checks dispatch counts through loop exit for healthy,
+late reserve and timeout cases. The proof assumes one scheduler and
+no other source of submissions to the handler.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
