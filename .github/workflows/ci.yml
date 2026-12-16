@@ -1022,6 +1022,8 @@ jobs:
             HoiminOracle.DrainAccountingProofs
             HoiminOracle.DrainSnapshot
             HoiminOracle.DrainAccountingCases
+            HoiminOracle.DispatchRegistration
+            HoiminOracle.DispatchRegistrationProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
