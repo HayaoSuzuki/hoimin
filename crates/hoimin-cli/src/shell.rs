@@ -7369,15 +7369,20 @@ mod tests {
         );
         let (hook, pause) = FinalMeasurementPause::new();
         control.final_measurement_pause = Some(hook);
+        let during_drain = control.clone();
         let writer = std::thread::spawn(move || {
             pause.wait_until_entered().unwrap();
+            let dispatched = during_drain.dispatched_effect_count();
             stop.store(crosses_during_scan, Ordering::Release);
             pause.release().unwrap();
+            dispatched
         });
         let observed = control.clone();
         let stdout = CollectingWriter::default();
         let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
-        writer.join().unwrap();
+        let dispatched = writer.join().unwrap();
+        assert!(dispatched > 0);
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
 
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
         let disk = &report["summary"]["disk"];
@@ -8245,18 +8250,21 @@ mod tests {
         control.shutdown_grace = Duration::from_millis(30);
         let observed = control.clone();
         let stdout = CollectingWriter::default();
+        let during_drain = control.clone();
         let release = std::thread::spawn(move || {
             pause.wait_until_entered().map_err(
                 // Only evaluated when the fixture fails to synchronize.
                 #[cfg_attr(coverage_nightly, coverage(off))]
                 |error| format!("wait for final measurement pause: {error}"),
             )?;
+            let dispatched = during_drain.dispatched_effect_count();
             std::thread::sleep(Duration::from_millis(100));
             pause.release().map_err(
                 // Only evaluated when the fixture fails to synchronize.
                 #[cfg_attr(coverage_nightly, coverage(off))]
                 |error| format!("release final measurement pause: {error}"),
-            )
+            )?;
+            Ok::<usize, String>(dispatched)
         });
 
         let error = run_loop_with_control(config, stdout.clone(), Vec::new(), control)
@@ -8273,7 +8281,8 @@ mod tests {
             )),
             "{error}"
         );
-        release_result.expect("final measurement pause releaser completed");
+        let dispatched = release_result.expect("final measurement pause releaser completed");
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
         let roots = observed.managed_root_paths();
         assert_eq!(roots.len(), 2);
         assert!(
