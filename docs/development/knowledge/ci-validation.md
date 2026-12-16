@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: f08e938524ba36b1cc19ea5884f377b17bc2b1b3
+  revision: c03060025744c3a2b2556106d95717d034770deb
   working_tree: clean
-  sha256: 77b3b3ae52a9f2efe0f899b680872ad5c90ff473251150e800cf7210c35fe5d9
+  sha256: 4b4f8a119a016f23df57174f9289beea491fea3031d5777088787f93407cf368
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: f08e938524ba36b1cc19ea5884f377b17bc2b1b3
+  revision: c03060025744c3a2b2556106d95717d034770deb
   working_tree: clean
-  sha256: be9ae307dd734315e56d19779fd86dc836d6c4781c812b373edc22f759a944a8
+  sha256: a2d4700b087be0d72717f297092b3ae82557a675a1eeccbe9093ab530c428244
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -309,6 +309,15 @@ checks 1,142 observations across 392 inputs, including contention in 61
 inputs. In 12 cases the clock reaches the deadline between admission
 and a call to spawn a missing executable. The audit covers the decision
 to attempt a spawn and makes no guarantee about OS start time.[^ci][^recovery]
+
+The [shared admission audit](../../../formal/quint/README.md#process-admission-reads-across-workers)
+checks 974 states and 2,327 transitions for two workers. Lean proves
+the clock reduction in both directions and the correctness of traversal
+for tables that pass the certificate. The generator rejects a missing
+edge and a wrong destination. Rust exercises all edges on 564 paths,
+including cases where a worker wins the next lock ahead of a pending
+caller. The general model permits at most one already authorized spawn
+after expiry and none after publication.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
