@@ -78,6 +78,43 @@ theorem entry_exact :
   simp [checkEntry, TimedAdmission.entry, snapshot, stopped, requested, Point.index]
   grind
 
+-- For a token set at a known time, assume a read at that very time
+-- observes the new flag. A signal later than the second sample also
+-- covers the case where the token stays live throughout entry.
+def timedEntry (first second signal deadline : Nat) : Phase :=
+  checkEntry ⟨0, if signal ≤ first then 1 else if signal ≤ second then 2 else 0⟩
+    (fun p => if p = .entryToken then first else second) deadline
+
+def atomicEntry (now signal deadline : Nat) : Phase :=
+  TimedAdmission.entry
+    { now, stopped := decide (signal ≤ now), task := fun _ => .queued } deadline
+
+-- If the token changes within the interval, comparing against the
+-- second sample alone is too strong. A candidate point may be earlier.
+theorem entry_linearizable (first second signal deadline : Nat) (ordered : first ≤ second) :
+    (∃ now, first ≤ now ∧ now ≤ second ∧
+      atomicEntry now signal deadline = timedEntry first second signal deadline) ↔
+      ¬ (first < signal ∧ signal ≤ deadline ∧ deadline ≤ second) := by
+  have observed : timedEntry first second signal deadline =
+      if signal ≤ first then .entryCancelled
+      else if deadline ≤ second then .entryExpired else .setup := by
+    by_cases before : signal ≤ first <;> by_cases later : signal ≤ second <;>
+      simp [timedEntry, checkEntry, stopped, requested, Point.index, before, later]
+  rw [observed]
+  constructor
+  · rintro ⟨now, left, right, eq⟩
+    simp [atomicEntry, TimedAdmission.entry] at eq
+    grind
+  · intro possible
+    by_cases before : signal ≤ first
+    · exact ⟨first, Nat.le_refl first, ordered, by simp [atomicEntry, TimedAdmission.entry, before]⟩
+    by_cases expired : deadline ≤ second
+    · refine ⟨max first deadline, by omega, by omega, ?_⟩
+      have active : ¬signal ≤ max first deadline := by omega
+      simp [atomicEntry, TimedAdmission.entry, before, expired, active, Nat.le_max_right]
+    · exact ⟨first, Nat.le_refl first, ordered, by
+        simp [atomicEntry, TimedAdmission.entry, before, expired, show ¬deadline ≤ first by omega]⟩
+
 -- A token can be set between the two reads. When it precedes expiry
 -- yet the clock read is late, no instantaneous entry decision suffices.
 theorem no_atomic_entry (first : Nat) (signal : Nat) (second : Nat)
