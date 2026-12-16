@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 36b53880d1186813a11fb152bb4487df012e4e3b
+  revision: d29a6ba24a130d803b71961c9cd314d90ff6cabf
   working_tree: clean
-  sha256: 98c26fdcf3698d8bd8d5e2cc40bacc156022c5eda6b8da3859dbbb1175295fe3
+  sha256: 452b5b43bd908f00e0e05c15ca0e0d83f1a5db20e16483238d38de1d9d6afc39
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 36b53880d1186813a11fb152bb4487df012e4e3b
+  revision: d29a6ba24a130d803b71961c9cd314d90ff6cabf
   working_tree: clean
-  sha256: 033d7f796b4bc047962ec6c0442cd07f24b79d41979c0c1d3eed19819a19db51
+  sha256: 4dde8fe8d9a5c5f6ffbd2bb5b49fd358b105db881e3cf6a5dda6f096c3851419
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -266,12 +266,20 @@ action sequences inside the reader, excluding later shell warnings and
 operating system read-ahead.[^ci][^recovery]
 
 The [baseline shell audit](../../../formal/quint/README.md#baseline-warnings-and-shell-shutdown)
-checks 198 output effects and 42 full shell runs against Lean predictions.
+checks 198 output effects and 102 full shell runs against Lean predictions.
 The effect tests compare read warnings, output failures, late writes and
 acknowledgements. The shell tests match the baseline request ID to the
 accepted transition and check its order relative to cancellation, the run
-deadline or a disk reserve stop. They cover writes and flushes at three
-sites with one failing child and no session or archive.[^ci][^recovery]
+deadline or a disk reserve stop. They sample the clock exactly at the
+cutoff and one nanosecond later, after a successful writer reply. The
+runs use one failing child and no session or archive.[^ci][^recovery]
+
+The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
+checks 186 inputs at ordinary and near-limit instants. With four initial
+budget states, Rust compares 1,488 results with the Lean rules for
+checked addition, cleanup precedence and retention of the first budget.
+The platform limit is measured in whole seconds from the test origin.
+The harness calls the budget helpers directly.[^ci][^recovery]
 
 # Release assembly recovery
 
