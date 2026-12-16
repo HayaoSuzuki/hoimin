@@ -15,6 +15,8 @@ use super::{
     output_failure_test_config,
 };
 
+mod serial;
+
 const REQUEST: EffectId = EffectId(42);
 const TOKEN: &str = "00000000-0000-0000-0000-000000000007";
 
