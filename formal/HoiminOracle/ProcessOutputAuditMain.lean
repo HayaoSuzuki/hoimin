@@ -12,6 +12,7 @@ import HoiminOracle.ShutdownWindow
 import HoiminOracle.CancellationGateCases
 import HoiminOracle.CancellationPoolCases
 import HoiminOracle.CancellationPoolOutstanding
+import HoiminOracle.TimedAdmissionCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -369,6 +370,31 @@ def renderPoolCorpus : String :=
   String.join (HoiminOracle.CancellationPool.histories.map (poolJson 2)) ++
   String.join (HoiminOracle.CancellationPool.groups.map (poolJson 4))
 
+private def phaseName : HoiminOracle.TimedAdmission.Phase → String
+  | .idle => "idle"
+  | .queued => "queued"
+  | .setup => "setup"
+  | .entryCancelled => "entry_cancelled"
+  | .entryExpired => "entry_expired"
+  | .cancelled => "cancelled"
+  | .expired => "expired"
+  | .attempted => "attempted"
+
+private def timedRow (row : HoiminOracle.TimedAdmission.Row) : Lean.Json :=
+  let action := match row.action with
+    | .advance n => Lean.Json.mkObj [("advance", Lean.toJson n)]
+    | .enter i => Lean.Json.mkObj [("enter", Lean.toJson i)]
+    | .admit i => Lean.Json.mkObj [("admit", Lean.toJson i)]
+    | .publish => Lean.toJson "publish"
+    | .stop => Lean.toJson "stop"
+  Lean.Json.arr #[action, Lean.toJson (phaseName row.first), Lean.toJson (phaseName row.second)]
+
+def renderTimedCorpus : String :=
+  String.join (HoiminOracle.TimedAdmission.cases.map fun (deadline, actions) =>
+    let data := HoiminOracle.TimedAdmission.rows deadline (HoiminOracle.TimedAdmission.initial 2) actions
+    (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("deadline", Lean.toJson deadline),
+      ("rows", Lean.toJson (data.map (List.map timedRow)))]).compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -435,6 +461,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.CancellationPool.audit && HoiminOracle.CancellationPool.sensitive do
     IO.eprintln "cancellation pool schedules or admission checks changed"
+    return .error 2
+  unless HoiminOracle.TimedAdmission.audit && HoiminOracle.TimedAdmission.sensitive do
+    IO.eprintln "timed process admission schedules or precedence changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -524,6 +553,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-cancellation-gate", path] => checkCorpus path renderGateCorpus
   | ["--output-cancellation-pool", path] => writeCorpus path renderPoolCorpus
   | ["--check-cancellation-pool", path] => checkCorpus path renderPoolCorpus
+  | ["--output-timed-admission", path] => writeCorpus path renderTimedCorpus
+  | ["--check-timed-admission", path] => checkCorpus path renderTimedCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -531,7 +562,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
