@@ -1004,6 +1004,8 @@ jobs:
             HoiminOracle.TimedAdmissionProjection
             HoiminOracle.TimedAdmissionCases
             HoiminOracle.TimedAdmissionClock
+            HoiminOracle.AdmissionReads
+            HoiminOracle.AdmissionReadsCases
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
