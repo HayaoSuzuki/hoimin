@@ -2047,6 +2047,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         "--check-shared-admission": "corpus/shared-admission.jsonl",
         "--check-child-lifecycle": "corpus/child-lifecycle.jsonl",
         "--check-drain-accounting": "corpus/drain-accounting.jsonl",
+        "--check-dispatch-registration": "corpus/dispatch-registration.jsonl",
         "--check-utf8": "corpus/baseline-utf8.jsonl",
         "--check-resume": "corpus/process-output-resume.jsonl",
     }
