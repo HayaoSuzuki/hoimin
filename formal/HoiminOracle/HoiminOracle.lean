@@ -290,6 +290,7 @@ import HoiminOracle.DispatchRegistrationProofs
 import HoiminOracle.DispatchRegistrationCases
 import HoiminOracle.ShellDrain
 import HoiminOracle.ShellDrainProofs
+import HoiminOracle.ShellDrainCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel

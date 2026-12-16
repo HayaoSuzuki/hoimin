@@ -18,6 +18,7 @@ import HoiminOracle.SharedAdmissionTable
 import HoiminOracle.ChildLifecycleCases
 import HoiminOracle.DrainAccountingCases
 import HoiminOracle.DispatchRegistrationCases
+import HoiminOracle.ShellDrainCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -540,6 +541,15 @@ def renderRegistrationCorpus : String :=
     (Lean.Json.mkObj [
       ("schema", Lean.toJson (1 : Nat)), ("rows", Lean.toJson observations)]).compress ++ "\n")
 
+def renderShellDrainCorpus : String :=
+  String.join (HoiminOracle.ShellDrain.casesToRun.map fun r =>
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("prior", Lean.toJson r.prior),
+      ("fresh", Lean.toJson r.fresh), ("settled", Lean.toJson r.settled),
+      ("active", Lean.toJson r.active), ("dispatched", Lean.toJson r.dispatched),
+      ("admitted", Lean.toJson r.admitted), ("safe", Lean.toJson r.safe),
+      ("quiescent", Lean.toJson r.quiescent)]).compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -625,6 +635,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.DispatchRegistration.audit && HoiminOracle.DispatchRegistration.sensitive do
     IO.eprintln "shell registration or cancellation handoff changed"
+    return .error 2
+  unless HoiminOracle.ShellDrain.audit && HoiminOracle.ShellDrain.sensitive do
+    IO.eprintln "shell drain evidence or dispatch refusal changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -726,6 +739,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-drain-accounting", path] => checkCorpus path renderAccountingCorpus
   | ["--output-dispatch-registration", path] => writeCorpus path renderRegistrationCorpus
   | ["--check-dispatch-registration", path] => checkCorpus path renderRegistrationCorpus
+  | ["--output-shell-drain", path] => writeCorpus path renderShellDrainCorpus
+  | ["--check-shell-drain", path] => checkCorpus path renderShellDrainCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -733,7 +748,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-child-lifecycle | --check-child-lifecycle | --output-drain-accounting | --check-drain-accounting | --output-dispatch-registration | --check-dispatch-registration | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-child-lifecycle | --check-child-lifecycle | --output-drain-accounting | --check-drain-accounting | --output-dispatch-registration | --check-dispatch-registration | --output-shell-drain | --check-shell-drain | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

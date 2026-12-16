@@ -1027,6 +1027,7 @@ jobs:
             HoiminOracle.DispatchRegistrationCases
             HoiminOracle.ShellDrain
             HoiminOracle.ShellDrainProofs
+            HoiminOracle.ShellDrainCases
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
@@ -1438,6 +1439,8 @@ jobs:
             lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl
           run_guard check-dispatch-registration \
             lake exe generate_process_output -- --check-dispatch-registration corpus/dispatch-registration.jsonl
+          run_guard check-shell-drain \
+            lake exe generate_process_output -- --check-shell-drain corpus/shell-drain.jsonl
           run_guard check-baseline-utf8 \
             lake exe generate_process_output -- --check-utf8 corpus/baseline-utf8.jsonl
           run_guard check-process-output-resume \
