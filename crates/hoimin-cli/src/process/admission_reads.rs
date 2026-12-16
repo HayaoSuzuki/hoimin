@@ -78,12 +78,11 @@ struct Signals {
     callers: Vec<thread::JoinHandle<()>>,
 }
 
-fn contend(cancel: impl FnOnce() + Send + 'static) -> thread::JoinHandle<()> {
+// Make the competing caller observe contention before resuming the
+// lifecycle. Thread creation alone does not guarantee it ran in time.
+fn contend(cancel: impl FnOnce(mpsc::Sender<()>) + Send + 'static) -> thread::JoinHandle<()> {
     let (started, observed) = mpsc::channel();
-    let caller = thread::spawn(move || {
-        started.send(()).unwrap();
-        cancel();
-    });
+    let caller = thread::spawn(move || cancel(started));
     observed.recv_timeout(WAIT).unwrap();
     caller
 }
@@ -105,7 +104,11 @@ impl Signals {
         if case.external == index {
             let gate = self.external.clone();
             if row.held[0] {
-                self.callers.push(contend(move || gate.cancel()));
+                self.callers.push(contend(move |started| {
+                    assert!(held(&gate.state.spawn_gate));
+                    started.send(()).unwrap();
+                    gate.cancel();
+                }));
             } else {
                 gate.cancel();
             }
@@ -113,7 +116,11 @@ impl Signals {
         if case.token == index {
             let token = self.token.clone();
             if row.held[1] {
-                self.callers.push(contend(move || token.cancel()));
+                self.callers.push(contend(move |started| {
+                    assert!(held(&token.state.spawn_gate));
+                    started.send(()).unwrap();
+                    token.cancel();
+                }));
             } else {
                 token.cancel();
             }
