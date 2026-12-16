@@ -5695,6 +5695,64 @@ subsequent shell output.
 cargo test --locked -p hoimin-cli --lib baseline_output::oracle::delivery
 ```
 
+#### Baseline warnings and shell shutdown
+
+[BaselineHandoff](../HoiminOracle/HoiminOracle/BaselineHandoff.lean)
+follows the shell from spool lookup to the reply for `BaselineFinished`.
+A successful baseline skips diagnostics. For other terminations, an
+invalid token or missing file produces a read warning without a header.
+After a successful open, a short read that ends before the retained
+length produces a warning after the bodies already decoded.
+
+The [proofs](../HoiminOracle/HoiminOracle/BaselineHandoffProofs.lean)
+relate this ordering to the reader's operation list. The diagnostics
+visible after the worker returns form a prefix of the planned list.
+At most one more diagnostic can appear after the caller stops waiting.
+An ordinary write or flush error on stderr can cut the list short
+without changing the reply from stdout. Only the primary operation
+can acknowledge the request. A visible line can still fail its flush.
+
+The [effect test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff.rs)
+replays [198 cases](../HoiminOracle/corpus/baseline-handoff.jsonl)
+from the [generator](../HoiminOracle/HoiminOracle/BaselineHandoffCases.lean)
+through the shell using temporary files. The cases include all six
+termination categories, eight spool inputs, failures on either channel
+and paired I/O errors. They inject at most one fault per channel and
+no fresh fault on the recovery flush. The test checks the request ID,
+reply, output before and after the worker returns, and handler recovery.
+
+[BaselineSerial](../HoiminOracle/HoiminOracle/BaselineSerial.lean)
+uses the scheduler's shutdown budget and the exit policy. A return
+at the cutoff is too late. Cancellation uses the earlier of the
+request time and run deadline as the start of grace. A disk stop
+starts grace at observation. When the pending output finishes in
+time, the machine accepts its acknowledgement before the queued stop.
+
+The [shell test](../../crates/hoimin-cli/src/shell/tests/baseline_handoff/serial.rs)
+runs a child that writes one byte and exits with code 7. It pauses
+writes and flushes at the header, body and primary event. The
+[42 schedules](../HoiminOracle/corpus/baseline-serial.jsonl) cover
+normal completion and both sides of grace for cancellation, the run
+deadline and a simulated disk reserve crossing. The test records
+accepted transitions by effect ID, the order of JSONL records across
+both channels, the final report acknowledgement and the delivery
+directory's lifetime. Within grace, cancellation yields exit 130,
+the deadline leaves the baseline failure at 3 and the disk stop adds a
+reserve diagnostic and yields 2. On expiry the shell returns an error
+and the released writer can still finish the current line.
+
+These runs assume one blocked operation, no session or archive, and
+successful finalization when the output is accepted. They do not
+exhaust OS schedules or prove that every Rust execution conforms.
+The exact cutoff is a Lean property. The Rust runs advance the clock
+past it while holding the writer.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-handoff corpus/baseline-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-baseline-serial corpus/baseline-serial.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::baseline_handoff
+```
+
 ## Reduce execution-output copy
 
 `reduce_artifact_copy.qnt` models one execution log. The runner admits the
