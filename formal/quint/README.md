@@ -4886,8 +4886,8 @@ excludes a held grant and prevents new grants. The scheduler can also
 stop offering work once there is no outstanding grant. Recording a
 cancellation timestamp alone is insufficient. In either case the
 ordered drain observation agrees with the first load under the same
-assumptions as the snapshot proof. The scheduler case requires the
-caller to stop offering work for the entire observation.
+assumptions as the snapshot proof. The [scheduler proof](#shell-dispatch-during-drain)
+derives the stop condition for inner and outer drain entry.
 
 The [enumerator](../HoiminOracle/HoiminOracle/DispatchRegistrationCases.lean)
 covers every interleaving of three scripts per worker after a baseline
@@ -4905,6 +4905,50 @@ covered by the [child lifecycle replay](#from-admission-to-child-cleanup).
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-dispatch-registration corpus/dispatch-registration.jsonl)
 cargo test --locked -p hoimin-cli --lib dispatch_registration
+```
+
+### Shell dispatch during drain
+
+The [scheduler](../../crates/hoimin-cli/src/shell.rs) can return to the
+effect queue after an inner drain, for example to handle a late disk
+stop. [ShellDrain](../HoiminOracle/HoiminOracle/ShellDrain.lean) tracks
+who can dispatch during that interval. The scheduler cannot enter the
+drain with an outstanding grant. While it awaits cleanup, workers can
+still make spawn decisions for requests already registered. The outer
+finalizer has no dispatch loop.
+
+The [proof](../HoiminOracle/HoiminOracle/ShellDrainProofs.lean) uses
+the raw disk transition before its invariant check. Recording either
+process result rules out every later guarded dispatch, even after the
+scheduler resumes. No accepted disk event can reset the result to
+pending. For any finite continuation from drain entry, the projected
+wrapper history contains no new registration. This supplies the stop
+condition for the [ordered poll](#shared-drain-counters-and-shutdown-observations)
+without requiring external cancellation.
+
+The [case generator](../HoiminOracle/HoiminOracle/ShellDrainCases.lean)
+pairs 15 prefixes of process, output and monitor results with eight
+fresh observations. The [Rust replay](../../crates/hoimin-cli/src/shell/tests/shell_drain.rs)
+checks the guard classification of analysis, baseline and mutant work
+and calls [execution finalization](../../crates/hoimin-cli/src/shell/finalization.rs)
+directly. Across [120 cases](../HoiminOracle/corpus/shell-drain.jsonl)
+it checks admission, counters, retained results and quiescence. Partial
+prefixes exercise recovery by seeding individual components. Some input
+pairs cannot arise in a normal run because the shell can reuse a
+successful drain. The measurement is quiescent throughout this replay.
+
+Separate [shell tests](../../crates/hoimin-cli/src/shell.rs) pause the
+final measurement after the inner process wait. They compare the
+guarded dispatch count at that point and at loop exit for a healthy
+sample, a late reserve breach and a measurement timeout. The proof
+assumes one scheduler, the modeled ordering of admission and grant,
+and no independent caller submitting through the same handler. The
+tests sample the asynchronous loop. They do not prove its call order
+or eventual worker completion.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shell-drain corpus/shell-drain.jsonl)
+cargo test --locked -p hoimin-cli --lib -- shell_drain final_disk_sample_observes_capacity expired_final_measurement_defers_cleanup
 ```
 
 ### Shutdown budgets near the clock limit
