@@ -24,6 +24,8 @@ struct History {
     schema: u8,
     actions: Vec<(Op, usize)>,
     stages: Vec<Stage>,
+    outstanding: Vec<Vec<usize>>,
+    delayed: Option<Vec<Vec<usize>>>,
     first: u64,
     budget: Budget,
 }
@@ -206,8 +208,18 @@ impl<'a> Pool<'a> {
         });
     }
 
-    fn check(&self) {
-        assert_eq!(self.tasks.len(), self.queued.len() + self.joining.len());
+    fn check(&mut self, expected: &[usize]) {
+        // Use admitted IDs minus observed completions, including workers
+        // still awaiting output. Within a group only the last row is stable.
+        let outstanding: Vec<_> = self
+            .stages
+            .iter()
+            .enumerate()
+            .filter_map(|(id, stage)| (*stage == Stage::Queued).then_some(id))
+            .collect();
+        assert_eq!(outstanding, expected);
+        assert_eq!(self.tasks.len(), expected.len());
+        assert!(self.receiver.try_recv().is_err());
         assert_eq!(
             self.control.start_gate().spawn_gate_held_for_tests(),
             self.guard.is_some()
@@ -244,6 +256,12 @@ impl<'a> Pool<'a> {
 
 fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output: bool) {
     let width = history.stages.len();
+    let checkpoints = if delay_output {
+        history.delayed.as_ref().unwrap()
+    } else {
+        &history.outstanding
+    };
+    assert_eq!(checkpoints.len(), history.actions.len());
     let control = RunControl::new();
     let origin = clock.block_on(async { Instant::now() });
     let mut pool = Pool::new(jobs, &control, width, delay_output);
@@ -296,7 +314,7 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output:
                 index = end - 1;
             }
         }
-        pool.check();
+        pool.check(&checkpoints[index]);
         notice.check(first, published, origin);
         index += 1;
     }
@@ -332,7 +350,8 @@ fn queued_mutants_match_lean_across_publication() {
         include_str!("../../../../../../formal/HoiminOracle/corpus/cancellation-pool.jsonl").lines()
     {
         let history: History = serde_json::from_str(line).unwrap();
-        assert_eq!(history.schema, 1);
+        assert_eq!(history.schema, 2);
+        assert_eq!(history.delayed.is_some(), history.stages.len() == 4);
         match history.stages.len() {
             2 => pairs += 1,
             4 => {

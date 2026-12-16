@@ -998,6 +998,7 @@ jobs:
             HoiminOracle.CancellationPool
             HoiminOracle.CancellationPoolProjection
             HoiminOracle.CancellationPoolDrain
+            HoiminOracle.CancellationPoolOutstanding
             HoiminOracle.CancellationPoolCases
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain

@@ -11,6 +11,7 @@ import HoiminOracle.BaselineSerial
 import HoiminOracle.ShutdownWindow
 import HoiminOracle.CancellationGateCases
 import HoiminOracle.CancellationPoolCases
+import HoiminOracle.CancellationPoolOutstanding
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -355,7 +356,10 @@ private def poolJson (width : Nat) (actions : List HoiminOracle.CancellationPool
     | .insert id => ("insert", id)
     | .spawn id => ("spawn", id)
   let item := Lean.Json.mkObj [
-    ("schema", Lean.toJson (1 : Nat)), ("actions", Lean.toJson steps),
+    ("schema", Lean.toJson (2 : Nat)), ("actions", Lean.toJson steps),
+    ("outstanding", Lean.toJson (HoiminOracle.CancellationPool.checkpoints width false {} actions)),
+    ("delayed", Lean.toJson (if width == 4 then
+      HoiminOracle.CancellationPool.checkpoints width true {} actions else none)),
     ("stages", Lean.toJson ((List.range width).map fun i => stageName (finalState.task i))),
     ("first", Lean.toJson finalState.first),
     ("budget", budgetJson ((finalState.view 0).shutdown 32 5 16 3))]
