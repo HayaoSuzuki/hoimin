@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 32297bf367e822b4a488ad9c28b3a28be336a332
+  revision: 1a4dd57ae43096c1b914ae7a4dcf37b4d0512af9
   working_tree: clean
-  sha256: 8f350db10740b11cc85a7935c1f647b9ec57693f4a500f14600655fd53eff1d8
+  sha256: 9717ba1d1dbc053b922056a669ef7a5ca2bf7e3869c52072d799037e479e888f
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 32297bf367e822b4a488ad9c28b3a28be336a332
+  revision: 1a4dd57ae43096c1b914ae7a4dcf37b4d0512af9
   working_tree: clean
-  sha256: 988c53705f8f29f5146ffc6511af379a43ce64edf714e305e7ab891c797b2143
+  sha256: 3c8e174581647ce6a5949548d82d6dfeacb3b26efd5f99183189f989d5ba1538
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -291,6 +291,15 @@ delayed output joins. It compares outstanding IDs and task counts at
 after the final joins. The Lean proofs cover arbitrary finite gate
 histories with distinct effect IDs. The replay controls setup and output
 joins and uses successful commands.[^ci][^recovery]
+
+The [timed admission audit](../../../formal/quint/README.md#two-workers-sharing-a-deadline-and-cancellation-signals)
+checks two queued tasks sharing a deadline, an external flag and a
+process cancellation token. Lean proves that the 704 schedules cover
+the admission phases for arbitrary time gaps in this model. The CLI
+tests replay 7,004 steps using nanosecond intervals and tied observations
+at the origin and cutoff. A missing executable distinguishes attempts
+from entry and spawn refusals. The model treats each check as atomic
+and assumes setup succeeds for requests that pass entry.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
