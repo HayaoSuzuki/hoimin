@@ -502,6 +502,11 @@ impl ProcessHandler {
     }
 
     #[cfg(test)]
+    pub(crate) fn active_lifecycles_for_tests(&self) -> usize {
+        self.active_lifecycles.load(Ordering::Acquire)
+    }
+
+    #[cfg(test)]
     pub(crate) fn pause_entry_for_tests(&mut self) -> Arc<ProcessPause> {
         let pause = Arc::new(ProcessPause::default());
         self.entry_pause = Some(Arc::clone(&pause));
