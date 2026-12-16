@@ -43,6 +43,8 @@ class Model:
     simulation_only: bool = False
     simulation_mutant_step: str | None = None
     test_suite: tuple[str, str] | None = None
+    # TLC may need smaller integer representatives than the replay traces.
+    verification_main: str | None = None
 
 
 MODELS = (
@@ -343,6 +345,7 @@ MODELS = (
             "failBelowStep",
             "cancelObservationStep",
         ),
+        verification_main="VerifyBudgetGateSeconds",
     ),
     Model(
         "analysis_diagnostics.qnt",
@@ -3438,10 +3441,12 @@ def verify_model(
             specification, build, model, specification.simulation_mutant_step
         )
     if not (simulate_only or specification.simulation_only):
-        modules = (specification.main,)
-        if specification.mutant is not None:
-            modules = (*modules, specification.mutant)
-        for module in modules:
+        for module, counterexample in (
+            (specification.verification_main or specification.main, False),
+            (specification.mutant, True),
+        ):
+            if module is None:
+                continue
             code, output = guarded(
                 [
                     "verify",
@@ -3458,7 +3463,7 @@ def verify_model(
                 module,
                 timeout_seconds=specification.verification_timeout_seconds,
             )
-            validate_result(code, output, counterexample=module != specification.main)
+            validate_result(code, output, counterexample=counterexample)
     simulate_model(specification, build, update=update)
     for scenario in specification.scenarios:
         simulate_model(specification, build, update=update, step=scenario)

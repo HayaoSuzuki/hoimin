@@ -142,7 +142,13 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
         FORMAL=formal,
         QUINT=executable,
         MODELS=(
-            verify_quint.Model("first.qnt", "First", "first", "FirstMutant"),
+            verify_quint.Model(
+                "first.qnt",
+                "First",
+                "first",
+                "FirstMutant",
+                verification_main="FirstSeconds",
+            ),
             verify_quint.Model(
                 "second.qnt", "Second", "second", scenarios=("targetStep",)
             ),
@@ -160,6 +166,8 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                 pytest.fail("simulate-only launched TLC")
             if "--main=FirstMutant" in arguments:
                 return controls["negative_exit"], "[violation] found a counterexample"
+            if arguments[1] == str(formal / "first.qnt"):
+                assert "--main=FirstSeconds" in arguments
         if arguments[0] == "run":
             pattern = next(
                 arg.removeprefix("--out-itf=")

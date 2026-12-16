@@ -1,6 +1,6 @@
-// All observed and projected durations are in nanoseconds.
 module VerifyBudgetGateModel {
   const WARN_AT_EQUALITY: bool
+  const TICKS_PER_SECOND: int
   type Phase = Observing | Warning | Analyzing | Verifying | ReportingFailure
   type Slot = Absent | Pending | Completed | Retired
   type Command = Init | Observe(int) | Ack | Cancel | Deadline | FailRequest
@@ -10,7 +10,7 @@ module VerifyBudgetGateModel {
   var dispatch:Command
 
   // One worker, 30 selections, automatic timeout from a 17-second baseline.
-  pure val projected = 30 * (2 * 17 + 1) * 1000000000
+  pure val projected = 30 * (2 * 17 + 1) * TICKS_PER_SECOND
 
   action init = all {
     s' = {phase:Observing, observation:Pending, warning:Absent,
@@ -72,8 +72,8 @@ module VerifyBudgetGateModel {
     else if (s.warning != Absent) acknowledge
     else observe(projected+1)
 
-  action observed(nanos: int, finish: Command): bool =
-    if (s.phase == Observing) observe(nanos) else callbacks(finish)
+  action observed(ticks: int, finish: Command): bool =
+    if (s.phase == Observing) observe(ticks) else callbacks(finish)
   action interrupted(reason: Command): bool =
     if (s.phase == Observing) stop(reason) else callbacks(Ack)
 
@@ -105,5 +105,16 @@ module VerifyBudgetGateModel {
   }
 }
 
-module VerifyBudgetGate { import VerifyBudgetGateModel(WARN_AT_EQUALITY=false).* }
-module VerifyBudgetGateWarnsAtEquality { import VerifyBudgetGateModel(WARN_AT_EQUALITY=true).* }
+// ITF replay uses production nanoseconds.
+module VerifyBudgetGate {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=false, TICKS_PER_SECOND=1000000000).*
+}
+
+// TLC cannot represent 1050 seconds in nanoseconds. Both checks only need
+// the order and equality of 0, projected-1, projected, and projected+1.
+module VerifyBudgetGateSeconds {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=false, TICKS_PER_SECOND=1).*
+}
+module VerifyBudgetGateWarnsAtEquality {
+  import VerifyBudgetGateModel(WARN_AT_EQUALITY=true, TICKS_PER_SECOND=1).*
+}

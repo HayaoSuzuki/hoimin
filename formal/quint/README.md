@@ -3980,8 +3980,11 @@ either request before reset. This model ends at handoff or finalization.
 `VerifyBudgetGate` starts after restoration with one pending budget
 observation. For 30 selections on one worker and a 17-second baseline,
 the automatic timeout is 35 seconds and the threshold is 1050 seconds.
-The model compares zero remaining time, exact equality and one nanosecond
-on either side of the threshold.
+The ITF traces compare zero remaining time, exact equality and one
+nanosecond on either side of the threshold. Converting 1050 seconds to
+nanoseconds overflows TLC's integer range. For both the safety check and
+the negative control, TLC uses 0, 1049, 1050 and 1051 seconds. This
+preserves every comparison because the gate only tests order and equality.
 A shortfall emits a warning and waits for its acknowledgement before
 analysis. The warning preserves the successful exit status. Cancellation,
 deadline, or failure while waiting sends the run to finalization. The
