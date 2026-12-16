@@ -1014,6 +1014,8 @@ jobs:
             HoiminOracle.SharedAdmissionTrace
             HoiminOracle.SharedAdmissionCases
             HoiminOracle.SharedAdmissionTable
+            HoiminOracle.ChildLifecycle
+            HoiminOracle.ChildLifecycleProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
