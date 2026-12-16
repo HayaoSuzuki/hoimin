@@ -59,7 +59,7 @@ theorem Step.closed (step : Step s gs t) (start : s.closed) :
     refine ⟨start, ?_⟩
     rename_i a g
     cases a <;> simp_all [independent, dispatches]
-  | process pc admit _ | analysis pc admit =>
+  | process pc admit _ | charge pc admit =>
     rw [pc] at start
     rw [rejected start] at admit
     contradiction

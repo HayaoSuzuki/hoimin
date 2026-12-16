@@ -1028,6 +1028,8 @@ jobs:
             HoiminOracle.ShellDrain
             HoiminOracle.ShellDrainProofs
             HoiminOracle.ShellDrainCases
+            HoiminOracle.EffectRouting
+            HoiminOracle.EffectRoutingProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel

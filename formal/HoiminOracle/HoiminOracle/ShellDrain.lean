@@ -50,7 +50,9 @@ inductive Step (s : State) : List Action → State → Prop where
       (admit : DiskGuard.transition s.disk .dispatch = some d)
       (grant : CancellationPool.step s.gate (.dispatch i) = some g) :
       Step s [.dispatch i] ⟨if s.gate.published then .scheduling else .granted i, d, g⟩
-  | analysis {d} (pc : s.pc = .scheduling)
+  -- Analysis and failed worker preparation charge the disk without
+  -- reaching the process dispatch lock.
+  | charge {d} (pc : s.pc = .scheduling)
       (admit : DiskGuard.transition s.disk .dispatch = some d) :
       Step s [] { s with disk := d }
   | refused (pc : s.pc = .scheduling)
@@ -100,7 +102,7 @@ theorem Step.aligned (step : Step s gs t) (start : s.aligned) : t.aligned := by
     simp [CancellationPool.step] at submit
     obtain ⟨_, rfl⟩ := submit
     rfl
-  | analysis | disk => exact start
+  | charge | disk => exact start
   | refused pc _ | beginInner pc | resume pc _ =>
     simpa [pc, Position.owner] using start
   | leave pc => rcases pc with h | h <;> simpa [h, Position.owner] using start
