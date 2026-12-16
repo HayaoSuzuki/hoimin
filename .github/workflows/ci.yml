@@ -1006,6 +1006,7 @@ jobs:
             HoiminOracle.TimedAdmissionClock
             HoiminOracle.AdmissionReads
             HoiminOracle.AdmissionReadsCases
+            HoiminOracle.AdmissionReadLocks
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
