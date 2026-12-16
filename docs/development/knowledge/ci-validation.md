@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 751329af0ce3b7ad8ca714f41019a9bcc853f27c
+  revision: c516602cff4c837865c254b76b5dea4e146ed11f
   working_tree: clean
-  sha256: e50b694027d860de750abc043c49b432562a9aba69df037f7c1a257148d5d796
+  sha256: e9557f6ab298cf66c8d88f2893339cdd1d83baae752b9b7440373bdf7d13f988
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 751329af0ce3b7ad8ca714f41019a9bcc853f27c
+  revision: c516602cff4c837865c254b76b5dea4e146ed11f
   working_tree: clean
-  sha256: eff685050c8f71edc586999a0b3b88d433d543a059bdfa381a4f107b1a5b3163
+  sha256: b695a544493e1b1250fec17693863c677474931a002c881b25c3f6872ab74995
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -361,6 +361,13 @@ plus a held grant fit within the disk dispatch count. Unit tests compare
 submissions with registrations from every handler clone at drain and
 finalization boundaries. This check detects even an extra registration
 that has already been dropped.[^ci][^recovery]
+
+The [effect queue audit](../../../formal/quint/README.md#pending-effects-and-retries)
+connects completion ledger membership with FIFO dispatch. It checks
+162 stop and cleanup histories through the core transition function
+and the shell's pending filter. During scheduler unit tests a separate
+queue tracks allocation, accepted completions and stop outcomes.
+It checks the pending set and queue order at transition boundaries.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
