@@ -64,6 +64,21 @@ def test_negative_control_accepts_actual_violation() -> None:
     assert result is None
 
 
+def test_smoke_report_limits_both_jvms(tmp_path: Path, mocker: MockerFixture) -> None:
+    model = next(m for m in verify_quint.MODELS if m.main == "SmokeReportWire")
+    run = mocker.patch("tools.verify_quint.subprocess.run", autospec=True)
+    run.return_value.stdout = run.return_value.stderr = ""
+    run.return_value.returncode = 0
+
+    verify_quint.guarded(
+        ["verify"], tmp_path, model.main, apalache_heap_mib=model.apalache_heap_mib
+    )
+
+    assert run.call_args.kwargs["env"]["JVM_ARGS"] == "-Xmx512m"
+    config = json.loads((verify_quint.FORMAL / model.tlc_config).read_text())
+    assert config["maxHeap"] == "-Xmx512m"
+
+
 @pytest.mark.parametrize(
     ("mutant", "index", "main"),
     [(None, 1, "DiskLifecycle"), ("DiskBadDelivery", 2, "DiskBadDelivery")],
@@ -77,9 +92,15 @@ def test_tlc_uses_model_step_and_timeout(
 ) -> None:
     # Arrange.
     def tool(
-        arguments: list[str], _directory: Path, _name: str, *, timeout_seconds: int = 20
+        arguments: list[str],
+        _directory: Path,
+        _name: str,
+        *,
+        timeout_seconds: int = 20,
+        apalache_heap_mib: int | None = None,
     ) -> tuple[int, str]:
         assert timeout_seconds == (45 if arguments[0] == "verify" else 20)
+        assert apalache_heap_mib is None
         if "--main=DiskBadDelivery" in arguments:
             return 1, "[violation] found a counterexample"
         return 0, "[ok]"
@@ -148,6 +169,8 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                 "first",
                 "FirstMutant",
                 verification_main="FirstSeconds",
+                tlc_config="tlc-512m.json",
+                apalache_heap_mib=512,
             ),
             verify_quint.Model(
                 "second.qnt", "Second", "second", scenarios=("targetStep",)
@@ -157,13 +180,21 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
     controls = {"negative_exit": 1, "forbid_tlc": 0}
 
     def tool(
-        arguments: list[str], directory: Path, name: str, *, timeout_seconds: int = 20
+        arguments: list[str],
+        directory: Path,
+        name: str,
+        *,
+        timeout_seconds: int = 20,
+        apalache_heap_mib: int | None = None,
     ) -> tuple[int, str]:
         del directory, name
         assert timeout_seconds == 20
         if arguments[0] == "verify":
             if controls["forbid_tlc"]:
                 pytest.fail("simulate-only launched TLC")
+            if arguments[1] == str(formal / "first.qnt"):
+                assert f"--tlc-config={formal / 'tlc-512m.json'}" in arguments
+                assert apalache_heap_mib == 512
             if "--main=FirstMutant" in arguments:
                 return controls["negative_exit"], "[violation] found a counterexample"
             if arguments[1] == str(formal / "first.qnt"):

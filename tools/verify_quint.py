@@ -45,6 +45,8 @@ class Model:
     test_suite: tuple[str, str] | None = None
     # TLC may need smaller integer representatives than the replay traces.
     verification_main: str | None = None
+    tlc_config: str = "tlc.json"
+    apalache_heap_mib: int | None = None
 
 
 MODELS = (
@@ -2304,6 +2306,9 @@ MODELS = (
         scenario_steps=6,
         # The 119,188-state search exceeded the default on hosted CI.
         verification_timeout_seconds=45,
+        # Apalache stays resident during TLC. Bound both JVMs under the RSS cap.
+        tlc_config="tlc-512m.json",
+        apalache_heap_mib=512,
         simulation_mutant_step="normalizesStdoutStep",
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),
     ),
@@ -3342,6 +3347,7 @@ def guarded(
     name: str,
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    apalache_heap_mib: int | None = None,
 ) -> tuple[int, str]:
     env = {
         **os.environ,
@@ -3349,6 +3355,9 @@ def guarded(
         "JAVA_TOOL_OPTIONS": "-Xmx1G",
         "QUINT_HOME": str(quint_home()),
     }
+    if apalache_heap_mib is not None:
+        # The pinned Apalache launcher otherwise adds -Xmx4096m after JAVA_TOOL_OPTIONS.
+        env["JVM_ARGS"] = f"-Xmx{apalache_heap_mib}m"
     result = subprocess.run(  # noqa: S603 -- repository-owned executable and argv, no shell
         [
             sys.executable,
@@ -3453,7 +3462,7 @@ def verify_model(
                     model,
                     "--backend=tlc",
                     f"--apalache-version={APALACHE_VERSION}",
-                    f"--tlc-config={FORMAL / 'tlc.json'}",
+                    f"--tlc-config={FORMAL / specification.tlc_config}",
                     f"--main={module}",
                     f"--step={specification.verification_step}",
                     "--invariant=Safety",
@@ -3462,6 +3471,7 @@ def verify_model(
                 build,
                 module,
                 timeout_seconds=specification.verification_timeout_seconds,
+                apalache_heap_mib=specification.apalache_heap_mib,
             )
             validate_result(code, output, counterexample=counterexample)
     simulate_model(specification, build, update=update)
