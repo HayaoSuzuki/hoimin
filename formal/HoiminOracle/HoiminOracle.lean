@@ -255,6 +255,7 @@ import HoiminOracle.BaselineHandoff
 import HoiminOracle.BaselineHandoffProofs
 import HoiminOracle.BaselineHandoffCases
 import HoiminOracle.BaselineSerial
+import HoiminOracle.ShutdownWindow
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel

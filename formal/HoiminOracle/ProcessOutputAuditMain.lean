@@ -8,6 +8,7 @@ import HoiminOracle.BaselineCases
 import HoiminOracle.BaselineDeliveryCases
 import HoiminOracle.BaselineHandoffCases
 import HoiminOracle.BaselineSerial
+import HoiminOracle.ShutdownWindow
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -298,6 +299,27 @@ def renderSerialCorpus : String :=
       ("settled_baseline", Lean.toJson t.settledOutput) ]
     row.compress ++ "\n")
 
+private def windowJson (input : HoiminOracle.ShutdownWindow.Input) (limit : Nat) : Lean.Json :=
+  match input.candidate limit with
+  | none => .null
+  | some b =>
+    let cause := match b.cause with
+      | .timeout => "timeout" | .cancellation => "cancellation" | .failure => "failure"
+    Lean.Json.mkObj [("cause", .str cause), ("due", Lean.toJson b.due)]
+
+def renderWindowCorpus : String :=
+  String.join (HoiminOracle.ShutdownWindow.inputs.map fun i =>
+    let event := match i.event with
+      | .deadline => "deadline" | .cancel => "cancel" | .disk => "disk"
+      | .failure => "failure" | .finish => "finish" | .abort => "abort"
+      | .measurement => "measurement" | .other => "other"
+    let row := Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("event", .str event),
+      ("deadline", Lean.toJson i.deadline), ("observed", Lean.toJson i.observed),
+      ("request", Lean.toJson i.request), ("grace", Lean.toJson i.grace),
+      ("ordinary", windowJson i 16), ("edge", windowJson i 10) ]
+    row.compress ++ "\n")
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -355,6 +377,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
     return .error 2
   unless HoiminOracle.BaselineOutput.Handoff.Serial.scenarios.length == 102 do
     IO.eprintln "baseline shutdown scenarios do not cover the closed table"
+    return .error 2
+  unless HoiminOracle.ShutdownWindow.inputs.length == 186 do
+    IO.eprintln "shutdown window inputs do not cover the closed table"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -438,6 +463,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-baseline-handoff", path] => checkCorpus path renderHandoffCorpus
   | ["--output-baseline-serial", path] => writeCorpus path renderSerialCorpus
   | ["--check-baseline-serial", path] => checkCorpus path renderSerialCorpus
+  | ["--output-shutdown-window", path] => writeCorpus path renderWindowCorpus
+  | ["--check-shutdown-window", path] => checkCorpus path renderWindowCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -445,7 +472,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable
