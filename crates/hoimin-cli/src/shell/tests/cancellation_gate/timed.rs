@@ -35,6 +35,32 @@ struct Schedule {
     rows: Vec<(Op, Phase, Phase)>,
 }
 
+#[derive(Debug, Clone, Copy)]
+enum Timing {
+    Nanoseconds,
+    Tied,
+}
+
+impl Timing {
+    fn cutoff(self, deadline: u64) -> Duration {
+        match self {
+            Self::Nanoseconds => Duration::from_nanos(deadline),
+            Self::Tied => Duration::from_secs(1),
+        }
+    }
+
+    // Preserve the strict comparison at every operation. In the second
+    // replay all early steps share one instant and all late steps land
+    // exactly on the deadline, including steps originally past it.
+    fn elapsed(self, tick: u64, deadline: u64) -> Duration {
+        match self {
+            Self::Nanoseconds => Duration::from_nanos(tick),
+            Self::Tied if tick < deadline => Duration::ZERO,
+            Self::Tied => self.cutoff(deadline),
+        }
+    }
+}
+
 struct Worker {
     entry: Arc<ProcessPause>,
     setup: Arc<ProcessPause>,
@@ -165,8 +191,8 @@ impl Replay {
         };
     }
 
-    async fn check(&self, expected: [Phase; 2]) {
-        assert_eq!(self.phases, expected);
+    async fn check(&self, expected: [Phase; 2], schedule: &Schedule, timing: Timing) {
+        assert_eq!(self.phases, expected, "{timing:?} {schedule:?}");
         let mut active = 0;
         for (phase, worker) in expected.into_iter().zip(&self.workers) {
             let prepared = matches!(phase, Phase::Cancelled | Phase::Expired | Phase::Attempted);
@@ -180,17 +206,20 @@ impl Replay {
         assert_eq!(self.tasks.len(), active);
     }
 
-    async fn run(context: &ShellContext, schedule: &Schedule) -> Self {
+    async fn run(context: &ShellContext, schedule: &Schedule, timing: Timing) -> Self {
         let origin = Instant::now();
-        let mut pair = Self::queue(context, origin + Duration::from_nanos(schedule.deadline));
+        let mut pair = Self::queue(context, origin + timing.cutoff(schedule.deadline));
         for worker in &pair.workers {
             worker.entry.entered.notified().await;
         }
         let mut published = None;
         let mut stopped = false;
         for (index, &(op, first, second)) in schedule.rows.iter().enumerate() {
-            tokio::time::advance(Duration::from_nanos(1)).await;
-            let now = origin + Duration::from_nanos(u64::try_from(index + 1).unwrap());
+            let tick = u64::try_from(index + 1).unwrap();
+            let now = origin + timing.elapsed(tick, schedule.deadline);
+            if now > Instant::now() {
+                tokio::time::advance(now - Instant::now()).await;
+            }
             assert_eq!(Instant::now(), now);
             match op {
                 Op::Publish => {
@@ -205,7 +234,7 @@ impl Replay {
                 Op::Enter(id) => pair.release(id, true).await,
                 Op::Admit(id) => pair.release(id, false).await,
             }
-            pair.check([first, second]).await;
+            pair.check([first, second], schedule, timing).await;
             assert_eq!(Instant::now(), now, "{schedule:?}");
             assert_eq!(pair.control.is_cancelled(), published.is_some());
             assert_eq!(*pair.control.cancelled_at.lock().unwrap(), published);
@@ -243,21 +272,23 @@ async fn shared_cutoff_and_both_signals_match_lean() {
         assert_eq!(schedule.schema, 1);
         let actions: Vec<_> = schedule.rows.iter().map(|row| row.0).collect();
         assert!(seen.insert((schedule.deadline, actions)));
-        steps += schedule.rows.len();
-        // Keep the paused runtime runnable during filesystem and backend
-        // work so auto-advance cannot jump to a pending timer.
-        tokio::time::pause();
-        let started = std::time::Instant::now();
-        let mut run = Box::pin(Replay::run(&context, &schedule));
-        let pair = loop {
-            tokio::select! {
-                result = &mut run => break result,
-                () = tokio::task::yield_now() => assert!(started.elapsed() < WAIT, "{schedule:?}"),
-            }
-        };
-        // The drain can sleep while a detached supervisor is closing.
-        tokio::time::resume();
-        pair.finish().await;
+        for timing in [Timing::Nanoseconds, Timing::Tied] {
+            steps += schedule.rows.len();
+            // Keep the paused runtime runnable during filesystem and backend
+            // work so auto-advance cannot jump to a pending timer.
+            tokio::time::pause();
+            let started = std::time::Instant::now();
+            let mut run = Box::pin(Replay::run(&context, &schedule, timing));
+            let pair = loop {
+                tokio::select! {
+                    result = &mut run => break result,
+                    () = tokio::task::yield_now() => assert!(started.elapsed() < WAIT, "{schedule:?}"),
+                }
+            };
+            // The drain can sleep while a detached supervisor is closing.
+            tokio::time::resume();
+            pair.finish().await;
+        }
     }
-    assert_eq!((seen.len(), steps), (704, 3502));
+    assert_eq!((seen.len(), steps), (704, 7004));
 }
