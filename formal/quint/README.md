@@ -4793,6 +4793,68 @@ errors are outside this check.
 cargo test --locked -p hoimin-cli --lib process::admission_reads::lifecycle
 ```
 
+### Shared drain counters and shutdown observations
+
+[DrainAccounting](../HoiminOracle/HoiminOracle/DrainAccounting.lean)
+tracks a slot for each request using one process handler or its clones.
+The task registers on first poll. Its supervisor adds a second lifecycle
+registration, retained through resource destruction. The process and
+output guards use separate counters. Dropping either guard without
+completion sets its failure flag permanently for this handler.
+
+The [accounting proofs](../HoiminOracle/HoiminOracle/DrainAccountingProofs.lean)
+relate updates on three counters and two flags to the sum of the slots
+for any finite interleaving. A decrement always has a live registration.
+The aggregate report is the componentwise conjunction of the slot
+reports. Each [child history](#from-admission-to-child-cleanup) embeds
+in a slot with arbitrary other requests present. The model also covers
+early returns and a supervisor that outlives its task.
+
+| Observed state | Reap evidence | Output evidence | Backend close |
+| --- | --- | --- | --- |
+| Active work at an expired poll | No | No | Skipped |
+| Idle after a lost reap only | No | Yes | Subject to deadline |
+| Idle after a lost output join only | Yes | No | Subject to deadline |
+| Idle after both losses | No | No | Subject to deadline |
+| Idle without loss | Yes | Yes | Subject to deadline |
+
+The last four rows retain their evidence even when close times out.
+In the [reduce cleanup model](../HoiminOracle/HoiminOracle/ReduceShutdownCleanupModel.lean),
+authorization additionally requires successful backend close and a
+joined monitor. A later successful child cannot repair earlier loss.
+
+The [snapshot proof](../HoiminOracle/HoiminOracle/DrainSnapshot.lean)
+uses the order of the three counter loads and the two failure loads.
+After dispatch stops, a zero lifecycle count leaves no enabled move.
+A positive first count prevents success on that iteration even if
+every task finishes before the next load. With time remaining, the
+caller can retry. The proof assumes ordered observations of registered
+work and no counter overflow. It does not verify the compiler
+or Rust memory model.
+
+Dispatch must stop before draining. If a request registers just after
+a zero first load, a poll can still return both positive flags while
+the new request is queued. The Rust test pauses the actual drain
+between loads and checks this counterexample and the reverse order.
+It uses a zero budget to prevent backend close.
+
+The [case generator](../HoiminOracle/HoiminOracle/DrainAccountingCases.lean)
+encodes 26 local states and 39 transitions in the
+[table](../HoiminOracle/corpus/drain-accounting.jsonl). Each row gives
+the counters, failure flags and report alongside every second state.
+The [Rust replay](../../crates/hoimin-cli/src/process/drain_accounting.rs)
+uses real guards, blocking owners and the public drain across handler
+clones. It visits 676 ordered pairs and 2,028 edges. It exercises each
+edge from a constructed history, so this finite replay does not cover
+every schedule. A separate test seeds four combinations of completion
+evidence using guards, then holds two real requests at the output join
+and checks the evidence after they finish and across repeated drains.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl)
+cargo test --locked -p hoimin-cli --lib process::drain_accounting
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
