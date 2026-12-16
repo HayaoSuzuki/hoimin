@@ -3554,6 +3554,8 @@ async fn run_loop_context(
             }
             metrics = Some(collector);
         }
+        #[cfg(test)]
+        let mut queue_audit = tests::effect_queue::QueueAudit::start(&state, &initial);
         let mut effects = VecDeque::from(initial);
         record_ready_processes(&effects, &mut metrics, &mut metrics_warnings);
         let cancellation = ProcessCancellation::new();
@@ -3632,6 +3634,8 @@ async fn run_loop_context(
                     break;
                 }
                 if !state.is_effect_pending(effect.id()) {
+                    #[cfg(test)]
+                    queue_audit.take(&effect, false);
                     cancel_queued_effect(&effect, &mut metrics, &mut metrics_warnings);
                     continue;
                 }
@@ -3861,6 +3865,8 @@ async fn run_loop_context(
                 {
                     context.session.as_ref().expect("session was started").pause_persist_before_commit(pause, reject);
                 }
+                #[cfg(test)]
+                queue_audit.take(&effect, true);
                 match route(effect) {
                     Dispatch::Baseline(request) => {
                         let id = request.id;
@@ -4971,6 +4977,11 @@ async fn run_loop_context(
             #[cfg(test)]
             let observed = (control.recovery_probe.is_some() || control.baseline_probe.is_some())
                 .then(|| event.clone());
+            #[cfg(test)]
+            let (completed_id, sweep) = {
+                queue_audit.check(&effects);
+                tests::effect_queue::receipt(&event)
+            };
             let transition_result =
                 transition(*state, event).map(|(next, produced)| (Box::new(next), produced));
             let (next, produced) = match transition_result {
@@ -5004,6 +5015,8 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            #[cfg(test)]
+            queue_audit.advance(&state, completed_id, sweep, &produced);
             #[cfg(test)]
             if let (Some(probe), Some(event)) = (&control.baseline_probe, &observed) {
                 probe.record(event, &produced);
@@ -5171,6 +5184,8 @@ async fn run_loop_context(
             }
             record_ready_processes(&produced, &mut metrics, &mut metrics_warnings);
             effects.extend(produced);
+            #[cfg(test)]
+            queue_audit.check(&effects);
         }
         if let Some(metrics) = metrics.as_mut() {
             metrics.set_run_id(state.run_id());
@@ -6505,6 +6520,7 @@ mod tests {
     pub(super) mod baseline_handoff;
     pub(super) mod cancellation_gate;
     mod dispatch_registration;
+    pub(super) mod effect_queue;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
