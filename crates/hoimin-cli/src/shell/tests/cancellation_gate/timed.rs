@@ -128,14 +128,7 @@ impl Replay {
             .unwrap();
             let guard =
                 accept_process_dispatch(&control, &mut None, &mut Vec::new(), worker).unwrap();
-            spawn_process(
-                Arc::clone(&handler),
-                prepared,
-                sender.clone(),
-                &mut tasks,
-                guard,
-                false,
-            );
+            spawn_process(&handler, prepared, sender.clone(), &mut tasks, guard, false);
             Worker {
                 entry,
                 setup,

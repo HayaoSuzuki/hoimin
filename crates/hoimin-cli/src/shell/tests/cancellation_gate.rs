@@ -276,7 +276,7 @@ fn replay(case: &Case, mut prepared: PreparedWorkerProcess, jobs: &Runtime, cloc
             Action::Insert => {
                 let _entered = jobs.enter();
                 spawn_process(
-                    handler.clone(),
+                    &handler,
                     request.take().unwrap(),
                     sender.clone(),
                     &mut tasks,

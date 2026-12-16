@@ -565,7 +565,8 @@ impl ProcessHandler {
     ///
     /// The caller must stop new dispatch and request cancellation as needed before
     /// calling. Owned tasks count as active from the first poll of `run`, including
-    /// queued work and setup. A detached supervisor stays active through destruction.
+    /// queued work and setup. The shell registers earlier, before submitting its
+    /// worker task. A detached supervisor stays active through destruction.
     /// This method neither cancels requests nor seals the handler against later runs.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
@@ -697,16 +698,33 @@ impl ProcessHandler {
     /// resource setup, lifecycle task failure, process I/O, termination or output
     /// collection errors. Cancellation after spawn can instead return a
     /// [`ProcessFinished`] with [`ProcessTermination::Cancelled`].
-    #[tracing::instrument(name = "test_process", level = "debug", skip_all, fields(effect_id = request.process.id.0, worker = request.process.context.worker(), mutant_id = request.process.context.mutant_id()))]
     pub async fn run(&self, request: ProcessRequest) -> Result<ProcessFinished, EffectFailed> {
-        let id = request.process.id;
-        let handler = self.clone();
+        self.register_run(request).await
+    }
+
+    /// Register work under the shell's dispatch lock. Dropping the unpolled
+    /// future releases the registration. Its first poll transfers the same
+    /// guard into the owned lifecycle, which can outlive the waiting task.
+    pub(crate) fn register_run(
+        &self,
+        request: ProcessRequest,
+    ) -> impl Future<Output = Result<ProcessFinished, EffectFailed>> + Send + 'static + use<> {
         let activity = ActiveCounter::enter(Arc::clone(&self.active_lifecycles));
+        self.clone().run_registered(request, activity)
+    }
+
+    #[tracing::instrument(name = "test_process", level = "debug", skip_all, fields(effect_id = request.process.id.0, worker = request.process.context.worker(), mutant_id = request.process.context.mutant_id()))]
+    async fn run_registered(
+        self,
+        request: ProcessRequest,
+        activity: ActiveCounter<Arc<AtomicUsize>>,
+    ) -> Result<ProcessFinished, EffectFailed> {
+        let id = request.process.id;
         tracing::debug!("starting test process");
         match tokio::spawn(
             async move {
                 let _activity = activity;
-                handler.run_owned(request).await
+                self.run_owned(request).await
             }
             .in_current_span(),
         )

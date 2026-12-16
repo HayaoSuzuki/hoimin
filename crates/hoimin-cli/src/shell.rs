@@ -3899,7 +3899,7 @@ async fn run_loop_context(
                                     break;
                                 };
                                 spawn_process(
-                                    Arc::clone(&context.process),
+                                    &context.process,
                                     request,
                                     completion_tx.clone(),
                                     &mut process_tasks,
@@ -3952,7 +3952,7 @@ async fn run_loop_context(
                                     break;
                                 };
                                 spawn_process(
-                                    Arc::clone(&context.process),
+                                    &context.process,
                                     request,
                                     completion_tx.clone(),
                                     &mut process_tasks,
@@ -6027,17 +6027,20 @@ fn first_interrupt_event(signal: Result<(), String>) -> Result<RunEvent, String>
 }
 
 fn spawn_process(
-    process: Arc<ProcessHandler>,
+    process: &ProcessHandler,
     prepared: PreparedWorkerProcess,
     sender: mpsc::Sender<ShellCompletion>,
     tasks: &mut JoinSet<()>,
     _dispatch: std::sync::MutexGuard<'_, ()>,
     #[cfg(test)] completion_panic: bool,
 ) {
+    // A drain can follow an abort request before the executor polls or
+    // drops this task. Account for the request while dispatch is locked.
+    let PreparedWorkerProcess { request, context } = prepared;
+    let execution = process.register_run(request);
     tasks.spawn(
         async move {
-            let PreparedWorkerProcess { request, context } = prepared;
-            let event = match process.run(request).await {
+            let event = match execution.await {
                 Ok(value) => match context {
                     WorkerProcessContext::Baseline(_) => RunEvent::BaselineFinished(value),
                     WorkerProcessContext::Mutant(_) => RunEvent::MutantFinished(value),
@@ -6505,6 +6508,7 @@ pub(crate) fn drain_cleanup_admitted(
 mod tests {
     pub(super) mod baseline_handoff;
     pub(super) mod cancellation_gate;
+    mod dispatch_registration;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
@@ -14458,7 +14462,7 @@ mod tests {
         let (sender, mut receiver) = mpsc::channel(1);
         let mut tasks = JoinSet::new();
 
-        spawn_process(process, request, sender, &mut tasks, dispatch, false);
+        spawn_process(&process, request, sender, &mut tasks, dispatch, false);
         let completion = tokio::time::timeout(Duration::from_secs(10), receiver.recv())
             .await
             .expect("spawned process must complete")

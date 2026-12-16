@@ -126,7 +126,7 @@ impl<'a> Pool<'a> {
         {
             let _entered = self.jobs.enter();
             spawn_process(
-                Arc::new(handler),
+                &handler,
                 request(id, self.control),
                 self.sender.clone(),
                 &mut self.tasks,
