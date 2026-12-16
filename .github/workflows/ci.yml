@@ -1031,6 +1031,8 @@ jobs:
             HoiminOracle.EffectRouting
             HoiminOracle.EffectRoutingProofs
             HoiminOracle.EffectRoutingRust
+            HoiminOracle.EffectQueue
+            HoiminOracle.EffectQueueProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel

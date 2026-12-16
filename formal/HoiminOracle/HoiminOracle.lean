@@ -294,6 +294,8 @@ import HoiminOracle.ShellDrainCases
 import HoiminOracle.EffectRouting
 import HoiminOracle.EffectRoutingProofs
 import HoiminOracle.EffectRoutingRust
+import HoiminOracle.EffectQueue
+import HoiminOracle.EffectQueueProofs
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel

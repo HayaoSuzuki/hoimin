@@ -98,10 +98,17 @@ private theorem ordered_path (path : Path s gs t) :
     apply (ih.append_left (first.filterMap insertId)).trans
     simpa [List.append_assoc] using (ordered_step step).append_right (rest.filterMap requestId)
 
-theorem submission_order (h : History {} os gs t) :
+theorem submission_order_from_free (h : History s os gs t) (free : s.pc = .scheduling) :
     (gs.filterMap insertId ++ outstanding t).Sublist (os.filterMap Offer.target) := by
   obtain ⟨path, requests⟩ := h.projected
-  exact (ordered_path path).trans requests
+  have empty : outstanding s = [] := by simp [outstanding, free, ShellDrain.Position.owner]
+  have ids := ordered_path path
+  rw [empty, List.nil_append] at ids
+  exact ids.trans requests
+
+theorem submission_order (h : History {} os gs t) :
+    (gs.filterMap insertId ++ outstanding t).Sublist (os.filterMap Offer.target) :=
+  submission_order_from_free h rfl
 
 theorem insertion_origin {i : Nat} (h : History {} os gs t) (used : Action.insert i ∈ gs) :
     ∃ o ∈ os, o.id = i ∧ o.pending = true ∧ o.prepared = true ∧
