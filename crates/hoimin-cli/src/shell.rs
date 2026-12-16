@@ -103,6 +103,9 @@ use finalization::{DrainEvidence, ExecutionFinalization};
 #[path = "shell/owner_io_faults.rs"]
 mod owner_io_faults;
 mod preparation;
+mod routing;
+
+use routing::{is_disk_guarded_dispatch, route};
 
 // Production evaluates the unchanged owner operation directly. Tests can fail
 // one operation while its rollback guard and all earlier owners remain real.
@@ -1131,19 +1134,6 @@ fn replay_candidate(
     }
 }
 
-fn is_blocking_io_effect(effect: &RunEffect) -> bool {
-    matches!(
-        effect,
-        RunEffect::CreateWorker(_)
-            | RunEffect::Preflight(_)
-            | RunEffect::ReadCandidate(_)
-            | RunEffect::ApplyMutation(_)
-            | RunEffect::ResetWorker(_)
-            | RunEffect::VerifyOriginals(_)
-            | RunEffect::Cleanup(_)
-    )
-}
-
 fn prepare_session_artifacts(
     config: &RunConfig,
 ) -> Result<(Vec<crate::workspace::LiteralExclusion>, Option<Utf8PathBuf>), String> {
@@ -1943,13 +1933,6 @@ fn begin_disk_monitor(
     .map_err(|error| format!("disk.measurement.failed: {error}"))
 }
 
-fn is_disk_guarded_dispatch(effect: &RunEffect) -> bool {
-    matches!(
-        effect,
-        RunEffect::AnalyzeFile(_) | RunEffect::RunBaseline(_) | RunEffect::RunMutant(_)
-    )
-}
-
 async fn observe_execution_disk(
     monitor: &DiskMonitor,
     control: &RunControl,
@@ -2589,70 +2572,56 @@ pub(crate) fn resource_backend(
     PortableBackend::new(config.allow_best_effort_memory).map(ResourceBackend::Portable)
 }
 
-pub async fn execute_effect(context: &mut ShellContext, effect: RunEffect) -> RunEvent {
-    if is_blocking_io_effect(&effect) {
-        return match prepare_blocking_effect(context, effect) {
-            Ok(task) => {
-                let id = task.id();
-                match run_blocking_io(id, move || task.execute()).await {
-                    Ok(completion) => accept_blocking_completion(context, completion),
-                    Err(error) => RunEvent::EffectFailed(error),
-                }
-            }
-            Err(error) => RunEvent::EffectFailed(error),
-        };
-    }
-    execute_effect_with_cancellation(context, effect, ProcessCancellation::new()).await
+// Keep payloads inline like RunEffect. Routing consumes the request once,
+// without allocating or cloning on the scheduler's dispatch path.
+#[allow(clippy::large_enum_variant)]
+enum Dispatch {
+    Baseline(RunProcess<hoimin_core::BaselineContext>),
+    Mutant(RunProcess<hoimin_core::MutantContext>),
+    Budget(ObserveRemainingBudget),
+    Blocking(RunEffect),
+    Serial(SerialEffect),
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "inline unreachable-dispatch guards keep the effect table together"
-)]
-async fn execute_effect_with_cancellation(
-    context: &mut ShellContext,
-    effect: RunEffect,
-    cancellation: ProcessCancellation,
-) -> RunEvent {
-    debug_assert!(!is_blocking_io_effect(&effect));
-    let id = effect.id();
-    let result: Result<RunEvent, EffectFailed> = match effect {
-        RunEffect::ResolveTargets(request) => match TargetHandler::handle_with_cancellation(
-            request,
-            cancellation.clone(),
-            &context.git,
-        )
-        .await
-        {
-            Ok(value) => {
-                context.resolved_targets = Some(value.targets.clone());
-                Ok(RunEvent::TargetsResolved(value))
-            }
-            Err(error) => Err(error),
-        },
-        RunEffect::Preflight(_)
-        | RunEffect::CreateWorker(_)
-        | RunEffect::ReadCandidate(_)
-        | RunEffect::ApplyMutation(_)
-        | RunEffect::ResetWorker(_)
-        | RunEffect::VerifyOriginals(_) => {
-            {
-                // The dispatch classifier sends exactly these variants to the
-                // owned blocking adapter; reaching this arm is a caller bug.
-                #[cfg(coverage_nightly)]
-                {
-                    (#[coverage(off)]
-                    || -> ! { unreachable!("blocking effect bypassed owned dispatch") })(
-                    )
+// A serial future can be dropped on interruption. It must never start
+// a process outside the scheduler's locked registration path.
+#[allow(clippy::large_enum_variant)]
+enum SerialEffect {
+    ResolveTargets(hoimin_core::ResolveTargets),
+    AnalyzeFile(hoimin_core::AnalyzeFile),
+    LoadSession(hoimin_core::LoadSession),
+    LookupStoredResult(hoimin_core::LookupStoredResult),
+    BeginSession(hoimin_core::BeginSession),
+    PersistResult(hoimin_core::PersistResult),
+    FinishSession(hoimin_core::FinishSession),
+    EmitOutput(EmitOutput),
+}
+
+pub async fn execute_effect(context: &mut ShellContext, effect: RunEffect) -> RunEvent {
+    let result = match route(effect) {
+        Dispatch::Blocking(effect) => {
+            return match prepare_blocking_effect(context, effect) {
+                Ok(task) => {
+                    let id = task.id();
+                    match run_blocking_io(id, move || task.execute()).await {
+                        Ok(completion) => accept_blocking_completion(context, completion),
+                        Err(error) => RunEvent::EffectFailed(error),
+                    }
                 }
-                #[cfg(not(coverage_nightly))]
-                {
-                    unreachable!("blocking effect bypassed owned dispatch")
-                }
-            }
+                Err(error) => RunEvent::EffectFailed(error),
+            };
         }
-        RunEffect::RunBaseline(request) => {
-            match worker_process_request(context, id, request, cancellation.clone(), None) {
+        Dispatch::Serial(effect) => {
+            return execute_serial(context, effect, ProcessCancellation::new()).await;
+        }
+        Dispatch::Baseline(request) => {
+            match worker_process_request(
+                context,
+                request.id,
+                request,
+                ProcessCancellation::new(),
+                None,
+            ) {
                 Ok(request) => context
                     .process
                     .run(request.request)
@@ -2661,13 +2630,14 @@ async fn execute_effect_with_cancellation(
                 Err(error) => Err(error),
             }
         }
-        RunEffect::AnalyzeFile(request) => context
-            .analyzer
-            .handle_with_cancellation(request, cancellation.clone())
-            .await
-            .map(RunEvent::AnalysisFinished),
-        RunEffect::RunMutant(request) => {
-            match worker_process_request(context, id, request, cancellation.clone(), None) {
+        Dispatch::Mutant(request) => {
+            match worker_process_request(
+                context,
+                request.id,
+                request,
+                ProcessCancellation::new(),
+                None,
+            ) {
                 Ok(request) => context
                     .process
                     .run(request.request)
@@ -2676,12 +2646,37 @@ async fn execute_effect_with_cancellation(
                 Err(error) => Err(error),
             }
         }
-        RunEffect::ObserveRemainingBudget(_) => Err(EffectFailed::other(
-            id,
+        Dispatch::Budget(request) => Err(EffectFailed::other(
+            request.id,
             "shell.budget.scheduler",
             "remaining budget observation must run in the scheduler",
         )),
-        RunEffect::EmitOutput(mut request) => {
+    };
+    result.unwrap_or_else(RunEvent::EffectFailed)
+}
+
+async fn execute_serial(
+    context: &mut ShellContext,
+    effect: SerialEffect,
+    cancellation: ProcessCancellation,
+) -> RunEvent {
+    let result: Result<RunEvent, EffectFailed> = match effect {
+        SerialEffect::ResolveTargets(request) => {
+            match TargetHandler::handle_with_cancellation(request, cancellation, &context.git).await
+            {
+                Ok(value) => {
+                    context.resolved_targets = Some(value.targets.clone());
+                    Ok(RunEvent::TargetsResolved(value))
+                }
+                Err(error) => Err(error),
+            }
+        }
+        SerialEffect::AnalyzeFile(request) => context
+            .analyzer
+            .handle_with_cancellation(request, cancellation)
+            .await
+            .map(RunEvent::AnalysisFinished),
+        SerialEffect::EmitOutput(mut request) => {
             if let OutputEvent::BaselineFinished(baseline) = &request.event
                 && baseline.termination != hoimin_core::ProcessTermination::Exit(0)
             {
@@ -2696,43 +2691,29 @@ async fn execute_effect_with_cancellation(
                 .await
                 .map(RunEvent::OutputEmitted)
         }
-        RunEffect::Cleanup(_) => {
-            // The dispatch classifier sends exactly these variants to the
-            // owned blocking adapter; reaching this arm is a caller bug.
-            #[cfg(coverage_nightly)]
-            {
-                (#[coverage(off)]
-                || -> ! { unreachable!("cleanup bypassed owned blocking dispatch") })(
-                )
-            }
-            #[cfg(not(coverage_nightly))]
-            {
-                unreachable!("cleanup bypassed owned blocking dispatch")
-            }
-        }
-        RunEffect::LoadSession(request) => match session(context, id).await {
+        SerialEffect::LoadSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.load(request).await.map(RunEvent::SessionLoaded),
             Err(error) => Err(error),
         },
-        RunEffect::LookupStoredResult(request) => match session(context, id).await {
+        SerialEffect::LookupStoredResult(request) => match session(context, request.id).await {
             Ok(handler) => handler
                 .lookup(request)
                 .await
                 .map(RunEvent::StoredResultLoaded),
             Err(error) => Err(error),
         },
-        RunEffect::BeginSession(request) => match session(context, id).await {
+        SerialEffect::BeginSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.begin(request).await.map(RunEvent::SessionStarted),
             Err(error) => Err(error),
         },
-        RunEffect::PersistResult(request) => match session(context, id).await {
+        SerialEffect::PersistResult(request) => match session(context, request.id).await {
             Ok(handler) => handler
                 .persist(request)
                 .await
                 .map(RunEvent::ResultPersisted),
             Err(error) => Err(error),
         },
-        RunEffect::FinishSession(request) => match session(context, id).await {
+        SerialEffect::FinishSession(request) => match session(context, request.id).await {
             Ok(handler) => handler.finish(request).await.map(RunEvent::SessionFinished),
             Err(error) => Err(error),
         },
@@ -3873,8 +3854,8 @@ async fn run_loop_context(
                 {
                     context.session.as_ref().expect("session was started").pause_persist_before_commit(pause, reject);
                 }
-                match effect {
-                    RunEffect::RunBaseline(request) => {
+                match route(effect) {
+                    Dispatch::Baseline(request) => {
                         let id = request.id;
                         match worker_process_request(
                             &context,
@@ -3921,7 +3902,7 @@ async fn run_loop_context(
                             control.observe_completion_in_flight(in_flight);
                         }
                     }
-                    RunEffect::RunMutant(request) => {
+                    Dispatch::Mutant(request) => {
                         let id = request.id;
                         let worker = request.context.worker;
                         match worker_process_request(
@@ -3975,7 +3956,7 @@ async fn run_loop_context(
                             control.observe_completion_in_flight(in_flight);
                         }
                     }
-                    effect if is_blocking_io_effect(&effect) => {
+                    Dispatch::Blocking(effect) => {
                         match prepare_blocking_effect(&mut context, effect) {
                             Ok(task) => {
                                 spawn_blocking_effect(
@@ -3997,7 +3978,7 @@ async fn run_loop_context(
                     }
                     // Wall-clock observation is scheduler-owned so it reads the same absolute
                     // deadline that enforces the total timeout, without spawning worker work.
-                    RunEffect::ObserveRemainingBudget(request) => {
+                    Dispatch::Budget(request) => {
                         serial_completion = Some(ShellCompletion::Serial(
                             RunEvent::RemainingBudgetObserved(remaining_budget_observed(
                                 &request,
@@ -4006,7 +3987,7 @@ async fn run_loop_context(
                             )),
                         ));
                     }
-                    RunEffect::EmitOutput(mut request)
+                    Dispatch::Serial(SerialEffect::EmitOutput(mut request))
                         if matches!(&request.event, OutputEvent::RunFinished(_)) =>
                     {
                         if let Err(error) = finalization.observe_end_available(|| {
@@ -4261,7 +4242,7 @@ async fn run_loop_context(
                         );
                         serial_completion = Some(ShellCompletion::Serial(event));
                     }
-                    effect => {
+                    Dispatch::Serial(effect) => {
                         let stopping = stop_signalled;
                         let event = if stopping {
                             let budget = shutdown_budget
@@ -4272,7 +4253,7 @@ async fn run_loop_context(
                                     || "stopping run has no shutdown budget".to_owned(),
                                 )?;
                             report_admission.restrict_to(budget.deadline());
-                            let mut execution = Box::pin(execute_effect_with_cancellation(
+                            let mut execution = Box::pin(execute_serial(
                                 &mut context,
                                 effect,
                                 cancellation.clone(),
@@ -4306,7 +4287,7 @@ async fn run_loop_context(
                                     signal_failure: Option<String>,
                                 },
                             }
-                            let mut execution = Box::pin(execute_effect_with_cancellation(
+                            let mut execution = Box::pin(execute_serial(
                                 &mut context,
                                 effect,
                                 cancellation.clone(),
@@ -11901,8 +11882,12 @@ mod tests {
             }),
         ];
 
-        assert!(effects.iter().all(is_blocking_io_effect));
-        assert!(!is_blocking_io_effect(&process_effect(0)));
+        assert!(
+            effects
+                .into_iter()
+                .all(|effect| matches!(route(effect), Dispatch::Blocking(_)))
+        );
+        assert!(matches!(route(process_effect(0)), Dispatch::Mutant(_)));
     }
 
     fn candidate_read_effect(

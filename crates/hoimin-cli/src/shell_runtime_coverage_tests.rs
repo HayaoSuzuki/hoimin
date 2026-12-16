@@ -1638,7 +1638,7 @@ mod runtime_coverage {
         let mut timing = PreparationToken::new(config.limits.total_timeout.get(), control.clone());
         timing.deadline = tokio::time::Instant::now();
         let (_sender, interrupts) = preparation_monitor();
-        let result = run_loop_context(
+        let result = Box::pin(run_loop_context(
             config,
             context,
             control,
@@ -1647,7 +1647,7 @@ mod runtime_coverage {
             timing,
             interrupts,
             monitor,
-        )
+        ))
         .await;
 
         let actual = result.unwrap();
