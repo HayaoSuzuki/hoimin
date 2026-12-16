@@ -4489,6 +4489,58 @@ two callers across a real run's deadline using a controlled clock.
 cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate
 ```
 
+### Cancellation with multiple queued tasks
+
+[CancellationPool](../HoiminOracle/HoiminOracle/CancellationPool.lean)
+tracks distinct process effect IDs under one spawn lock. Each ID has
+one dispatch opportunity. Worker slots can be reused across effects
+outside the model. There is no fixed bound on queued tasks in the
+proofs. The [projection](../HoiminOracle/HoiminOracle/CancellationPoolProjection.lean)
+keeps all cancellation records and publications and drops actions on
+other IDs. Every projected run obeys the single-task rules above.
+Publication freezes each ID's insertion and spawn attempt counts.
+
+With the lock free, a [batch of spawn checks](../HoiminOracle/HoiminOracle/CancellationPoolDrain.lean)
+succeeds exactly when the IDs are distinct and queued. Permuting them
+preserves the result. Splitting a batch at the first publication gives
+attempts before publication and cancellations after it. Other tasks
+keep their states. These are finite history results. The proofs make
+no claim about when a waiting task will be scheduled.
+
+The [generator](../HoiminOracle/HoiminOracle/CancellationPoolCases.lean)
+emits [918 histories](../HoiminOracle/corpus/cancellation-pool.jsonl).
+For two tasks it names two callers by recording order and the tasks
+by dispatch order. A refused dispatch ends further dispatch. Across
+902 histories, 736 tasks attempt a spawn, 894 return a cancellation,
+167 are refused and seven stay idle. The other 16 histories queue
+four tasks, then place each possible subset before one caller's
+publication and the rest after it.
+
+The [Rust test](../../crates/hoimin-cli/src/shell/tests/cancellation_gate/pool.rs)
+pauses real mutant requests in setup. It releases each four-task
+subset together and matches completions by worker and effect ID in
+any order. It replays each split twice. The second replay holds the
+earlier tasks after child reap and before joining output. Later
+cancellations must arrive while those joins are still pending.
+The test uses a successful command, a live process token and an open
+run deadline at spawn. The test controls are internal to the CLI.
+
+[Outstanding ID proofs](../HoiminOracle/HoiminOracle/CancellationPoolOutstanding.lean)
+relate every generated checkpoint to an independent count of insertions
+and returns under the two completion schedules. After publication the
+set can only shrink. Rust checks the final row of each concurrent group
+and every individual step outside groups. Across 934 replays it compares
+9,045 sets of IDs and task counts. At the 5,075 checkpoints with pending
+work, a zero-budget drain must report both reap and output evidence
+incomplete. After all joins the test requires both flags and no errors.
+The proofs concern the gate and these observation schedules. They do
+not establish correctness of arbitrary child lifecycles or Tokio itself.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-cancellation-pool corpus/cancellation-pool.jsonl)
+cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::pool
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
