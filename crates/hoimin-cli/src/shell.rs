@@ -6481,6 +6481,7 @@ pub(crate) fn drain_cleanup_admitted(
 
 #[cfg(test)]
 mod tests {
+    mod baseline_handoff;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;
