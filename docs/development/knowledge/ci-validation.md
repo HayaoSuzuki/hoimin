@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 5d2bf4e3ac38971c3767ac40cf91a6ac0f12a311
+  revision: 32297bf367e822b4a488ad9c28b3a28be336a332
   working_tree: clean
-  sha256: 34b46379e838e9519f4022368899ed34359c24236d39f51ba1ac31e7b6acb57d
+  sha256: 8f350db10740b11cc85a7935c1f647b9ec57693f4a500f14600655fd53eff1d8
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: 5d2bf4e3ac38971c3767ac40cf91a6ac0f12a311
+  revision: 32297bf367e822b4a488ad9c28b3a28be336a332
   working_tree: clean
-  sha256: 47d588f75bdf5fda58ea5266f95fd972643779b6c3d7577e4b52a32c47fa7c28
+  sha256: 988c53705f8f29f5146ffc6511af379a43ce64edf714e305e7ab891c797b2143
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -282,6 +282,15 @@ then check admission, process completion and the shutdown budget. These
 internal fixtures keep the run deadline open during spawn. The shell
 audit separately covers a second caller publishing after the deadline
 while the first caller remains paused.[^ci][^recovery]
+
+The [multi-task cancellation audit](../../../formal/quint/README.md#cancellation-with-multiple-queued-tasks)
+checks 902 histories with two tasks and all 16 splits of four queued
+tasks around publication. Rust replays each split with immediate and
+delayed output joins. It compares outstanding IDs and task counts at
+9,045 checkpoints and checks shutdown evidence while work remains and
+after the final joins. The Lean proofs cover arbitrary finite gate
+histories with distinct effect IDs. The replay controls setup and output
+joins and uses successful commands.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
