@@ -310,6 +310,8 @@ enum RunPreparationCheckpoint {
 pub struct RunControl {
     request: ProcessStartGate,
     cancelled_at: Arc<std::sync::Mutex<Option<tokio::time::Instant>>>,
+    #[cfg(test)]
+    cancel_recorded: Option<tests::cancellation_gate::Pause>,
     max_process_tasks: Arc<AtomicUsize>,
     max_completion_in_flight: Arc<AtomicUsize>,
     #[cfg(test)]
@@ -487,6 +489,8 @@ impl RunControl {
         Self {
             request: ProcessStartGate::new(),
             cancelled_at: Arc::new(std::sync::Mutex::new(None)),
+            #[cfg(test)]
+            cancel_recorded: None,
             max_process_tasks: Arc::new(AtomicUsize::new(0)),
             max_completion_in_flight: Arc::new(AtomicUsize::new(0)),
             #[cfg(test)]
@@ -828,6 +832,10 @@ impl RunControl {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get_or_insert_with(tokio::time::Instant::now);
+        #[cfg(test)]
+        if let Some(pause) = &self.cancel_recorded {
+            pause.after_record();
+        }
         self.request.cancel();
     }
 
@@ -6496,6 +6504,7 @@ pub(crate) fn drain_cleanup_admitted(
 #[cfg(test)]
 mod tests {
     pub(super) mod baseline_handoff;
+    pub(super) mod cancellation_gate;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
     mod session_artifacts_oracle;

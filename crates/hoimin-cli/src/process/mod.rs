@@ -125,6 +125,14 @@ impl ProcessStartGate {
     }
 
     #[cfg(test)]
+    pub(crate) fn spawn_gate_held_for_tests(&self) -> bool {
+        matches!(
+            self.state.spawn_gate.try_lock(),
+            Err(std::sync::TryLockError::WouldBlock)
+        )
+    }
+
+    #[cfg(test)]
     pub(crate) fn cancel_under_held_spawn_gate_for_tests(&self) {
         assert!(self.state.spawn_gate.try_lock().is_err());
         self.state.cancelled.store(true, Ordering::Release);
