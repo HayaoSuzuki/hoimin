@@ -288,6 +288,8 @@ import HoiminOracle.DrainAccountingCases
 import HoiminOracle.DispatchRegistration
 import HoiminOracle.DispatchRegistrationProofs
 import HoiminOracle.DispatchRegistrationCases
+import HoiminOracle.ShellDrain
+import HoiminOracle.ShellDrainProofs
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel

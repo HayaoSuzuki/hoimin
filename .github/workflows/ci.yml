@@ -1025,6 +1025,8 @@ jobs:
             HoiminOracle.DispatchRegistration
             HoiminOracle.DispatchRegistrationProofs
             HoiminOracle.DispatchRegistrationCases
+            HoiminOracle.ShellDrain
+            HoiminOracle.ShellDrainProofs
             HoiminOracle.BaselineSerial
             ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
