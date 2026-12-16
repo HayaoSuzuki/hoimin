@@ -4549,7 +4549,9 @@ checks the shared process token and the run deadline at entry. It
 checks the external cancellation flag, the token and the deadline
 under the spawn gates after setup. Equality with the deadline counts
 as expiry. If cancellation and expiry coincide, the result depends
-on which signal the handler reads at that point.
+on which signal the handler reads at that point. This table assumes
+that the signals remain stable throughout each check. The [individual
+reads](#inside-process-admission-checks) can also straddle a cancellation.
 
 | Signals at the cutoff | Entry | After successful setup |
 | --- | --- | --- |
@@ -4598,6 +4600,73 @@ child execution and the rest of the shell event loop.
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-timed-admission corpus/timed-admission.jsonl)
 cargo test --locked -p hoimin-cli --lib shell::tests::cancellation_gate::timed
+```
+
+### Inside process admission checks
+
+[AdmissionReads](../HoiminOracle/HoiminOracle/AdmissionReads.lean)
+follows one [owned process request](../../crates/hoimin-cli/src/process/mod.rs).
+Each row describes the state immediately before an operation. A refusal
+ends the trace at that operation.
+
+| Operation | Spawn locks already held | Reason to stop |
+| --- | --- | --- |
+| Read the process token on entry | Neither | Token set |
+| Read the entry clock | Neither | Deadline reached |
+| Acquire the external lock and read its flag | Neither | External flag set |
+| Acquire the token lock and read its flag | External | Token set |
+| Read the final clock | Both | Deadline reached |
+| Call `OwnedRoot::spawn` | Both | Attempt observed |
+
+**Entry can require two observations.** In one replay the token is live
+at 2 ns, cancellation takes effect at 3 ns and the entry clock reads the
+4 ns deadline. The handler returns `process.deadline.before_spawn`.
+Before 3 ns an atomic check would have allowed setup. From 3 ns onward
+it would have returned cancellation. Lean proves that no instantaneous
+entry check with token precedence can explain this sequence.
+
+More generally, let `first` be the token read, `signal` the time when
+the token becomes set and `second` the clock read. Assume that a read
+at `signal` sees the new value. The theorem `entry_linearizable` proves
+that a single observation between the two reads can explain the result
+exactly when the following ordering **does not** hold.
+
+```text
+first < signal <= deadline <= second
+```
+
+**The last clock sample determines admission.** Both locks prevent
+publication between each flag read and the spawn call. The decision
+agrees with the atomic spawn check in the [two-worker model](#two-workers-sharing-a-deadline-and-cancellation-signals).
+Time can still advance between the final sample and the call. In 12
+replays the final sample is early and the call reaches the cutoff.
+These are attempts to run a missing executable. They give no evidence
+of when a successful child would start.
+
+The [generator](../HoiminOracle/HoiminOracle/AdmissionReadsCases.lean)
+pairs seven choices for each signal (absent or one of six checkpoints)
+with eight deadline positions. A signal at a checkpoint runs before
+that operation if its lock is available. Signals scheduled beyond an
+early return are skipped. The [392 inputs](../HoiminOracle/corpus/admission-reads.jsonl)
+include repeated prefixes. For any nondecreasing clock, choosing the
+first checkpoint at or beyond the cutoff preserves the visited rows
+and the outcome. The [lock proof](../HoiminOracle/HoiminOracle/AdmissionReadLocks.lean)
+connects those rows to acquisition, waiting callers and the flags after
+the callers return.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads.rs)
+checks 1,142 observations with a paused Tokio clock. It advances two
+nanoseconds per operation, injecting requests halfway between samples.
+In 61 inputs a competing thread confirms that its lock is already
+held before it signals the driver to proceed. The test observes locks
+and flags while the worker is paused and checks the flags again after
+joining the callers. It also checks the error code and spool directory.
+The test controls the acquisition order. It does not measure scheduler
+fairness or time spent inside the operating system.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-admission-reads corpus/admission-reads.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads
 ```
 
 ### Shutdown budgets near the clock limit
@@ -7662,7 +7731,9 @@ permits an expired attempt.
 The Rust replay holds the real handler in setup using the paused Tokio clock.
 A missing executable distinguishes an attempted spawn from a refused request.
 The replay also covers entry expiry and cancellation at the cutoff. Lean proves
-that spawn requires an open deadline and a live request.
+that the deadline must be open and the request live at admission.
+The [individual reads](#inside-process-admission-checks) separate that
+sample from the subsequent spawn call.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib process_spawn_uses_the_original_run_cutoff

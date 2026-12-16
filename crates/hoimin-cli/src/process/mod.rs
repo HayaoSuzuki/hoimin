@@ -252,6 +252,8 @@ impl ProcessRequest {
     }
 
     /// Caps spawn admission and the running child's wait by the original run deadline.
+    /// Admission samples the clock while holding the spawn locks. The clock can
+    /// advance before the OS receives the spawn call.
     pub(crate) fn with_run_deadline(mut self, deadline: tokio::time::Instant) -> Self {
         self.run_deadline = Some(deadline);
         self
