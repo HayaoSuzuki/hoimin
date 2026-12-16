@@ -347,6 +347,8 @@ pub struct ProcessHandler {
     #[cfg(test)]
     setup_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
+    before_output_join: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
     close_pause: Option<Arc<BackendClosePause>>,
 }
 
@@ -474,6 +476,8 @@ impl ProcessHandler {
             #[cfg(test)]
             setup_pause: None,
             #[cfg(test)]
+            before_output_join: None,
+            #[cfg(test)]
             close_pause: None,
         }
     }
@@ -488,6 +492,11 @@ impl ProcessHandler {
         let pause = Arc::new(ProcessPause::default());
         self.setup_pause = Some(Arc::clone(&pause));
         pause
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pause_before_output_join_for_tests(&mut self, pause: Arc<ProcessPause>) {
+        self.before_output_join = Some(pause);
     }
 
     #[cfg(test)]
@@ -942,6 +951,13 @@ impl ProcessHandler {
             active_process.complete();
         }
         drop(active_process);
+
+        // Observe outstanding output work after reap, before starting the join timeout.
+        #[cfg(test)]
+        if let Some(pause) = &self.before_output_join {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
 
         let output_outcome = await_output(
             id,

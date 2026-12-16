@@ -70,12 +70,14 @@ struct Pool<'a> {
     tasks: JoinSet<()>,
     guard: Option<(usize, MutexGuard<'a, ()>)>,
     queued: BTreeMap<usize, Arc<ProcessPause>>,
+    output_pauses: Vec<Arc<ProcessPause>>,
+    joining: BTreeSet<usize>,
     stages: Vec<Stage>,
     _dir: tempfile::TempDir,
 }
 
 impl<'a> Pool<'a> {
-    fn new(jobs: &'a Runtime, control: &'a RunControl, width: usize) -> Self {
+    fn new(jobs: &'a Runtime, control: &'a RunControl, width: usize, delay_output: bool) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let (sender, receiver) = mpsc::channel(width);
         Self {
@@ -90,6 +92,10 @@ impl<'a> Pool<'a> {
             tasks: JoinSet::new(),
             guard: None,
             queued: BTreeMap::new(),
+            output_pauses: (0..if delay_output { width } else { 0 })
+                .map(|_| Arc::new(ProcessPause::default()))
+                .collect(),
+            joining: BTreeSet::new(),
             stages: vec![Stage::Idle; width],
             _dir: dir,
         }
@@ -112,6 +118,9 @@ impl<'a> Pool<'a> {
         assert_eq!(owner, id);
         let mut handler = self.handler.clone();
         let pause = handler.pause_setup_for_tests();
+        if let Some(output) = self.output_pauses.get(id) {
+            handler.pause_before_output_join_for_tests(Arc::clone(output));
+        }
         {
             let _entered = self.jobs.enter();
             spawn_process(
@@ -134,7 +143,7 @@ impl<'a> Pool<'a> {
 
     // Several workers may be released together. Consume completions by
     // worker and effect ID, never by the order of the sends or joins.
-    fn release(&mut self, group: &[(Op, usize)]) {
+    fn release(&mut self, group: &[(Op, usize)], published: bool) {
         assert!(self.guard.is_none());
         let mut remaining = BTreeSet::new();
         for &(op, id) in group {
@@ -142,6 +151,23 @@ impl<'a> Pool<'a> {
             assert!(remaining.insert(id));
             self.queued.remove(&id).unwrap().release.notify_one();
         }
+        if !published && !self.output_pauses.is_empty() {
+            self.jobs.block_on(async {
+                tokio::time::timeout(WAIT, async {
+                    for id in remaining {
+                        self.output_pauses[id].entered.notified().await;
+                        assert!(self.joining.insert(id));
+                    }
+                })
+                .await
+                .unwrap();
+            });
+        } else {
+            self.complete(remaining);
+        }
+    }
+
+    fn complete(&mut self, mut remaining: BTreeSet<usize>) {
         self.jobs.block_on(async {
             tokio::time::timeout(WAIT, async {
                 while !remaining.is_empty() {
@@ -181,12 +207,12 @@ impl<'a> Pool<'a> {
     }
 
     fn check(&self) {
-        assert_eq!(self.tasks.len(), self.queued.len());
+        assert_eq!(self.tasks.len(), self.queued.len() + self.joining.len());
         assert_eq!(
             self.control.start_gate().spawn_gate_held_for_tests(),
             self.guard.is_some()
         );
-        if !self.queued.is_empty() {
+        if !self.tasks.is_empty() {
             let report = self
                 .jobs
                 .block_on(self.handler.drain_for_shutdown(Duration::ZERO));
@@ -196,6 +222,13 @@ impl<'a> Pool<'a> {
     }
 
     fn finish(&mut self, history: &History) {
+        // Late cancellations must arrive even while earlier workers have
+        // reaped their children but have not joined the output tasks.
+        let joining = std::mem::take(&mut self.joining);
+        for &id in &joining {
+            self.output_pauses[id].release.notify_one();
+        }
+        self.complete(joining);
         assert!(self.tasks.is_empty());
         assert!(self.guard.is_none());
         assert!(self.receiver.try_recv().is_err());
@@ -209,11 +242,11 @@ impl<'a> Pool<'a> {
     }
 }
 
-fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime) {
+fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output: bool) {
     let width = history.stages.len();
     let control = RunControl::new();
     let origin = clock.block_on(async { Instant::now() });
-    let mut pool = Pool::new(jobs, &control, width);
+    let mut pool = Pool::new(jobs, &control, width, delay_output);
     let mut callers: [Option<Caller>; 2] = [None, None];
     let notice = Arc::new(AtWake {
         control: control.clone(),
@@ -259,7 +292,7 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime) {
                         end += 1;
                     }
                 }
-                pool.release(&history.actions[index..end]);
+                pool.release(&history.actions[index..end], published);
                 index = end - 1;
             }
         }
@@ -313,10 +346,11 @@ fn queued_mutants_match_lean_across_publication() {
                     })
                     .collect();
                 assert!(groups.insert(subset));
+                replay_pool(&history, &jobs, &clock, true);
             }
             width => panic!("unknown worker count {width}"),
         }
-        replay_pool(&history, &jobs, &clock);
+        replay_pool(&history, &jobs, &clock, false);
         assert!(seen.insert(history.actions));
     }
     assert_eq!((pairs, groups.len()), (902, 16));
