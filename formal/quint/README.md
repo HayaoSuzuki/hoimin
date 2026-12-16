@@ -4669,6 +4669,69 @@ fairness or time spent inside the operating system.
 cargo test --locked -p hoimin-cli --lib process::admission_reads
 ```
 
+### Process admission reads across workers
+
+[SharedAdmission](../HoiminOracle/HoiminOracle/SharedAdmission.lean)
+starts with distinct queued effects that share the external gate, process
+token and run deadline. Each worker advances through the six
+[admission checkpoints](#inside-process-admission-checks). An explicit
+owner holds the external mutex alone or both mutexes. A request can
+remain pending until its caller publishes the flag. Another worker may
+acquire the lock first.
+
+The [ownership and cutoff proofs](../HoiminOracle/HoiminOracle/SharedAdmissionProofs.lean)
+apply to finite histories with no fixed worker bound. Once either flag
+is published, no further spawn call is possible. Expiry alone permits
+at most one later call. Only the worker that already passed its final
+clock check and still holds both locks can make that call, and it can do
+so at most once. The [per-worker projection](../HoiminOracle/HoiminOracle/SharedAdmissionProjection.lean)
+reconstructs the same terminal checkpoint from the flag and clock
+samples that worker observed.
+
+For example, worker 0 can pass its final clock check and pause before
+calling spawn. The external caller requests cancellation and the deadline
+expires. Worker 0 can still attempt spawn. When it releases the locks,
+the next acquisition determines the outcome for a prepared worker 1.
+
+| Next to obtain the external mutex | Outcome for worker 1 |
+| --- | --- |
+| The cancellation caller | Worker 1 observes the external flag and returns cancellation. |
+| Worker 1 | With a live token, worker 1 reaches its clock check and returns expiry. |
+
+The [two-worker graph](../HoiminOracle/HoiminOracle/SharedAdmissionGraph.lean)
+keeps only whether the deadline has been reached. The
+[trace proofs](../HoiminOracle/HoiminOracle/SharedAdmissionTrace.lean)
+establish both directions of this reduction. An arbitrary clock advance
+leaves the frame unchanged or crosses the deadline. Conversely, every
+graph path has a witness with a unit deadline. The graph allows one
+request per channel. Once both workers finish, only pending publications
+remain in scope.
+
+The [enumerator](../HoiminOracle/HoiminOracle/SharedAdmissionCases.lean)
+visits 974 states, including 116 terminal states, and records 2,327
+edges in the [numbered table](../HoiminOracle/corpus/shared-admission.jsonl).
+The [table proof](../HoiminOracle/HoiminOracle/SharedAdmissionTable.lean)
+shows that, if the executable certificate passes, following indices from
+row zero agrees with model execution for any sequence of operations.
+The generator checks the table, then verifies rejection of a missing edge
+and an edge redirected to a different valid row.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads/shared.rs)
+uses two paused runtimes synchronized to the same deadline. Each real
+process handler can pause while the other advances. At the external
+lock checkpoint the worker also tries the mutex without blocking. The
+driver checks progress, lock ownership, clock class, pending callers,
+flags, effect IDs, error codes and spool creation. It selects 564 paths
+to visit every state and edge in 6,308 steps. This covers individual
+transitions across selected histories. It does not replay every path
+or prove that the runtime schedules every waiting caller. The commands
+use missing executables, so the model ends at the attempt or refusal.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-shared-admission corpus/shared-admission.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads::shared
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
