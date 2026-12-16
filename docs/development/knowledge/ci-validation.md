@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: bafb19e8d672faf99bf70fe111a180ae35258e6f
+  revision: 7349814a5e8d2f14e9a4e85e0ad1af4b83169d64
   working_tree: clean
-  sha256: 02e211d45f2468da88d5508598b2d09af7334a93e7e2afed22d6a1189554a9ce
+  sha256: 19d77108c57499574ba6fbf807c566fda12c244853de9842e5bca40e2b4f5539
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: bafb19e8d672faf99bf70fe111a180ae35258e6f
+  revision: 7349814a5e8d2f14e9a4e85e0ad1af4b83169d64
   working_tree: clean
-  sha256: 978423ff025443e16bd4e9ea89db3cb4626e65ae4a4427be2a16c7a40546af62
+  sha256: 466973cc321b31d44bf1a3bb0d47825f739564123656bc79a2b8c5e6c3fb3bbe
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -335,6 +335,15 @@ and proves the ordered poll rule once dispatch stops. Rust visits
 after successful children and reproduces a stale report when dispatch
 resumes between loads. The model assumes ordered observations and no
 counter overflow.[^ci][^recovery]
+
+The [dispatch registration audit](../../../formal/quint/README.md#shell-dispatch-and-registration)
+connects shell insertions to handler activity before the first poll.
+Lean accounts for each registration and proves the drain observation
+after publication or scheduler stop without a held grant. Rust checks
+2,648 observations across 154 schedules with and without external
+publication. The replay distinguishes an abort request from actual
+wrapper destruction. It also checks that a detached waiter leaves
+already transferred work active.[^ci][^recovery]
 
 The [shutdown budget audit](../../../formal/quint/README.md#shutdown-budgets-near-the-clock-limit)
 checks 186 inputs at ordinary and near-limit instants. With four initial
