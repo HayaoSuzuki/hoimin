@@ -4797,8 +4797,9 @@ cargo test --locked -p hoimin-cli --lib process::admission_reads::lifecycle
 
 [DrainAccounting](../HoiminOracle/HoiminOracle/DrainAccounting.lean)
 tracks a slot for each request using one process handler or its clones.
-The task registers on first poll. Its supervisor adds a second lifecycle
-registration, retained through resource destruction. The process and
+Direct calls to `run` register on first poll. Shell workers register
+[at dispatch](#shell-dispatch-and-registration). The supervisor adds
+a second registration through resource destruction. The process and
 output guards use separate counters. Dropping either guard without
 completion sets its failure flag permanently for this handler.
 
@@ -4853,6 +4854,57 @@ and checks the evidence after they finish and across repeated drains.
 ```sh
 (cd formal/HoiminOracle && lake exe generate_process_output -- --check-drain-accounting corpus/drain-accounting.jsonl)
 cargo test --locked -p hoimin-cli --lib process::drain_accounting
+```
+
+### Shell dispatch and registration
+
+The [shell](../../crates/hoimin-cli/src/shell.rs) used to enqueue a
+wrapper before the first poll of `ProcessHandler::run` registered work.
+A drain between those events could see zero tasks. Requesting abort on
+the wrapper also leaves a window before the executor actually drops it.
+
+Both baseline and mutant submissions now call
+[`register_run`](../../crates/hoimin-cli/src/process/mod.rs) under
+the dispatch lock before insertion. The registration moves into the
+owned task on the first poll. Dropping an unpolled wrapper releases
+the registration. Once ownership transfers, dropping the waiter leaves
+the registration active until the owned task finishes. Direct public
+calls to `run` still register on their first poll.
+
+[DispatchRegistration](../HoiminOracle/HoiminOracle/DispatchRegistration.lean)
+projects a history of wrappers onto the
+[gate](#cancellation-requests-and-process-admission) and
+[drain counters](#shared-drain-counters-and-shutdown-observations).
+The number of lifecycle registrations equals the number of insertions.
+The model groups registration and insertion into one operation under
+the lock. Aborting, polling and completing previously inserted work
+cannot create another registration.
+
+The [shutdown proof](../HoiminOracle/HoiminOracle/DispatchRegistrationProofs.lean)
+covers two ways to stop dispatch. External cancellation publication
+excludes a held grant and prevents new grants. The scheduler can also
+stop offering work once there is no outstanding grant. Recording a
+cancellation timestamp alone is insufficient. In either case the
+ordered drain observation agrees with the first load under the same
+assumptions as the snapshot proof. The scheduler case requires the
+caller to stop offering work for the entire observation.
+
+The [enumerator](../HoiminOracle/HoiminOracle/DispatchRegistrationCases.lean)
+covers every interleaving of three scripts per worker after a baseline
+and a mutant have been submitted. A wrapper can be dropped before its
+first poll, dropped after the handoff, or retained to receive a result.
+The [Rust replay](../../crates/hoimin-cli/src/shell/tests/dispatch_registration.rs)
+runs all [154 schedules](../HoiminOracle/corpus/dispatch-registration.jsonl)
+both with and without external publication. A shared process token
+cancels the requests before OS spawn. Two single-threaded runtimes
+control task progress independently. A third observes the exact
+lifecycle count and zero-budget drain report at 2,648 checkpoints.
+The replay covers wrapper ownership. Actual child processes are
+covered by the [child lifecycle replay](#from-admission-to-child-cleanup).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-dispatch-registration corpus/dispatch-registration.jsonl)
+cargo test --locked -p hoimin-cli --lib dispatch_registration
 ```
 
 ### Shutdown budgets near the clock limit
