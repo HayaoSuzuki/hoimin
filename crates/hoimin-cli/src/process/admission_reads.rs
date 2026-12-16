@@ -12,6 +12,7 @@ use super::coverage_tests::{handler, request};
 use super::tests::native_test_arg;
 use super::{Duration, Mutex, ProcessCancellation, ProcessHandler, ProcessStartGate};
 
+mod lifecycle;
 mod shared;
 
 const WAIT: Duration = Duration::from_secs(10);
@@ -25,11 +26,29 @@ pub(super) enum Point {
     TokenLock,
     FinalClock,
     Spawn,
+    #[serde(skip)]
+    Child(Stage),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Stage {
+    Spawned,
+    Attaching,
+    Outer,
+    Attached,
+    Watching,
+    Cancelled,
+    Timeout,
+    Exited,
+    Output,
+    Joined,
 }
 
 #[derive(Debug)]
 enum Command {
     Resume(Tick),
+    Cleanup(Tick),
+    CancelOutput,
     Inspect(ProcessStartGate, mpsc::Sender<bool>),
 }
 
@@ -40,6 +59,18 @@ pub(super) struct Probe(mpsc::Sender<Checkpoint>);
 
 impl ProcessHandler {
     pub(super) fn observe_admission(&self, point: Point) {
+        self.observe_with_output(point, None);
+    }
+
+    pub(super) fn observe_child(&self, stage: Stage) {
+        self.observe_admission(Point::Child(stage));
+    }
+
+    pub(super) fn observe_watch(&self, output: &ProcessCancellation) {
+        self.observe_with_output(Point::Child(Stage::Watching), Some(output));
+    }
+
+    fn observe_with_output(&self, point: Point, output: Option<&ProcessCancellation>) {
         let Some(probe) = &self.admission_probe else {
             return;
         };
@@ -51,6 +82,11 @@ impl ProcessHandler {
                         assert_eq!(Tick::now(), now, "{point:?}");
                         break;
                     }
+                    Ok(Command::Cleanup(cutoff)) => {
+                        assert!(Tick::now() >= cutoff);
+                        break;
+                    }
+                    Ok(Command::CancelOutput) => output.expect("not watching output").cancel(),
                     Ok(Command::Inspect(gate, reply)) => {
                         assert_eq!(point, Point::ExternalLock);
                         let _ = reply.send(held(&gate.state.spawn_gate));
@@ -118,30 +154,38 @@ impl Signals {
         [self.external.is_cancelled(), self.token.is_cancelled()]
     }
 
+    fn contend_external(&self) -> thread::JoinHandle<()> {
+        let gate = self.external.clone();
+        contend(move |started| {
+            assert!(held(&gate.state.spawn_gate));
+            started.send(()).unwrap();
+            gate.cancel();
+        })
+    }
+
+    fn contend_token(&self) -> thread::JoinHandle<()> {
+        let token = self.token.clone();
+        contend(move |started| {
+            assert!(held(&token.state.spawn_gate));
+            started.send(()).unwrap();
+            token.cancel();
+        })
+    }
+
     fn inject(&mut self, case: &Case, index: usize, row: &Row) {
         assert_eq!(self.locks(), row.held, "{case:?}");
         if case.external == index {
-            let gate = self.external.clone();
             if row.held[0] {
-                self.callers.push(contend(move |started| {
-                    assert!(held(&gate.state.spawn_gate));
-                    started.send(()).unwrap();
-                    gate.cancel();
-                }));
+                self.callers.push(self.contend_external());
             } else {
-                gate.cancel();
+                self.external.cancel();
             }
         }
         if case.token == index {
-            let token = self.token.clone();
             if row.held[1] {
-                self.callers.push(contend(move |started| {
-                    assert!(held(&token.state.spawn_gate));
-                    started.send(()).unwrap();
-                    token.cancel();
-                }));
+                self.callers.push(self.contend_token());
             } else {
-                token.cancel();
+                self.token.cancel();
             }
         }
         assert_eq!(self.flags(), row.flags, "{case:?}");

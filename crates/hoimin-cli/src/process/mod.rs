@@ -864,6 +864,8 @@ impl ProcessHandler {
                 ));
             }
         };
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Spawned);
         if let Err(error) = supervisor.value_mut(id)?.attach(&child.child) {
             let signal = child.kill_root();
             drop(spawn_guard);
@@ -889,8 +891,14 @@ impl ProcessHandler {
         }
         #[cfg(unix)]
         child.set_fallback_group(supervisor.value_mut(id)?.attached_portable_group());
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Attaching);
         drop(spawn_guard);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Outer);
         drop(start_guard);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Attached);
 
         // Backends configure supervision without changing stdio; this freshly spawned
         // child has not exposed either pipe to another owner.
@@ -946,6 +954,8 @@ impl ProcessHandler {
             .await
         });
 
+        #[cfg(test)]
+        self.observe_watch(&output_cancellation);
         let (mut process_result, mut process_reaped) = match select_process_result(
             child.wait(),
             async {
@@ -960,6 +970,8 @@ impl ProcessHandler {
         {
             ProcessSelection::Exited(status) => match status {
                 Ok(status) => {
+                    #[cfg(test)]
+                    self.observe_child(admission_reads::Stage::Exited);
                     classify_and_terminate(id, &mut supervisor, exit_termination(status)).await
                 }
                 Err(error) => {
@@ -967,10 +979,14 @@ impl ProcessHandler {
                 }
             },
             ProcessSelection::Cancelled => {
+                #[cfg(test)]
+                self.observe_child(admission_reads::Stage::Cancelled);
                 let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
                 (result.map(|()| ProcessTermination::Cancelled), reaped)
             }
             ProcessSelection::Timeout => {
+                #[cfg(test)]
+                self.observe_child(admission_reads::Stage::Timeout);
                 let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
                 (result.map(|()| ProcessTermination::Timeout), reaped)
             }
@@ -985,6 +1001,8 @@ impl ProcessHandler {
             active_process.complete();
         }
         drop(active_process);
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Output);
 
         // Observe outstanding output work after reap, before starting the join timeout.
         #[cfg(test)]
@@ -1008,6 +1026,8 @@ impl ProcessHandler {
             &process.context,
             output_ref,
         )?;
+        #[cfg(test)]
+        self.observe_child(admission_reads::Stage::Joined);
         contract_ensure!(
             "process.output.post",
             output.retained <= process.limits.max_output_bytes

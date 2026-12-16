@@ -105,6 +105,7 @@ impl Worker {
                     }
                     Point::EntryClock | Point::FinalClock => "process.deadline.before_spawn",
                     Point::Spawn => "process.spawn",
+                    Point::Child(_) => panic!("missing executable unexpectedly spawned"),
                 };
                 assert_eq!(code, expected);
                 assert_eq!(
