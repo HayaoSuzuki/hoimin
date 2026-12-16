@@ -4732,6 +4732,67 @@ use missing executables, so the model ends at the attempt or refusal.
 cargo test --locked -p hoimin-cli --lib process::admission_reads::shared
 ```
 
+### From admission to child cleanup
+
+[ChildLifecycle](../HoiminOracle/HoiminOracle/ChildLifecycle.lean)
+follows one child through a successful spawn and supervisor attachment.
+Other workers can still take steps in the
+[shared admission model](#process-admission-reads-across-workers).
+The spawn call consumes its permission immediately. Both mutexes remain
+held through attachment. Between the two unlocks, a waiting token caller
+can publish while an external caller and competing spawns remain blocked.
+
+The [refinement proofs](../HoiminOracle/HoiminOracle/ChildLifecycleProofs.lean)
+project each valid finite history back to shared admission. They also show
+that dropping the waiter at any point preserves the rest of the execution
+except for the waiter flag. At a poll, the first ready branch wins.
+
+| Condition in priority order | Selection |
+| --- | --- |
+| Process token or output cancellation ready | Cancel |
+| Timer for the earlier local or run deadline ready | Time out |
+| Child wait ready | Take the wait result |
+| Nothing ready | Keep watching |
+
+The external start gate alone cannot cancel an attached child. A later
+token publication cannot revise a selection. The
+[history proof](../HoiminOracle/HoiminOracle/ChildLifecycleTrace.lean)
+reconstructs the admission samples and reads milestones from the event
+stream. Every settled trace releases the token lock and the external
+lock, starts watching, makes one selection, records process and output
+evidence in order and finishes the task. Until then, this request blocks
+a successful drain even after both completion guards have dropped.
+The two evidence bits remain independent at settlement.
+
+The [case generator](../HoiminOracle/HoiminOracle/ChildLifecycleCases.lean)
+covers all 16 poll inputs and 80 schedules. Each schedule combines an
+external request or none, five cancellation patterns, four clock patterns
+and two waiter lifetimes. The run deadline is four seconds from the
+origin. In one pattern the final admission read passes at zero and the
+clock advances to five seconds before the call. The child still starts.
+With no cancellation ready it times out on the first ready timer poll.
+
+The [Rust replay](../../crates/hoimin-cli/src/process/admission_reads/lifecycle.rs)
+reads the [generated cases](../HoiminOracle/corpus/child-lifecycle.jsonl).
+It tests the selector with controlled futures, then runs real subprocesses
+on the portable backend. It checks mutexes before and after attachment,
+publication flags, all three activity counters, the selected branch and
+shutdown reports. In 40 schedules the caller drops its future immediately
+after the first poll. The clock resumes after selection so cleanup retries
+can run. The replay observes 48 cancellations, 24 timeouts and 8 exits.
+
+The model takes timer and wait readiness as inputs. It makes no progress
+guarantee about the OS or Tokio. Process and output evidence are inputs
+from cleanup, and the real-child cases expect both to succeed. The model
+reports one request's contribution at a paused checkpoint. Concurrent
+drain snapshots, prior failures on a reused handler and backend close
+errors are outside this check.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-child-lifecycle corpus/child-lifecycle.jsonl)
+cargo test --locked -p hoimin-cli --lib process::admission_reads::lifecycle
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
