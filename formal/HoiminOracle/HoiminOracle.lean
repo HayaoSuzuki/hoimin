@@ -283,6 +283,7 @@ import HoiminOracle.ChildLifecycleTrace
 import HoiminOracle.ChildLifecycleCases
 import HoiminOracle.DrainAccounting
 import HoiminOracle.DrainAccountingProofs
+import HoiminOracle.DrainSnapshot
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
