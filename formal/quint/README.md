@@ -4997,6 +4997,35 @@ sources still require review and runtime checks.
 cargo test --locked -p hoimin-cli --lib -- shell_drain direct_baseline_effect direct_mutant_effect cancellation_under_the
 ```
 
+### Pending effects and retries
+
+[EffectQueue](../HoiminOracle/HoiminOracle/EffectQueue.lean) derives the
+pending bit from the completion ledger at dequeue. A pop followed by
+a retry restores the same head before the next machine transition.
+A sweep removes stale entries without reordering the survivors.
+The [proofs](../HoiminOracle/HoiminOracle/EffectQueueProofs.lean)
+show that submissions, any held grant and the remaining queue have
+strictly increasing IDs. After retirement with no outstanding grant,
+no old ID can reach the dispatch lock or be inserted. This assumes
+that the machine returns each batch in fresh allocation order.
+
+The [replay](../HoiminOracle/HoiminOracle/EffectQueueReplay.lean)
+produces traces of that model. The [cases](../HoiminOracle/HoiminOracle/EffectQueueCases.lean)
+combine three early stops, one repeated late stop kind and two cleanup
+outcomes. A disk stop can protect an existing run_started request.
+Deferred cleanup puts the request back before reporting its failure.
+The [Rust driver](../../crates/hoimin-cli/src/shell/tests/effect_queue.rs)
+compares queue snapshots and retired IDs for [162 histories](../HoiminOracle/corpus/effect-queue.jsonl).
+The initial target request uses a placeholder ledger kind because it
+is always retired before any reply. Scheduler unit tests also reconstruct
+the queue from actual transition outputs, accepted completions and stop
+outcomes. These tests do not prove all asynchronous schedules.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_process_output -- --check-effect-queue corpus/effect-queue.jsonl)
+cargo test --locked -p hoimin-cli --lib effect_queue
+```
+
 ### Shutdown budgets near the clock limit
 
 [ShutdownWindow](../HoiminOracle/HoiminOracle/ShutdownWindow.lean)
