@@ -15,6 +15,7 @@ import HoiminOracle.CancellationPoolOutstanding
 import HoiminOracle.TimedAdmissionCases
 import HoiminOracle.AdmissionReadsCases
 import HoiminOracle.SharedAdmissionTable
+import HoiminOracle.ChildLifecycleCases
 import HoiminOracle.BaselineTransitions
 import HoiminOracle.FinalDiskSampleModel
 import Lean.Data.Json
@@ -455,6 +456,45 @@ def renderSharedCorpus : String :=
       ("expired", Lean.toJson f.expired),
       ("edges", Lean.toJson (node.edges.map fun (op, dest) => (sharedOp op, dest)))]).compress ++ "\n")
 
+private def childWinner : Option HoiminOracle.ChildLifecycle.Winner → String
+  | some .cancelled => "cancelled"
+  | some .timeout => "timeout"
+  | some .exited => "exited"
+  | none => "pending"
+
+private def childRow (s : HoiminOracle.ChildLifecycle.State) : Lean.Json :=
+  let (task, process, output) := s.phase.guards
+  Lean.Json.mkObj [
+    ("held", Lean.toJson [s.phase.locks.1, s.phase.locks.2]),
+    ("flags", Lean.toJson [s.gates.external == .set, s.gates.token == .set]),
+    ("active", Lean.toJson [task, process, output]),
+    ("drain", Lean.toJson [s.report.1, s.report.2]),
+    ("now", Lean.toJson s.gates.now),
+    ("winner", .str (childWinner s.phase.winner))]
+
+open HoiminOracle.ChildLifecycle in
+def renderChildCorpus : String :=
+  let choices := polls.map fun (token, r) =>
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("kind", .str "poll"),
+      ("ready", Lean.toJson [token, r.outputCancel, r.timer, r.wait]),
+      ("winner", .str (childWinner (choose (if token then .set else .live) r)))]).compress ++ "\n"
+  let traces := schedules.map fun c =>
+    let stop := match c.stop with
+      | .never => "never"
+      | .blocked => "blocked"
+      | .watching => "watching"
+      | .output => "output"
+      | .late => "late"
+    (Lean.Json.mkObj [
+      ("schema", Lean.toJson (1 : Nat)), ("kind", .str "child"),
+      ("external", Lean.toJson c.external), ("stop", .str stop),
+      ("detached", Lean.toJson c.detached), ("quick", Lean.toJson c.quick),
+      ("run", Lean.toJson runLimit), ("local", Lean.toJson c.localLimit),
+      ("at_spawn", Lean.toJson c.atSpawn), ("at_watch", Lean.toJson c.atWatch),
+      ("rows", Lean.toJson (((sample c).getD []).map childRow))]).compress ++ "\n"
+  String.join (choices ++ traces)
+
 private def resumeJson (item : ResumeCase) : Lean.Json :=
   let status (value : Option HoiminOracle.SessionAudit.Status) :=
     optionJson (value.map HoiminOracle.SessionAudit.statusName)
@@ -531,6 +571,9 @@ private def ensureAudit : IO (Except UInt32 Unit) := do
   unless HoiminOracle.SharedAdmission.Graph.audit && HoiminOracle.SharedAdmission.Graph.sensitive &&
       HoiminOracle.SharedAdmission.Graph.checkedTable do
     IO.eprintln "shared process admission graph or lock ownership changed"
+    return .error 2
+  unless HoiminOracle.ChildLifecycle.audit && HoiminOracle.ChildLifecycle.sensitive do
+    IO.eprintln "child lock release, wait selection or drain evidence changed"
     return .error 2
   unless resumeCases.length == 12 do
     IO.eprintln "process output resume cases do not cover the closed table"
@@ -626,6 +669,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-admission-reads", path] => checkCorpus path renderReadsCorpus
   | ["--output-shared-admission", path] => writeCorpus path renderSharedCorpus
   | ["--check-shared-admission", path] => checkCorpus path renderSharedCorpus
+  | ["--output-child-lifecycle", path] => writeCorpus path renderChildCorpus
+  | ["--check-child-lifecycle", path] => checkCorpus path renderChildCorpus
   | ["--output-utf8", path] => utf8Corpus writeCorpus path
   | ["--check-utf8", path] => utf8Corpus checkCorpus path
   | ["--output-resume", path] => writeCorpus path renderResumeCorpus
@@ -633,7 +678,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] => printSensitivity
   | ["--cases"] => printCases
   | _ =>
-      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
+      IO.eprintln "usage: generate_process_output (--output | --check | --output-drain | --check-drain | --output-spool | --check-spool | --output-spool-pairs | --check-spool-pairs | --output-spool-partial | --check-spool-partial | --output-spool-reversal | --check-spool-reversal | --output-spool-counter | --check-spool-counter | --output-baseline | --check-baseline | --output-baseline-delivery | --check-baseline-delivery | --output-baseline-handoff | --check-baseline-handoff | --output-baseline-serial | --check-baseline-serial | --output-shutdown-window | --check-shutdown-window | --output-cancellation-gate | --check-cancellation-gate | --output-cancellation-pool | --check-cancellation-pool | --output-timed-admission | --check-timed-admission | --output-admission-reads | --check-admission-reads | --output-shared-admission | --check-shared-admission | --output-child-lifecycle | --check-child-lifecycle | --output-utf8 | --check-utf8 | --output-resume | --check-resume) PATH | --sensitivity | --cases"
       return 2
 
 end HoiminOracle.ProcessOutput.Executable

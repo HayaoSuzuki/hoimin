@@ -279,6 +279,7 @@ import HoiminOracle.SharedAdmissionCases
 import HoiminOracle.SharedAdmissionTable
 import HoiminOracle.ChildLifecycle
 import HoiminOracle.ChildLifecycleProofs
+import HoiminOracle.ChildLifecycleCases
 import HoiminOracle.BaselineSerial
 import HoiminOracle.SharedSpoolReservationsModel
 import HoiminOracle.ReducePreparationCapacityModel
