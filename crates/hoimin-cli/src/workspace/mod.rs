@@ -667,6 +667,26 @@ pub struct CommandEnvironment {
     pub env: BTreeMap<OsString, OsString>,
 }
 
+impl CommandEnvironment {
+    /// Drop inherited aliases before applying the identity of this command.
+    pub(crate) fn set_execution_metadata(&mut self, run_id: &str, mutant_id: Option<&str>) {
+        let reserved = [
+            "HOIMIN_WORKER_ROOT",
+            "HOIMIN_RUN_ID",
+            "HOIMIN_MUTANT_ID",
+            "HOIMIN_ENVIRONMENT_ID",
+        ];
+        self.env
+            .retain(|key, _| !reserved.iter().any(|name| key.eq_ignore_ascii_case(name)));
+        self.env
+            .insert("HOIMIN_WORKER_ROOT".into(), self.cwd.as_str().into());
+        self.env.insert("HOIMIN_RUN_ID".into(), run_id.into());
+        if let Some(id) = mutant_id {
+            self.env.insert("HOIMIN_MUTANT_ID".into(), id.into());
+        }
+    }
+}
+
 /// # Errors
 /// Returns `PythonPath` if the rewritten environment cannot be encoded.
 pub fn build_command_environment(

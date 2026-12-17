@@ -391,11 +391,7 @@ impl Runner {
         );
         let index = self.observations.len() as u64;
         let cancellation = ProcessCancellation::new();
-        crate::shell::set_execution_metadata(
-            &mut environment,
-            &self.run_id,
-            mutant.map(|m| m.id.as_str()),
-        );
+        environment.set_execution_metadata(&self.run_id, mutant.map(|m| m.id.as_str()));
         let limits = ProcessLimits {
             timeout: timeout.min(self.remaining()),
             max_output_bytes: self.config.limits.max_output.get(),

@@ -29,6 +29,7 @@
 //! [development guide]: https://github.com/HayaoSuzuki/hoimin/blob/main/docs/development/guides/contributing.md#shutdown-deadline-invariants
 
 mod blocking;
+mod environment;
 mod output;
 mod root;
 
@@ -335,6 +336,7 @@ pub enum ProcessError {
 /// drain report is an observation, not a gate preventing future requests.
 #[derive(Clone, Debug)]
 pub struct ProcessHandler {
+    environments: Option<Arc<environment::Pool>>,
     backend: ResourceBackend,
     backend_close: Arc<tokio::sync::Mutex<()>>,
     output_dir: Utf8PathBuf,
@@ -399,6 +401,8 @@ impl BackendClosePause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
+    /// External resources that could not be released after the last command.
+    pub environment_errors: Vec<String>,
     /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
     pub all_reaped: bool,
@@ -473,6 +477,7 @@ impl ProcessHandler {
     pub fn new(backend: ResourceBackend, output_dir: Utf8PathBuf) -> Self {
         Self {
             backend,
+            environments: None,
             backend_close: Arc::new(tokio::sync::Mutex::new(())),
             output_dir,
             output_budget: None,
@@ -599,6 +604,7 @@ impl ProcessHandler {
     }
 
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
+        let mut environment_errors = Vec::new();
         loop {
             let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
             #[cfg(test)]
@@ -611,7 +617,19 @@ impl ProcessHandler {
             if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
                 let all_reaped = !self.process_reap_failed.load(Ordering::Acquire);
                 let output_drains_joined = !self.output_drain_failed.load(Ordering::Acquire);
+                if let Some(pool) = &self.environments {
+                    if all_reaped && output_drains_joined {
+                        if let Some(errors) = pool.destroy(self, deadline).await {
+                            environment_errors.extend(errors);
+                            // Destruction uses this backend too. Recheck its evidence.
+                            continue;
+                        }
+                    } else {
+                        environment_errors.extend(pool.deferred());
+                    }
+                }
                 return ProcessDrainReport {
+                    environment_errors,
                     all_reaped,
                     output_drains_joined,
                     secondary_errors: self
@@ -622,7 +640,11 @@ impl ProcessHandler {
                 };
             }
             if tokio::time::Instant::now() >= deadline {
+                if let Some(pool) = &self.environments {
+                    environment_errors.extend(pool.deferred());
+                }
                 return ProcessDrainReport {
+                    environment_errors,
                     all_reaped: false,
                     output_drains_joined: false,
                     secondary_errors: Vec::new(),
@@ -742,6 +764,11 @@ impl ProcessHandler {
         match tokio::spawn(
             async move {
                 let _activity = activity;
+                if let Some(pool) = &self.environments
+                    && let Some(worker) = request.process.context.worker()
+                {
+                    return pool.run(&self, worker, request).await;
+                }
                 self.run_owned(request).await
             }
             .in_current_span(),

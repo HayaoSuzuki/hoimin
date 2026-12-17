@@ -361,6 +361,11 @@ pub enum RunEvent {
     SessionFinished(SessionFinished),
     OutputEmitted(OutputEmitted),
     CleanupFinished(CleanupFinished),
+    /// The workspace was released, but project-owned resources may remain.
+    EnvironmentCleanupFailed {
+        cleanup: CleanupFinished,
+        message: String,
+    },
     EffectFailed(EffectFailed),
     DiskStopRequested(DiskStopRequested),
     DeadlineReached,

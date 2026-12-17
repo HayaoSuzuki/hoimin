@@ -42,7 +42,9 @@ fn completion(event: &RunEvent) -> Option<EffectId> {
         RunEvent::ResultPersisted(v) => v.id,
         RunEvent::SessionFinished(v) => v.id,
         RunEvent::OutputEmitted(v) => v.id,
-        RunEvent::CleanupFinished(v) => v.id,
+        RunEvent::CleanupFinished(v) | RunEvent::EnvironmentCleanupFailed { cleanup: v, .. } => {
+            v.id
+        }
         RunEvent::EffectFailed(v) => v.id,
     })
 }

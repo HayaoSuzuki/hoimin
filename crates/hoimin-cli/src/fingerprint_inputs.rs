@@ -11,6 +11,8 @@ use crate::workspace::WorkspaceManifest;
 
 #[derive(Clone, Debug, thiserror::Error)]
 pub enum FingerprintInputError {
+    #[error("environment.config: {0}")]
+    Environment(String),
     #[error("fingerprint preparation stopped")]
     Stopped,
     #[error("fingerprint.include.invalid_glob: {0}")]
@@ -120,12 +122,26 @@ pub(crate) fn resolve_config_controlled(
         files.sort();
         files.dedup();
     }
-    resolve_controlled(
+    let mut records = resolve_controlled(
         &config.selection.root,
         &config.fingerprint_includes,
         &files,
         stopped,
-    )
+    )?;
+    if let Some(record) = crate::environment_config::fingerprint(&config.selection.root)
+        .map_err(FingerprintInputError::Environment)?
+    {
+        match records.binary_search_by(|entry| entry.path.cmp(&record.path)) {
+            Ok(i) if records[i] != record => {
+                return Err(FingerprintInputError::Environment(
+                    "pyproject.toml changed during preparation".into(),
+                ));
+            }
+            Ok(_) => {}
+            Err(i) => records.insert(i, record),
+        }
+    }
+    Ok(records)
 }
 
 pub(crate) fn recheck_config(

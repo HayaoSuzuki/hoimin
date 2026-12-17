@@ -1698,11 +1698,13 @@ fn prepare_shell_setup_controlled(
     .with_max_copy_bytes(config.limits.max_copy_size.get());
     boundary(ShellSetupBoundary::WorkspaceCreated);
     preparation_check(timing)?;
+    let hooks = crate::environment_config::Hooks::for_run(&config)?;
     let backend = resource_backend(&config).map_err(|error| error.to_string())?;
     boundary(ShellSetupBoundary::BackendCreated);
     preparation_check(timing)?;
     let process = Arc::new(
         ProcessHandler::new(backend, spool_path.join("process"))
+            .with_environments(config.selection.root.clone(), hooks)
             .with_run_output_budget(Arc::clone(&disk_budget)),
     );
     boundary(ShellSetupBoundary::ProcessCreated);
@@ -2526,8 +2528,12 @@ fn recheck_fingerprint_inputs(
         EffectFailed::other(id, "plan.fingerprint_input.changed", error.to_string())
     })?;
     let files = if config
-        .operators
-        .contains(hoimin_core::MutationOperator::ExceptionHierarchy)
+        .fingerprint_inputs
+        .iter()
+        .any(|r| r.path == crate::environment_config::PROJECT)
+        || config
+            .operators
+            .contains(hoimin_core::MutationOperator::ExceptionHierarchy)
     {
         config
             .fingerprint_inputs
@@ -2825,47 +2831,7 @@ fn set_worker_metadata<C: WorkspaceProcessContext>(
     environment: &mut crate::workspace::CommandEnvironment,
     context: &C,
 ) {
-    set_execution_metadata(environment, context.run_id(), context.mutant_id());
-}
-
-/// Applies the shared workspace identity policy, removing inherited case aliases.
-/// The session owns the run ID and supplies a mutant ID only for mutant runs.
-pub(crate) fn set_execution_metadata(
-    environment: &mut crate::workspace::CommandEnvironment,
-    run_id: &str,
-    mutant_id: Option<&str>,
-) {
-    for name in ["HOIMIN_WORKER_ROOT", "HOIMIN_RUN_ID", "HOIMIN_MUTANT_ID"] {
-        remove_environment_key(&mut environment.env, name);
-    }
-    environment.env.insert(
-        std::ffi::OsString::from("HOIMIN_WORKER_ROOT"),
-        std::ffi::OsString::from(environment.cwd.as_str()),
-    );
-    environment.env.insert(
-        std::ffi::OsString::from("HOIMIN_RUN_ID"),
-        std::ffi::OsString::from(run_id),
-    );
-    if let Some(mutant_id) = mutant_id {
-        environment.env.insert(
-            std::ffi::OsString::from("HOIMIN_MUTANT_ID"),
-            std::ffi::OsString::from(mutant_id),
-        );
-    }
-}
-
-fn remove_environment_key(
-    environment: &mut BTreeMap<std::ffi::OsString, std::ffi::OsString>,
-    name: &str,
-) {
-    let keys = environment
-        .keys()
-        .filter(|key| key.to_string_lossy().eq_ignore_ascii_case(name))
-        .cloned()
-        .collect::<Vec<_>>();
-    for key in keys {
-        environment.remove(&key);
-    }
+    environment.set_execution_metadata(context.run_id(), context.mutant_id());
 }
 
 async fn session(
@@ -3485,6 +3451,7 @@ async fn run_loop_context(
     let mut disk_monitor = None;
     let mut delivery_cleanup = CleanupProgress::NotAttempted;
     let mut finalization_errors = Vec::new();
+    let mut environment_errors = Vec::new();
     let mut finalization = match ExecutionFinalization::new() {
         Ok(finalization) => finalization,
         Err(error) => {
@@ -3694,6 +3661,7 @@ async fn run_loop_context(
                             control.observe_finalization_event("output_drained");
                         }
                     }
+                    environment_errors.extend(process_drain.environment_errors);
                     finalization_errors.extend(process_drain.secondary_errors);
                     let measurement_root = Arc::clone(&context.spool_dir.execution_root);
                     #[cfg(test)]
@@ -4916,6 +4884,12 @@ async fn run_loop_context(
             let targets_resolved = matches!(&event, RunEvent::TargetsResolved(_));
             let preflight_completed = matches!(&event, RunEvent::PreflightCompleted(_));
             let cleanup_finished = matches!(&event, RunEvent::CleanupFinished(_));
+            if !environment_errors.is_empty() && let RunEvent::CleanupFinished(cleanup) = event {
+                event = RunEvent::EnvironmentCleanupFailed {
+                    cleanup,
+                    message: std::mem::take(&mut environment_errors).join(", "),
+                };
+            }
             #[cfg(test)]
             let session_finished = matches!(&event, RunEvent::SessionFinished(_));
             #[cfg(test)]
@@ -5209,6 +5183,7 @@ async fn run_loop_context(
             .expect("outer finalization established a shutdown budget");
         report_admission.restrict_to(budget.deadline());
         let _disk_stats = disk_monitor.as_ref().map(DiskMonitor::stats);
+        finalization_errors.extend(environment_errors);
         let (process_reaped, output_drained, process_errors) = if finalization.safety_proven() {
             (true, true, Vec::new())
         } else {
@@ -5221,6 +5196,7 @@ async fn run_loop_context(
                 )
                 .await;
             let mut report = context.process.drain_until(budget.deadline()).await;
+            report.secondary_errors.extend(report.environment_errors);
             if let Err(error) = git_drain {
                 report.all_reaped = false;
                 report.secondary_errors.push(error);
@@ -14621,6 +14597,10 @@ mod tests {
                 ),
                 (OsString::from("HoImIn_RuN_Id"), OsString::from("parent")),
                 (OsString::from("hoimin_mutant_id"), OsString::from("parent")),
+                (
+                    OsString::from("Hoimin_environment_id"),
+                    OsString::from("stale"),
+                ),
             ]),
         };
 
@@ -14641,8 +14621,8 @@ mod tests {
             Some(&OsString::from("run-1"))
         );
         assert!(environment.env.keys().all(|key| {
-            !key.to_string_lossy()
-                .eq_ignore_ascii_case("HOIMIN_MUTANT_ID")
+            !key.eq_ignore_ascii_case("HOIMIN_MUTANT_ID")
+                && !key.eq_ignore_ascii_case("HOIMIN_ENVIRONMENT_ID")
         }));
         assert_eq!(
             environment

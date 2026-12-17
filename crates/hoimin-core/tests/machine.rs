@@ -2835,6 +2835,34 @@ fn cleanup_failure_reports_before_attempting_incomplete_session_finalization() {
 }
 
 #[test]
+fn environment_cleanup_failure_preserves_workspace_release_and_fails_the_run() {
+    let (state, cleanup) = waiting_for_cleanup();
+    let event = |released_reservations| RunEvent::EnvironmentCleanupFailed {
+        cleanup: CleanupFinished {
+            id: cleanup.id,
+            released_reservations,
+        },
+        message: "unreleased database".into(),
+    };
+    let error = transition(state.clone(), event(Vec::new())).unwrap_err();
+    assert_eq!(error.code(), "machine.cleanup.reservation_mismatch");
+    let (state, effects) = transition(state, event(cleanup.reservations)).unwrap();
+    let id = effect_id(find_effect(&effects, |effect| {
+        matches!(effect, RunEffect::EmitOutput(value)
+            if matches!(&value.event, OutputEvent::Diagnostic(d) if d.code == "environment.destroy"))
+    }));
+    let (_, effects) = transition(state, RunEvent::OutputEmitted(OutputEmitted { id })).unwrap();
+    let (_, summary) = effects.iter().find_map(run_finished_effect).unwrap();
+    assert!(!summary.complete);
+    assert_eq!(summary.exit_code, 2);
+    assert_eq!(summary.disk.cleanup.len(), 1);
+    assert_eq!(
+        summary.disk.cleanup[0].status,
+        hoimin_core::DiskCleanupStatus::Clean
+    );
+}
+
+#[test]
 fn deferred_cleanup_failure_is_reported_as_deferred() {
     let (state, cleanup) = waiting_for_cleanup();
     let (state, effects) = transition(
