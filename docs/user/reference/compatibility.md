@@ -19,6 +19,16 @@ past decisions; their minor-version increases and preservation guidance are
 not requirements for future work. Repository test and release CI continues to
 validate the current implementation.
 
+## Project environment hooks
+
+[`run` and `verify`](../guides/usage.md#tests-that-use-a-database-or-queue)
+execute configured project hooks. The root `pyproject.toml`, if present,
+must be readable UTF-8 TOML in a regular file of at most 1 MiB. When
+`[tool.hoimin.environment]` is present it joins the fingerprint inputs.
+Regenerate existing plans and start a new session when enabling or changing
+hooks. The worker command environment reserves `HOIMIN_ENVIRONMENT_ID`
+and clears inherited aliases. No CLI flag or saved schema changes.
+
 ## Standard-library contract mutations
 
 Fresh runs and plans enable additional Unicode, string, iterator, encoding, URL,

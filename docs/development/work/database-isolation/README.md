@@ -8,39 +8,55 @@ reuse dirty state. Test this with a disposable SQLite row, two workers and
 two mutations. Separate concurrent overwrite from serial residue. Compare
 candidate IDs and observations, not completion order or just the score.
 
-**Round 2. Who restores it?** For a closed database file, use the existing
-pristine workspace copy and reset. For a service outside the workspace, give
-each invocation a fresh owner and preallocate one seeded namespace for the
-baseline and one per selected candidate before verification. This trades
-space for eliminating in-command provisioning and reset. A single baseline
-is sufficient only under equivalent initial states, configuration and test
-semantics. Prove isolation under these premises and exercise both strategies.
+**Round 2. Who restores it?** Use workspace reset for a closed database
+file. For external services, hoimin controls the lifecycle and the project
+implements three commands. A successful create or reset certifies an
+equivalent seed. One baseline is sufficient only if data, configuration
+and test semantics agree across all workers. The baseline worker must
+reset before testing its first mutant.
 
-**Round 3. What if a transition fails?** Reject partial provisioning before
-dispatch. Require successful reset before reuse even after timeout. Quarantine
-on failure. On cancellation stop scheduling, drain before destruction and
-report cleanup failures separately. A normal nonzero exit cannot identify
-setup failure. Keep that limitation visible even for the recommended design.
+**Round 3. What if a transition fails?** Quarantine incomplete creation
+and failed reset. Stop scheduling and report an infrastructure error.
+Cancellation closes admission, including between hook and test. Destruction
+requires process and output drain and an independent cancellation token.
+A project must additionally stop external writers that the backend cannot
+observe. An ordinary test exit cannot identify setup failure.
 
-**Round 4. What should hoimin own?** Evaluate the guide against those gates.
-A worker number would simplify naming but cannot enforce freshness. Hooks
-would need independent failure classification, deadlines, cancellation,
-recovery, session compatibility and cleanup ownership. Revisit them if
-neither copying nor provisioning ahead of time fits the resource budget.
+**Round 4. What should hoimin own?** Publish one opaque handle per active
+worker. Reserve it before creation, so partial allocations receive cleanup.
+Retain it across workspace resets. Generate fresh handles on resume.
+Keep database names, migrations, queues and optional Compose configuration
+in the project. Compose alone cannot choose a seed or route connections.
 
 ## Design review
 
-A per-worker wrapper with lazy setup scores 5/8 (6.25/10). It leaks lifecycle
-ordering into tests, makes callers distinguish ambiguous exits, and hides
-the boundary between cancellation and disposal. Move preparation before
-execution, use immutable inputs and document the ownership boundary.
-The proposed design scores 8/8 (10/10) on the design checklist. Each owner
-has one purpose. The test opens one path. Provisioning can change behind that
-path. The interface specifies seed and lifetime. Review checks the cost of
-adding hooks. Each owner hides its own recovery policy. The guide identifies
-both owners. The investigation explicitly budgets design and verification
-before changing the interface. This score evaluates complexity, not evidence
-of correctness.
+The initial recommendation to preallocate a resource per command scored
+5/8 (6.25/10) on re-evaluation. It made every caller understand candidate
+selection, baseline mapping, cancellation and resource ownership. Its
+storage requirement grew with the number of mutants. A worker number alone
+also leaves callers responsible for separating failed setup from test exits.
+
+The revised interface hides dispatch, reuse, interruption and failure
+classification in one pool. The project needs only a resource name and
+three operations. A different database implementation can preserve all
+three contracts. For N mutants on W active workers, the uninterrupted
+path uses W resources and N + 1 + W hook processes. A costly reset can
+dominate short tests. Use workspace copies for self-contained files.
+
+The boundary has costs. Hooks execute trusted project code outside the
+mutated workspace. Command success must certify real service readiness.
+The project still owns recovery after a crash and must prove that remote
+writers have stopped. Automatic config discovery also makes the root
+`pyproject.toml` an input to preparation. These obligations remain
+visible in the [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
+
+The revised design meets seven of the eight review criteria (8.75/10).
+The remaining issue is change isolation. Replacing a hook script can
+require updating `--fingerprint-file` in the invocation as well as the
+hook command. Co-locating a declaration of hook inputs with the commands
+would let callers keep their invocation when a script moves. For now,
+use the existing fingerprint options and review these inputs alongside
+any hook change.
 
 ## Correspondence and scope
 
@@ -51,15 +67,22 @@ of correctness.
 | Independent fresh resources | Private cells | Copied database or preallocated files, same IDs and statuses | strict |
 | Interrupted dirty writer | Timeout, reset, next start | One worker, committed row, CLI timeout, next row | strict |
 | Nonzero setup exit | Raw observation | Wrapper exits before testing, JSONL status | strict |
-| Provision/reset failure, cancellation, disposal | Stop, no reuse, cleanup result | Abstract ownership protocol, no injected OS faults | model-only |
+| Managed setup and reuse | Reserve, seed, launch, dirty | Ordered per-ID hook calls and committed rows, serial and parallel | strict |
+| Partial create and reset failure | Quarantine | Exit 75 from each hook, no affected test, diagnostic, destroy | strict |
+| Hook timeout and cancellation | Closed gate, reap | Sleeping reset, local timeout or Unix SIGINT, cleanup call | strict |
+| Destruction failure | Leaked | Nonzero destroy exit after releasing the fixture, incomplete report | strict |
+| Unknown process drain, hard crash, peer races | Global drain prerequisite | No injection of a remote leak or unobservable writer | model-only |
 
-The CLI supplies the root and identities in `shell.rs` (`HOIMIN_WORKER_ROOT`,
-`HOIMIN_RUN_ID`, `HOIMIN_MUTANT_ID`). The machine in
-`crates/hoimin-core/src/machine.rs` gates reuse on `ResetWorker`. Workspace
-reset owns files, not service state. `report.rs` classifies termination and
-output collection, without interpreting stderr. The exercise uses no session.
-Infrastructure errors (missing evidence, unexpected exit, broken barrier or
-unplanned timeout) invalidate an experiment. No internal fixtures are needed.
+The pool in `crates/hoimin-cli/src/process/environment.rs` represents
+creating, resetting, ready and running as one exclusive reservation held
+by the owned lifecycle. An available lease is dirty. Only a successful
+preparation permits the test spawn. A failed reservation stays unavailable.
+The shutdown path consumes the lease map once. It waits for tracked
+lifecycle, process and output counters before destruction and checks them
+again before closing the backend. A failed destroy carries the successful
+workspace release through `RunEvent::EnvironmentCleanupFailed`.
+Preparation errors use the existing effect failure path. They produce no
+executed verdict. The machine still gates file reuse on `ResetWorker`.
 
 Quint models shared memory. Each worker has a phase and the database records
 the last committed writer. A command samples the seed, writes, then reads.
@@ -71,24 +94,21 @@ enforcement, or proof of SQLite or Rust internals is implied.
 
 ## Experiment and decision
 
-Use the [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
-For these cases the guide and existing IDs suffice. Keep provisioning in
-the project. Adding a Compose file argument would leave seed selection,
-routing, writer drain, failure reporting and recovery unspecified. Compose
-can own an entire disposable invocation, but two workers can still share
-one table on the same server. If the cost of fresh copies prevents this
-approach, the next design question is a separate infrastructure failure
-channel and worker quarantine for managed pools.
+The original controls below compare copying and preallocation with unsafe
+sharing. They establish the need for isolation and a separate setup
+failure channel. The managed replay exercises the resulting CLI protocol.
 
 Run the following from the repository root with Python 3.14, the repository
 Rust toolchain and the development dependencies. The probe opts into the
-portable best-effort memory policy. The second replay additionally requires
+portable best-effort memory policy. The PostgreSQL runs additionally require
 Docker Compose and a PostgreSQL 18 image. Only SQLite runs in CI.
 
 ```sh
 cargo build --locked -p hoimin-cli --bin hoimin
 python tests/fixtures/database_isolation/replay.py target/debug/hoimin
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin
 python tests/fixtures/database_isolation/replay.py target/debug/hoimin --postgres
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin --postgres
 cargo test --locked -p hoimin-core --test machine -- baseline_restoration reset_failure_is_fatal baseline_success_requires_owned_restoration
 ```
 
@@ -136,6 +156,27 @@ took 0.506 s and 0.718 s respectively. These wall times include client
 processes and barriers, exclude Compose startup and teardown and do not
 predict a real application's migration, throughput or storage costs.
 
+## Managed replay
+
+[managed.py](../../../../tests/fixtures/database_isolation/managed.py)
+checks the eight rows generated by Lean against the CLI. It orders calls
+within each handle, allows either worker to finish first and compares
+verdicts by candidate ID. The parallel case uses `run`, the others use
+`verify`. A changed configuration must invalidate a saved plan before any
+hook runs. Fixture logs record run, worker root, handle and phase. Each
+admitted test records its initial and final row. Hook output stays private.
+
+On macOS with CLI `621d64f1` and replay `724da235`, all eight SQLite
+cases matched. The PostgreSQL 18.7 Compose replay matched serial, parallel
+and failed reset. Both backends produced survived / killed for the same
+two mutations with one and two workers. Each started with the seed.
+The two-worker run used two creates, one reset and two destroys. SQLite
+also reproduced timeout / killed after a committed mutation timed out.
+Create failure, reset failure and reset timeout exited 2 without a mutant
+test. Reset failure closed the announced candidate as `not_run`. Cancellation
+closed both selected IDs as `not_run`. Destroy failure retained both verdicts and exited 2. SIGINT during
+reset exited 130 after destruction. Windows CI skips the Unix signal case.
+
 ## Formal checks
 
 After installing the pinned tools, reproduce the model checks from the
@@ -145,26 +186,48 @@ repository root. Use the same resource guard as CI for Lean.
 (
   cd formal/quint
   q=node_modules/.bin/quint
+  "$q" typecheck managed_environment.qnt
+  "$q" test managed_environment_test.qnt --backend=typescript
+  "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked
   "$q" typecheck database_isolation.qnt
   "$q" test database_isolation_test.qnt --backend=typescript
   "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); i=next(i for i,m in enumerate(MODELS,1) if m.main=="database_isolation"); verify(update=False,simulate_only=True,shard=(i,n))'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
     python tools/lean_resource_guard.py --timeout-seconds 20 --rss-limit-mib 2048 \
       --sample-ms 200 --stats "${TMPDIR:-/tmp}/database-isolation-lean.json" -- "$@"
   }
+  check_isolation lake build generate_managed_environment
+  check_isolation lake exe generate_managed_environment -- --sensitivity
+  check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
 ```
 
-Quint passed 10 scenarios and sampled 5,000 traces through at most 24 steps.
+For `managed_environment`, Quint passed ten scenarios and 5,000 sampled
+traces through 24 steps. Observations included 59 overlapping schedules,
+112 timeouts and 99 detections. The negative control bypassed the seed
+after the baseline and violated Safety. The four recorded ITF traces
+were regenerated and checked. Lean proves that admission requires a ready
+handle and an open gate, only a running test can produce a kill, quarantine
+prevents later admission and destruction requires a drain certificate.
+For arbitrary accepted local histories, creation and destruction counts
+agree with the final phase and are each at most one. Gate observations are
+premises in this projection. Quint exercises their composition across two
+workers. The Lean sensitivity check rejects premature, stale and duplicate
+operations. Neither check proves scheduler fairness, UUID uniqueness,
+the drain certificate itself or recovery after process death.
+
+For the original `database_isolation` model, Quint passed 10 scenarios and sampled 5,000 traces through at most 24 steps.
 The seven observations above occurred in 1,255, 43, 24, 260, 704, 5,000
 and 23 traces respectively. The CI control `skipBaselineResetStep`
 violated Safety. Other controls expose peer overwrite and stale state

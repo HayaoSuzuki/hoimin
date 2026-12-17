@@ -49,7 +49,12 @@ negative control skips the baseline reset. Deterministic tests also share
 a cell and retain a timed-out write. Terminal cleanup success and reported
 leaks intentionally end the trace. The independent Lean model proves
 per-cell preservation and noninterference for arbitrary peer updates.
-Keep both models and the CLI observations aligned when changing this contract.
+The companion `managed_environment` simulation separates reservation,
+hook completion, admission, child exit, global drain and per-handle
+destruction. It covers lazy allocation, shared shutdown after partial
+setup, quarantine and destruction failure. Its negative control admits
+an unseeded handle after the baseline. Keep the models and CLI observations
+aligned when changing this contract.
 
 For a model-to-implementation mismatch, see the developer skill
 [Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).

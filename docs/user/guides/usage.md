@@ -704,63 +704,96 @@ before reuse, including after a timeout. A failed workspace reset stops
 execution. Budget for the pristine copy, one copy per worker and comparison
 or rewriting of changed bytes on reset.
 
-#### An external service
+#### A managed environment per worker
 
-For a small selection, prepare one disposable resource per **command**.
-The project can do this without a worker number.
+For PostgreSQL or a queue outside the workspace, put the following table
+in the project root's `pyproject.toml`. Use a trusted project. Running
+tests enables the commands in this table with your user's permissions.
+Omit the table for projects that need no setup.
 
-1. Save a [plan](#plan-and-verify-with-an-agent) with the desired `--jobs`
-   and a test wrapper as its command. Choose explicit candidate IDs.
-2. Outside the copied project, create a fresh directory for this invocation.
-   Provision the baseline and each selected ID from the same seed. Validate
-   the schema, data and settings for every resource. On any failure, stop
-   before `verify` and clean up the partial allocation.
-3. Write a mapping to that directory and pass its absolute path to the wrapper
-   through an inherited environment variable. Run `hoimin verify PLAN.json
-   --candidate ID1 --candidate ID2`. The wrapper selects a resource before
-   importing the application. For example, for a test suite that reads
-   `TEST_DATABASE`, use a JSON object whose keys are `baseline` and the full
-   candidate IDs and whose values are database names.
+```toml
+[tool.hoimin.environment]
+create = ["python", "scripts/environment.py", "create"]
+reset = ["python", "scripts/environment.py", "reset"]
+destroy = ["python", "scripts/environment.py", "destroy"]
+timeout = "60s"
+```
 
-    ```python
-    import json
-    import os
-    import sys
-    from pathlib import Path
+```bash
+hoimin run --source src --jobs 2 --fingerprint-file scripts/environment.py -- python -m pytest tests/functional
+```
 
-    databases = json.loads(Path(os.environ["TEST_DB_MAP"]).read_text())
-    key = os.environ.get("HOIMIN_MUTANT_ID", "baseline")
-    os.environ["TEST_DATABASE"] = databases[key]
-    os.execv(sys.executable, [sys.executable, "-m", "pytest", "-q"])
-    ```
+Apply the [platform memory policy](#before-execution) as needed. Each hook
+is an argument array, launched directly from the **original project root**.
+Tests still run in the worker copy. All four commands receive the same
+`HOIMIN_ENVIRONMENT_ID` for that worker, a fresh `h` followed by 32 lowercase
+hex digits. Use it as a test database name or namespace. For example,
+a project that reads `TEST_DATABASE` can set it before importing the app.
 
-Make sure the framework actually uses that **test** database, including any
-child processes, connection pools and background workers. If it creates
-its own database, configure its test-name override and avoid sharing a
-reused test database. One baseline suffices when every command starts with
-equivalent data and configuration. If environments differ, validate each
-independently before proceeding. One baseline cannot certify those differences.
+```python
+import os
 
-For PostgreSQL, an idle, migrated template can supply the copies with
-[`CREATE DATABASE … TEMPLATE …`](https://www.postgresql.org/docs/18/sql-createdatabase.html).
-Disconnect template clients first. For N candidates this costs N + 1 copies
-plus the template. Use smaller batches if necessary. Docker Compose is
-optional. A unique Compose project per invocation can own one server for
-these databases. A project name alone does not isolate clients of the same
-database, fixed host ports, bind mounts or external volumes. Give queues,
-caches and consumers separate namespaces too. Avoid irreversible calls to
-shared APIs. Limit connections, concurrency, storage and memory at the
-service itself. Hoimin's process limits do not bound an independent server.
+os.environ["TEST_DATABASE"] = os.environ["HOIMIN_ENVIRONMENT_ID"]
+```
 
-A smaller pool keyed by the invocation and `HOIMIN_WORKER_ROOT` requires a
-verified reset **before every command**, including the first mutant after
-baseline. Treat the root as opaque. `HOIMIN_RUN_ID` helps correlate logs but
-can be reused on resume. Drain old writers before reset. If reset fails or
-drain is uncertain, quarantine that resource and stop the run. A wrapper
-alone cannot retire a hoimin worker. Prefer preallocation when in-command
-recovery would be necessary.
+Configure the framework's actual test database name, including any child
+processes and connection pools. Require the ID in managed tests. Never
+fall back to a shared database. Hook processes cannot export variables to
+later commands. For dynamic connection details, use a private registry
+outside the workspace keyed by this ID. Hooks also receive
+`HOIMIN_WORKER_ROOT` and `HOIMIN_RUN_ID`. Only a mutant test gets
+`HOIMIN_MUTANT_ID`. A resumed run can reuse its run ID and gets fresh
+environment IDs.
+
+Implement the three commands in the project. Exit zero only after verifying
+the operation. The [example hooks](../../../tests/fixtures/database_isolation/hooks.py)
+exercise this protocol with disposable SQLite files and PostgreSQL databases.
+
+| Hook | When hoimin calls it | What the project must do |
+| --- | --- | --- |
+| `create` | Before the first test on each worker, including the baseline | Allocate a private resource, migrate it and verify the seed. Record ownership for recovery. |
+| `reset` | Before every later test on that worker, including after the baseline or a timeout | Stop external writers, restore the same seed and verify the result. Fail if drain or freshness is uncertain. |
+| `destroy` | Once at shutdown for each attempted allocation after tracked processes and output settle | Release only the named resource. Accept an absent or partially created resource. |
+
+A single baseline suffices when every worker starts with equivalent data,
+configuration and test behavior. With N mutants, W active workers and one
+baseline, an uninterrupted run executes W creates, N + 1 − W resets and W
+destroys. W is bounded by `--jobs`. For PostgreSQL an idle, migrated
+[template database](https://www.postgresql.org/docs/18/sql-createdatabase.html)
+can supply the copies. Disconnect template clients first. Include the cost
+of closing connections, restoring sequences and verifying the seed.
+
+Docker Compose is optional. A unique Compose project can own one server
+for the run. Isolate databases within it and avoid shared host ports,
+bind mounts or external volumes. Give queues, caches and consumers private
+namespaces too. Limit connections, concurrency, storage and memory on the
+service itself. Process limits cannot constrain an independent server or
+undo external API calls.
+
+The default hook timeout is 60 seconds per command. It is separate from
+test timeouts. Preparation consumes the run budget and destruction uses
+the remaining shutdown budget. Hooks inherit the process resource limits.
+Hoimin drains and discards their output. Write any recovery records to a
+project-controlled location outside the worker.
+
+`plan` records the configuration without running hooks. `run` and `verify`
+provision only for actual baseline and mutant commands. The entire
+`pyproject.toml` is automatically fingerprinted when the table is present.
+Track scripts, seed inputs and relevant environment variables explicitly
+with `--fingerprint-file` and `--fingerprint-env`. Regenerate plans and
+start a fresh session when those inputs change. The separate `reduce`
+runner does not manage external services.
 
 #### Failures and cleanup
+
+A failed or timed-out `create` or `reset` stops the run with an error
+diagnostic (`environment.create` or `environment.reset`). The affected test
+does not start and the worker cannot be reused. An announced mutant whose
+test never started receives `not_run`. A failed `destroy` produces
+`environment.destroy` even if workspace cleanup succeeded. These infrastructure
+failures normally exit 2 with an incomplete report. An interrupt takes
+precedence. After cancellation, hoimin attempts cleanup within the shutdown
+budget. Check any reported IDs for resources requiring manual recovery.
 
 A wrapper that exits 75 on setup failure can still produce `killed`. No
 ordinary nonzero exit code distinguishes that failure from a test failure.

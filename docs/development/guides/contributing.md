@@ -2408,10 +2408,14 @@ under `context`; obsolete sibling metadata and missing context fields fail
 deserialization. This internal change does not change public report schemas.
 
 The shell prepares workspace commands only from baseline or mutant contexts.
-It removes inherited `HOIMIN_WORKER_ROOT`, `HOIMIN_RUN_ID` and `HOIMIN_MUTANT_ID`
+It removes inherited `HOIMIN_WORKER_ROOT`, `HOIMIN_RUN_ID`, `HOIMIN_ENVIRONMENT_ID` and `HOIMIN_MUTANT_ID`
 case-insensitively, then writes the actual worker root and required run ID.
 Mutant commands also receive their required mutant ID; baseline commands have
 no mutant variable. Empty supplied IDs retain their existing meaning.
+For [managed environments](../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+the process handler supplies a fresh ID per worker. It registers both the
+preparation hook and the test under one lifecycle, then registers destruction
+under the same drain counters before closing the backend.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource
