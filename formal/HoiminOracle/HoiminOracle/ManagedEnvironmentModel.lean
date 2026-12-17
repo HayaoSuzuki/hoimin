@@ -96,4 +96,67 @@ theorem bounds {t : Slot} {es : List Event} (h : Trace .unused es t) :
   have a := accounting h
   cases t <;> simp [allocated, destroyed] at a <;> omega
 
+-- Digests represent the canonical sorted, deduplicated manifest. A missing
+-- lookup also represents a malformed definition or unreadable input.
+structure Binding where
+  name : String
+  project : String
+  inputs : List (String × String)
+  deriving DecidableEq, Repr
+
+inductive Selection where
+  | plain | managed (binding : Binding)
+  deriving DecidableEq, Repr
+
+abbrev ReadProject := String → Option (String × List (String × String))
+
+def selectEnvironment (read : ReadProject) : Option String → Option Selection
+  | none => some .plain
+  | some name => (read name).map fun (project, inputs) => .managed ⟨name, project, inputs⟩
+
+def verifyEnvironment (read : ReadProject) (plan : Selection) : Bool :=
+  let name := match plan with | .plain => none | .managed b => some b.name
+  decide (selectEnvironment read name = some plan)
+
+theorem plain_independent (read : ReadProject) :
+    selectEnvironment read none = some .plain ∧ verifyEnvironment read .plain := by
+  simp [verifyEnvironment, selectEnvironment]
+
+theorem unknown_rejected (read : ReadProject) (name : String) (h : read name = none) :
+    selectEnvironment read (some name) = none := by simp [selectEnvironment, h]
+
+theorem verify_iff_bound (read : ReadProject) (b : Binding) :
+    verifyEnvironment read (.managed b) ↔ read b.name = some (b.project, b.inputs) := by
+  cases h : read b.name with
+  | none => simp [verifyEnvironment, selectEnvironment, h]
+  | some pair =>
+    obtain ⟨project, inputs⟩ := pair
+    cases b
+    simp [verifyEnvironment, selectEnvironment, h]
+
+theorem reject_changed_input (read : ReadProject) (b : Binding) (project : String)
+    (inputs : List (String × String)) (h : read b.name = some (project, inputs))
+    (file : String × String) (declared : file ∈ b.inputs) (missing : file ∉ inputs) :
+    ¬verifyEnvironment read (.managed b) := by
+  rw [verify_iff_bound, h]
+  intro eq
+  have same : inputs = b.inputs := congrArg Prod.snd (Option.some.inj eq)
+  exact missing (same.symm ▸ declared)
+
+-- Sealing precedes evidence collection. A retry can strengthen evidence
+-- without reopening admission. Slot accounting above covers repeated drains.
+def closeGate (g : Gate) : Gate := if g = .drained then .drained else .closed
+
+def certify (g : Gate) (active : Nat) (reaped output : Bool) : Gate :=
+  if g = .closed ∧ active = 0 ∧ reaped ∧ output then .drained else g
+
+theorem certificate (n : Nat) (r o : Bool) :
+    certify .closed n r o = .drained ↔ n = 0 ∧ r ∧ o := by
+  simp [certify]
+
+theorem no_reopen (g : Gate) (n : Nat) (r o : Bool) (s : Slot) :
+    step (certify (closeGate g) n r o) s .launch ≠ some .running := by
+  rw [Ne, admission]
+  cases g <;> simp [certify, closeGate] <;> split <;> simp
+
 end HoiminOracle.ManagedEnvironment

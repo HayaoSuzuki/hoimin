@@ -148,6 +148,7 @@ structure Input where
   excludes : List String := []
   sourceRoots : List String := []
   environment : Environment := .untracked
+  workerEnvironment : Option String := none
 
 private def sourceBytes (source : Source) : Bytes :=
   sized (utf8 source.path) ++ sized source.hash
@@ -201,7 +202,9 @@ def sections (input : Input) : List (Nat × Bytes) :=
   , (11, stringList input.excludes)
   , (12, stringList input.sourceRoots)
   , (13, environmentBytes input.environment)
-  ]
+  ] ++ (match input.workerEnvironment with
+    | none => []
+    | some name => [(14, utf8 name)])
 
 def schemaVersion : Nat := 13
 

@@ -3304,6 +3304,14 @@ MODELS = (
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("managed_environment_test.qnt", "managed_environment_test"),
     ),
+    Model(
+        "environment_selection.qnt",
+        "environment_selection",
+        "environment_selection",
+        simulation_only=True,
+        simulation_mutant_step="omitSeedStep",
+        test_suite=("environment_selection_test.qnt", "environment_selection_test"),
+    ),
 )
 
 

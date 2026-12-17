@@ -56,6 +56,12 @@ def expected (c : Case) : Json := Id.run do
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
 def sensitivity : Bool :=
+  let read : ReadProject := fun _ => some ("project", [("seed", "old")])
+  verifyEnvironment read .plain &&
+  verifyEnvironment read (.managed ⟨"functional", "project", [("seed", "old")]⟩) &&
+  !verifyEnvironment read (.managed ⟨"functional", "project", [("seed", "new")]⟩) &&
+  decide (certify .closed 0 true false = .closed) &&
+  decide (certify .closed 0 true true = .drained) &&
   schedules.all (fun c => c.workers.all fun es =>
     replay es == some (if es.contains .leak then Slot.leaked else .done)) &&
   (replay (base ++ [.launch])).isNone &&
