@@ -16,13 +16,16 @@ def record(directory, phase):
     if not re.fullmatch("h[0-9a-f]{32}", name):
         raise ValueError(name)
     worker = Path(os.environ["HOIMIN_WORKER_ROOT"]).resolve()
-    if phase != "test":
-        if "HOIMIN_MUTANT_ID" in os.environ or Path.cwd() != directory / "project":
-            raise ValueError("invalid hook environment")
-    elif Path.cwd() != worker:
-        raise ValueError("invalid worker environment")
+    project = directory / "project"
+    cwd = {project: "project", worker: "worker"}.get(Path.cwd(), "other")
+    view = [
+        phase,
+        cwd,
+        "project" if worker == project else "worker",
+        "mutant" if "HOIMIN_MUTANT_ID" in os.environ else "none",
+    ]
     with (directory / f"{name}.calls").open("a") as log:
-        print(phase, os.environ["HOIMIN_RUN_ID"], worker, file=log)
+        print(json.dumps([view, os.environ["HOIMIN_RUN_ID"], str(worker)]), file=log)
     return name
 
 

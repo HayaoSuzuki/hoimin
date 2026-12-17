@@ -159,4 +159,24 @@ theorem no_reopen (g : Gate) (n : Nat) (r o : Bool) (s : Slot) :
   rw [Ne, admission]
   cases g <;> simp [certify, closeGate] <;> split <;> simp
 
+-- A test's cwd and worker root coincide. A hook must keep the worker
+-- identity even though its code runs in the original project.
+structure CommandView where
+  cwd : String
+  root : String
+  mutant : Option String
+  deriving DecidableEq
+
+def commandView (project worker : String) (mutant : Option String) (hook : Bool) : CommandView :=
+  if hook then ⟨project, worker, none⟩ else ⟨worker, worker, mutant⟩
+
+theorem same_worker (p w : String) (m : Option String) :
+    (commandView p w m true).root = (commandView p w m false).root ∧
+    (commandView p w m true).mutant = none ∧
+    (commandView p w m false).mutant = m := by
+  simp [commandView]
+
+theorem distinct_directories (p w : String) (m : Option String) (h : p ≠ w) :
+    (commandView p w m true).cwd ≠ (commandView p w m true).root := h
+
 end HoiminOracle.ManagedEnvironment

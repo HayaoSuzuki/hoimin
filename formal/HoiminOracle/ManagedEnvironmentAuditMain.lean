@@ -35,6 +35,17 @@ def observable : Event → Option String
   | .create => some "create" | .reset => some "reset"
   | .launch => some "test" | .destroy => some "destroy" | _ => none
 
+def observations (worker : Nat) (es : List Event) : List (List String) := Id.run do
+  let mut baseline := worker == 0
+  let mut rows := []
+  for e in es do
+    if let some phase := observable e then
+      let hook := phase != "test"
+      let view := commandView "project" "worker" (if baseline then none else some "mutant") hook
+      rows := [phase, view.cwd, view.root, view.mutant.getD "none"] :: rows
+      if !hook then baseline := false
+  return rows.reverse
+
 def expected (c : Case) : Json := Id.run do
   let es := c.workers.flatten
   let code : Nat := if es.contains .reaped then 130
@@ -48,15 +59,18 @@ def expected (c : Case) : Json := Id.run do
   let statuses := if es.contains .reaped then ["not_run", "not_run"]
     else if es.contains .failed && es.contains .reset then ["not_run"]
     else results.drop 1
-  return Json.mkObj [("schema", toJson 1), ("mode", toJson "strict"),
+  return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
     ("id", toJson c.name), ("exit", toJson code),
-    ("calls", toJson (c.workers.map (·.filterMap observable))),
+    ("calls", toJson (c.workers.zipIdx.map (fun (es, w) => observations w es))),
     ("results", toJson statuses)]
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
 def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
+  let hook := commandView "project" "worker" (some "mutant") true
+  decide (hook ≠ {hook with root := hook.cwd}) &&
+  decide (hook ≠ {hook with mutant := some "mutant"}) &&
   verifyEnvironment read .plain &&
   verifyEnvironment read (.managed ⟨"database", "project", [("seed", "old")]⟩) &&
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&

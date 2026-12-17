@@ -4,6 +4,8 @@ module managed_environment_test {
   action base = begin(0).then(finish(0, Pass))
   action pair = base.then(begin(0)).then(begin(1))
 
+  run metadataTest = init.then(pair).expect(overlap and workers.forall(w => validView(w, false)))
+  run cwdLeakTest = init.then(pair).expect(workers.forall(w => not(validView(w, true))))
   run lazyTest = init.then(stop).then(drain).expect(s.creates.get(0) == 0 and Safety)
   run parallelTest = init.then(pair).expect(overlap and Safety)
     .then(finish(1, Fail)).then(finish(0, Pass)).expect(s.kills == 1 and Safety)

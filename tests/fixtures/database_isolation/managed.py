@@ -104,7 +104,7 @@ def replay(binary, schedule, directory, container):
     )
     calls, roots = [], set()
     for log in directory.glob("*.calls"):
-        rows = [line.split(" ", 2) for line in log.read_text().splitlines()]
+        rows = [json.loads(line) for line in log.read_text().splitlines()]
         require({r[1] for r in rows} == {summary["run_id"]}, rows)
         require(len({r[2] for r in rows}) == 1, rows)
         roots.add(rows[0][2])
@@ -151,7 +151,7 @@ def run(binary, container=None):
     require(len(lines) == 8, "unexpected corpus size")
     for line in lines:
         schedule = json.loads(line)
-        require(schedule["mode"] == "strict" and schedule["schema"] == 1, schedule)
+        require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)
         if os.name == "nt" and schedule["id"] == "cancel":
             continue
         if container and schedule["id"] not in ("serial", "parallel", "reset"):

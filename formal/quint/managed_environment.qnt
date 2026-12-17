@@ -64,6 +64,18 @@ module managed_environment {
     s' = if (ok) at(w, Done) else at(w, Leaked).with("errors", s.errors+1)
   }
 
+  // -1 denotes the original project. Worker identity survives a cwd change.
+  pure def view(w: int, hook: bool, mutant: bool, useCwd: bool): { cwd: int, root: int, mutant: bool } = {
+    val cwd = if (hook) -1 else w
+    { cwd: cwd, root: if (useCwd) cwd else w, mutant: not(hook) and mutant }
+  }
+  pure def validView(w: int, useCwd: bool): bool = {
+    val hook = view(w, true, true, useCwd)
+    val test = view(w, false, true, useCwd)
+    all { hook.cwd == -1, hook.root == w, not(hook.mutant),
+      test.cwd == w, test.root == hook.root, test.mutant,
+      not(view(w, false, false, useCwd).mutant) }
+  }
   val started = s.slot.get(0) == Running
   val overlap = workers.forall(w => s.slot.get(w) == Running)
   val interrupted = workers.exists(w => s.slot.get(w) == Expired)
