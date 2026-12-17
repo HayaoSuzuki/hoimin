@@ -2413,9 +2413,15 @@ case-insensitively, then writes the actual worker root and required run ID.
 Mutant commands also receive their required mutant ID; baseline commands have
 no mutant variable. Empty supplied IDs retain their existing meaning.
 For [managed environments](../../user/guides/usage.md#tests-that-use-a-database-or-queue)
-the process handler supplies a fresh ID per worker. It registers both the
-preparation hook and the test under one lifecycle, then registers destruction
-under the same drain counters before closing the backend.
+the selected name travels through run configuration and persisted plans.
+The configuration reader binds the project bytes and declares exact files
+for the fingerprint resolver. No selection means no hook lookup.
+The pool reserves a fresh ID per worker. The process handler registers
+preparation and test under one lifecycle. Draining seals managed admission
+across clones before observing counters. Confirmed quiescence authorizes
+destruction within the shutdown deadline. The handler observes cleanup
+activity again before closing the backend. Execution finalization retains
+service errors separately from workspace removal evidence.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource

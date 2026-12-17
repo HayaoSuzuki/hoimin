@@ -28,6 +28,12 @@ Retain it across workspace resets. Generate fresh handles on resume.
 Keep database names, migrations, queues and optional Compose configuration
 in the project. Compose alone cannot choose a seed or route connections.
 
+**Round 5. Which tests pay for setup?** Select one named environment for
+a run or plan. Plain runs skip hook configuration entirely. The saved plan
+selects the same commands during verification. Require an explicit list
+of files, including an empty list for self-contained commands, so the
+project records dependency decisions beside the commands.
+
 ## Design review
 
 The initial recommendation to preallocate a resource per command scored
@@ -43,20 +49,34 @@ three contracts. For N mutants on W active workers, the uninterrupted
 path uses W resources and N + 1 + W hook processes. A costly reset can
 dominate short tests. Use workspace copies for self-contained files.
 
-The boundary has costs. Hooks execute trusted project code outside the
-mutated workspace. Command success must certify real service readiness.
-The project still owns recovery after a crash and must prove that remote
-writers have stopped. Automatic config discovery also makes the root
-`pyproject.toml` an input to preparation. These obligations remain
-visible in the [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
+A second review scored automatic activation 6/8 (7.5/10). Change
+isolation and interface documentation failed. Adding a service to a
+project could break unit tests. Moving a script required editing every
+invocation. The pool read supervisor counters directly and managed
+shutdown invalidated a promise that the handler could be reused.
 
-The revised design meets seven of the eight review criteria (8.75/10).
-The remaining issue is change isolation. Replacing a hook script can
-require updating `--fingerprint-file` in the invocation as well as the
-hook command. Co-locating a declaration of hook inputs with the commands
-would let callers keep their invocation when a script moves. For now,
-use the existing fingerprint options and review these inputs alongside
-any hook change.
+The current design addresses those findings. The configuration reader
+resolves only the selected name and binds the exact project bytes.
+The fingerprint resolver treats declared paths like other exact files.
+Changing a script and its declaration leaves the CLI invocation stable.
+The process handler owns cancellation, counters and deadlines. It
+authorizes destruction after all tracked activity settles with intact
+reap and output evidence. The pool owns the lease registry and the
+one-way admission gate. Execution finalization combines command drains
+and routes service errors through the cleanup receipt or fallback path.
+
+The worker lifecycle now passes all eight review checks (10/10). Each module
+has a single decision to own, the external interface hides scheduling,
+changes to hook internals stay local and the shutdown contract documents
+reuse. Review and regression cases cover the boundary. The operating
+guide explains it without requiring Rust knowledge. The separate design
+and verification pass addressed both reported sources of complexity.
+
+Hooks run trusted project code outside the mutated workspace. Success
+must certify real service readiness. The project still owns crash recovery,
+external writers and a complete dependency list. Fingerprinting checks
+inputs during preparation and preflight. It cannot freeze project files
+while commands execute. See the [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
 
 ## Correspondence and scope
 
@@ -67,6 +87,8 @@ any hook change.
 | Independent fresh resources | Private cells | Copied database or preallocated files, same IDs and statuses | strict |
 | Interrupted dirty writer | Timeout, reset, next start | One worker, committed row, CLI timeout, next row | strict |
 | Nonzero setup exit | Raw observation | Wrapper exits before testing, JSONL status | strict |
+| Explicit selection | Plain, absent or named | Unselected run with invalid TOML, unknown name rejected before provisioning | strict |
+| Replay identity | Project, hook and seed digests | Change each independently, verify rejects all three before dispatch | strict |
 | Managed setup and reuse | Reserve, seed, launch, dirty | Ordered per-ID hook calls and committed rows, serial and parallel | strict |
 | Partial create and reset failure | Quarantine | Exit 75 from each hook, no affected test, diagnostic, destroy | strict |
 | Hook timeout and cancellation | Closed gate, reap | Sleeping reset, local timeout or Unix SIGINT, cleanup call | strict |
@@ -77,7 +99,7 @@ The pool in `crates/hoimin-cli/src/process/environment.rs` represents
 creating, resetting, ready and running as one exclusive reservation held
 by the owned lifecycle. An available lease is dirty. Only a successful
 preparation permits the test spawn. A failed reservation stays unavailable.
-The shutdown path consumes the lease map once. It waits for tracked
+Shutdown seals reservations before waiting and consumes the lease map once. It waits for tracked
 lifecycle, process and output counters before destruction and checks them
 again before closing the backend. A failed destroy carries the successful
 workspace release through `RunEvent::EnvironmentCleanupFailed`.
@@ -162,11 +184,11 @@ predict a real application's migration, throughput or storage costs.
 checks the eight rows generated by Lean against the CLI. It orders calls
 within each handle, allows either worker to finish first and compares
 verdicts by candidate ID. The parallel case uses `run`, the others use
-`verify`. A changed configuration must invalidate a saved plan before any
-hook runs. Fixture logs record run, worker root, handle and phase. Each
+`verify`. Changing the project file, hook or seed independently must invalidate a
+saved plan before any hook runs. Fixture logs record run, worker root, handle and phase. Each
 admitted test records its initial and final row. Hook output stays private.
 
-On macOS with CLI `621d64f1` and replay `724da235`, all eight SQLite
+On macOS with CLI `8ceaeaaa` and replay `e22d361a`, all eight SQLite
 cases matched. The PostgreSQL 18.7 Compose replay matched serial, parallel
 and failed reset. Both backends produced survived / killed for the same
 two mutations with one and two workers. Each started with the seed.
@@ -186,6 +208,11 @@ repository root. Use the same resource guard as CI for Lean.
 (
   cd formal/quint
   q=node_modules/.bin/quint
+  "$q" typecheck environment_selection.qnt
+  "$q" test environment_selection_test.qnt --backend=typescript
+  "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses plain stale unknown pending released
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -197,13 +224,16 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
     python tools/lean_resource_guard.py --timeout-seconds 20 --rss-limit-mib 2048 \
       --sample-ms 200 --stats "${TMPDIR:-/tmp}/database-isolation-lean.json" -- "$@"
   }
+  check_isolation lake build generate_run_fingerprint
+  check_isolation lake exe generate_run_fingerprint -- --sensitivity
+  check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build generate_managed_environment
   check_isolation lake exe generate_managed_environment -- --sensitivity
   check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
@@ -212,6 +242,15 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
 ```
+
+For `environment_selection`, Quint passed eight scenarios and 5,000 samples.
+All five observations occurred. Omitting the seed digest violated Safety.
+Lean proves independence of plain runs from the environment lookup,
+rejection of unknown names and changed file records, the exact criteria
+for a drain certificate and irreversible closure of admission. The
+fingerprint corpus checks 40 preimages, including two names with identical
+other inputs. Only selected environments add tag 14. These proofs assume
+canonical file records and accurate process observations.
 
 For `managed_environment`, Quint passed ten scenarios and 5,000 sampled
 traces through 24 steps. Observations included 59 overlapping schedules,

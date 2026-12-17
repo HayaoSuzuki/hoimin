@@ -56,6 +56,13 @@ setup, quarantine and destruction failure. Its negative control admits
 an unseeded handle after the baseline. Keep the models and CLI observations
 aligned when changing this contract.
 
+The `environment_selection` simulation covers plain and named plans,
+project and dependency drift, rejection before provisioning and shutdown
+with either order of process and output completion. Its negative control
+ignores a changed seed. The Lean model checks arbitrary selection names
+and file records. The run fingerprint corpus binds the name separately
+from the file digests.
+
 For a model-to-implementation mismatch, see the developer skill
 [Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).
 For a new local installation, link it from the repository root.
