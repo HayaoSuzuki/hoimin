@@ -65,7 +65,9 @@ from the file digests.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,
-completion and loss of a waiter. A deliberately broken observer forgets
+completion and loss of a waiter. The snapshot associates each outstanding
+ID with its cause, including timeouts and incomplete output. Tests reject
+exchanged IDs and erased causes. A deliberately broken observer forgets
 an earlier failure. The [disposal replay](../../docs/development/work/database-isolation/README.md#disposal-replay)
 checks the Lean observation contract against actual child processes.
 

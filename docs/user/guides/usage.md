@@ -811,8 +811,13 @@ budget. Check any reported IDs for resources requiring manual recovery.
 A deferred `destroy` has not started. Hoimin can still start it if a later
 shutdown check in the same run confirms that work has stopped and time
 remains. An unconfirmed `destroy` may already have changed the service.
-Hoimin never repeats a command that might have started. Inspect the named
-resource before taking recovery action. These observations live in memory
+When a process result is available, the diagnostic includes the cause and
+output state for each affected environment ID. For example,
+`unconfirmed (Timeout, output Complete)` means the command timed out even
+though output collection finished. A bare `unconfirmed` means no result
+was available at the time of the check. Hoimin never repeats a command
+that might have started. Inspect the named resource before taking recovery
+action. These observations live in memory
 for this run. Keep ownership records outside hoimin for crash recovery.
 
 A wrapper that exits 75 on setup failure can still produce `killed`. No

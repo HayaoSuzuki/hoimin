@@ -234,13 +234,15 @@ preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
-leases. In 5,000 traces of up to 24 steps, 1,223 included another
-registration after a cutoff, 4,296 lost a waiter with active work and 649
-reached mixed outcomes. The observer that erased a failure violated Safety.
+leases. In 5,000 traces of up to 24 steps, 1,795 included another
+registration after a cutoff, 4,288 lost a waiter with active work and 327
+reached mixed outcomes. In 65 traces worker zero failed and worker one
+timed out. In 278 traces the first release succeeded and only the second
+remained deferred. The observer that erased a failure violated Safety.
 These are simulation results. They do not prove scheduler fairness.
 
 The [Rust adapter](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs)
-reserves one ID, drives `ProcessHandler::drain_for_shutdown` across clones
+reserves one or two IDs, drives `ProcessHandler::drain_for_shutdown` across clones
 and counts actual child receipts. It injects missing evidence, holds a
 registration barrier or pauses the child after startup. It compares two
 successive reports to the [generated expectations](../../../../formal/HoiminOracle/corpus/environment-disposal.jsonl).
@@ -255,11 +257,73 @@ The initial 17 cases found 11 mismatches on the original implementation.
 | Concurrent observer exhausts its budget | Generic error without an ID | Unconfirmed result naming the ID |
 | Started child times out, drain again | Error disappeared | Unconfirmed on both observations |
 
-All 19 strict rows matched after the fix, including two additional cases
+The original 19 schedules matched after the fix, including two additional cases
 where the observer leaves after the running child signals readiness.
 The fixture uses the test binary as a child. It observes local process
 behavior and in-memory ownership only. Remote effects, restart recovery
 and OS scheduling guarantees remain outside this model.
+
+## Per-environment disposal evidence
+
+A shutdown snapshot must associate each unresolved or failed release with
+its own environment ID and retain the available termination and output
+evidence. Only confirmed pre-spawn expiry restores permission to start.
+Repeated observations and other workers cannot change a terminal result.
+
+| Premise or observation | Lean representation | Configuration and evidence | Mode |
+| --- | --- | --- | --- |
+| Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
+| Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
+| Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
+| Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
+| Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
+| Missing fixture, invalid data or harness timeout | No semantic result | Fail the replay before comparing outcomes | infrastructure-error |
+
+The comparison excludes remote database state, process crashes of hoimin
+itself, and fairness. An unconfirmed receipt cannot authorize a retry.
+
+### Counterexample and repair
+
+The smallest loss starts with one allocation. Admit the command, start
+it and observe a timeout with complete output. The old snapshot displayed
+only `unconfirmed`, just as it did while waiting for a receipt. The
+`causesTest` and `incompleteTest` scenarios both rejected that projection.
+The Lean example for a timed-out receipt also failed before the repair.
+
+Before the Rust change, the CLI at `57e091d3` missed the cause in all five
+ordered pairs containing a timeout. For example, an exit of 75 and a
+timeout yielded both IDs but only the exit code. The pool now publishes
+typed evidence. The shell formats each issue only when it emits a
+diagnostic. Both shutdown paths consume the same snapshot.
+
+For arbitrary integer exits and all modeled termination and output
+combinations, Lean proves that the observed issue reconstructs the
+terminal receipt. Only exit zero with complete output produces no issue.
+Terminal observations survive arbitrary further inputs. Publications to
+distinct IDs commute. The generator rejects ten broken variants including
+erased cause, ignored output, swapped IDs and overwriting a peer.
+These proofs concern the model. The corpus checks selected observations
+of the implementation.
+
+The version 2 corpus contains 51 rows. The Rust adapter matched 30 child
+schedules and 12 receipt classifications. The schedules preserve the
+original 19, add all nine ordered pairs of success, exit 75 and timeout,
+drop a waiter during paired cleanup and expire just one registration.
+The adapter compares IDs, typed causes, actual starts at the first
+snapshot when present, and final counts after two funded observations.
+The two commands in the partial cutoff are identical. The first child
+receipt identifies the released worker independently of scheduler order.
+The 12 classifications cross six termination examples with both output
+states. The guard limited each Lean command to 20 seconds and 2 GiB.
+The final generator build took 3.12 seconds and peaked at 768,768 KiB
+sampled RSS. Generation and the freshness check each took under 0.25 s.
+
+On macOS, the public CLI matched all nine strict pairs on SQLite. The
+optional PostgreSQL 18.7 replay also matched exit 75 alongside timeout.
+The hooks release the disposable databases before injecting either
+failure. This tests reporting even when a remote change may have taken
+effect. Run the [managed replay](#managed-replay) with the commands above
+and the [formal checks](#formal-checks) to repeat the comparison.
 
 ## Formal checks
 
@@ -274,7 +338,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test environment_disposal_test.qnt --backend=typescript
   "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses retry lostWaiter mixed retained
+    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -361,22 +425,3 @@ and mutant reset, cancellation and no further dispatch. No real remote
 failure, leaked service, crash cleanup or resource exhaustion was injected.
 Recheck the models before changing the ownership contract and rerun the
 adapter after changing the environment, reset, command or result protocol.
-
-## Per-environment disposal evidence
-
-A shutdown snapshot must associate each unresolved or failed release with
-its own environment ID and retain the available termination and output
-evidence. Only confirmed pre-spawn expiry restores permission to start.
-Repeated observations and other workers cannot change a terminal result.
-
-| Premise or observation | Lean representation | Configuration and evidence | Mode |
-| --- | --- | --- | --- |
-| Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
-| Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
-| Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
-| Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
-| Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
-| Missing fixture, invalid data or harness timeout | No semantic result | Fail the replay before comparing outcomes | infrastructure-error |
-
-The comparison excludes remote database state, process crashes of hoimin
-itself, and fairness. An unconfirmed receipt cannot authorize a retry.

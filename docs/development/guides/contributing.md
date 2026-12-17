@@ -2426,6 +2426,10 @@ observer cannot cancel the task. Only a confirmed pre-spawn cutoff gives
 the pending command back to the pool. The handler observes cleanup activity
 again before closing the backend. Execution finalization uses the latest
 snapshot of service errors separately from workspace removal evidence.
+Each `EnvironmentIssue` carries an environment ID and a typed cause.
+The pool retains termination and output state together. Only the shell
+renders diagnostics. Compare typed snapshots in process replays and
+check wording separately at the CLI boundary.
 
 `CommandEnvironment::for_hook` takes the original project directory and
 the worker directory separately. The former controls cwd and the latter
