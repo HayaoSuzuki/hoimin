@@ -16,11 +16,6 @@ from probe import sql
 
 HERE = Path(__file__).resolve().parent
 CORPUS = HERE.parents[2] / "formal/HoiminOracle/corpus/database-isolation.jsonl"
-SOURCE = """def pair(x, y):
-    a = x + y
-    b = y + x
-    return a, b
-"""
 
 
 def require(ok, detail):
@@ -46,9 +41,9 @@ def provision(root, case, container):
         names = [None] * 3
     for name in set(names):
         if container:
-            sql(container, "postgres", f"CREATE DATABASE {name} TEMPLATE {template}")
+            sql(container, "postgres", f"CREATE DATABASE {name} TEMPLATE {seed}")
             database = name
-        elif name:
+        elif name is not None:
             database = shutil.copyfile(seed, root.parent / name)
         else:
             database = seed
@@ -84,7 +79,7 @@ def invocation(binary, action, root, directory, case, jobs):
 def plan(binary, directory, case, jobs, hooks=None):
     root = directory / "project"
     root.mkdir()
-    (root / "calc.py").write_text(SOURCE)
+    shutil.copyfile(HERE / "calc.py", root / "calc.py")
     shutil.copyfile(HERE / "probe.py", root / "probe.py")
     if hooks:
         (root / "pyproject.toml").write_text(hooks)
@@ -186,7 +181,8 @@ def run(binary, container=None):
             current = replay(binary, schedule, Path(tmp).resolve(), container)
             require(ids is None or current == ids, current)
             ids = current
-    require(ids is not None, "empty corpus")
+    if ids is None:
+        raise RuntimeError("empty corpus")
     print("Matched", *ids[1:])
     return ids
 

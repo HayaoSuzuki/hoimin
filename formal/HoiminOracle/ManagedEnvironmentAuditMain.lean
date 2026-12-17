@@ -43,10 +43,15 @@ def expected (c : Case) : Json := Id.run do
   let results := es.filterMap fun e => match e with
     | .pass => some "survived" | .kill => some "killed"
     | .timeout => some "timeout" | _ => none
+  -- In this two-candidate fixture, SIGINT drains the remaining selection.
+  -- A fatal reset only closes the already announced mutant.
+  let statuses := if es.contains .reaped then ["not_run", "not_run"]
+    else if es.contains .failed && es.contains .reset then ["not_run"]
+    else results.drop 1
   return Json.mkObj [("schema", toJson 1), ("mode", toJson "strict"),
     ("id", toJson c.name), ("exit", toJson code),
     ("calls", toJson (c.workers.map (·.filterMap observable))),
-    ("results", toJson (results.drop 1))]
+    ("results", toJson statuses)]
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 

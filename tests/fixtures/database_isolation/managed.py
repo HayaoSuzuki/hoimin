@@ -21,7 +21,13 @@ def replay(binary, schedule, directory, container):
         argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
         hooks += f"{phase} = {json.dumps(argv)}\n"
     root, manifest, ids = plan(binary, directory, case, jobs, hooks)
-    config = dict(case=case, jobs=jobs, ids=ids, container=container, managed=True)
+    config = {
+        "case": case,
+        "jobs": jobs,
+        "ids": ids,
+        "container": container,
+        "managed": True,
+    }
     (directory / "inputs.json").write_text(json.dumps(config))
     command = [binary, "verify", manifest, "--candidate", ids[1], "--candidate", ids[2]]
     if case == "parallel":
@@ -77,14 +83,15 @@ def replay(binary, schedule, directory, container):
         len(roots) == jobs and sorted(calls) == sorted(schedule["calls"]),
         (case, calls, stderr),
     )
-    results = {
-        e["candidate"]["id"]: e["status"]
-        for e in events
-        if e["kind"] == "mutant_finished" and e["status"] != "not_run"
-    }
+    finished = [e for e in events if e["kind"] == "mutant_finished"]
+    results = {e["candidate"]["id"]: e["status"] for e in finished}
+    expected = schedule["results"]
+    for event in finished:
+        if event["status"] == "not_run":
+            require(event["outcome"] == "not_run", event)
     require(
-        len(schedule["results"]) in (0, 2)
-        and results == dict(zip(ids[1:], schedule["results"], strict=False)),
+        len(finished) == len(expected)
+        and results == dict(zip(ids[1 : 1 + len(expected)], expected, strict=True)),
         (case, results, events),
     )
     for owner in range(1, 1 + sum(row.count("test") for row in calls)):
