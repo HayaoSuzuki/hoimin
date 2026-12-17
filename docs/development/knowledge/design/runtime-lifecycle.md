@@ -11,15 +11,15 @@ sources:
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: e22d361ac4c6fc455c1e7896ead436985689dea5
+  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: a05667e7bd729da6370e4472c1d94b9031d5933b
+  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: e22d361ac4c6fc455c1e7896ead436985689dea5
+  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs

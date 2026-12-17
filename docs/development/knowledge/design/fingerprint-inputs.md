@@ -7,11 +7,11 @@ source_revision: 165a2d284a1af92eb02ffd214ba8c0070c2f3808
 sources:
   - id: environment-config
     resource: ../../../../crates/hoimin-cli/src/environment_config.rs
-    revision: e22d361ac4c6fc455c1e7896ead436985689dea5
+    revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
     working_tree: clean
   - id: environment-resolution
     resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
-    revision: 8ceaeaaa9550a53c9409a1dde18a636d809449b7
+    revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
     working_tree: clean
   - id: design
     resource: ../../work/designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
