@@ -121,9 +121,9 @@ pub(crate) fn resolve_config_controlled(
                 .into_iter()
                 .map(camino::Utf8PathBuf::into_string),
         );
+        files.sort();
+        files.dedup();
     }
-    files.sort();
-    files.dedup();
     let mut records = resolve_controlled(
         &config.selection.root,
         &config.fingerprint_includes,
@@ -500,6 +500,47 @@ mod tests {
         .unwrap();
         let inputs = resolve_config(&config).unwrap();
         config.with_fingerprint_inputs(inputs)
+    }
+
+    #[test]
+    fn worker_selection_preserves_explicit_error_order_and_merges_duplicate_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = Utf8Path::from_path(temp.path()).unwrap();
+        let config = hoimin_core::RunConfig::try_from(hoimin_core::RawRunConfig {
+            root: root.to_owned(),
+            files: vec!["calc.py".into()],
+            fingerprint_files: vec!["z.sql".into(), "a.sql".into()],
+            operators: vec!["binary_add_sub".into()],
+            test_argv: vec![hoimin_core::CommandArg::Unix(b"unused".to_vec())],
+            ..hoimin_core::RawRunConfig::default()
+        })
+        .unwrap()
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        assert!(
+            matches!(resolve_config(&config), Err(FingerprintInputError::NotFound(path)) if path == "z.sql")
+        );
+        let mut data = config.into_data();
+        data.worker_environment = Some("bad.name".into());
+        assert!(matches!(
+            hoimin_core::RunConfig::try_from(data.clone()),
+            Err(hoimin_core::ConfigError::InvalidWorkerEnvironment)
+        ));
+        data.worker_environment = Some("functional".into());
+        let config = hoimin_core::RunConfig::try_from(data).unwrap();
+        assert!(matches!(
+            resolve_config(&config),
+            Err(FingerprintInputError::Environment(_))
+        ));
+        std::fs::write(root.join("pyproject.toml"), "[tool.hoimin.environments.functional]\ninputs=['./a.sql','pyproject.toml','seed']\ncreate=['c']\nreset=['r']\ndestroy=['d']").unwrap();
+        for file in ["a.sql", "z.sql", "seed"] {
+            std::fs::write(root.join(file), "value").unwrap();
+        }
+        let records = resolve_config(&config).unwrap();
+        assert_eq!(
+            records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(),
+            ["a.sql", "pyproject.toml", "seed", "z.sql"]
+        );
     }
 
     #[test]
