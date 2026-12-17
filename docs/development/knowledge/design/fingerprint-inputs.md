@@ -7,11 +7,11 @@ source_revision: 165a2d284a1af92eb02ffd214ba8c0070c2f3808
 sources:
   - id: environment-config
     resource: ../../../../crates/hoimin-cli/src/environment_config.rs
-    revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+    revision: e22d361ac4c6fc455c1e7896ead436985689dea5
     working_tree: clean
   - id: environment-resolution
     resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
-    revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+    revision: 8ceaeaaa9550a53c9409a1dde18a636d809449b7
     working_tree: clean
   - id: design
     resource: ../../work/designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
@@ -42,12 +42,16 @@ sources:
 
 # Managed environment configuration
 
-The root `pyproject.toml` provides optional environment hooks. If configured,
-the entire file contributes one BLAKE3 record even when explicit selectors
-also match it. Execution reads the hooks from bytes matching that record.
-The settings themselves stay out of the saved command arguments.[^environment-config]
-The usual input recheck detects added or removed configuration before
-dispatch. Hook scripts and seed files need explicit fingerprint inputs.
+Without `--environment`, hook configuration is never read. A selected name
+resolves one table in `pyproject.toml`. The entire file contributes one
+BLAKE3 record even when explicit selectors also match it. Execution reads
+commands from bytes matching that record. Plans save the selected name
+separately from inherited variable metadata.[^environment-config]
+
+The table's required `inputs` array declares exact project-relative paths
+to scripts, seed files and other dependencies. Empty arrays are valid.
+The resolver merges these with explicit files and glob matches. Verification
+and preflight check the resulting records before dispatch.
 See [worker lifecycle](runtime-lifecycle.md#database-isolation-across-test-commands)
 for the boundary between execution and service state.[^environment-resolution]
 

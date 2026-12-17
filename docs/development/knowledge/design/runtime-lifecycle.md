@@ -7,19 +7,19 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+  revision: 56d41e3f9b0480b76cde6dc4e9d3b5028d995234
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: 724da2358fa2157b94557c72ff899660b3b5ed69
+  revision: e22d361ac4c6fc455c1e7896ead436985689dea5
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 7512ccf566fac994f79850b64405b081dfc89ade
+  revision: a05667e7bd729da6370e4472c1d94b9031d5933b
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: e29c2a4f9dab590bba92f9cae80a73aea48792e1
+  revision: e22d361ac4c6fc455c1e7896ead436985689dea5
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -597,10 +597,14 @@ The [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or
 describes the configuration and limits. An ordinary failure inside the
 test can still count as a kill.[^database-guide]
 
-A managed worker reserves a fresh handle before creation. Test admission
+Only an explicit environment selection enables hooks. Verification inherits
+the selection saved by the plan. A managed worker reserves a fresh handle
+before creation. Test admission
 requires a successful create or reset, including before reuse after timeout.
-Preparation failure leaves the handle unavailable. Cleanup consumes all
-leases after tracked work drains. External writers and resources that
+Preparation failure leaves the handle unavailable. Shutdown seals the
+pool before waiting. Only confirmed process and output quiescence permits
+destruction. A deferred drain can be observed again. Tracked cleanup work
+must settle before backend close. External writers and resources that
 outlive a crash require project-side recovery.[^environment-pool]
 
 The shared-state controls reproduced both concurrent overwrite and serial
@@ -786,7 +790,8 @@ acknowledge termination, reap or output collection.[^issue-858-process]
 
 `drain_for_shutdown` observes tracked activity and then attempts backend close
 within the remaining shutdown budget. Callers coordinate dispatch, in-flight
-setup and cancellation; the observation does not prevent later work. Reap and
+setup and cancellation. Unmanaged requests remain reusable. The managed
+worker pool closes permanently across handler clones.[^environment-pool] Reap and
 output-quiescence evidence remain distinct from output validity and secondary
 close errors. A close timeout does not erase already-observed drain evidence
 and does not preempt blocking cleanup.[^issue-858-process]
