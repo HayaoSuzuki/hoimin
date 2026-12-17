@@ -4,7 +4,10 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use camino::Utf8PathBuf;
-use hoimin_core::{CommandArg, EffectFailed, EffectId, ProcessFinished, ProcessTermination};
+use hoimin_core::{
+    CommandArg, EffectFailed, EffectFailure, EffectId, ProcessFinished, ProcessOutputState,
+    ProcessTermination,
+};
 use tokio::time::Instant;
 use uuid::Uuid;
 
@@ -21,15 +24,54 @@ enum LeaseState {
     Quarantined,
 }
 
+/// One unresolved release, identified by its opaque `HOIMIN_ENVIRONMENT_ID`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EnvironmentIssue {
+    pub id: String,
+    pub kind: DisposalIssue,
+}
+
+/// Only Deferred permits a later attempt. Retain both pieces of process
+/// evidence even if incomplete output prevents accepting the exit status.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum DisposalIssue {
+    /// The command has not been submitted or expired before spawn.
+    Deferred,
+    /// No receipt is available yet. The command may already have started.
+    AwaitingReceipt,
+    /// A complete receipt with a nonzero exit status.
+    Failed(i32),
+    Unconfirmed {
+        termination: ProcessTermination,
+        output: ProcessOutputState,
+    },
+    /// Supervision failed without returning a process receipt.
+    Supervisor(Box<EffectFailure>),
+}
+
+impl DisposalIssue {
+    fn from_receipt(termination: ProcessTermination, output: ProcessOutputState) -> Option<Self> {
+        match (termination, output) {
+            (ProcessTermination::Exit(0), ProcessOutputState::Complete) => None,
+            (ProcessTermination::Exit(code), ProcessOutputState::Complete) => {
+                Some(Self::Failed(code))
+            }
+            _ => Some(Self::Unconfirmed {
+                termination,
+                output,
+            }),
+        }
+    }
+}
+
 /// A pending command is the only authority to submit destruction. Move it
 /// out before submission. Without a receipt, even an interrupted supervisor
 /// leaves a visible, non-retryable obligation.
 #[derive(Debug)]
 enum Disposal {
     Pending(Box<ProcessRequest>),
-    Unconfirmed,
-    Removed,
-    Failed(String),
+    /// None records confirmed removal. No submitted state carries a command.
+    Submitted(Option<DisposalIssue>),
 }
 
 #[derive(Debug)]
@@ -202,46 +244,44 @@ impl Pool {
             if !matches!(lease.disposal, Disposal::Pending(_)) {
                 continue;
             }
-            let Disposal::Pending(request) =
-                std::mem::replace(&mut lease.disposal, Disposal::Unconfirmed)
-            else {
+            let Disposal::Pending(request) = std::mem::replace(
+                &mut lease.disposal,
+                Disposal::Submitted(Some(DisposalIssue::AwaitingReceipt)),
+            ) else {
                 unreachable!("pending while holding the registry lock")
             };
-            let id = request.process.id;
             let pool = Arc::clone(self);
             cleanup.submit(request, move |outcome| {
                 let mut registry = pool.registry.lock().expect("environment pool");
                 let lease = registry.leases.get_mut(&worker).expect("retained lease");
                 lease.disposal = match outcome {
                     CleanupOutcome::Deferred(request) => Disposal::Pending(request),
-                    CleanupOutcome::Unconfirmed => Disposal::Unconfirmed,
-                    CleanupOutcome::Finished(result) => {
-                        match check_hook(id, result, "environment.destroy", &lease.name) {
-                            Ok(()) => Disposal::Removed,
-                            Err(error) => Disposal::Failed(error.failure.message()),
-                        }
-                    }
+                    CleanupOutcome::Finished(Ok(done)) => Disposal::Submitted(
+                        DisposalIssue::from_receipt(done.termination, done.output_state),
+                    ),
+                    CleanupOutcome::Finished(Err(error)) => Disposal::Submitted(Some(
+                        DisposalIssue::Supervisor(Box::new(error.failure)),
+                    )),
                 };
             });
         }
     }
 
-    fn errors(&self) -> Vec<String> {
+    fn errors(&self) -> Vec<EnvironmentIssue> {
         self.registry
             .lock()
             .expect("environment pool")
             .leases
             .values()
-            .filter_map(|lease| match &lease.disposal {
-                Disposal::Pending(_) => Some(format!(
-                    "environment.destroy: {} deferred before spawn",
-                    lease.name
-                )),
-                Disposal::Unconfirmed => {
-                    Some(format!("environment.destroy: {} unconfirmed", lease.name))
-                }
-                Disposal::Failed(message) => Some(message.clone()),
-                Disposal::Removed => None,
+            .filter_map(|lease| {
+                let kind = match &lease.disposal {
+                    Disposal::Pending(_) => DisposalIssue::Deferred,
+                    Disposal::Submitted(issue) => issue.clone()?,
+                };
+                Some(EnvironmentIssue {
+                    id: lease.name.clone(),
+                    kind,
+                })
             })
             .collect()
     }
@@ -323,13 +363,16 @@ mod tests {
         let pending = handler.register_run(request.clone());
         let report = handler.clone().drain_for_shutdown(Duration::ZERO).await;
         assert!(!report.all_reaped);
-        assert!(report.environment_errors[0].contains("deferred"));
+        assert_eq!(report.environment_errors[0].kind, DisposalIssue::Deferred);
         assert!(pool.reserve(1, &request).is_err());
         drop(pending);
         let report = handler.drain_for_shutdown(Duration::from_secs(3)).await;
         assert_eq!(report.environment_errors.len(), 1);
-        assert!(report.environment_errors[0].contains(&id));
-        assert!(!report.environment_errors[0].contains("deferred"));
+        assert_eq!(report.environment_errors[0].id, id);
+        assert!(matches!(
+            report.environment_errors[0].kind,
+            DisposalIssue::Supervisor(_)
+        ));
         let again = handler.drain_for_shutdown(Duration::from_secs(3)).await;
         assert_eq!(again.environment_errors, report.environment_errors);
         assert!(pool.reserve(0, &request).is_err());
@@ -352,7 +395,7 @@ mod tests {
             let report = handler.drain_for_shutdown(Duration::from_secs(1)).await;
             assert_eq!(report.all_reaped, !lost_reap);
             assert_eq!(report.output_drains_joined, lost_reap);
-            assert!(report.environment_errors[0].contains("deferred"));
+            assert_eq!(report.environment_errors[0].kind, DisposalIssue::Deferred);
         }
     }
 }

@@ -33,6 +33,8 @@ mod environment;
 mod output;
 mod root;
 
+pub use environment::{DisposalIssue, EnvironmentIssue};
+
 use std::borrow::Borrow;
 use std::ffi::OsString;
 use std::future::Future;
@@ -401,9 +403,9 @@ impl BackendClosePause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
-    /// Snapshot of outstanding or failed releases, including their worker IDs.
+    /// Snapshot of outstanding or failed releases, including their environment IDs.
     /// A later snapshot replaces this one. Terminal failures remain visible.
-    pub environment_errors: Vec<String>,
+    pub environment_errors: Vec<EnvironmentIssue>,
     /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
     pub all_reaped: bool,
@@ -425,7 +427,6 @@ struct Cleanup<'a> {
 /// Only a positive pre-spawn cutoff permits another attempt.
 enum CleanupOutcome {
     Deferred(Box<ProcessRequest>),
-    Unconfirmed,
     Finished(Result<ProcessFinished, EffectFailed>),
 }
 
@@ -447,12 +448,6 @@ impl Cleanup<'_> {
             let outcome = match handler.run_owned((*request).clone()).await {
                 Err(error) if error.failure.code() == PROCESS_RUN_DEADLINE_BEFORE_SPAWN => {
                     CleanupOutcome::Deferred(request)
-                }
-                Ok(done)
-                    if !done.output_state.is_complete()
-                        || !matches!(done.termination, ProcessTermination::Exit(_)) =>
-                {
-                    CleanupOutcome::Unconfirmed
                 }
                 result => CleanupOutcome::Finished(result),
             };

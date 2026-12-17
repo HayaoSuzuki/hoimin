@@ -15,7 +15,32 @@ use super::{
     apply_execution_cleanup_evidence, cleanup_quiescence_proven, lifecycle_safety_succeeded,
     merge_lifecycle_stop,
 };
+use crate::process::{DisposalIssue, EnvironmentIssue};
 use crate::workspace::{CleanupDisposition, CleanupEvidence, CleanupRecord, FilesystemKey};
+
+fn environment_diagnostic(issue: EnvironmentIssue) -> String {
+    let EnvironmentIssue { id, kind } = issue;
+    match kind {
+        DisposalIssue::Deferred => format!("environment.destroy: {id} deferred before spawn"),
+        DisposalIssue::AwaitingReceipt => format!("environment.destroy: {id} unconfirmed"),
+        DisposalIssue::Failed(code) => {
+            format!("environment.destroy for {id}: Exit({code}), output Complete")
+        }
+        DisposalIssue::Unconfirmed {
+            termination,
+            output,
+        } => {
+            format!("environment.destroy: {id} unconfirmed ({termination:?}, output {output:?})")
+        }
+        DisposalIssue::Supervisor(error) => {
+            format!(
+                "environment.destroy for {id}: {}: {}",
+                error.code(),
+                error.message()
+            )
+        }
+    }
+}
 
 /// Quiescence is independent of whether a joined scan produced a usable reading.
 /// An unjoined scan remains unsafe even if a later observation succeeds.
@@ -49,7 +74,7 @@ pub(super) struct DrainEvidence {
 /// Lifecycle success is never inferred from a cleanup attempt or a joined task.
 pub(super) struct ExecutionFinalization {
     lifecycle: ShellDiskLifecycle,
-    environment_errors: Vec<String>,
+    environment_errors: Vec<EnvironmentIssue>,
     disk_primary: Option<DiskFailureReason>,
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
@@ -100,7 +125,12 @@ impl ExecutionFinalization {
             RunEvent::CleanupFinished(cleanup) if !self.environment_errors.is_empty() => {
                 RunEvent::EnvironmentCleanupFailed {
                     cleanup,
-                    message: std::mem::take(&mut self.environment_errors).join(", "),
+                    message: self
+                        .environment_errors
+                        .drain(..)
+                        .map(environment_diagnostic)
+                        .collect::<Vec<_>>()
+                        .join(", "),
                 }
             }
             other => other,
@@ -202,7 +232,11 @@ impl ExecutionFinalization {
         evidence: DrainEvidence,
         errors: &mut Vec<String>,
     ) -> bool {
-        errors.append(&mut self.environment_errors);
+        errors.extend(
+            self.environment_errors
+                .drain(..)
+                .map(environment_diagnostic),
+        );
         let snapshot = self.snapshot();
         let states = [
             snapshot.process_drain,
@@ -364,6 +398,61 @@ mod tests {
         output_drained: true,
         monitor_joined: true,
     };
+
+    #[test]
+    fn both_paths_render_the_same_environment_evidence_once() {
+        use hoimin_core::{
+            CleanupFinished, EffectFailed, EffectId, ProcessOutputState, ProcessTermination,
+            RunEvent,
+        };
+        let failure = EffectFailed::other(EffectId(1), "process.spawn", "unavailable");
+        let issues = [
+            DisposalIssue::Deferred,
+            DisposalIssue::AwaitingReceipt,
+            DisposalIssue::Failed(75),
+            DisposalIssue::Unconfirmed {
+                termination: ProcessTermination::Timeout,
+                output: ProcessOutputState::CloseTimedOut,
+            },
+            DisposalIssue::Supervisor(Box::new(failure.failure)),
+        ];
+        let expected = [
+            "environment.destroy: h0 deferred before spawn",
+            "environment.destroy: h1 unconfirmed",
+            "environment.destroy for h2: Exit(75), output Complete",
+            "environment.destroy: h3 unconfirmed (Timeout, output CloseTimedOut)",
+            "environment.destroy for h4: process.spawn: unavailable",
+        ];
+        let mut inner = ExecutionFinalization::new().unwrap();
+        inner.environment_errors = issues
+            .into_iter()
+            .enumerate()
+            .map(|(i, kind)| EnvironmentIssue {
+                id: format!("h{i}"),
+                kind,
+            })
+            .collect();
+        let mut outer = ExecutionFinalization::new().unwrap();
+        outer
+            .environment_errors
+            .clone_from(&inner.environment_errors);
+        let cleanup = CleanupFinished {
+            id: EffectId(2),
+            released_reservations: vec![],
+        };
+        assert_eq!(
+            inner.cleanup_event(RunEvent::CleanupFinished(cleanup.clone())),
+            RunEvent::EnvironmentCleanupFailed {
+                cleanup,
+                message: expected.join(", ")
+            }
+        );
+        assert_eq!(inner.environment_errors, []);
+        let mut errors = Vec::new();
+        outer.observe_outer_drains(JOINED, &mut errors);
+        assert_eq!(errors, expected);
+        assert_eq!(outer.environment_errors, []);
+    }
 
     fn record(disposition: CleanupDisposition) -> CleanupRecord {
         CleanupRecord {

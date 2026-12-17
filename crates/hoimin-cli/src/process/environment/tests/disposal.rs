@@ -2,14 +2,21 @@
 //! controls admission, process evidence and a barrier inside the child.
 use super::*;
 use crate::process::ProcessDrainReport;
+use hoimin_core::ProcessOutputState;
 use std::io::Write;
+use std::path::Path;
 
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
-    schema: u8,
-    mode: String,
     schedule: String,
+    workers: Vec<Worker>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Worker {
+    first_starts: Option<usize>,
     hook: String,
     first: Option<String>,
     result: String,
@@ -26,19 +33,19 @@ fn destroy_child() {
     let root = std::env::current_dir().unwrap();
     let worker = std::path::PathBuf::from(std::env::var_os("HOIMIN_WORKER_ROOT").unwrap());
     assert_eq!(
-        std::fs::canonicalize(worker).unwrap(),
-        std::fs::canonicalize(root.join("worker")).unwrap()
+        std::fs::canonicalize(&worker).unwrap(),
+        std::fs::canonicalize(root.join(std::fs::read_to_string(&name).unwrap())).unwrap()
     );
     assert_eq!(std::env::var("HOIMIN_RUN_ID").unwrap(), "run");
     assert!(std::env::var_os("HOIMIN_MUTANT_ID").is_none());
     let mut calls = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open("calls")
+        .open(root.join(format!("{name}.calls")))
         .unwrap();
     writeln!(calls, "{name}").unwrap();
     drop(calls);
-    if root.join("hold").exists() {
+    if worker.join("hold").exists() {
         let start = std::time::Instant::now();
         std::fs::write("started", "").unwrap();
         while !root.join("release").exists() {
@@ -46,22 +53,70 @@ fn destroy_child() {
             std::thread::sleep(Duration::from_millis(5));
         }
     }
-    match std::fs::read_to_string("action").unwrap().as_str() {
-        "pass" => (),
-        "fail" => panic!("intentional destroy failure"),
+    match std::fs::read_to_string(worker.join("action"))
+        .unwrap()
+        .as_str()
+    {
+        "exit:0" => (),
+        "exit:75" => std::process::exit(75),
         "timeout" => std::thread::sleep(Duration::from_secs(60)),
         _ => unreachable!(),
     }
 }
 
-fn status(report: &ProcessDrainReport, name: &str) -> &'static str {
-    match report.environment_errors.as_slice() {
-        [] => "clean",
-        [msg] if !msg.contains(name) => "missing_id",
-        [msg] if msg.contains("deferred") => "deferred",
-        [msg] if msg.contains("unconfirmed") => "unconfirmed",
-        [_] => "failed",
-        _ => "duplicate",
+fn encode(termination: ProcessTermination) -> String {
+    match termination {
+        ProcessTermination::Exit(code) => format!("exit:{code}"),
+        ProcessTermination::Timeout => "timeout".into(),
+        ProcessTermination::OutOfMemory => "oom".into(),
+        ProcessTermination::ProcessLimit => "process_limit".into(),
+        ProcessTermination::Cancelled => "cancelled".into(),
+    }
+}
+
+fn status(issue: Option<&DisposalIssue>) -> String {
+    match issue {
+        None => "clean".into(),
+        Some(DisposalIssue::Deferred) => "deferred".into(),
+        Some(DisposalIssue::AwaitingReceipt) => "awaiting_receipt".into(),
+        Some(DisposalIssue::Failed(code)) => format!("failed:{code}"),
+        Some(DisposalIssue::Unconfirmed {
+            termination,
+            output,
+        }) => {
+            format!(
+                "unconfirmed:{}:{}",
+                encode(*termination),
+                output.is_complete()
+            )
+        }
+        Some(DisposalIssue::Supervisor(error)) => panic!("fixture error: {error:?}"),
+    }
+}
+
+fn snapshot(report: &ProcessDrainReport, names: &[String]) -> Vec<String> {
+    let mut issues = BTreeMap::new();
+    for issue in &report.environment_errors {
+        assert!(names.contains(&issue.id), "foreign ID: {issue:?}");
+        assert!(
+            issues.insert(&issue.id, &issue.kind).is_none(),
+            "duplicate ID"
+        );
+    }
+    names
+        .iter()
+        .map(|name| status(issues.get(name).copied()))
+        .collect()
+}
+
+fn starts(root: &Path, name: &str) -> usize {
+    match std::fs::read_to_string(root.join(format!("{name}.calls"))) {
+        Ok(data) => {
+            assert!(data.lines().all(|line| line == name));
+            data.lines().count()
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+        Err(error) => panic!("cannot read hook receipt: {error}"),
     }
 }
 
@@ -84,7 +139,14 @@ async fn at_registration(
     };
     // Drop only the owner of the observation while a child is registered.
     drop(drain);
-    if schedule == "registered_cutoff" {
+    if schedule == "partial_cutoff" {
+        // Release exactly one task before advancing the other task's clock.
+        pause.release.notify_one();
+        while handler.active_lifecycles_for_tests() > 1 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+    if matches!(schedule, "registered_cutoff" | "partial_cutoff") {
         tokio::time::pause();
         tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
         pause.release.notify_one();
@@ -100,11 +162,8 @@ async fn at_registration(
     concurrent
 }
 
-async fn replay(case: &Case) -> (Option<String>, String, String, usize) {
-    let (temp, mut handler, mut request) = setup();
-    request.process.cwd.push("worker");
-    std::fs::create_dir(&request.process.cwd).unwrap();
-    std::fs::write(temp.path().join("action"), &case.hook).unwrap();
+async fn replay(case: &Case) {
+    let (temp, mut handler, request) = setup();
     let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
     let exe = std::env::current_exe().unwrap().into_os_string();
     pool.hooks.destroy = [
@@ -117,11 +176,27 @@ async fn replay(case: &Case) -> (Option<String>, String, String, usize) {
     .map(crate::cli::command_arg)
     .collect();
     pool.hooks.timeout = Duration::from_secs(3);
-    let (name, _) = pool.reserve(0, &request).unwrap();
+    let mut names = Vec::new();
+    for (index, worker) in case.workers.iter().enumerate() {
+        let mut test = request.clone();
+        let folder = format!("worker-{index}");
+        test.process.cwd.push(&folder);
+        let index = u32::try_from(index).unwrap();
+        test.process.context = ExecutionContext::Baseline(BaselineContext {
+            worker: index,
+            run_id: "run".into(),
+        });
+        test.process.id = EffectId(u64::from(index) + 1);
+        std::fs::create_dir(&test.process.cwd).unwrap();
+        std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
+        let (name, _) = pool.reserve(index, &test).unwrap();
+        std::fs::write(temp.path().join(&name), folder).unwrap();
+        names.push(name);
+    }
     let first = match case.schedule.as_str() {
         "normal" => None,
         "running" => {
-            std::fs::write(temp.path().join("hold"), "").unwrap();
+            std::fs::write(temp.path().join("worker-0/hold"), "").unwrap();
             tokio::select! {
                 () = async {
                     while !temp.path().join("started").exists() {
@@ -152,25 +227,61 @@ async fn replay(case: &Case) -> (Option<String>, String, String, usize) {
             }
             Some(handler.drain_for_shutdown(BUDGET).await)
         }
-        "dropped" | "registered_cutoff" | "concurrent" => {
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "concurrent" => {
             at_registration(&mut handler, &case.schedule).await
         }
         _ => panic!("unknown schedule: {case:?}"),
     };
-    let result = handler.drain_for_shutdown(BUDGET).await;
-    let again = handler.clone().drain_for_shutdown(BUDGET).await;
-    let calls = match std::fs::read_to_string(temp.path().join("calls")) {
-        Ok(data) => data,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => panic!("cannot read hook receipt: {error}"),
+    if case.schedule == "partial_cutoff" {
+        // Both commands are identical. Index zero denotes whichever started.
+        names.sort_by_key(|name| std::cmp::Reverse(starts(temp.path(), name)));
+    }
+    let first_counts = first.as_ref().map(|_| {
+        names
+            .iter()
+            .map(|name| starts(temp.path(), name))
+            .collect::<Vec<_>>()
+    });
+    let first = first.map(|r| snapshot(&r, &names));
+    let result = snapshot(&handler.drain_for_shutdown(BUDGET).await, &names);
+    let again = snapshot(&handler.clone().drain_for_shutdown(BUDGET).await, &names);
+    for (i, worker) in case.workers.iter().enumerate() {
+        assert_eq!(
+            first.as_ref().map(|v| &v[i]),
+            worker.first.as_ref(),
+            "{case:?}"
+        );
+        assert_eq!(
+            first_counts.as_ref().map(|v| v[i]),
+            worker.first_starts,
+            "{case:?}"
+        );
+        assert_eq!(result[i], worker.result, "{case:?}");
+        assert_eq!(again[i], worker.again, "{case:?}");
+        assert_eq!(starts(temp.path(), &names[i]), worker.starts, "{case:?}");
+    }
+}
+
+fn projection(row: &serde_json::Value) {
+    use ProcessTermination::{Cancelled, Exit, OutOfMemory, ProcessLimit, Timeout};
+    let termination = [
+        Exit(0),
+        Exit(75),
+        Timeout,
+        Cancelled,
+        OutOfMemory,
+        ProcessLimit,
+    ]
+    .into_iter()
+    .find(|t| row["termination"] == encode(*t))
+    .unwrap();
+    let output = if row["complete"].as_bool().unwrap() {
+        ProcessOutputState::Complete
+    } else {
+        ProcessOutputState::CloseTimedOut
     };
-    assert!(calls.lines().all(|line| line == name));
-    (
-        first.map(|r| status(&r, &name).to_owned()),
-        status(&result, &name).into(),
-        status(&again, &name).into(),
-        calls.lines().count(),
-    )
+    let issue = DisposalIssue::from_receipt(termination, output);
+    assert_eq!(row["result"], status(issue.as_ref()), "{row}");
 }
 
 #[tokio::test]
@@ -179,27 +290,28 @@ async fn shutdown_matches_lean() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
     ));
-    let mut mismatches = Vec::new();
-    let mut count = 0;
+    let mut counts = (0, 0, 0);
     for line in corpus.lines() {
-        let case: Case = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 1);
-        assert_eq!(case.mode, "strict");
-        let actual = tokio::time::timeout(Duration::from_secs(35), replay(&case))
+        let mut row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let fields = row.as_object_mut().unwrap();
+        assert_eq!(fields.remove("schema").unwrap(), 2);
+        let mode = fields.remove("mode").unwrap();
+        if mode == "strict" {
+            // Public CLI diagnostics are exercised by managed.py.
+            counts.2 += 1;
+            continue;
+        }
+        assert_eq!(mode, "internal-fixture");
+        if fields.contains_key("termination") {
+            projection(&row);
+            counts.1 += 1;
+            continue;
+        }
+        let case: Case = serde_json::from_value(row).unwrap();
+        tokio::time::timeout(Duration::from_secs(35), replay(&case))
             .await
             .expect("fixture timeout");
-        if actual
-            != (
-                case.first.clone(),
-                case.result.clone(),
-                case.again.clone(),
-                case.starts,
-            )
-        {
-            mismatches.push(format!("{case:?} observed {actual:?}"));
-        }
-        count += 1;
+        counts.0 += 1;
     }
-    assert_eq!(count, 19);
-    assert_eq!(mismatches, Vec::<String>::new());
+    assert_eq!(counts, (30, 12, 9));
 }
