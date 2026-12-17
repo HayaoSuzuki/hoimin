@@ -23,7 +23,7 @@ their rationale, implementation boundaries and observed evidence:
 | --- | --- | --- |
 | Improve a project's tests | [Plan/verify loop](../../user/guides/usage.md#plan-and-verify-with-an-agent) | [Product direction](product-direction.md) and [selection contract](design/selection-plan-verify.md) |
 | Change execution limits or cleanup | [Limits](../../user/guides/usage.md#limits-and-defaults) and [disk safety](../../user/guides/usage.md#disk-safe-execution) | [Runtime lifecycle](design/runtime-lifecycle.md) |
-| Isolate database-backed tests | [Database and queue setup](../../user/guides/usage.md#tests-that-use-a-database-or-queue) | [Ownership and evidence](design/runtime-lifecycle.md#database-isolation-across-test-commands) |
+| Isolate database-backed tests | [Database and queue setup](../../user/guides/usage.md#tests-that-use-a-database-or-queue) | [Hook lifecycle](design/runtime-lifecycle.md#database-isolation-across-test-commands) and [fingerprint inputs](design/fingerprint-inputs.md#managed-environment-configuration) |
 | Change saved plans, reports or sessions | [Compatibility](../../user/reference/compatibility.md) | [Selection](design/selection-plan-verify.md) and [session/report contracts](design/session-report.md) |
 | Change or validate the CLI | [Generated CLI procedure](../guides/contributing.md#generated-cli-reference) and [quality gate](../guides/contributing.md#local-quality-gate) | [CLI reference scope](cli-reference.md) |
 | Diagnose CI or release publication | [CI](../ci/index.md), [releases](../releases/index.md) and [PyPI recovery](../releases/pypi-publishing.md) | [CI validation](ci-validation.md), [provenance](release-provenance.md) and [PyPI evidence](pypi-publishing.md) |

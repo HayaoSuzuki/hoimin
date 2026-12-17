@@ -5,13 +5,21 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: environment-pool
+  resource: ../../../../crates/hoimin-cli/src/process/environment.rs
+  revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+  working_tree: clean
+- id: environment-replay
+  resource: ../../../../tests/fixtures/database_isolation/managed.py
+  revision: 724da2358fa2157b94557c72ff899660b3b5ed69
+  working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 73ba9f835f3399dd510e0c1358dd51bae017e29d
+  revision: 7512ccf566fac994f79850b64405b081dfc89ade
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: 73ba9f835f3399dd510e0c1358dd51bae017e29d
+  revision: e29c2a4f9dab590bba92f9cae80a73aea48792e1
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -583,19 +591,27 @@ sources:
 
 # Database isolation across test commands
 
-Workspace reset covers a copied, closed database file. The project owns
-the state of services outside the worker. A worker identifier alone cannot
-make a reused database fresh. For small selections, provision one resource
-per command before verification. On provisioning failure, skip verification.
-An ordinary setup failure inside the command can still count as a kill.[^database-guide]
+Workspace reset covers a copied, closed database file. For an external
+service the project defines the seed, connection routing and cleanup.
+The [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+describes the configuration and limits. An ordinary failure inside the
+test can still count as a kill.[^database-guide]
 
-The SQLite and PostgreSQL replays reproduced both concurrent overwrite and
-serial residue. Isolated runs matched the serial control for the two
-exercised IDs. Lean proves preservation under private updates and equivalent
-inputs. Quint exercises failed reset, cancellation and disposal. Recheck
-those assumptions if a service starts background writers or a wrapper
-reuses resources.[^database-isolation]
+A managed worker reserves a fresh handle before creation. Test admission
+requires a successful create or reset, including before reuse after timeout.
+Preparation failure leaves the handle unavailable. Cleanup consumes all
+leases after tracked work drains. External writers and resources that
+outlive a crash require project-side recovery.[^environment-pool]
 
+The shared-state controls reproduced both concurrent overwrite and serial
+residue. The models assume distinct resources and equivalent seeds.
+Quint samples interleavings. Lean proves local admission, lifetime bounds
+and quarantine.[^database-isolation] The managed SQLite replay checks
+the calls and verdicts, including Unix cancellation. The optional PostgreSQL
+replay covers serial and parallel execution and failed reset.[^environment-replay]
+
+[^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
+[^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
 [^database-guide]: [Database and queue operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
 [^database-isolation]: [Design, observed schedules and model boundaries](../../work/database-isolation/README.md).
 

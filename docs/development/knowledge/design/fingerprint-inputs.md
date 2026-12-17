@@ -5,6 +5,14 @@ description: 複数のinclude globを一度のディレクトリ走査で解決�
 status: draft
 source_revision: 165a2d284a1af92eb02ffd214ba8c0070c2f3808
 sources:
+  - id: environment-config
+    resource: ../../../../crates/hoimin-cli/src/environment_config.rs
+    revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+    working_tree: clean
+  - id: environment-resolution
+    resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
+    revision: 621d64f1a659fbcbd2f1012ab2dd56be8788818c
+    working_tree: clean
   - id: design
     resource: ../../work/designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
     revision: 67b82d65bfa6f4c13b7476531161c1852be50381
@@ -31,6 +39,20 @@ sources:
     working_tree: modified
     sha256: bca74014f517c33728e844b9e876a77b24ef3025c7e42fc75afb89d5849580f1
 ---
+
+# Managed environment configuration
+
+The root `pyproject.toml` provides optional environment hooks. If configured,
+the entire file contributes one BLAKE3 record even when explicit selectors
+also match it. Execution reads the hooks from bytes matching that record.
+The settings themselves stay out of the saved command arguments.[^environment-config]
+The usual input recheck detects added or removed configuration before
+dispatch. Hook scripts and seed files need explicit fingerprint inputs.
+See [worker lifecycle](runtime-lifecycle.md#database-isolation-across-test-commands)
+for the boundary between execution and service state.[^environment-resolution]
+
+[^environment-config]: [Environment configuration](../../../../crates/hoimin-cli/src/environment_config.rs).
+[^environment-resolution]: [Input resolution](../../../../crates/hoimin-cli/src/fingerprint_inputs.rs).
 
 # Worker root ownership (Issue #949)
 
