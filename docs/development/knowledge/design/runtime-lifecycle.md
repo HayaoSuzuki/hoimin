@@ -7,23 +7,23 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: da1e06518878b9a5f0d06237bbc46f789b60d905
+  revision: 9b9d7bd7831231bcfbaf5d89d41606e643e029b8
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 42666507ccbdff4726455d058dabf8ccbf0ed072
+  revision: 9b9d7bd7831231bcfbaf5d89d41606e643e029b8
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: 87c779e84468c815b1ae21bccf829c2aeb333189
+  revision: f7dd84fb6449e883ed1ce5f487d0638955897ceb
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: d8f2d14ecdbfe5beaabd0c10315b3836329d7090
+  revision: 3531c251373ef940f7573e405ffd2435ce3d0ece
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: d8f2d14ecdbfe5beaabd0c10315b3836329d7090
+  revision: 3531c251373ef940f7573e405ffd2435ce3d0ece
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -614,16 +614,19 @@ outlive a crash require project-side recovery.[^environment-pool]
 The in-memory registry retains failures across shutdown observations.
 Dropping a waiter leaves registered tasks running. Only confirmed expiry
 before spawn permits another submission. When an observer cannot establish
-the outcome, the ID remains visible for recovery. A replay checks real
-child receipts and repeated snapshots, including cancellation after the
-child signals readiness.[^environment-disposal]
+the outcome, the ID remains visible for recovery. The pool keeps typed
+issues until the shell renders them. A timeout preserves termination and
+output evidence separately from a missing receipt. The replay checks
+child starts and repeated snapshots, including observer cancellation and
+a cutoff affecting only one of two workers.[^environment-disposal]
 
 The shared-state controls reproduced both concurrent overwrite and serial
 residue. The models assume distinct resources and equivalent seeds.
 Quint samples interleavings. Lean proves local admission, lifetime bounds
 and quarantine.[^database-isolation] The managed SQLite replay checks
 the calls and verdicts, including Unix cancellation. The optional PostgreSQL
-replay covers serial and parallel execution and failed reset.[^environment-replay]
+replay covers serial and parallel execution, failed reset and distinct
+destroy failures on two workers.[^environment-replay]
 
 [^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
