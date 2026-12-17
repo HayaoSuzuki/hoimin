@@ -5,6 +5,14 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: database-isolation
+  resource: ../../work/database-isolation/README.md
+  revision: 73ba9f835f3399dd510e0c1358dd51bae017e29d
+  working_tree: clean
+- id: database-guide
+  resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
+  revision: 73ba9f835f3399dd510e0c1358dd51bae017e29d
+  working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
   revision: c238fdeb27ace693f727859d61701325871a0b02
@@ -572,6 +580,24 @@ sources:
   working_tree: clean
   sha256: 38f792d82e4f83b1b1fd8f2ece294ca2a7428d8bd959f6fde9a5612d7a209692
 ---
+
+# Database isolation across test commands
+
+Workspace reset covers a copied, closed database file. The project owns
+the state of services outside the worker. A worker identifier alone cannot
+make a reused database fresh. For small selections, provision one resource
+per command before verification. On provisioning failure, skip verification.
+An ordinary setup failure inside the command can still count as a kill.[^database-guide]
+
+The SQLite and PostgreSQL replays reproduced both concurrent overwrite and
+serial residue. Isolated runs matched the serial control for the two
+exercised IDs. Lean proves preservation under private updates and equivalent
+inputs. Quint exercises failed reset, cancellation and disposal. Recheck
+those assumptions if a service starts background writers or a wrapper
+reuses resources.[^database-isolation]
+
+[^database-guide]: [Database and queue operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
+[^database-isolation]: [Design, observed schedules and model boundaries](../../work/database-isolation/README.md).
 
 # Native names and early copy admission (Issues #993 and #994)
 
