@@ -539,18 +539,23 @@ async fn documentation_contract() {
     let mut documented_type_operator = false;
     let mut documented_metrics = false;
     for command in commands {
-        let managed = command.iter().any(|arg| arg == "scripts/environment.py");
+        let managed = command.iter().any(|arg| arg == "--environment");
         let project = fixture.path().join("pyproject.toml");
         if managed {
             let table = usage
-                .split_once("```toml\n[tool.hoimin.environment]")
+                .split_once("```toml\n[tool.hoimin.environments.functional]")
                 .unwrap()
                 .1
                 .split_once("```")
                 .unwrap()
                 .0;
             let table = table.replace("\"python\"", &serde_json::to_string(&python).unwrap());
-            std::fs::write(&project, format!("[tool.hoimin.environment]{table}")).unwrap();
+            std::fs::write(
+                &project,
+                format!("[tool.hoimin.environments.functional]{table}"),
+            )
+            .unwrap();
+            std::fs::write(fixture.path().join("tests/fixtures/seed.sql"), "SELECT 1;").unwrap();
             std::fs::create_dir_all(fixture.path().join("scripts")).unwrap();
             std::fs::write(fixture.path().join("scripts/environment.py"),
                 "import os, sys\nassert os.environ['HOIMIN_ENVIRONMENT_ID']\nassert sys.argv[1] in ('create', 'reset', 'destroy')\n").unwrap();

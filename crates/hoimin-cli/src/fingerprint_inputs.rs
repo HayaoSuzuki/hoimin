@@ -110,6 +110,8 @@ pub(crate) fn resolve_config_controlled(
 ) -> Result<Vec<FingerprintInputFile>, FingerprintInputError> {
     check_stopped(stopped)?;
     let mut files = config.fingerprint_files.clone();
+    let definition = crate::environment_config::extend_inputs(config, &mut files)
+        .map_err(FingerprintInputError::Environment)?;
     if let Some(project) = crate::analyzer::exception_project::ExceptionProject::from_config(config)
     {
         files.extend(
@@ -119,18 +121,16 @@ pub(crate) fn resolve_config_controlled(
                 .into_iter()
                 .map(camino::Utf8PathBuf::into_string),
         );
-        files.sort();
-        files.dedup();
     }
+    files.sort();
+    files.dedup();
     let mut records = resolve_controlled(
         &config.selection.root,
         &config.fingerprint_includes,
         &files,
         stopped,
     )?;
-    if let Some(record) = crate::environment_config::fingerprint(&config.selection.root)
-        .map_err(FingerprintInputError::Environment)?
-    {
+    if let Some(record) = definition {
         match records.binary_search_by(|entry| entry.path.cmp(&record.path)) {
             Ok(i) if records[i] != record => {
                 return Err(FingerprintInputError::Environment(
@@ -160,19 +160,19 @@ pub(crate) fn recheck_config(
 
 pub(crate) fn recheck_manifest(
     root: &Utf8Path,
-    patterns: &[String],
-    files: &[String],
-    expected: &[FingerprintInputFile],
+    config: &hoimin_core::RunConfig,
     initial: &WorkspaceManifest,
     copied_at_start: &BTreeSet<Utf8PathBuf>,
 ) -> Result<(), FingerprintInputRecheckError> {
-    let expected = expected
+    recheck_config(config, root)?;
+    let expected = config
+        .fingerprint_inputs
         .iter()
         .map(|record| (&record.path, record.hash.as_str()))
         .collect::<BTreeMap<_, _>>();
     let mut selected = BTreeMap::new();
 
-    for pattern in patterns {
+    for pattern in &config.fingerprint_includes {
         let overrides = build_override(root, pattern)?;
         for entry in initial.entries() {
             if overrides
@@ -183,9 +183,9 @@ pub(crate) fn recheck_manifest(
             }
         }
     }
-    for file in files {
-        let path = normalize_exact_path(file)?;
-        if let Some(entry) = initial.entry(&path) {
+    // Exact, discovered and declared inputs share the prepared canonical paths.
+    for path in expected.keys() {
+        if let Some(entry) = initial.entry(path) {
             selected.insert(&entry.path, entry.blake3.to_hex().to_string());
         }
     }

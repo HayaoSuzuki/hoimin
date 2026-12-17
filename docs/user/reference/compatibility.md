@@ -21,13 +21,15 @@ validate the current implementation.
 
 ## Project environment hooks
 
-[`run` and `verify`](../guides/usage.md#tests-that-use-a-database-or-queue)
-execute configured project hooks. The root `pyproject.toml`, if present,
-must be readable UTF-8 TOML in a regular file of at most 1 MiB. When
-`[tool.hoimin.environment]` is present it joins the fingerprint inputs.
-Regenerate existing plans and start a new session when enabling or changing
-hooks. The worker command environment reserves `HOIMIN_ENVIRONMENT_ID`
-and clears inherited aliases. No CLI flag or saved schema changes.
+[`run` and `plan`](../guides/usage.md#tests-that-use-a-database-or-queue)
+accept `--environment NAME`. Selected environments require a regular UTF-8
+`pyproject.toml` up to 1 MiB with `[tool.hoimin.environments.NAME]`.
+Plans and reports save the optional `worker_environment` name. `verify`
+honors the plan's choice. The selected name adds field 14 to the session
+fingerprint. The project file and declared `inputs` join the file records.
+Omitting the option preserves the previous fingerprint encoding.
+The worker command environment reserves `HOIMIN_ENVIRONMENT_ID` and
+clears inherited aliases.
 
 ## Standard-library contract mutations
 

@@ -31,18 +31,19 @@ def main(directory, phase):
     config = json.loads((directory / "inputs.json").read_text())
     case, container = config["case"], config["container"]
     database = name if container else directory / name
+    seed = int(Path("seed.txt").read_text()) if phase != "destroy" else None
     if phase == "create":
         if container:
             sql(container, "postgres", f"CREATE DATABASE {name}")
         else:
             sqlite3.connect(database).close()
         sql(container, database, "CREATE TABLE fixture(writer INTEGER NOT NULL)")
-        sql(container, database, "INSERT INTO fixture VALUES (0)")
+        sql(container, database, f"INSERT INTO fixture VALUES ({seed})")
     elif phase == "reset":
         if case in ("hookTimeout", "cancel"):
             (directory / "resetting").touch()
             time.sleep(60)
-        sql(container, database, "UPDATE fixture SET writer = 0")
+        sql(container, database, f"UPDATE fixture SET writer = {seed}")
     elif phase == "destroy":
         if container:
             sql(container, "postgres", f"DROP DATABASE {name}")

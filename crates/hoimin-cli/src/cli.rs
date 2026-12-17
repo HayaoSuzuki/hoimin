@@ -198,6 +198,10 @@ struct RawMutationArgs {
     #[arg(long, value_name = "PATH")]
     fingerprint_file: Vec<String>,
 
+    /// Select worker hooks and their declared files from [tool.hoimin.environments.NAME].
+    #[arg(long = "environment", value_name = "NAME")]
+    worker_environment: Option<String>,
+
     /// Track inherited NAME before worker rewriting; repeatable ASCII [A-Za-z_][A-Za-z0-9_]* (Unix case-sensitive, Windows uppercase).
     #[arg(long, value_name = "NAME")]
     fingerprint_env: Vec<String>,
@@ -785,6 +789,7 @@ fn raw_config(args: RunArgs) -> Result<RawRunConfig, CliError> {
         excludes: args.exclude,
         fingerprint_includes: args.fingerprint_include,
         fingerprint_files: args.fingerprint_file,
+        worker_environment: args.worker_environment,
         fingerprint_env: args.fingerprint_env,
         operators: args.operator_selection.operators,
         exclude_operators: args.operator_selection.exclude_operators,

@@ -668,6 +668,8 @@ pub struct RawRunConfig {
     pub excludes: Vec<String>,
     pub fingerprint_includes: Vec<String>,
     pub fingerprint_files: Vec<String>,
+    /// Explicitly selected worker hooks, independent of inherited variables.
+    pub worker_environment: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fingerprint_env: Vec<String>,
     pub operators: Vec<String>,
@@ -800,6 +802,9 @@ pub struct RunConfigData<E = crate::EnvironmentSnapshot> {
     pub import_roots: Vec<Utf8PathBuf>,
     pub fingerprint_includes: Vec<String>,
     pub fingerprint_files: Vec<String>,
+    /// Explicitly selected worker hooks, independent of inherited variables.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worker_environment: Option<String>,
     /// Canonical capture request before preparation, validated metadata afterward.
     pub environment: E,
     pub fingerprint_inputs: Vec<FingerprintInputFile>,
@@ -828,6 +833,9 @@ pub struct PlanConfig {
     pub profile: MutationProfile,
     pub fingerprint_includes: Vec<String>,
     pub fingerprint_files: Vec<String>,
+    /// Explicitly selected worker hooks, independent of inherited variables.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worker_environment: Option<String>,
     /// Validated inherited-environment metadata.
     pub environment: crate::EnvironmentSnapshot,
     pub fingerprint_inputs: Vec<FingerprintInputFile>,
@@ -843,6 +851,7 @@ impl<E> RunConfigData<E> {
     /// or limits are invalid.
     pub fn validate(&self) -> Result<(), ConfigError> {
         validate_selection(&self.selection)?;
+        validate_worker_environment(self.worker_environment.as_deref())?;
         validate_import_roots(&self.import_roots)?;
         validate_operators(&self.operators)?;
         validate_test_argv(&self.test_argv)?;
@@ -915,6 +924,7 @@ impl RunConfig {
             profile: data.profile,
             fingerprint_includes: data.fingerprint_includes,
             fingerprint_files: data.fingerprint_files,
+            worker_environment: data.worker_environment,
             environment: data.environment,
             fingerprint_inputs: data.fingerprint_inputs,
         }
@@ -949,6 +959,7 @@ impl RunConfig<crate::EnvironmentRequest> {
             import_roots: data.import_roots,
             fingerprint_includes: data.fingerprint_includes,
             fingerprint_files: data.fingerprint_files,
+            worker_environment: data.worker_environment,
             environment,
             fingerprint_inputs: data.fingerprint_inputs,
             limits: data.limits,
@@ -1003,6 +1014,7 @@ impl PlanConfig {
     pub fn validate(&self) -> Result<(), ConfigError> {
         self.discovery.validate()?;
         validate_selection(&self.selection)?;
+        validate_worker_environment(self.worker_environment.as_deref())?;
         validate_import_roots(&self.import_roots)?;
         validate_operators(&self.operators)?;
         validate_test_argv(&self.test_argv)?;
@@ -1021,6 +1033,7 @@ impl PlanConfig {
             import_roots: self.import_roots,
             fingerprint_includes: self.fingerprint_includes,
             fingerprint_files: self.fingerprint_files,
+            worker_environment: self.worker_environment,
             environment: self.environment,
             fingerprint_inputs: self.fingerprint_inputs,
             limits: self.limits,
@@ -1046,6 +1059,8 @@ pub struct FingerprintInputFile {
 
 #[derive(Clone, Debug, Error, Eq, PartialEq)]
 pub enum ConfigError {
+    #[error("environment.config: --environment requires a name matching [A-Za-z0-9_-]+")]
+    InvalidWorkerEnvironment,
     #[error("fingerprint.env.invalid_name: --fingerprint-env requires [A-Za-z_][A-Za-z0-9_]*")]
     InvalidFingerprintEnvName,
     #[error("fingerprint.env.non_normalized: names must be canonical, sorted, and unique")]
@@ -1212,6 +1227,18 @@ fn validate_import_roots(roots: &[Utf8PathBuf]) -> Result<(), ConfigError> {
     }
 }
 
+fn validate_worker_environment(name: Option<&str>) -> Result<(), ConfigError> {
+    if name.is_some_and(|name| {
+        name.is_empty()
+            || !name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    }) {
+        return Err(ConfigError::InvalidWorkerEnvironment);
+    }
+    Ok(())
+}
+
 fn validate_selection(selection: &Selection) -> Result<(), ConfigError> {
     let has_selector = !selection.sources.is_empty()
         || !selection.files.is_empty()
@@ -1346,6 +1373,7 @@ impl TryFrom<RawRunConfig> for RunConfig<crate::EnvironmentRequest> {
             import_roots: normalize_import_roots(&raw.import_roots)?,
             fingerprint_includes: raw.fingerprint_includes,
             fingerprint_files: raw.fingerprint_files,
+            worker_environment: raw.worker_environment,
             environment: crate::EnvironmentRequest::new(&raw.fingerprint_env)?,
             fingerprint_inputs: Vec::new(),
             limits,

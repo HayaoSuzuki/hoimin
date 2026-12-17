@@ -707,12 +707,13 @@ or rewriting of changed bytes on reset.
 #### A managed environment per worker
 
 For PostgreSQL or a queue outside the workspace, put the following table
-in the project root's `pyproject.toml`. Use a trusted project. Running
-tests enables the commands in this table with your user's permissions.
-Omit the table for projects that need no setup.
+in the project root's `pyproject.toml`. Select it with `--environment functional`
+on `run` or `plan`. Omit the option for unit tests that need no setup.
+Only select trusted environments. Hooks run with your user's permissions.
 
 ```toml
-[tool.hoimin.environment]
+[tool.hoimin.environments.functional]
+inputs = ["scripts/environment.py", "tests/fixtures/seed.sql"]
 create = ["python", "scripts/environment.py", "create"]
 reset = ["python", "scripts/environment.py", "reset"]
 destroy = ["python", "scripts/environment.py", "destroy"]
@@ -720,7 +721,7 @@ timeout = "60s"
 ```
 
 ```bash
-hoimin run --root . --source src --jobs 2 --fingerprint-file scripts/environment.py -- python -m pytest tests/functional
+hoimin run --root . --source src --jobs 2 --environment functional -- python -m pytest tests/functional
 ```
 
 Apply the [platform memory policy](#before-execution) as needed. Each hook
@@ -776,13 +777,18 @@ the remaining shutdown budget. Hooks inherit the process resource limits.
 Hoimin drains and discards their output. Write any recovery records to a
 project-controlled location outside the worker.
 
-`plan` records the configuration without running hooks. `run` and `verify`
-provision only for actual baseline and mutant commands. The entire
-`pyproject.toml` is automatically fingerprinted when the table is present.
-Track scripts, seed inputs and relevant environment variables explicitly
-with `--fingerprint-file` and `--fingerprint-env`. Regenerate plans and
-start a fresh session when those inputs change. The separate `reduce`
-runner does not manage external services.
+`plan` records the selection without running hooks. `verify` uses that saved
+selection. Names are case-sensitive and use ASCII letters, digits, underscores
+and hyphens. An unknown name stops preparation. Without a selection hoimin
+skips hook configuration, even if you fingerprint `pyproject.toml` explicitly.
+
+List the exact project-relative paths of scripts, migrations and seed files
+in `inputs`. Use `inputs = []` if there are none. Hoimin fingerprints the
+selected name, the entire `pyproject.toml` and every declared file. It cannot
+infer dependencies from command arguments. Use `--fingerprint-env` for
+inherited variables and `--fingerprint-file` for additional files.
+Regenerate plans and start a fresh session when those inputs change.
+The separate `reduce` runner rejects plans with a worker environment.
 
 #### Failures and cleanup
 

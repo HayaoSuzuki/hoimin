@@ -2596,6 +2596,7 @@ fn restoration_fingerprint_input() -> FingerprintInput {
         limits: (&restoration_raw_limits()).try_into().unwrap(),
         resource_mode: ResourceMode::Hard,
         environment: hoimin_core::EnvironmentSnapshot::Untracked,
+        worker_environment: None,
         fingerprint_inputs: vec![
             FingerprintInputFile {
                 path: "pyproject.toml".into(),

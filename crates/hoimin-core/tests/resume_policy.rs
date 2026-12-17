@@ -772,6 +772,7 @@ fn arbitrary_fingerprint_input() -> impl Strategy<Value = FingerprintInput> {
                     sources,
                     fingerprint_inputs,
                     environment: hoimin_core::EnvironmentSnapshot::Untracked,
+                    worker_environment: None,
                     targets,
                     operators,
                     profile: if focused {
@@ -883,6 +884,7 @@ fn fixture_input() -> FingerprintInput {
         limits: (&fixture_raw_limits()).try_into().unwrap(),
         resource_mode: ResourceMode::Hard,
         environment: hoimin_core::EnvironmentSnapshot::Untracked,
+        worker_environment: None,
         fingerprint_inputs: vec![
             FingerprintInputFile {
                 path: "pyproject.toml".into(),

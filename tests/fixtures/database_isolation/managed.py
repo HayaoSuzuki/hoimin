@@ -16,7 +16,7 @@ from replay import CORPUS, invocation, plan, postgres, require
 def replay(binary, schedule, directory, container):
     case, jobs = schedule["id"], len(schedule["calls"])
     timeout = "2s" if case == "hookTimeout" else "30s"
-    hooks = f'[tool.hoimin.environment]\ntimeout = "{timeout}"\n'
+    hooks = f'[tool.hoimin.environments.functional]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = "{timeout}"\n'
     for phase in ["create", "reset", "destroy"]:
         argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
         hooks += f"{phase} = {json.dumps(argv)}\n"
@@ -31,13 +31,44 @@ def replay(binary, schedule, directory, container):
     (directory / "inputs.json").write_text(json.dumps(config))
     command = [binary, "verify", manifest, "--candidate", ids[1], "--candidate", ids[2]]
     if case == "parallel":
-        command = invocation(binary, "run", root, directory, case, jobs)
+        command = invocation(binary, "run", root, directory, case, jobs, managed=True)
     if case == "serial":
-        project = root / "pyproject.toml"
-        project.write_text(hooks + "# drift")
-        changed = subprocess.run(command, capture_output=True, timeout=30, check=False)
-        require(changed.returncode != 0 and b"fingerprint" in changed.stderr, changed)
-        project.write_text(hooks)
+        for filename in ("pyproject.toml", "hooks.py", "seed.txt"):
+            file = root / filename
+            original = file.read_bytes()
+            file.write_bytes(original + b"# drift")
+            changed = subprocess.run(
+                command, capture_output=True, timeout=30, check=False
+            )
+            require(
+                changed.returncode != 0 and b"fingerprint" in changed.stderr, changed
+            )
+            file.write_bytes(original)
+        plain = invocation(binary, "run", root, directory, case, jobs)
+        plain = plain[: plain.index("--")] + [
+            "--fingerprint-file",
+            "pyproject.toml",
+            "--",
+            sys.executable,
+            "-c",
+            "import os; assert 'HOIMIN_ENVIRONMENT_ID' not in os.environ",
+        ]
+        unknown = subprocess.run(
+            [*plain[:2], "--environment", "missing", *plain[2:]],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        require(
+            unknown.returncode != 0 and b"environment.config" in unknown.stderr, unknown
+        )
+        for text in (hooks, "[broken"):
+            (root / "pyproject.toml").write_text(text)
+            unmanaged = subprocess.run(
+                plain, capture_output=True, timeout=30, check=False
+            )
+            require(unmanaged.returncode == 0, unmanaged)
+        (root / "pyproject.toml").write_text(hooks)
     require(not list(directory.glob("*.calls")), "unexpected provisioning")
     env = dict(
         os.environ, HOIMIN_ENVIRONMENT_ID="inherited", HOIMIN_MUTANT_ID="inherited"

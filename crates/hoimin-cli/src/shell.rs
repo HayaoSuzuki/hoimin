@@ -2524,34 +2524,9 @@ fn recheck_fingerprint_inputs(
     copied_at_start: &BTreeSet<Utf8PathBuf>,
     id: EffectId,
 ) -> Result<(), EffectFailed> {
-    crate::fingerprint_inputs::recheck_config(config, root).map_err(|error| {
-        EffectFailed::other(id, "plan.fingerprint_input.changed", error.to_string())
-    })?;
-    let files = if config
-        .fingerprint_inputs
-        .iter()
-        .any(|r| r.path == crate::environment_config::PROJECT)
-        || config
-            .operators
-            .contains(hoimin_core::MutationOperator::ExceptionHierarchy)
-    {
-        config
-            .fingerprint_inputs
-            .iter()
-            .map(|r| r.path.to_string())
-            .collect::<Vec<_>>()
-    } else {
-        config.fingerprint_files.clone()
-    };
-    crate::fingerprint_inputs::recheck_manifest(
-        root,
-        &config.fingerprint_includes,
-        &files,
-        &config.fingerprint_inputs,
-        manifest,
-        copied_at_start,
+    crate::fingerprint_inputs::recheck_manifest(root, config, manifest, copied_at_start).map_err(
+        |error| EffectFailed::other(id, "plan.fingerprint_input.changed", error.to_string()),
     )
-    .map_err(|error| EffectFailed::other(id, "plan.fingerprint_input.changed", error.to_string()))
 }
 
 #[cfg(windows)]

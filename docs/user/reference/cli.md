@@ -107,6 +107,9 @@ Options:
       --fingerprint-file <PATH>
           Add one exact root-relative file to the session fingerprint; may be repeated
 
+      --environment <NAME>
+          Select worker hooks and their declared files from [tool.hoimin.environments.NAME]
+
       --fingerprint-env <NAME>
           Track inherited NAME before worker rewriting; repeatable ASCII [A-Za-z_][A-Za-z0-9_]* (Unix case-sensitive, Windows uppercase)
 
@@ -321,6 +324,10 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: true
+--environment
+  required: false
+  arity: 1
+  repeatable: false
 --fingerprint-env
   required: false
   arity: 1
@@ -494,6 +501,9 @@ Options:
 
       --fingerprint-file <PATH>
           Add one exact root-relative file to the session fingerprint; may be repeated
+
+      --environment <NAME>
+          Select worker hooks and their declared files from [tool.hoimin.environments.NAME]
 
       --fingerprint-env <NAME>
           Track inherited NAME before worker rewriting; repeatable ASCII [A-Za-z_][A-Za-z0-9_]* (Unix case-sensitive, Windows uppercase)
@@ -702,6 +712,10 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: true
+--environment
+  required: false
+  arity: 1
+  repeatable: false
 --fingerprint-env
   required: false
   arity: 1

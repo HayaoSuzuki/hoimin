@@ -13,6 +13,7 @@ struct Input {
     sources: Vec<EncodedSource>,
     fingerprint_inputs: Vec<FingerprintInputFile>,
     environment: EnvironmentSnapshot,
+    worker_environment: Option<String>,
     targets: Vec<TargetSlice>,
     import_roots: Vec<Utf8PathBuf>,
     source_roots: Vec<Utf8PathBuf>,
@@ -44,6 +45,7 @@ impl From<Input> for FingerprintInput {
                 .collect(),
             fingerprint_inputs: value.fingerprint_inputs,
             environment: value.environment,
+            worker_environment: value.worker_environment,
             targets: value.targets,
             import_roots: value.import_roots,
             source_roots: value.source_roots,
@@ -96,5 +98,5 @@ fn run_fingerprint_preimage_matches_lean() {
         );
         assert!(ids.insert(case.id));
     }
-    assert_eq!(ids.len(), 38);
+    assert_eq!(ids.len(), 40);
 }

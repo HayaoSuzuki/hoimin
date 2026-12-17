@@ -51,7 +51,7 @@ def provision(root, case, container):
     return names
 
 
-def invocation(binary, action, root, directory, case, jobs):
+def invocation(binary, action, root, directory, case, jobs, *, managed=False):
     return [
         binary,
         action,
@@ -68,6 +68,7 @@ def invocation(binary, action, root, directory, case, jobs):
         "2s" if case == "timeout" else "30s",
         "--total-timeout",
         "90s",
+        *(["--environment", "functional"] if managed else []),
         "--",
         sys.executable,
         "-B",
@@ -83,9 +84,11 @@ def plan(binary, directory, case, jobs, hooks=None):
     shutil.copyfile(HERE / "probe.py", root / "probe.py")
     if hooks:
         (root / "pyproject.toml").write_text(hooks)
+        (root / "seed.txt").write_text("0")
         shutil.copyfile(HERE / "hooks.py", root / "hooks.py")
     plan = subprocess.check_output(
-        invocation(binary, "plan", root, directory, case, jobs), timeout=60
+        invocation(binary, "plan", root, directory, case, jobs, managed=bool(hooks)),
+        timeout=60,
     )
     manifest = directory / "plan.json"
     manifest.write_bytes(plan)
