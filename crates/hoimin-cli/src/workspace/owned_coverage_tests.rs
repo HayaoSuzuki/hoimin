@@ -2483,11 +2483,11 @@ fn empty_deleting_candidate(coordinator: &ManagedRootCoordinator) -> String {
 fn ready_abandoned_candidate(coordinator: &ManagedRootCoordinator) -> String {
     let root = ManagedRunRoot::create(coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    release_ready_candidate(root)
+    release_candidate_lease(root)
 }
 
-#[cfg(unix)]
-fn release_ready_candidate(root: ManagedRunRoot) -> String {
+// Dropping the owner alone can leave a lock held through an inherited descriptor.
+fn release_candidate_lease(root: ManagedRunRoot) -> String {
     root.lease
         .lock()
         .unwrap()
@@ -2573,8 +2573,17 @@ fn selected_janitor_candidate_rejects_mismatched_lease_schema_or_identity(
     let coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     let mut marker = read_marker_file(root.lease.lock().unwrap().as_deref().unwrap()).unwrap();
-    let name = root.path.file_name().unwrap().to_owned();
-    drop(root);
+    // A parallel fork can retain this open file description until exec.
+    #[cfg(unix)]
+    let _inherited_lease = root
+        .lease
+        .lock()
+        .unwrap()
+        .as_deref()
+        .unwrap()
+        .try_clone()
+        .unwrap();
+    let name = release_candidate_lease(root);
     change(&mut marker);
     let dir = coordinator.dir.open_dir(&name).unwrap();
     let bytes = serde_json::to_vec(&marker).unwrap();
@@ -2587,7 +2596,8 @@ fn selected_janitor_candidate_rejects_mismatched_lease_schema_or_identity(
         report
             .unresolved_by_reason
             .get(&JanitorReason::MarkerInvalid),
-        Some(&1)
+        Some(&1),
+        "{report:?}"
     );
     assert_eq!(report.reclaimed_roots, 0);
     assert_eq!(report.removed_entries, 0);
@@ -2617,7 +2627,7 @@ fn selected_janitor_candidate_observes_external_absence_before_claim() {
         .unwrap()
         .try_clone()
         .unwrap();
-    let name = release_ready_candidate(root);
+    let name = release_candidate_lease(root);
     let path = coordinator.path.join(&name);
 
     let race = io_faults::arm_action("janitor.ready_identity", 0, move || {
