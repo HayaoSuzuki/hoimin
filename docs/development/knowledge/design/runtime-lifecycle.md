@@ -7,19 +7,23 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: 56d41e3f9b0480b76cde6dc4e9d3b5028d995234
+  revision: da1e06518878b9a5f0d06237bbc46f789b60d905
+  working_tree: clean
+- id: environment-disposal
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
+  revision: 42666507ccbdff4726455d058dabf8ccbf0ed072
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
+  revision: 87c779e84468c815b1ae21bccf829c2aeb333189
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
+  revision: d8f2d14ecdbfe5beaabd0c10315b3836329d7090
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
+  revision: d8f2d14ecdbfe5beaabd0c10315b3836329d7090
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -599,13 +603,20 @@ test can still count as a kill.[^database-guide]
 
 Only an explicit environment selection enables hooks. Verification inherits
 the selection saved by the plan. A managed worker reserves a fresh handle
-before creation. Test admission
-requires a successful create or reset, including before reuse after timeout.
+before creation. Test admission requires a successful create or reset,
+including before reuse after timeout.
 Preparation failure leaves the handle unavailable. Shutdown seals the
 pool before waiting. Only confirmed process and output quiescence permits
 destruction. A deferred drain can be observed again. Tracked cleanup work
 must settle before backend close. External writers and resources that
 outlive a crash require project-side recovery.[^environment-pool]
+
+The in-memory registry retains failures across shutdown observations.
+Dropping a waiter leaves registered tasks running. Only confirmed expiry
+before spawn permits another submission. When an observer cannot establish
+the outcome, the ID remains visible for recovery. A replay checks real
+child receipts and repeated snapshots, including cancellation after the
+child signals readiness.[^environment-disposal]
 
 The shared-state controls reproduced both concurrent overwrite and serial
 residue. The models assume distinct resources and equivalent seeds.
@@ -614,6 +625,7 @@ and quarantine.[^database-isolation] The managed SQLite replay checks
 the calls and verdicts, including Unix cancellation. The optional PostgreSQL
 replay covers serial and parallel execution and failed reset.[^environment-replay]
 
+[^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
 [^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
 [^database-guide]: [Database and queue operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
