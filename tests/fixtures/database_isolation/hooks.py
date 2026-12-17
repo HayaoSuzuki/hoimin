@@ -53,6 +53,12 @@ def main(directory, phase):
         else:
             database.unlink()
         (directory / f"{name}.removed").touch()
+        if config.get("disposal"):
+            ids = sorted(log.stem for log in directory.glob("*.calls"))
+            action = config["disposal"][ids.index(name)]
+            if action == "timeout":
+                time.sleep(60)
+            sys.exit(int(action.removeprefix("exit:")))
     if phase == case:
         print("private hook output")
         sys.exit(75)

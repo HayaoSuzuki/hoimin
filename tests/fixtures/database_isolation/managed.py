@@ -13,9 +13,11 @@ from probe import wait_for
 from replay import CORPUS, invocation, plan, postgres, require
 
 
-def replay(binary, schedule, directory, container):
+def replay(binary, schedule, directory, container, disposal=None):
     case, jobs = schedule["id"], len(schedule["calls"])
     timeout = "2s" if case == "hookTimeout" else "30s"
+    if disposal:
+        timeout = "3s"
     hooks = f'[tool.hoimin.environments.database]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = "{timeout}"\n'
     for phase in ["create", "reset", "destroy"]:
         argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
@@ -27,6 +29,7 @@ def replay(binary, schedule, directory, container):
         "ids": ids,
         "container": container,
         "managed": True,
+        "disposal": disposal["hooks"] if disposal else None,
     }
     (directory / "inputs.json").write_text(json.dumps(config))
     command = [binary, "verify", manifest, "--candidate", ids[1], "--candidate", ids[2]]
@@ -133,6 +136,8 @@ def replay(binary, schedule, directory, container):
             and receipt["mutant"] == ids[owner - 1],
             receipt,
         )
+    if disposal:
+        return check_display(directory, disposal, stderr)
     if process.returncode == 2:
         phase = "reset" if case == "hookTimeout" else case
         require(
@@ -145,12 +150,53 @@ def replay(binary, schedule, directory, container):
     print(case, calls, list(results.values()), process.returncode, flush=True)
 
 
+def check_display(directory, disposal, stderr):
+    # Only this presentation check depends on the wording. Compare both
+    # worker orders without inferring the semantic result from the message.
+    templates = {
+        "failed:75": "environment.destroy for {}: Exit(75), output Complete",
+        "unconfirmed:timeout:true": "environment.destroy: {} unconfirmed (Timeout, output Complete)",
+    }
+    ids = sorted(log.stem for log in directory.glob("*.calls"))
+    expected = [
+        templates[result].format(name)
+        for name, result in zip(ids, disposal["results"], strict=True)
+        if result != "clean"
+    ]
+    messages = [
+        event["message"]
+        for event in map(json.loads, stderr.splitlines())
+        if event.get("code") == "environment.destroy" and event["level"] == "error"
+    ]
+    if not expected:
+        return not messages
+    return messages in ([", ".join(expected)], [", ".join(reversed(expected))])
+
+
+def replay_disposals(binary, parallel, container):
+    rows = CORPUS.with_name("environment-disposal.jsonl").read_text().splitlines()
+    cases = [row for row in map(json.loads, rows) if row["mode"] == "strict"]
+    require(len(cases) == 9, cases)
+    if container:
+        cases = [case for case in cases if case["hooks"] == ["exit:75", "timeout"]]
+        require(len(cases) == 1, cases)
+    mismatches = []
+    for case in cases:
+        require(case["schema"] == 2, case)
+        schedule = {**parallel, "exit": case["exit"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            if not replay(binary, schedule, Path(tmp).resolve(), container, case):
+                mismatches.append(case["hooks"])
+    require(not mismatches, ("disposal diagnostics", mismatches))
+    print("Matched paired disposal diagnostics", len(cases), flush=True)
+
+
 def run(binary, container=None):
     corpus = CORPUS.with_name("managed-environment.jsonl")
     lines = corpus.read_text().splitlines()
     require(len(lines) == 8, "unexpected corpus size")
-    for line in lines:
-        schedule = json.loads(line)
+    schedules = list(map(json.loads, lines))
+    for schedule in schedules:
         require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)
         if os.name == "nt" and schedule["id"] == "cancel":
             continue
@@ -158,6 +204,8 @@ def run(binary, container=None):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             replay(binary, schedule, Path(tmp).resolve(), container)
+    parallel = next(s for s in schedules if s["id"] == "parallel")
+    replay_disposals(binary, parallel, container)
 
 
 if __name__ == "__main__":
