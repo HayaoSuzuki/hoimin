@@ -83,7 +83,9 @@ impl ExecutionFinalization {
             .drain_for_shutdown(deadline.saturating_duration_since(tokio::time::Instant::now()))
             .await;
         let report = process.drain_until(deadline).await;
-        self.environment_errors.extend(report.environment_errors);
+        // Each drain snapshots the complete registry. Replacing the previous
+        // observation removes resolved deferrals and avoids duplicate failures.
+        self.environment_errors = report.environment_errors;
         errors.extend(report.secondary_errors);
         let reaped = report.all_reaped && git_result.is_ok();
         errors.extend(git_result.err());

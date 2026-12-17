@@ -8,7 +8,9 @@ use hoimin_core::{CommandArg, EffectFailed, EffectId, ProcessFinished, ProcessTe
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::{Cleanup, ExecutionContext, ProcessHandler, ProcessRequest};
+use super::{
+    Cleanup, CleanupOutcome, ExecutionContext, ProcessDrainReport, ProcessHandler, ProcessRequest,
+};
 use crate::environment_config::Hooks;
 use crate::workspace::CommandEnvironment;
 
@@ -19,10 +21,21 @@ enum LeaseState {
     Quarantined,
 }
 
+/// A pending command is the only authority to submit destruction. Move it
+/// out before submission. Without a receipt, even an interrupted supervisor
+/// leaves a visible, non-retryable obligation.
+#[derive(Debug)]
+enum Disposal {
+    Pending(Box<ProcessRequest>),
+    Unconfirmed,
+    Removed,
+    Failed(String),
+}
+
 #[derive(Debug)]
 struct Lease {
     name: String,
-    destroy: ProcessRequest,
+    disposal: Disposal,
     state: LeaseState,
 }
 
@@ -37,7 +50,7 @@ pub(super) struct Pool {
     root: Utf8PathBuf,
     hooks: Hooks,
     registry: Mutex<Registry>,
-    shutdown: tokio::sync::Mutex<()>,
+    shutdown_owner: tokio::sync::Mutex<()>,
 }
 
 impl ProcessHandler {
@@ -47,7 +60,7 @@ impl ProcessHandler {
                 root,
                 hooks,
                 registry: Mutex::default(),
-                shutdown: tokio::sync::Mutex::new(()),
+                shutdown_owner: tokio::sync::Mutex::new(()),
             })
         });
         self
@@ -106,7 +119,7 @@ impl Pool {
             worker,
             Lease {
                 name: name.clone(),
-                destroy,
+                disposal: Disposal::Pending(Box::new(destroy)),
                 state: LeaseState::Reserved,
             },
         );
@@ -167,68 +180,80 @@ impl Pool {
         Ok(result)
     }
 
-    /// Stop reservations even if the deadline expires before children settle.
-    pub(super) async fn seal(
-        &self,
+    /// Seal once across clones. Serialize authorization, registration and
+    /// backend release so a second observer cannot close an idle backend
+    /// between the first observer's proof and its cleanup registration.
+    pub(super) async fn shutdown(
+        self: &Arc<Self>,
+        handler: &ProcessHandler,
         deadline: Instant,
-    ) -> Result<tokio::sync::MutexGuard<'_, ()>, tokio::time::error::Elapsed> {
+    ) -> ProcessDrainReport {
         self.registry.lock().expect("environment pool").sealed = true;
-        tokio::time::timeout_at(deadline, self.shutdown.lock()).await
+        let Ok(_owner) = tokio::time::timeout_at(deadline, self.shutdown_owner.lock()).await else {
+            return ProcessDrainReport {
+                environment_errors: self.errors(),
+                ..ProcessDrainReport::default()
+            };
+        };
+        let mut report = match handler.authorize_cleanup(deadline).await {
+            Ok(cleanup) => {
+                self.submit_pending(&cleanup);
+                handler.finish_shutdown(deadline).await
+            }
+            Err(report) => report,
+        };
+        report.environment_errors = self.errors();
+        report
     }
 
-    pub(super) fn deferred(&self) -> Vec<String> {
+    fn submit_pending(self: &Arc<Self>, cleanup: &Cleanup<'_>) {
+        let mut registry = self.registry.lock().expect("environment pool");
+        for (&worker, lease) in &mut registry.leases {
+            if !matches!(lease.disposal, Disposal::Pending(_)) {
+                continue;
+            }
+            let Disposal::Pending(request) =
+                std::mem::replace(&mut lease.disposal, Disposal::Unconfirmed)
+            else {
+                unreachable!("pending while holding the registry lock")
+            };
+            let id = request.process.id;
+            let pool = Arc::clone(self);
+            cleanup.submit(request, move |outcome| {
+                let mut registry = pool.registry.lock().expect("environment pool");
+                let lease = registry.leases.get_mut(&worker).expect("retained lease");
+                lease.disposal = match outcome {
+                    CleanupOutcome::Deferred(request) => Disposal::Pending(request),
+                    CleanupOutcome::Unconfirmed => Disposal::Unconfirmed,
+                    CleanupOutcome::Finished(result) => {
+                        match check_hook(id, result, "environment.destroy", &lease.name) {
+                            Ok(()) => Disposal::Removed,
+                            Err(error) => Disposal::Failed(error.failure.message()),
+                        }
+                    }
+                };
+            });
+        }
+    }
+
+    fn errors(&self) -> Vec<String> {
         self.registry
             .lock()
             .expect("environment pool")
             .leases
             .values()
-            .map(|lease| {
-                format!(
-                    "environment.destroy: {} deferred, process drain unconfirmed",
+            .filter_map(|lease| match &lease.disposal {
+                Disposal::Pending(_) => Some(format!(
+                    "environment.destroy: {} deferred before spawn",
                     lease.name
-                )
+                )),
+                Disposal::Unconfirmed => {
+                    Some(format!("environment.destroy: {} unconfirmed", lease.name))
+                }
+                Disposal::Failed(message) => Some(message.clone()),
+                Disposal::Removed => None,
             })
             .collect()
-    }
-
-    pub(super) async fn destroy(&self, cleanup: Cleanup<'_>) -> Vec<String> {
-        let leases = std::mem::take(&mut self.registry.lock().expect("environment pool").leases);
-        let mut tasks = tokio::task::JoinSet::new();
-        let mut pending = BTreeMap::new();
-        for (worker, lease) in leases {
-            pending.insert(worker, lease.name.clone());
-            let id = lease.destroy.process.id;
-            let task = cleanup.register(lease.destroy);
-            tasks.spawn(async move {
-                (
-                    worker,
-                    check_hook(id, task.await, "environment.destroy", &lease.name),
-                )
-            });
-        }
-        let mut errors = Vec::new();
-        while let Ok(Some(result)) =
-            tokio::time::timeout_at(cleanup.deadline, tasks.join_next()).await
-        {
-            match result {
-                Ok((worker, outcome)) => {
-                    pending.remove(&worker);
-                    if let Err(error) = outcome {
-                        errors.push(error.failure.message());
-                    }
-                }
-                Err(error) => errors.push(format!("destroy task failed: {error}")),
-            }
-        }
-        // Detached supervisors retain their active counters until completion.
-        tasks.detach_all();
-        errors.extend(
-            pending
-                .into_values()
-                .map(|name| format!("{name}: destroy unconfirmed")),
-        );
-        errors.sort();
-        errors
     }
 }
 
@@ -257,6 +282,7 @@ fn check_hook(
 
 #[cfg(test)]
 mod tests {
+    mod disposal;
     use super::*;
     use crate::resource::{PortableBackend, ResourceBackend};
     use hoimin_core::{BaselineContext, ProcessLimits, RunProcess};
@@ -315,7 +341,7 @@ mod tests {
         assert!(report.environment_errors[0].contains(&id));
         assert!(!report.environment_errors[0].contains("deferred"));
         let again = handler.drain_for_shutdown(Duration::from_secs(3)).await;
-        assert_eq!(again.environment_errors, Vec::<String>::new());
+        assert_eq!(again.environment_errors, report.environment_errors);
         assert!(pool.reserve(0, &request).is_err());
     }
 

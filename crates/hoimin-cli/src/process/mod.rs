@@ -401,7 +401,8 @@ impl BackendClosePause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
-    /// External resources that could not be released after the last command.
+    /// Snapshot of outstanding or failed releases, including their worker IDs.
+    /// A later snapshot replaces this one. Terminal failures remain visible.
     pub environment_errors: Vec<String>,
     /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
@@ -421,20 +422,42 @@ struct Cleanup<'a> {
     deadline: tokio::time::Instant,
 }
 
+/// Only a positive pre-spawn cutoff permits another attempt.
+enum CleanupOutcome {
+    Deferred(Box<ProcessRequest>),
+    Unconfirmed,
+    Finished(Result<ProcessFinished, EffectFailed>),
+}
+
 impl Cleanup<'_> {
-    fn register(
+    /// Registration and result publication belong to the supervised task.
+    /// Dropping the drain waiter leaves both the task and its accounting intact.
+    fn submit(
         &self,
-        mut request: ProcessRequest,
-    ) -> impl Future<Output = Result<ProcessFinished, EffectFailed>> + Send + 'static + use<> {
+        mut request: Box<ProcessRequest>,
+        publish: impl FnOnce(CleanupOutcome) + Send + 'static,
+    ) {
         request.cancellation = ProcessCancellation::new();
         request.start_gate = None;
         request.run_deadline = Some(self.deadline);
         let handler = self.handler.clone();
         let activity = ActiveCounter::enter(Arc::clone(&handler.active_lifecycles));
-        async move {
+        tokio::spawn(async move {
             let _activity = activity;
-            handler.run_owned(request).await
-        }
+            let outcome = match handler.run_owned((*request).clone()).await {
+                Err(error) if error.failure.code() == PROCESS_RUN_DEADLINE_BEFORE_SPAWN => {
+                    CleanupOutcome::Deferred(request)
+                }
+                Ok(done)
+                    if !done.output_state.is_complete()
+                        || !matches!(done.termination, ProcessTermination::Exit(_)) =>
+                {
+                    CleanupOutcome::Unconfirmed
+                }
+                result => CleanupOutcome::Finished(result),
+            };
+            publish(outcome);
+        });
     }
 }
 
@@ -610,14 +633,16 @@ impl ProcessHandler {
     /// calling. Owned tasks count as active from the first poll of `run`, including
     /// queued work and setup. The shell registers earlier, before submitting its
     /// worker task. A detached supervisor stays active through destruction.
-    /// Draining seals any managed worker pool immediately. Each attempted
-    /// allocation gets one destroy after confirmed process and output drain.
-    /// An uncertain drain retains those obligations for a later observation.
+    /// Draining permanently stops new managed reservations. Once process and
+    /// output drain are confirmed, each allocation may start destroy at most
+    /// once. A deadline before spawn leaves work for a later funded drain.
+    /// Dropping this waiter does not stop registered cleanup. Later calls
+    /// observe the same failures and never retry a possibly started command.
     /// Unmanaged requests and probes remain the caller's responsibility.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
-    /// environment destruction and close under one deadline. Pass the remaining duration of an existing
-    /// shutdown deadline, rather than restarting its grace period. This is an async
+    /// environment destruction and close under one deadline. Pass the time
+    /// remaining on the existing shutdown deadline. This is an async
     /// waiting deadline and a cutoff for starting backend close. A close already
     /// running can retain the backend after timeout while its blocking call finishes.
     /// Concurrent drains wait for that call within their own deadlines before retrying.
@@ -631,37 +656,30 @@ impl ProcessHandler {
     }
 
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
-        let Some(pool) = &self.environments else {
-            return self.finish_shutdown(deadline).await;
-        };
-        // Serialize the transition from observing idle to registering cleanup.
-        // Otherwise a second drain could close the backend in between.
-        let Ok(_owner) = pool.seal(deadline).await else {
-            return ProcessDrainReport {
-                environment_errors: vec!["environment.destroy: concurrent shutdown pending".into()],
-                ..ProcessDrainReport::default()
-            };
-        };
-        let Some(mut report) = self.observe_shutdown(deadline).await else {
-            return ProcessDrainReport {
-                environment_errors: pool.deferred(),
-                ..ProcessDrainReport::default()
-            };
-        };
-        if !report.all_reaped || !report.output_drains_joined {
-            report.environment_errors = pool.deferred();
-            return self.close_after_drain(report, deadline).await;
+        match &self.environments {
+            Some(pool) => pool.shutdown(self, deadline).await,
+            None => self.finish_shutdown(deadline).await,
         }
-        let errors = pool
-            .destroy(Cleanup {
-                handler: self,
-                deadline,
-            })
-            .await;
-        // Cleanup commands are supervised children too.
-        let mut report = self.finish_shutdown(deadline).await;
-        report.environment_errors = errors;
-        report
+    }
+
+    /// Only a quiet, funded supervisor can admit a batch of cleanup commands.
+    async fn authorize_cleanup(
+        &self,
+        deadline: tokio::time::Instant,
+    ) -> Result<Cleanup<'_>, ProcessDrainReport> {
+        let Some(report) = self.observe_shutdown(deadline).await else {
+            return Err(ProcessDrainReport::default());
+        };
+        if !report.all_reaped
+            || !report.output_drains_joined
+            || tokio::time::Instant::now() >= deadline
+        {
+            return Err(self.close_after_drain(report, deadline).await);
+        }
+        Ok(Cleanup {
+            handler: self,
+            deadline,
+        })
     }
 
     async fn finish_shutdown(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
