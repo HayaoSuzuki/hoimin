@@ -49,6 +49,7 @@ pub(super) struct DrainEvidence {
 /// Lifecycle success is never inferred from a cleanup attempt or a joined task.
 pub(super) struct ExecutionFinalization {
     lifecycle: ShellDiskLifecycle,
+    environment_errors: Vec<String>,
     disk_primary: Option<DiskFailureReason>,
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
@@ -60,12 +61,48 @@ impl ExecutionFinalization {
         ShellDiskLifecycle::new([DiskRootId::Execution, DiskRootId::Delivery]).map(|lifecycle| {
             Self {
                 lifecycle,
+                environment_errors: Vec::new(),
                 disk_primary: None,
                 measurement: FinalMeasurement::Quiescent(None),
                 cleanup: ExecutionCleanup::NotAttempted(None),
                 end_available: EndAvailable::NotObserved,
             }
         })
+    }
+
+    /// Both finalization paths share one deadline and the same failure policy.
+    /// Service cleanup can fail even when workspace removal is safe.
+    pub(super) async fn drain_commands(
+        &mut self,
+        git: &crate::target::git::GitRunner,
+        process: &crate::process::ProcessHandler,
+        deadline: tokio::time::Instant,
+        errors: &mut Vec<String>,
+    ) -> (bool, bool) {
+        let git_result = git
+            .drain_for_shutdown(deadline.saturating_duration_since(tokio::time::Instant::now()))
+            .await;
+        let report = process.drain_until(deadline).await;
+        self.environment_errors.extend(report.environment_errors);
+        errors.extend(report.secondary_errors);
+        let reaped = report.all_reaped && git_result.is_ok();
+        errors.extend(git_result.err());
+        (reaped, report.output_drains_joined)
+    }
+
+    /// Report service failures once, preserving the workspace cleanup receipt.
+    /// If no receipt arrives, outer finalization retains the diagnostics.
+    pub(super) fn cleanup_event(&mut self, event: hoimin_core::RunEvent) -> hoimin_core::RunEvent {
+        use hoimin_core::RunEvent;
+        match event {
+            RunEvent::CleanupFinished(cleanup) if !self.environment_errors.is_empty() => {
+                RunEvent::EnvironmentCleanupFailed {
+                    cleanup,
+                    message: std::mem::take(&mut self.environment_errors).join(", "),
+                }
+            }
+            other => other,
+        }
     }
 
     pub(super) fn apply(&mut self, event: DiskLifecycleEvent) -> bool {
@@ -163,6 +200,7 @@ impl ExecutionFinalization {
         evidence: DrainEvidence,
         errors: &mut Vec<String>,
     ) -> bool {
+        errors.append(&mut self.environment_errors);
         let snapshot = self.snapshot();
         let states = [
             snapshot.process_drain,

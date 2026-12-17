@@ -1,31 +1,43 @@
 //! One lease per active worker. A lease becomes reusable only after a
 //! supervised test completes. Its next admission always starts with reset.
 use std::collections::BTreeMap;
-use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use camino::Utf8PathBuf;
-use hoimin_core::{CommandArg, EffectFailed, ProcessFinished, ProcessTermination};
+use hoimin_core::{CommandArg, EffectFailed, EffectId, ProcessFinished, ProcessTermination};
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::{ActiveCounter, ExecutionContext, ProcessCancellation, ProcessHandler, ProcessRequest};
+use super::{Cleanup, ExecutionContext, ProcessHandler, ProcessRequest};
 use crate::environment_config::Hooks;
 use crate::workspace::CommandEnvironment;
+
+#[derive(Debug, PartialEq, Eq)]
+enum LeaseState {
+    Reserved,
+    NeedsReset,
+    Quarantined,
+}
 
 #[derive(Debug)]
 struct Lease {
     name: String,
     destroy: ProcessRequest,
-    reusable: bool,
+    state: LeaseState,
+}
+
+#[derive(Debug, Default)]
+struct Registry {
+    sealed: bool,
+    leases: BTreeMap<u32, Lease>,
 }
 
 #[derive(Debug)]
 pub(super) struct Pool {
     root: Utf8PathBuf,
     hooks: Hooks,
-    // None seals the pool before the first destroy, including on fallback drain.
-    leases: Mutex<Option<BTreeMap<u32, Lease>>>,
+    registry: Mutex<Registry>,
+    shutdown: tokio::sync::Mutex<()>,
 }
 
 impl ProcessHandler {
@@ -34,7 +46,8 @@ impl ProcessHandler {
             Arc::new(Pool {
                 root,
                 hooks,
-                leases: Mutex::new(Some(BTreeMap::new())),
+                registry: Mutex::default(),
+                shutdown: tokio::sync::Mutex::new(()),
             })
         });
         self
@@ -67,7 +80,7 @@ impl Pool {
     }
 
     fn reserve(&self, worker: u32, test: &ProcessRequest) -> Result<(String, bool), EffectFailed> {
-        let mut pool = self.leases.lock().expect("environment pool");
+        let mut pool = self.registry.lock().expect("environment pool");
         let unavailable = || {
             EffectFailed::other(
                 test.process.id,
@@ -75,24 +88,26 @@ impl Pool {
                 format!("worker {worker} has no reusable environment"),
             )
         };
-        let leases = pool.as_mut().ok_or_else(unavailable)?;
+        if pool.sealed {
+            return Err(unavailable());
+        }
+        let leases = &mut pool.leases;
         if let Some(lease) = leases.get_mut(&worker) {
-            if !std::mem::take(&mut lease.reusable) {
+            if lease.state != LeaseState::NeedsReset {
                 return Err(unavailable());
             }
+            lease.state = LeaseState::Reserved;
             return Ok((lease.name.clone(), false));
         }
         let name = format!("h{}", Uuid::new_v4().simple());
         // A partial create also owes a destroy. Keep ownership through cancellation.
-        let mut destroy = self.hook(test, &self.hooks.destroy, &name);
-        destroy.cancellation = ProcessCancellation::new();
-        destroy.start_gate = None;
+        let destroy = self.hook(test, &self.hooks.destroy, &name);
         leases.insert(
             worker,
             Lease {
                 name: name.clone(),
                 destroy,
-                reusable: false,
+                state: LeaseState::Reserved,
             },
         );
         Ok((name, true))
@@ -102,17 +117,39 @@ impl Pool {
         &self,
         handler: &ProcessHandler,
         worker: u32,
-        mut test: ProcessRequest,
+        test: ProcessRequest,
     ) -> Result<ProcessFinished, EffectFailed> {
         let (name, first) = self.reserve(worker, &test)?;
+        let result = self.execute(handler, test, name, first).await;
+        let state = match &result {
+            Ok(done) if done.termination != ProcessTermination::Cancelled => LeaseState::NeedsReset,
+            _ => LeaseState::Quarantined,
+        };
+        self.registry
+            .lock()
+            .expect("environment pool")
+            .leases
+            .get_mut(&worker)
+            .expect("registered lifecycle retains the lease")
+            .state = state;
+        result
+    }
+
+    async fn execute(
+        &self,
+        handler: &ProcessHandler,
+        mut test: ProcessRequest,
+        name: String,
+        first: bool,
+    ) -> Result<ProcessFinished, EffectFailed> {
         let (phase, command) = if first {
             ("environment.create", &self.hooks.create)
         } else {
             ("environment.reset", &self.hooks.reset)
         };
         let request = self.hook(&test, command, &name);
-        run_hook(handler, request, phase, &name).await?;
         let id = test.process.id;
+        check_hook(id, handler.run_owned(request).await, phase, &name)?;
         test.environment
             .as_mut()
             .expect("worker command environment")
@@ -120,34 +157,31 @@ impl Pool {
             .insert("HOIMIN_ENVIRONMENT_ID".into(), name.clone().into());
         // run_owned checks the same admission gate and deadline again.
         let result = handler.run_owned(test).await?;
-        if !result.output_state.is_complete()
-            || handler.process_reap_failed.load(Ordering::Acquire)
-            || handler.output_drain_failed.load(Ordering::Acquire)
-        {
+        if !handler.confirmed_completion(&result) {
             return Err(EffectFailed::other(
                 id,
                 "environment.drain",
                 format!("{name}: cannot confirm test process shutdown"),
             ));
         }
-        if result.termination != ProcessTermination::Cancelled {
-            self.leases
-                .lock()
-                .expect("environment pool")
-                .as_mut()
-                .and_then(|leases| leases.get_mut(&worker))
-                .expect("registered lifecycle retains the lease")
-                .reusable = true;
-        }
         Ok(result)
     }
 
+    /// Stop reservations even if the deadline expires before children settle.
+    pub(super) async fn seal(
+        &self,
+        deadline: Instant,
+    ) -> Result<tokio::sync::MutexGuard<'_, ()>, tokio::time::error::Elapsed> {
+        self.registry.lock().expect("environment pool").sealed = true;
+        tokio::time::timeout_at(deadline, self.shutdown.lock()).await
+    }
+
     pub(super) fn deferred(&self) -> Vec<String> {
-        self.leases
+        self.registry
             .lock()
             .expect("environment pool")
-            .iter()
-            .flat_map(|leases| leases.values())
+            .leases
+            .values()
             .map(|lease| {
                 format!(
                     "environment.destroy: {} deferred, process drain unconfirmed",
@@ -157,29 +191,25 @@ impl Pool {
             .collect()
     }
 
-    pub(super) async fn destroy(
-        &self,
-        handler: &ProcessHandler,
-        deadline: Instant,
-    ) -> Option<Vec<String>> {
-        let leases = self.leases.lock().expect("environment pool").take()?;
+    pub(super) async fn destroy(&self, cleanup: Cleanup<'_>) -> Vec<String> {
+        let leases = std::mem::take(&mut self.registry.lock().expect("environment pool").leases);
         let mut tasks = tokio::task::JoinSet::new();
         let mut pending = BTreeMap::new();
         for (worker, lease) in leases {
             pending.insert(worker, lease.name.clone());
-            let owner = handler.clone();
-            let activity = ActiveCounter::enter(Arc::clone(&handler.active_lifecycles));
+            let id = lease.destroy.process.id;
+            let task = cleanup.register(lease.destroy);
             tasks.spawn(async move {
-                let _activity = activity;
-                let request = lease.destroy.with_run_deadline(deadline);
                 (
                     worker,
-                    run_hook(&owner, request, "environment.destroy", &lease.name).await,
+                    check_hook(id, task.await, "environment.destroy", &lease.name),
                 )
             });
         }
         let mut errors = Vec::new();
-        while let Ok(Some(result)) = tokio::time::timeout_at(deadline, tasks.join_next()).await {
+        while let Ok(Some(result)) =
+            tokio::time::timeout_at(cleanup.deadline, tasks.join_next()).await
+        {
             match result {
                 Ok((worker, outcome)) => {
                     pending.remove(&worker);
@@ -198,18 +228,17 @@ impl Pool {
                 .map(|name| format!("{name}: destroy unconfirmed")),
         );
         errors.sort();
-        Some(errors)
+        errors
     }
 }
 
-async fn run_hook(
-    handler: &ProcessHandler,
-    request: ProcessRequest,
+fn check_hook(
+    id: EffectId,
+    outcome: Result<ProcessFinished, EffectFailed>,
     phase: &str,
     name: &str,
 ) -> Result<(), EffectFailed> {
-    let id = request.process.id;
-    let detail = match handler.run_owned(request).await {
+    let detail = match outcome {
         Ok(result)
             if result.termination == ProcessTermination::Exit(0)
                 && result.output_state.is_complete() =>
@@ -224,4 +253,90 @@ async fn run_hook(
         phase,
         format!("{phase} for {name}: {detail}"),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resource::{PortableBackend, ResourceBackend};
+    use hoimin_core::{BaselineContext, ProcessLimits, RunProcess};
+    use std::time::Duration;
+
+    // A missing destroy executable distinguishes an attempted cleanup from a
+    // deferral without relying on the timing of a real process.
+    fn setup() -> (tempfile::TempDir, ProcessHandler, ProcessRequest) {
+        let temp = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(temp.path().to_owned()).unwrap();
+        let argv = vec![crate::cli::command_arg(
+            &root.join("missing").into_std_path_buf().into_os_string(),
+        )];
+        let hooks = Hooks {
+            create: argv.clone(),
+            reset: argv.clone(),
+            destroy: argv.clone(),
+            timeout: Duration::from_secs(1),
+        };
+        let handler = ProcessHandler::new(
+            ResourceBackend::Portable(PortableBackend::for_tests()),
+            root.join("out"),
+        )
+        .with_environments(root.clone(), Some(hooks));
+        let request = ProcessRequest::from(RunProcess {
+            id: EffectId(1),
+            context: BaselineContext {
+                worker: 0,
+                run_id: "run".into(),
+            },
+            argv,
+            cwd: root,
+            limits: ProcessLimits {
+                timeout: Duration::from_secs(1),
+                max_output_bytes: 1024,
+                max_memory_bytes: 256 * 1024 * 1024,
+                max_processes: 8,
+            },
+        });
+        (temp, handler, request)
+    }
+
+    #[tokio::test]
+    async fn shutdown_seals_before_waiting_and_retries_deferred_cleanup_once() {
+        let (_temp, handler, request) = setup();
+        let pool = handler.environments.as_ref().unwrap();
+        let (id, _) = pool.reserve(0, &request).unwrap();
+        let pending = handler.register_run(request.clone());
+        let report = handler.clone().drain_for_shutdown(Duration::ZERO).await;
+        assert!(!report.all_reaped);
+        assert!(report.environment_errors[0].contains("deferred"));
+        assert!(pool.reserve(1, &request).is_err());
+        drop(pending);
+        let report = handler.drain_for_shutdown(Duration::from_secs(3)).await;
+        assert_eq!(report.environment_errors.len(), 1);
+        assert!(report.environment_errors[0].contains(&id));
+        assert!(!report.environment_errors[0].contains("deferred"));
+        let again = handler.drain_for_shutdown(Duration::from_secs(3)).await;
+        assert_eq!(again.environment_errors, Vec::<String>::new());
+        assert!(pool.reserve(0, &request).is_err());
+    }
+
+    #[rstest::rstest]
+    #[tokio::test]
+    async fn missing_evidence_never_authorizes_destruction(#[values(true, false)] lost_reap: bool) {
+        let (_temp, handler, request) = setup();
+        let pool = handler.environments.as_ref().unwrap();
+        pool.reserve(0, &request).unwrap();
+        if lost_reap {
+            handler.inject_process_reap_failure();
+        } else {
+            handler
+                .output_drain_failed
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+        for _ in 0..2 {
+            let report = handler.drain_for_shutdown(Duration::from_secs(1)).await;
+            assert_eq!(report.all_reaped, !lost_reap);
+            assert_eq!(report.output_drains_joined, lost_reap);
+            assert!(report.environment_errors[0].contains("deferred"));
+        }
+    }
 }

@@ -3426,7 +3426,6 @@ async fn run_loop_context(
     let mut disk_monitor = None;
     let mut delivery_cleanup = CleanupProgress::NotAttempted;
     let mut finalization_errors = Vec::new();
-    let mut environment_errors = Vec::new();
     let mut finalization = match ExecutionFinalization::new() {
         Ok(finalization) => finalization,
         Err(error) => {
@@ -3615,29 +3614,18 @@ async fn run_loop_context(
                     let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                         ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                     });
-                    let remaining = cleanup_budget
-                        .deadline()
-                        .saturating_duration_since(tokio::time::Instant::now());
-                    let git_drain = context.git.drain_for_shutdown(remaining).await;
-                    let mut process_drain = context
-                        .process
-                        .drain_until(cleanup_budget.deadline())
-                        .await;
-                    if let Err(error) = git_drain {
-                        process_drain.all_reaped = false;
-                        process_drain.secondary_errors.push(error);
-                    }
+                    let (process_reaped, output_drained) = finalization.drain_commands(
+                        &context.git, &context.process, cleanup_budget.deadline(), &mut finalization_errors,
+                    ).await;
                     #[cfg(test)]
                     {
-                        if process_drain.all_reaped {
+                        if process_reaped {
                             control.observe_finalization_event("root_reaped");
                         }
-                        if process_drain.output_drains_joined {
+                        if output_drained {
                             control.observe_finalization_event("output_drained");
                         }
                     }
-                    environment_errors.extend(process_drain.environment_errors);
-                    finalization_errors.extend(process_drain.secondary_errors);
                     let measurement_root = Arc::clone(&context.spool_dir.execution_root);
                     #[cfg(test)]
                     let final_measurement_pause = control.final_measurement_pause.clone();
@@ -3718,8 +3706,8 @@ async fn run_loop_context(
                         control.observe_finalization_event("monitor_joined");
                     }
                     finalization.observe_inner_drains(DrainEvidence {
-                        process_reaped: process_drain.all_reaped,
-                        output_drained: process_drain.output_drains_joined,
+                        process_reaped,
+                        output_drained,
                         monitor_joined,
                     })?;
                     let final_failure = disk_stop.borrow().clone().or(policy_failure).map(|mut failure| {
@@ -4859,12 +4847,7 @@ async fn run_loop_context(
             let targets_resolved = matches!(&event, RunEvent::TargetsResolved(_));
             let preflight_completed = matches!(&event, RunEvent::PreflightCompleted(_));
             let cleanup_finished = matches!(&event, RunEvent::CleanupFinished(_));
-            if !environment_errors.is_empty() && let RunEvent::CleanupFinished(cleanup) = event {
-                event = RunEvent::EnvironmentCleanupFailed {
-                    cleanup,
-                    message: std::mem::take(&mut environment_errors).join(", "),
-                };
-            }
+            event = finalization.cleanup_event(event);
             #[cfg(test)]
             let session_finished = matches!(&event, RunEvent::SessionFinished(_));
             #[cfg(test)]
@@ -5158,29 +5141,17 @@ async fn run_loop_context(
             .expect("outer finalization established a shutdown budget");
         report_admission.restrict_to(budget.deadline());
         let _disk_stats = disk_monitor.as_ref().map(DiskMonitor::stats);
-        finalization_errors.extend(environment_errors);
-        let (process_reaped, output_drained, process_errors) = if finalization.safety_proven() {
-            (true, true, Vec::new())
+        let (process_reaped, output_drained) = if finalization.safety_proven() {
+            (true, true)
         } else {
-            let git_drain = context
-                .git
-                .drain_for_shutdown(
-                    budget
-                        .deadline()
-                        .saturating_duration_since(tokio::time::Instant::now()),
+            finalization
+                .drain_commands(
+                    &context.git,
+                    &context.process,
+                    budget.deadline(),
+                    &mut finalization_errors,
                 )
-                .await;
-            let mut report = context.process.drain_until(budget.deadline()).await;
-            report.secondary_errors.extend(report.environment_errors);
-            if let Err(error) = git_drain {
-                report.all_reaped = false;
-                report.secondary_errors.push(error);
-            }
-            (
-                report.all_reaped,
-                report.output_drains_joined,
-                report.secondary_errors,
-            )
+                .await
         };
         let monitor_joined = if finalization.safety_proven() {
             true
@@ -5292,7 +5263,7 @@ async fn run_loop_context(
             (result, None) => result,
         };
         finalization_errors.append(&mut context.blocking_secondary_errors);
-        for error in finalization_errors.drain(..).chain(process_errors) {
+        for error in finalization_errors.drain(..) {
             run_result = append_finalization_error(run_result, error);
         }
         if execution_safe_to_remove {
