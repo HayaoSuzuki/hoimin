@@ -226,6 +226,8 @@ jobs:
         run: rustup toolchain install
       - run: uv sync --frozen
       - run: cargo test --workspace
+      - name: Compare isolated SQLite runs with the Lean oracle
+        run: python tests/fixtures/database_isolation/replay.py target/debug/hoimin
       - run: cargo test --locked -p hoimin-cli --example generate_cli_reference
       - name: Check generated CLI reference
         run: cargo run --locked -p hoimin-cli --example generate_cli_reference -- --check
