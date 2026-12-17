@@ -10,6 +10,8 @@
 {"again":"deferred","first":"deferred","hook":"fail","mode":"strict","result":"deferred","schedule":"lost_output","schema":1,"starts":0}
 {"again":"clean","first":null,"hook":"pass","mode":"strict","result":"clean","schedule":"dropped","schema":1,"starts":1}
 {"again":"failed","first":null,"hook":"fail","mode":"strict","result":"failed","schedule":"dropped","schema":1,"starts":1}
+{"again":"clean","first":null,"hook":"pass","mode":"strict","result":"clean","schedule":"running","schema":1,"starts":1}
+{"again":"failed","first":null,"hook":"fail","mode":"strict","result":"failed","schedule":"running","schema":1,"starts":1}
 {"again":"clean","first":"deferred","hook":"pass","mode":"strict","result":"clean","schedule":"registered_cutoff","schema":1,"starts":1}
 {"again":"failed","first":"deferred","hook":"fail","mode":"strict","result":"failed","schedule":"registered_cutoff","schema":1,"starts":1}
 {"again":"clean","first":"unconfirmed","hook":"pass","mode":"strict","result":"clean","schedule":"concurrent","schema":1,"starts":1}

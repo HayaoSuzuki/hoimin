@@ -5,7 +5,7 @@ open Lean HoiminOracle.EnvironmentDisposal
 
 -- The adapter supplies the named OS schedule and observes real child starts.
 inductive Schedule where
-  | normal | idleCutoff | busy | lostReap | lostOutput | dropped | registeredCutoff | concurrent
+  | normal | idleCutoff | busy | lostReap | lostOutput | dropped | running | registeredCutoff | concurrent
   deriving Repr, DecidableEq
 
 def prefixEvents : Schedule → List Input
@@ -13,6 +13,7 @@ def prefixEvents : Schedule → List Input
   | .idleCutoff => [.admit true false]
   | .busy | .lostReap | .lostOutput => [.admit false true]
   | .dropped => [.admit true true, .dropWaiter]
+  | .running => [.admit true true, .spawn, .dropWaiter]
   | .registeredCutoff => [.admit true true, .expiredBeforeSpawn]
   | .concurrent => [.admit true true, .observe]
 
@@ -27,7 +28,7 @@ def report : State → String
   | .terminal .failed => "failed"
 
 def cases : List (Schedule × Outcome) :=
-  [Schedule.normal, .idleCutoff, .busy, .lostReap, .lostOutput, .dropped,
+  [Schedule.normal, .idleCutoff, .busy, .lostReap, .lostOutput, .dropped, .running,
     .registeredCutoff, .concurrent].flatMap (fun s => [(s, Outcome.removed), (s, .failed)]) ++
     [(.normal, .unknown)]
 
@@ -35,6 +36,7 @@ def label (s : Schedule) : String :=
   match s with
   | .normal => "normal" | .idleCutoff => "idle_cutoff" | .busy => "busy"
   | .lostReap => "lost_reap" | .lostOutput => "lost_output" | .dropped => "dropped"
+  | .running => "running"
   | .registeredCutoff => "registered_cutoff" | .concurrent => "concurrent"
 
 def row (s : Schedule) (o : Outcome) : Json :=
@@ -42,7 +44,7 @@ def row (s : Schedule) (o : Outcome) : Json :=
   let again := es ++ [.admit true true, .spawn, .finish o, .observe]
   let repeated := if s == .lostReap || s == .lostOutput then es ++ es else again
   let first := match s with
-    | .normal | .dropped => Json.null
+    | .normal | .dropped | .running => Json.null
     | _ => toJson (report (run .owed (prefixEvents s)))
   Json.mkObj [("schema", toJson 1), ("mode", toJson "strict"), ("schedule", toJson (label s)),
     ("hook", toJson (match o with | .removed => "pass" | .failed => "fail" | .unknown => "timeout")),

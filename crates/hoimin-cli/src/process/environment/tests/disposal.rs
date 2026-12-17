@@ -1,5 +1,5 @@
 //! Observe real destroy children through successive shutdown calls. The test
-//! controls only the pre-spawn barrier and process evidence, never the outcome.
+//! controls admission, process evidence and a barrier inside the child.
 use super::*;
 use crate::process::ProcessDrainReport;
 use std::io::Write;
@@ -38,6 +38,14 @@ fn destroy_child() {
         .unwrap();
     writeln!(calls, "{name}").unwrap();
     drop(calls);
+    if root.join("hold").exists() {
+        let start = std::time::Instant::now();
+        std::fs::write("started", "").unwrap();
+        while !root.join("release").exists() {
+            assert!(start.elapsed() < BUDGET, "parent did not release child");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
     match std::fs::read_to_string("action").unwrap().as_str() {
         "pass" => (),
         "fail" => panic!("intentional destroy failure"),
@@ -80,7 +88,9 @@ async fn at_registration(
         tokio::time::pause();
         tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
         pause.release.notify_one();
+        let start = std::time::Instant::now();
         while handler.active_lifecycles_for_tests() > 0 {
+            assert!(start.elapsed() < BUDGET, "pre-spawn task did not settle");
             tokio::task::yield_now().await;
         }
         tokio::time::resume();
@@ -110,6 +120,21 @@ async fn replay(case: &Case) -> (Option<String>, String, String, usize) {
     let (name, _) = pool.reserve(0, &request).unwrap();
     let first = match case.schedule.as_str() {
         "normal" => None,
+        "running" => {
+            std::fs::write(temp.path().join("hold"), "").unwrap();
+            tokio::select! {
+                () = async {
+                    while !temp.path().join("started").exists() {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                } => (),
+                report = handler.drain_for_shutdown(BUDGET) =>
+                    panic!("missed running child barrier: {report:?}"),
+            }
+            // The losing drain future has been dropped. Observe via a new call.
+            std::fs::write(temp.path().join("release"), "").unwrap();
+            None
+        }
         "idle_cutoff" => Some(handler.drain_for_shutdown(Duration::ZERO).await),
         "busy" => {
             let pending = handler.register_run(request);
@@ -175,6 +200,6 @@ async fn shutdown_matches_lean() {
         }
         count += 1;
     }
-    assert_eq!(count, 17);
+    assert_eq!(count, 19);
     assert_eq!(mismatches, Vec::<String>::new());
 }
