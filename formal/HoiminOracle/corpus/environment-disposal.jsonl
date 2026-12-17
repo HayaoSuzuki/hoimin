@@ -1,0 +1,17 @@
+{"again":"clean","first":null,"hook":"pass","mode":"strict","result":"clean","schedule":"normal","schema":1,"starts":1}
+{"again":"failed","first":null,"hook":"fail","mode":"strict","result":"failed","schedule":"normal","schema":1,"starts":1}
+{"again":"clean","first":"deferred","hook":"pass","mode":"strict","result":"clean","schedule":"idle_cutoff","schema":1,"starts":1}
+{"again":"failed","first":"deferred","hook":"fail","mode":"strict","result":"failed","schedule":"idle_cutoff","schema":1,"starts":1}
+{"again":"clean","first":"deferred","hook":"pass","mode":"strict","result":"clean","schedule":"busy","schema":1,"starts":1}
+{"again":"failed","first":"deferred","hook":"fail","mode":"strict","result":"failed","schedule":"busy","schema":1,"starts":1}
+{"again":"deferred","first":"deferred","hook":"pass","mode":"strict","result":"deferred","schedule":"lost_reap","schema":1,"starts":0}
+{"again":"deferred","first":"deferred","hook":"fail","mode":"strict","result":"deferred","schedule":"lost_reap","schema":1,"starts":0}
+{"again":"deferred","first":"deferred","hook":"pass","mode":"strict","result":"deferred","schedule":"lost_output","schema":1,"starts":0}
+{"again":"deferred","first":"deferred","hook":"fail","mode":"strict","result":"deferred","schedule":"lost_output","schema":1,"starts":0}
+{"again":"clean","first":null,"hook":"pass","mode":"strict","result":"clean","schedule":"dropped","schema":1,"starts":1}
+{"again":"failed","first":null,"hook":"fail","mode":"strict","result":"failed","schedule":"dropped","schema":1,"starts":1}
+{"again":"clean","first":"deferred","hook":"pass","mode":"strict","result":"clean","schedule":"registered_cutoff","schema":1,"starts":1}
+{"again":"failed","first":"deferred","hook":"fail","mode":"strict","result":"failed","schedule":"registered_cutoff","schema":1,"starts":1}
+{"again":"clean","first":"unconfirmed","hook":"pass","mode":"strict","result":"clean","schedule":"concurrent","schema":1,"starts":1}
+{"again":"failed","first":"unconfirmed","hook":"fail","mode":"strict","result":"failed","schedule":"concurrent","schema":1,"starts":1}
+{"again":"unconfirmed","first":null,"hook":"timeout","mode":"strict","result":"unconfirmed","schedule":"normal","schema":1,"starts":1}

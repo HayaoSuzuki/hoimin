@@ -3312,6 +3312,14 @@ MODELS = (
         simulation_mutant_step="omitSeedStep",
         test_suite=("environment_selection_test.qnt", "environment_selection_test"),
     ),
+    Model(
+        "environment_disposal.qnt",
+        "environment_disposal",
+        "environment_disposal",
+        simulation_only=True,
+        simulation_mutant_step="forgetFailureStep",
+        test_suite=("environment_disposal_test.qnt", "environment_disposal_test"),
+    ),
 )
 
 

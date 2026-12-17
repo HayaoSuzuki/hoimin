@@ -1,0 +1,1486 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "observed": false,
+        "owner": false,
+        "reaped": false,
+        "sealed": false,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "observed": false,
+        "owner": true,
+        "reaped": false,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": false,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": false,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Running",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "2"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Running",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "2"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "2"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": false,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "2"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "observed": true,
+        "owner": true,
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Unknown",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "2"
+                }
+              }
+            ]
+          ]
+        },
+        "unsafe": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

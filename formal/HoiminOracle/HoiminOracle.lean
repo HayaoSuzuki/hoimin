@@ -397,3 +397,4 @@ import HoiminOracle.StageMetricsModel
 import HoiminOracle.MetricsValidationModel
 import HoiminOracle.DatabaseIsolationModel
 import HoiminOracle.ManagedEnvironmentModel
+import HoiminOracle.EnvironmentDisposalModel

@@ -545,3 +545,7 @@ root = "DatabaseIsolationAuditMain"
 [[lean_exe]]
 name = "generate_managed_environment"
 root = "ManagedEnvironmentAuditMain"
+
+[[lean_exe]]
+name = "generate_environment_disposal"
+root = "EnvironmentDisposalAuditMain"
