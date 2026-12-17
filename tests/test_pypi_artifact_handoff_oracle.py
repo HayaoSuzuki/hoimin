@@ -375,7 +375,7 @@ def test_pinned_artifact_download_and_inspection_match_lean(
     payload = write_archive(archive, fixture["layout"], fixture["proof"])
     result = command(
         "node",
-        str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mjs"),
+        str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mts"),
         str(upstream),
         str(archive),
         str(destination),
@@ -482,7 +482,7 @@ def test_pinned_raw_download_is_checked_against_producer(
     directory = tmp_path / "release-archive"
     result = command(
         "node",
-        str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mjs"),
+        str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mts"),
         str(upstream),
         str(tmp_path / f"{variant}.zip"),
         str(directory),

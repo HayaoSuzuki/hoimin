@@ -142,7 +142,7 @@ def test_pinned_artifact_upload_and_inspection_match_lean(
     archive = tmp_path / "artifact.zip"
     result = command(
         "node",
-        str(ROOT / "tests/fixtures/pypi-artifact-upload-replay.mjs"),
+        str(ROOT / "tests/fixtures/pypi-artifact-upload-replay.mts"),
         str(upstream),
         str(archive),
         change["when"],

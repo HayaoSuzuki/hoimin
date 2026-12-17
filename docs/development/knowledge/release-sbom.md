@@ -91,7 +91,7 @@ original lockfile is restored before that rejection.[^issues-992-998-sbom-valida
 
 Before generating SHA256SUMS, reject missing required SBOMs, schema violations, metadata mismatches, and inconsistent graph references. PRs changing distribution inputs and manual runs also validate the aggregate artifact.[^ci] Preserve existing protection of published releases and wheel-only PyPI uploads.[^design]
 
-For the vendored Ruff parser, record upstream version 0.0.23 and its VCS revision,
+For the vendored Ruff parser, record upstream version 0.0.24 and its VCS revision,
 plus the vendored path and README pinned to the hoimin release commit. The README
 describes the local parser safety changes. External Ruff crates retain their
 registry identities. The Cargo-derived graph records build dependencies as

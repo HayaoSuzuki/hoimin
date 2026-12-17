@@ -61,8 +61,9 @@ ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-cont
 ```
 
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
-commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` TLC
-search has a 45-second limit to complete the three-dispatch model on CI.
+commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` and
+`ReleaseTagReservation` TLC searches each have a 45-second limit to allow
+for tool startup and exploration of their three-job models on CI.
 TLC uses one worker and a 1 GiB heap by default. The 119,188-state
 `SmokeReportWire` search has a 45-second limit. Apalache stays resident
 while TLC runs, so this search limits each JVM's heap to 512 MiB within

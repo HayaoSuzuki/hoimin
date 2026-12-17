@@ -1173,7 +1173,7 @@ mod dispatch_tests {
                 competing_write,
                 Err(rusqlite::Error::SqliteFailure(error, _))
                     if error.code == ErrorCode::DatabaseBusy
-                        && error.extended_code == rusqlite::ffi::SQLITE_BUSY
+                        && error.extended_code.get() == rusqlite::ffi::SQLITE_BUSY
             ),
             "the competing writer must lose the writer reservation: competitor={competing_write:?}, persist={persisted:?}"
         );

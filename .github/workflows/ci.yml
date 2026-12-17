@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check:ts
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -295,7 +295,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/creusot-report"
           echo "cache_hit=$CREUSOT_CACHE_HIT" >> "$RUNNER_TEMP/creusot-report/setup.txt"
-          docker run --rm --platform linux/amd64 hoimin-issue999-creusot:local uname -m | grep -qx x86_64
+          docker run --rm --platform linux/amd64 hoimin-issue999-creusot:local uname -m | grep -x x86_64 >/dev/null
           docker run --rm --platform linux/amd64 \
             -v "$PWD:/workspace" -v "$RUNNER_TEMP/creusot-report:/proof-report" \
             -e CARGO_TARGET_DIR=/tmp/hoimin-issue999-target -e CARGO_BUILD_JOBS=2 \

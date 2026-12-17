@@ -102,7 +102,7 @@ determine the versions used by frozen Python syncs and locked Cargo builds.
 Version ranges define the versions available to
 future updates. Dependency audits remain separate checks.[^update-rules][^policy][^development]
 
-The December 8 inventory records 192 main-workspace packages and 108 fuzz packages
+The December 17 inventory records 183 main-workspace packages and 99 fuzz packages
 from locked, all-feature metadata. Its changed build-script list is review
 input, not a certification of dependency code.[^inventory]
 

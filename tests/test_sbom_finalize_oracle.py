@@ -309,6 +309,8 @@ def test_waiter_retries_if_its_stage_was_recreated(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fcntl = pytest.importorskip("fcntl")
+    if not hasattr(fcntl, "flock"):
+        pytest.skip("fcntl.flock is unavailable")
     stage = tmp_path / ".release-sbom-test"
     stage.mkdir()
     original = stage.stat()

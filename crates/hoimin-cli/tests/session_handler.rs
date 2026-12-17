@@ -2264,7 +2264,7 @@ fn new_session_rejects_null_budgets_even_when_checks_are_disabled(
     };
 
     assert_eq!(
-        error.extended_code,
+        error.extended_code.get(),
         rusqlite::ffi::SQLITE_CONSTRAINT_NOTNULL,
         "ignore_checks={ignore_checks}, statement={statement}"
     );
@@ -2294,7 +2294,7 @@ fn new_session_rejects_malformed_non_null_budget_storage(
     };
 
     assert_eq!(
-        error.extended_code,
+        error.extended_code.get(),
         rusqlite::ffi::SQLITE_CONSTRAINT_CHECK,
         "malformed={malformed:?}"
     );

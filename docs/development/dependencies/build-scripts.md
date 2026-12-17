@@ -1,6 +1,6 @@
 # Build script inventory
 
-Observed 2026-12-08 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-17 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
@@ -16,41 +16,46 @@ the main graph. The vendored `rstest_macros` build script remains in
 the main graph at version 0.29.1.
 
 The December 8 security update moves `serde_json` to 1.0.157 in both graphs.
-The set of packages with build scripts is unchanged.
+That update kept the same set of packages with build scripts.
+
+The December 17 refresh adds build scripts for `cpufeatures` and `get-size2`
+in both graphs. The main workspace also updates `libsqlite3-sys` to 0.41.0.
 
 ## main workspace
 
-Graph packages: 192. Normal, build and dev dependencies included.
+Graph packages: 183. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
 | blake3 | 1.8.9 |
-| borsh | 1.8.1 |
+| borsh | 1.9.0 |
 | camino | 1.2.6 |
 | cap-fs-ext | 4.0.3 |
 | cap-primitives | 4.0.3 |
 | cap-std | 4.0.3 |
 | constant_time_eq | 0.6.2 |
+| cpufeatures | 0.3.2 |
 | crossbeam-deque | 0.8.8 |
 | crossbeam-epoch | 0.9.21 |
 | crossbeam-utils | 0.8.23 |
-| getrandom | 0.4.3 |
+| get-size2 | 0.12.1 |
+| getrandom | 0.4.4 |
 | io-extras | 0.19.1 |
 | io-lifetimes | 2.0.4 |
 | io-lifetimes | 3.0.2 |
 | libc | 0.2.191 |
-| libsqlite3-sys | 0.40.0 |
+| libsqlite3-sys | 0.41.0 |
 | num-traits | 0.2.19 |
 | object | 0.39.1 |
 | proc-macro2 | 1.0.107 |
 | psm | 0.1.32 |
 | quote | 1.0.47 |
 | rstest_macros | 0.29.1 |
-| ruff_unicode_names2 | 0.0.23 |
+| ruff_unicode_names2 | 0.0.24 |
 | rustix | 1.1.6 |
 | rustversion | 1.0.23 |
-| serde | 1.0.229 |
-| serde_core | 1.0.229 |
+| serde | 1.0.230 |
+| serde_core | 1.0.230 |
 | serde_json | 1.0.157 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
@@ -63,14 +68,16 @@ Graph packages: 192. Normal, build and dev dependencies included.
 
 ## fuzz workspace
 
-Graph packages: 108. Normal, build and dev dependencies included.
+Graph packages: 99. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
 | blake3 | 1.8.9 |
 | camino | 1.2.6 |
 | constant_time_eq | 0.6.2 |
-| getrandom | 0.4.3 |
+| cpufeatures | 0.3.2 |
+| get-size2 | 0.12.1 |
+| getrandom | 0.4.4 |
 | libc | 0.2.191 |
 | libfuzzer-sys | 0.4.13 |
 | num-traits | 0.2.19 |
@@ -78,10 +85,10 @@ Graph packages: 108. Normal, build and dev dependencies included.
 | proc-macro2 | 1.0.107 |
 | psm | 0.1.32 |
 | quote | 1.0.47 |
-| ruff_unicode_names2 | 0.0.23 |
+| ruff_unicode_names2 | 0.0.24 |
 | rustversion | 1.0.23 |
-| serde | 1.0.229 |
-| serde_core | 1.0.229 |
+| serde | 1.0.230 |
+| serde_core | 1.0.230 |
 | serde_json | 1.0.157 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
