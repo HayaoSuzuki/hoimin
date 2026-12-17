@@ -75,17 +75,8 @@ impl Pool {
             ExecutionContext::Mutant(c) => &c.run_id,
             ExecutionContext::Probe(_) => unreachable!("probes have no worker"),
         };
-        // Use project code and the original import path, never a mutated hook.
-        let mut environment = CommandEnvironment {
-            cwd: test.process.cwd.clone(),
-            env: std::env::vars_os().collect(),
-        };
-        environment.set_execution_metadata(run_id, None);
-        environment
-            .env
-            .insert("HOIMIN_ENVIRONMENT_ID".into(), name.into());
-        environment.cwd.clone_from(&self.root);
-        hook.process.cwd.clone_from(&self.root);
+        let environment = CommandEnvironment::for_hook(&self.root, &test.process.cwd, run_id, name);
+        hook.process.cwd.clone_from(&environment.cwd);
         hook.process.argv = argv.to_vec();
         hook.process.limits.timeout = self.hooks.timeout;
         hook.process.limits.max_output_bytes = 0;
@@ -166,8 +157,7 @@ impl Pool {
         test.environment
             .as_mut()
             .expect("worker command environment")
-            .env
-            .insert("HOIMIN_ENVIRONMENT_ID".into(), name.clone().into());
+            .bind_environment(&name);
         // run_owned checks the same admission gate and deadline again.
         let result = handler.run_owned(test).await?;
         if !handler.confirmed_completion(&result) {
