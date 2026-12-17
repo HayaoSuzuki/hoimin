@@ -720,7 +720,7 @@ timeout = "60s"
 ```
 
 ```bash
-hoimin run --source src --jobs 2 --fingerprint-file scripts/environment.py -- python -m pytest tests/functional
+hoimin run --root . --source src --jobs 2 --fingerprint-file scripts/environment.py -- python -m pytest tests/functional
 ```
 
 Apply the [platform memory policy](#before-execution) as needed. Each hook
