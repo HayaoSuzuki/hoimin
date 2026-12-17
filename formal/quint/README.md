@@ -63,6 +63,12 @@ ignores a changed seed. The Lean model checks arbitrary selection names
 and file records. The run fingerprint corpus binds the name separately
 from the file digests.
 
+The `environment_disposal` simulation refines the destroy transition for
+two leases. It separates registration, the pre-spawn cutoff, child start,
+completion and loss of a waiter. A deliberately broken observer forgets
+an earlier failure. The [disposal replay](../../docs/development/work/database-isolation/README.md#disposal-replay)
+checks the Lean observation contract against actual child processes.
+
 For a model-to-implementation mismatch, see the developer skill
 [Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).
 For a new local installation, link it from the repository root.

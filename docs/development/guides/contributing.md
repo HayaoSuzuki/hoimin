@@ -2419,9 +2419,19 @@ for the fingerprint resolver. No selection means no hook lookup.
 The pool reserves a fresh ID per worker. The process handler registers
 preparation and test under one lifecycle. Draining seals managed admission
 across clones before observing counters. Confirmed quiescence authorizes
-destruction within the shutdown deadline. The handler observes cleanup
-activity again before closing the backend. Execution finalization retains
-service errors separately from workspace removal evidence.
+destruction within the shutdown deadline. The pool owns disposal state
+across observers. The process handler registers each task before submitting
+it and keeps it active through publication of the result. Dropping an
+observer cannot cancel the task. Only a confirmed pre-spawn cutoff gives
+the pending command back to the pool. The handler observes cleanup activity
+again before closing the backend. Execution finalization uses the latest
+snapshot of service errors separately from workspace removal evidence.
+
+`CommandEnvironment::for_hook` takes the original project directory and
+the worker directory separately. The former controls cwd and the latter
+defines `HOIMIN_WORKER_ROOT`. The same metadata writer clears inherited
+aliases for hooks and tests. See the [disposal replay](../work/database-isolation/README.md#disposal-replay)
+for the generated cases and their limits.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource

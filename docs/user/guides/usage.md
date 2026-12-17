@@ -761,7 +761,7 @@ exercise this protocol with disposable SQLite files and PostgreSQL databases.
 | --- | --- | --- |
 | `create` | Before the first test on each worker, including the baseline | Allocate a private resource, migrate it and verify the seed. Record ownership for recovery. |
 | `reset` | Before every later test on that worker, including after the baseline or a timeout | Stop external writers, restore the same seed and verify the result. Fail if drain or freshness is uncertain. |
-| `destroy` | Once at shutdown for each attempted allocation after tracked processes and output settle | Release only the named resource. Accept an absent or partially created resource. |
+| `destroy` | At most once per attempted allocation, after tracked processes and output settle and while time remains | Release only the named resource. Accept an absent or partially created resource. |
 
 A single baseline suffices when every worker starts with equivalent data,
 configuration and test behavior. With N mutants, W active workers and one
@@ -807,6 +807,13 @@ test never started receives `not_run`. A failed `destroy` produces
 failures normally exit 2 with an incomplete report. An interrupt takes
 precedence. After cancellation, hoimin attempts cleanup within the shutdown
 budget. Check any reported IDs for resources requiring manual recovery.
+
+A deferred `destroy` has not started. Hoimin can still start it if a later
+shutdown check in the same run confirms that work has stopped and time
+remains. An unconfirmed `destroy` may already have changed the service.
+Hoimin never repeats a command that might have started. Inspect the named
+resource before taking recovery action. These observations live in memory
+for this run. Keep ownership records outside hoimin for crash recovery.
 
 A wrapper that exits 75 on setup failure can still produce `killed`. No
 ordinary nonzero exit code distinguishes that failure from a test failure.
