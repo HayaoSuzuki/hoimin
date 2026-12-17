@@ -73,8 +73,8 @@ private def cases : List Case :=
   , one "source-root-order" { sample with sourceRoots := sample.sourceRoots.reverse } 12
   , one "environment-untracked" { sample with environment := .untracked } 13
   , one "environment-digest" { sample with environment := .captured ["A", "B_1"] (labelHash 'a') } 13
-  , one "worker-functional" { sample with workerEnvironment := some "functional" } 14
-  , one "worker-integration" { sample with workerEnvironment := some "integration" } 14
+  , one "worker-database" { sample with workerEnvironment := some "database" } 14
+  , one "worker-queue" { sample with workerEnvironment := some "queue" } 14
   , one "environment-names" { sample with environment := .captured ["A", "C"] (labelHash 'c') } 13
   ]
 

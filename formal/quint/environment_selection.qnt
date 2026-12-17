@@ -1,7 +1,7 @@
 // A plan binds the selector and the project, hook and seed digests.
 // A single lease represents one ID in the managed_environment model.
 module environment_selection {
-  type Name = Plain | Functional | Integration | Missing
+  type Name = Plain | Database | Queue | Missing
   type Phase = Planning | Planned | Rejected | Active | Closing | Closed
   type File = Project | Hook | Seed
   val files = Set(Project, Hook, Seed)
@@ -46,11 +46,11 @@ module environment_selection {
     s.phase == Closed implies s.launches == s.destroyed
   }
   action omitSeedStep =
-    if (s.phase == Planning) plan(Functional)
+    if (s.phase == Planning) plan(Database)
     else if (s.changed == Set()) edit(Seed)
     else verify(Set(Project, Hook))
   action step = any {
-    plan(Plain), plan(Functional), plan(Integration), plan(Missing),
+    plan(Plain), plan(Database), plan(Queue), plan(Missing),
     edit(Project), edit(Seed), edit(Hook), verify(files), verify(files),
     seal, reap, drain, dispose
   }

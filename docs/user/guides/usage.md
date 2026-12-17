@@ -706,13 +706,20 @@ or rewriting of changed bytes on reset.
 
 #### A managed environment per worker
 
-For PostgreSQL or a queue outside the workspace, put the following table
-in the project root's `pyproject.toml`. Select it with `--environment functional`
-on `run` or `plan`. Omit the option for unit tests that need no setup.
+Choose an environment based on the resources the command needs.
+Simon Stewart’s [Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
+(Google Testing Blog, December 13, 2010) classifies tests by resource use
+and explains why parallel tests need independent state. In that scheme,
+Small tests cannot use a database. Medium and Large tests can.
+
+In hoimin, `--environment NAME` selects a set of hooks you define in the
+project root's `pyproject.toml`. Hoimin does not assign or enforce test sizes.
+Here `database` is a project-defined name for PostgreSQL setup. Select it
+on `run` or `plan` and omit the option for commands that need no setup.
 Only select trusted environments. Hooks run with your user's permissions.
 
 ```toml
-[tool.hoimin.environments.functional]
+[tool.hoimin.environments.database]
 inputs = ["scripts/environment.py", "tests/fixtures/seed.sql"]
 create = ["python", "scripts/environment.py", "create"]
 reset = ["python", "scripts/environment.py", "reset"]
@@ -721,7 +728,7 @@ timeout = "60s"
 ```
 
 ```bash
-hoimin run --root . --source src --jobs 2 --environment functional -- python -m pytest tests/functional
+hoimin run --root . --source src --jobs 2 --environment database -- python -m pytest tests/test_orders.py
 ```
 
 Apply the [platform memory policy](#before-execution) as needed. Each hook

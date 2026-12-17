@@ -526,13 +526,13 @@ mod tests {
             hoimin_core::RunConfig::try_from(data.clone()),
             Err(hoimin_core::ConfigError::InvalidWorkerEnvironment)
         ));
-        data.worker_environment = Some("functional".into());
+        data.worker_environment = Some("database".into());
         let config = hoimin_core::RunConfig::try_from(data).unwrap();
         assert!(matches!(
             resolve_config(&config),
             Err(FingerprintInputError::Environment(_))
         ));
-        std::fs::write(root.join("pyproject.toml"), "[tool.hoimin.environments.functional]\ninputs=['./a.sql','pyproject.toml','seed']\ncreate=['c']\nreset=['r']\ndestroy=['d']").unwrap();
+        std::fs::write(root.join("pyproject.toml"), "[tool.hoimin.environments.database]\ninputs=['./a.sql','pyproject.toml','seed']\ncreate=['c']\nreset=['r']\ndestroy=['d']").unwrap();
         for file in ["a.sql", "z.sql", "seed"] {
             std::fs::write(root.join(file), "value").unwrap();
         }

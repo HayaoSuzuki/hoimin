@@ -539,22 +539,22 @@ async fn documentation_contract() {
     let mut documented_type_operator = false;
     let mut documented_metrics = false;
     for command in commands {
-        let managed = command.iter().any(|arg| arg == "--environment");
+        let environment = command
+            .windows(2)
+            .find(|pair| pair[0] == "--environment")
+            .map(|pair| &pair[1]);
         let project = fixture.path().join("pyproject.toml");
-        if managed {
+        if let Some(name) = environment {
+            let header = format!("[tool.hoimin.environments.{name}]");
             let table = usage
-                .split_once("```toml\n[tool.hoimin.environments.functional]")
+                .split_once(&format!("```toml\n{header}"))
                 .unwrap()
                 .1
                 .split_once("```")
                 .unwrap()
                 .0;
             let table = table.replace("\"python\"", &serde_json::to_string(&python).unwrap());
-            std::fs::write(
-                &project,
-                format!("[tool.hoimin.environments.functional]{table}"),
-            )
-            .unwrap();
+            std::fs::write(&project, format!("{header}{table}")).unwrap();
             std::fs::write(fixture.path().join("tests/fixtures/seed.sql"), "SELECT 1;").unwrap();
             std::fs::create_dir_all(fixture.path().join("scripts")).unwrap();
             std::fs::write(fixture.path().join("scripts/environment.py"),
@@ -572,7 +572,7 @@ async fn documentation_contract() {
             "documented command returned an infrastructure error: {exit}; command: {command:?}\nstderr: {}",
             String::from_utf8_lossy(&stderr.snapshot())
         );
-        if managed {
+        if environment.is_some() {
             std::fs::remove_file(project).unwrap();
         }
         documented_outputs.push((stdout.snapshot(), stderr.snapshot()));

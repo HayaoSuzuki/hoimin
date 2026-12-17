@@ -16,7 +16,7 @@ from replay import CORPUS, invocation, plan, postgres, require
 def replay(binary, schedule, directory, container):
     case, jobs = schedule["id"], len(schedule["calls"])
     timeout = "2s" if case == "hookTimeout" else "30s"
-    hooks = f'[tool.hoimin.environments.functional]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = "{timeout}"\n'
+    hooks = f'[tool.hoimin.environments.database]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = "{timeout}"\n'
     for phase in ["create", "reset", "destroy"]:
         argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
         hooks += f"{phase} = {json.dumps(argv)}\n"

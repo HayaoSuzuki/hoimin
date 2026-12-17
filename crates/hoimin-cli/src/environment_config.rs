@@ -143,9 +143,9 @@ mod tests {
 
     #[test]
     fn hooks_are_opt_in_and_require_complete_commands() {
-        let parse = |text: &str| parse(text, "functional");
+        let parse = |text: &str| parse(text, "database");
         assert!(parse("[tool.other]\nenvironment = 1").is_err());
-        let config = "[tool.hoimin.environments.other]\nunknown=1\n[tool.hoimin.environments.functional]\ninputs=[]\ncreate=['python','a b']\nreset=['r']\ndestroy=['d']";
+        let config = "[tool.hoimin.environments.other]\nunknown=1\n[tool.hoimin.environments.database]\ninputs=[]\ncreate=['python','a b']\nreset=['r']\ndestroy=['d']";
         let hooks = parse(config).unwrap().hooks;
         for bad in ["", "inputs=[1]", "inputs='script.py'"] {
             assert!(parse(&config.replace("inputs=[]", bad)).is_err());

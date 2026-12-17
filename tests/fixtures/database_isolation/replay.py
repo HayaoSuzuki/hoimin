@@ -68,7 +68,7 @@ def invocation(binary, action, root, directory, case, jobs, *, managed=False):
         "2s" if case == "timeout" else "30s",
         "--total-timeout",
         "90s",
-        *(["--environment", "functional"] if managed else []),
+        *(["--environment", "database"] if managed else []),
         "--",
         sys.executable,
         "-B",

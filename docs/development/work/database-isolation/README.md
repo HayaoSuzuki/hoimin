@@ -34,6 +34,16 @@ selects the same commands during verification. Require an explicit list
 of files, including an empty list for self-contained commands, so the
 project records dependency decisions beside the commands.
 
+**Round 6. What does the name select?** Simon Stewart’s
+[Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
+(Google Testing Blog, December 13, 2010) is the source for the Small,
+Medium and Large classification and the rationale for isolating test
+state across execution orders. Both Medium and Large tests may use a
+database, so size alone cannot identify the required service. Hoimin's
+`--environment NAME` selects a project-defined resource setup. The CLI
+leaves test selection to the test command. The examples use `database`
+and `queue` as arbitrary names.
+
 ## Design review
 
 The initial recommendation to preallocate a resource per command scored
