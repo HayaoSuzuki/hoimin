@@ -4,13 +4,55 @@ namespace HoiminOracle.EnvironmentDisposal
 
 -- One already-reserved ID after sealing worker admission. A registration
 -- is revocable only with positive evidence that spawn was never attempted.
-inductive Outcome where
-  | removed | failed | unknown
+inductive Termination where
+  | exit (code : Int) | timeout | cancelled | outOfMemory | processLimit
+  deriving Repr, DecidableEq
+
+structure Outcome where
+  termination : Termination
+  complete : Bool
+  deriving Repr, DecidableEq
+
+inductive Issue where
+  | deferred | awaitingReceipt | failed (code : Int) | unconfirmed (evidence : Outcome)
   deriving Repr, DecidableEq
 
 inductive State where
   | owed | registered | running | terminal (value : Outcome)
   deriving Repr, DecidableEq
+
+def observe : State → Option Issue
+  | .owed => some .deferred
+  | .registered | .running => some .awaitingReceipt
+  | .terminal ⟨.exit n, true⟩ => if n == 0 then none else some (.failed n)
+  | .terminal o => some (.unconfirmed o)
+
+example : observe (.terminal ⟨.timeout, true⟩) =
+    some (.unconfirmed ⟨.timeout, true⟩) := by decide
+
+-- The empty issue set certifies a successful exit with complete output.
+-- Every other terminal observation retains enough evidence to reconstruct it.
+def recover : Option Issue → Option Outcome
+  | none => some ⟨.exit 0, true⟩
+  | some (.failed n) => some ⟨.exit n, true⟩
+  | some (.unconfirmed o) => some o
+  | _ => none
+
+theorem lossless (o : Outcome) : recover (observe (.terminal o)) = some o := by
+  rcases o with ⟨t, c⟩
+  cases c <;> cases t <;> simp [observe, recover]
+  split <;> simp_all
+
+theorem distinct_evidence (a b : Outcome)
+    (h : observe (.terminal a) = observe (.terminal b)) : a = b := by
+  simpa only [lossless, Option.some.injEq] using congrArg recover h
+
+theorem clean_iff (o : Outcome) :
+    observe (.terminal o) = none ↔ o = ⟨.exit 0, true⟩ := by
+  constructor
+  · exact fun h => distinct_evidence o ⟨.exit 0, true⟩ h
+  · rintro rfl
+    rfl
 
 inductive Input where
   | admit (quiet funded : Bool)
@@ -75,5 +117,17 @@ def publish (pool : Nat → State) (id : Nat) (e : Input) (i : Nat) :=
 
 theorem peer_unchanged (pool : Nat → State) (i j : Nat) (e : Input) (h : i ≠ j) :
     publish pool j e i = pool i := by simp [publish, h]
+
+theorem publications_commute (pool : Nat → State) (i j : Nat) (a b : Input) (h : i ≠ j) :
+    publish (publish pool i a) j b = publish (publish pool j b) i a := by
+  funext k
+  by_cases hi : k = i
+  · subst k
+    simp [publish, h]
+  · simp [publish, hi]
+
+theorem retained_evidence (o : Outcome) (es : List Input) :
+    recover (observe (run (.terminal o) es)) = some o := by
+  rw [stable, lossless]
 
 end HoiminOracle.EnvironmentDisposal

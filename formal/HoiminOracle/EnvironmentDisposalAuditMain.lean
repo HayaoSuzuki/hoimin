@@ -21,49 +21,103 @@ def events (schedule : Schedule) (outcome : Outcome) : List Input :=
   let quiet := schedule != .lostReap && schedule != .lostOutput
   prefixEvents schedule ++ [.admit quiet true, .spawn, .finish outcome, .observe]
 
-def report : State → String
-  | .owed => "deferred"
-  | .registered | .running | .terminal .unknown => "unconfirmed"
-  | .terminal .removed => "clean"
-  | .terminal .failed => "failed"
+def termination : Termination → String
+  | .exit n => s!"exit:{n}"
+  | .timeout => "timeout"
+  | .outOfMemory => "oom"
+  | .processLimit => "process_limit"
+  | .cancelled => "cancelled"
 
-def cases : List (Schedule × Outcome) :=
-  [Schedule.normal, .idleCutoff, .busy, .lostReap, .lostOutput, .dropped, .running,
-    .registeredCutoff, .concurrent].flatMap (fun s => [(s, Outcome.removed), (s, .failed)]) ++
-    [(.normal, .unknown)]
+def report (s : State) : String :=
+  match observe s with
+  | none => "clean"
+  | some .deferred => "deferred"
+  | some .awaitingReceipt => "awaiting_receipt"
+  | some (.failed n) => s!"failed:{n}"
+  | some (.unconfirmed o) => s!"unconfirmed:{termination o.termination}:{o.complete}"
 
-def label (s : Schedule) : String :=
-  match s with
+def pass : Outcome := ⟨.exit 0, true⟩
+def fail : Outcome := ⟨.exit 75, true⟩
+def timeout : Outcome := ⟨.timeout, true⟩
+
+def label : Schedule → String
   | .normal => "normal" | .idleCutoff => "idle_cutoff" | .busy => "busy"
   | .lostReap => "lost_reap" | .lostOutput => "lost_output" | .dropped => "dropped"
   | .running => "running"
   | .registeredCutoff => "registered_cutoff" | .concurrent => "concurrent"
 
-def row (s : Schedule) (o : Outcome) : Json :=
+def singles : List (Schedule × Outcome) :=
+  [Schedule.normal, .idleCutoff, .busy, .lostReap, .lostOutput, .dropped, .running,
+    .registeredCutoff, .concurrent].flatMap (fun s => [(s, pass), (s, fail)]) ++
+    [(.normal, timeout)]
+
+def pairs : List (Outcome × Outcome) :=
+  let outcomes := [pass, fail, timeout]
+  outcomes.flatMap fun a => outcomes.map fun b => (a, b)
+
+def receipts : List Outcome :=
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap
+    fun t => [⟨t, true⟩, ⟨t, false⟩]
+
+def worker (s : Schedule) (o : Outcome) (completedFirst := false) : Json :=
   let es := events s o
-  let again := es ++ [.admit true true, .spawn, .finish o, .observe]
-  let repeated := if s == .lostReap || s == .lostOutput then es ++ es else again
-  let first := match s with
+  let repeated := if s == .lostReap || s == .lostOutput then es ++ es else es ++ events .normal o
+  let first := if completedFirst then toJson (report (run .owed es)) else
+    match s with
     | .normal | .dropped | .running => Json.null
     | _ => toJson (report (run .owed (prefixEvents s)))
-  Json.mkObj [("schema", toJson 1), ("mode", toJson "strict"), ("schedule", toJson (label s)),
-    ("hook", toJson (match o with | .removed => "pass" | .failed => "fail" | .unknown => "timeout")),
-    ("first", first), ("result", toJson (report (run .owed es))),
-    ("again", toJson (report (run .owed repeated))), ("starts", toJson (launches .owed repeated))]
+  Json.mkObj [("hook", toJson (termination o.termination)), ("first", first),
+    ("firstStarts", if first == Json.null then Json.null else
+      toJson (launches .owed (if completedFirst then es else prefixEvents s))),
+    ("result", toJson (report (run .owed es))), ("again", toJson (report (run .owed repeated))),
+    ("starts", toJson (launches .owed repeated))]
 
-def corpus := String.join (cases.map fun (s, o) => (row s o).compress ++ "\n")
+def row (name : String) (workers : List Json) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("schedule", toJson name), ("workers", toJson workers)]
+
+def schedules : List Json :=
+  (singles.map fun (s, o) => row (label s) [worker s o]) ++
+  (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
+  [row "running" [worker .running fail, worker .normal pass],
+   row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]]
+
+def projection (o : Outcome) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("termination", toJson (termination o.termination)), ("complete", toJson o.complete),
+    ("result", toJson (report (.terminal o)))]
+
+-- A public run has one final diagnostic. Repeated internal observations
+-- and injected barriers are tested separately through the process handler.
+def publicRun (a b : Outcome) : Json :=
+  let outcomes := [a, b]
+  let states := outcomes.map fun o => run .owed (events .normal o)
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
+    ("hooks", toJson (outcomes.map fun o => termination o.termination)),
+    ("results", toJson (states.map report)),
+    ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
+
+def corpus := String.join ((schedules ++ receipts.map projection ++
+    pairs.map (fun (a,b) => publicRun a b)).map fun (j : Json) => j.compress ++ "\n")
 
 def sensitivity : Bool :=
   let detects := fun (broken : State → Input → State) =>
-    cases.any fun (s, o) =>
+    singles.any fun (s, o) =>
       let es := events s o
       report (es.foldl broken .owed) != report (run .owed es)
-  detects (fun s e => if e == .observe then .terminal .removed else step s e) &&
-  detects (fun s e => if e == .dropWaiter then .terminal .unknown else step s e) &&
-  detects (fun s e => if e == .expiredBeforeSpawn then .terminal .failed else step s e) &&
+  let evidence := fun (broken : Outcome → State) =>
+    receipts.any fun o => report (broken o) != report (.terminal o)
+  let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  detects (fun s e => if e == .observe then .terminal pass else step s e) &&
+  detects (fun s e => if e == .dropWaiter then .terminal timeout else step s e) &&
+  detects (fun s e => if e == .expiredBeforeSpawn then .terminal fail else step s e) &&
   detects (fun s e => if e == .admit false true then .registered else step s e) &&
-  detects (fun s e => if e == .admit true false then .terminal .unknown else step s e) &&
-  detects (fun s e => if e == .finish .unknown then .terminal .removed else step s e)
+  detects (fun s e => if e == .admit true false then .terminal timeout else step s e) &&
+  detects (fun s e => if e == .finish timeout then .terminal pass else step s e) &&
+  evidence (fun o => if o == timeout then .running else .terminal o) &&
+  evidence (fun o => .terminal {o with complete := true}) &&
+  pairs.any (fun (a,b) => snapshot a b != snapshot b a) &&
+  pairs.any (fun (a,b) => snapshot a b != snapshot b b)
 
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
@@ -71,5 +125,7 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
-  | ["--sensitivity"] => IO.println s!"environment_disposal_cases={cases.length}" *> pure 0
+  | ["--sensitivity"] =>
+    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length}"
+    return 0
   | _ => return 2

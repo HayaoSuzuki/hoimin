@@ -361,3 +361,22 @@ and mutant reset, cancellation and no further dispatch. No real remote
 failure, leaked service, crash cleanup or resource exhaustion was injected.
 Recheck the models before changing the ownership contract and rerun the
 adapter after changing the environment, reset, command or result protocol.
+
+## Per-environment disposal evidence
+
+A shutdown snapshot must associate each unresolved or failed release with
+its own environment ID and retain the available termination and output
+evidence. Only confirmed pre-spawn expiry restores permission to start.
+Repeated observations and other workers cannot change a terminal result.
+
+| Premise or observation | Lean representation | Configuration and evidence | Mode |
+| --- | --- | --- | --- |
+| Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
+| Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
+| Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
+| Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
+| Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
+| Missing fixture, invalid data or harness timeout | No semantic result | Fail the replay before comparing outcomes | infrastructure-error |
+
+The comparison excludes remote database state, process crashes of hoimin
+itself, and fairness. An unconfirmed receipt cannot authorize a retry.

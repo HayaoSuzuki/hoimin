@@ -1,7 +1,7 @@
 // Refine managed_environment.destroy. The waiter owns observation only.
 // Reaping and output certificates are supplied by process supervision.
 module environment_disposal {
-  type Phase = Owed | Registered | Running | Removed | Failed | Unknown
+  type Phase = Owed | Registered | Running | Removed | Failed | Unknown | TimedOut | Incomplete
   type Slot = {phase: Phase, registrations: int, launches: int, failed: bool}
   pure val workers = Set(0, 1)
   var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, detached: bool,
@@ -35,7 +35,7 @@ module environment_disposal {
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Running).with("launches", x.launches+1)))
   }
   action finish(w: int, result: Phase): bool = all {
-    s.slots.get(w).phase == Running, Set(Removed, Failed, Unknown).contains(result),
+    s.slots.get(w).phase == Running, Set(Removed, Failed, Unknown, TimedOut, Incomplete).contains(result),
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", result).with("failed", result != Removed)))
   }
   action observe(forget: bool): bool = all {
@@ -47,13 +47,26 @@ module environment_disposal {
   val lostWaiter = s.detached and not(s.owner) and busy
   val mixed = s.slots.get(0).failed and s.slots.get(1).phase == Removed
   val retained = s.observed and s.slots.get(0).phase == Unknown
+  // A missing receipt and a known timeout both prohibit a second start.
+  // Only the second supplies evidence of a specific cause.
+  pure def issue(p: Phase): Phase =
+    if (p == Registered or p == Running) Unknown else p
+  val issues = workers.filter(w => s.slots.get(w).phase != Removed)
+    .map(w => (w, issue(s.slots.get(w).phase)))
+  pure def faithful(slots: int -> Slot, snapshot: Set[(int, Phase)]): bool =
+    snapshot == workers.filter(w => slots.get(w).phase != Removed).map(w => {
+      val p = slots.get(w).phase
+      (w, if (p == Registered or p == Running) Unknown else p)
+    })
+  val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
+  val partialCutoff = issues == Set((1, Owed)) and s.expired
   val Safety = all {
-    not(s.unsafe), busy implies quiet,
+    faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
     workers.forall(w => {
       val x = s.slots.get(w)
       all {
         x.launches <= 1, x.launches <= x.registrations,
-        x.failed iff Set(Failed, Unknown).contains(x.phase),
+        x.failed iff Set(Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
         (x.launches == 0) iff Set(Owed, Registered).contains(x.phase)
       }
     })
@@ -68,7 +81,8 @@ module environment_disposal {
     else if (busy) cutoff(1)
     else observe(true)
   action advance(w: int): bool = any {
-    cutoff(w), launch(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown)
+    cutoff(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
+    finish(w, TimedOut), finish(w, Incomplete)
   }
   action step = any {begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false)}
 }
