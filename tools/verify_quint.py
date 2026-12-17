@@ -2258,6 +2258,8 @@ MODELS = (
             "frontierBeforeTagStep",
         ),
         scenario_steps=10,
+        # The 37,593-state search and tool startup exceeded 20 seconds on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="overlappingSameCommitStep",
         test_suite=("release_tag_reservation_test.qnt", "ReleaseTagReservationTest"),
     ),
