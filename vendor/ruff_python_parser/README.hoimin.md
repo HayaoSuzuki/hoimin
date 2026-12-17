@@ -1,6 +1,6 @@
-# Ruff parser crate 0.0.23 source snapshot for hoimin
+# Ruff parser crate 0.0.24 source snapshot for hoimin
 
-The parser is copied from [Ruff parser crate 0.0.23](https://github.com/astral-sh/ruff/tree/a7ba68b4919e56b6af949a42b2da38fe4eec67a9), commit `a7ba68b4919e56b6af949a42b2da38fe4eec67a9`. Its internal crate version is `0.0.23`. Only the parser is vendored because it retains the safety adaptations below. Its aligned AST, trivia, text-size and Unicode dependencies come from crates.io version `0.0.23`; direct Ruff dependencies use exact version requirements. Both the main and fuzz lockfiles record registry checksums. The published packages' VCS metadata identifies the same upstream commit.
+The parser is copied from [Ruff parser crate 0.0.24](https://github.com/astral-sh/ruff/tree/68ee7e86ace3143d849d0b76b1e62da668a8dc91), commit `68ee7e86ace3143d849d0b76b1e62da668a8dc91`. Its internal crate version is `0.0.24`. Only the parser is vendored because it retains the safety adaptations below. Its aligned AST, trivia, text-size and Unicode dependencies come from crates.io version `0.0.24`; direct Ruff dependencies use exact version requirements. Both the main and fuzz lockfiles record registry checksums. The published packages' VCS metadata identifies the same upstream commit.
 
 The parser manifest expands upstream workspace inheritance, omits upstream test/benchmark dependencies, and explicitly lists build input patterns to exclude temporary files from sdists. It is excluded from hoimin workspace membership and has its own workspace boundary. Hoimin's integration tests exercise parsing and recovery; upstream's test harness is not packaged as a standalone suite.
 
@@ -8,6 +8,7 @@ Direct git dependencies were initially tried but Cargo's checkout failed on Wind
 
 ## Local parser changes
 
+- Retain the 0.0.23 behavior of shrinking the token vector after parsing. This releases unused capacity before hoimin builds a Unicode source index for files with large comments.
 - Enable the upstream `stacker` feature by default. Preserve a 128 KiB red zone, 1 MiB growth segments, and a stack probe at every recursion checkpoint (zero unchecked recursion entries).
 - Guard helper traversals for expression context, pre-3.9 decorators and pattern conversion, plus assignment/delete target validation.
 - Preserve iterative `ast_cleanup` for speculative with/match trees, invalid keyword patterns and discarded `as` subpatterns. Hoimin retains post-parse depth-128 rejection and iterative destruction of rejected/partial trees.
@@ -17,7 +18,7 @@ These protections are checked by the `analysis_depth` integration suite and `hoi
 
 ## Source and license verification
 
-The external Ruff packages are unmodified registry releases from the pinned upstream commit. Parser source changes are limited to the safety adaptations above. The original upstream fixtures under `resources/` predate this refresh and are not a supported test harness; hoimin owns the executable regression suite.
+The external Ruff packages are unmodified registry releases from the pinned upstream commit. Parser source changes are limited to the adaptations above. The original upstream fixtures under `resources/` predate this refresh and are not a supported test harness; hoimin owns the executable regression suite.
 
 The parser retains the upstream MIT license. External Unicode packages retain their original MIT/Apache and Unicode notices. `ruff_python_parser/LICENSE` combines Ruff's full license/third-party notices with the Unicode notices so the wheel and standalone archive license path also carries the relevant dependency notices.
 

@@ -888,7 +888,11 @@ diagnostic punctuation and unspecified formatting do not justify new assertions.
 ## TypeScript fixture checks
 
 Prefer TypeScript for new Node-based test fixtures. Use `.mts` for standalone
-ES modules that Node 24 can execute with native type stripping.
+ES modules that Node 26 can execute with native type stripping.
+The artifact replay fixtures import `#artifact-replay` through the root
+`package.json` mapping to `tests/fixtures/artifact-replay.mts`. They use it to
+compile the pinned GitHub Actions sources because they contain TypeScript
+enums. Run the root `npm ci` command below before those replays.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

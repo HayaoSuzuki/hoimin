@@ -243,8 +243,8 @@ impl<'src> TokenSource<'src> {
             assert_eq!(last.kind(), TokenKind::EndOfFile);
         }
 
+        // Release source-sized token capacity before hoimin builds its Unicode index.
         self.tokens.shrink_to_fit();
-
         (self.tokens, self.lexer.finish())
     }
 }

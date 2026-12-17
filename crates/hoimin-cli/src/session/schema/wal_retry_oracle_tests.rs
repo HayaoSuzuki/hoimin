@@ -70,7 +70,7 @@ impl Fault {
     fn from_error(error: Error) -> Self {
         match error {
             Error::InvalidQuery => Self::InvalidQuery,
-            Error::SqliteFailure(code, _) => match code.extended_code {
+            Error::SqliteFailure(code, _) => match code.extended_code.get() {
                 ffi::SQLITE_BUSY => Self::Busy,
                 ffi::SQLITE_BUSY_RECOVERY => Self::BusyRecovery,
                 ffi::SQLITE_LOCKED => Self::Locked,

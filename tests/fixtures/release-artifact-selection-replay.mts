@@ -1,10 +1,10 @@
-import { URL, pathToFileURL } from "node:url";
-import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { strict as assert } from "node:assert";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import process from "node:process";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import replay from "#artifact-replay";
 
 interface Artifact {
   readonly id: number;
@@ -100,21 +100,11 @@ Object.assign(globalThis, {
   },
 });
 
-function simulatedModule(source: string): { shortCircuit: true; url: string } {
-  return { shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(source)}` };
-}
-
 registerHooks({
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Forward Node's hook context to the next hook.
   load(url, context, next) {
     if (url === actionUrl || url === constantsUrl) {
-      // oxlint-disable-next-line node/no-sync -- Node's synchronous load hook must return the source immediately.
-      const source = readFileSync(new URL(url), "utf8");
-      return {
-        format: "module",
-        shortCircuit: true,
-        source: stripTypeScriptTypes(source, { mode: "transform" }),
-      };
+      return replay.load(url);
     }
     return next(url, context);
   },
@@ -122,11 +112,11 @@ registerHooks({
   resolve(specifier, context, next) {
     if (context.parentURL === actionUrl) {
       if (specifier === "@actions/core") {
-        return simulatedModule(`export const {debug, info, warning, getInput, getBooleanInput,
+        return replay.simulate(`export const {debug, info, warning, getInput, getBooleanInput,
           setOutput, setFailed} = globalThis.selectionReplay.core;`);
       }
       if (specifier === "@actions/artifact") {
-        return simulatedModule("export default globalThis.selectionReplay.client;");
+        return replay.simulate("export default globalThis.selectionReplay.client;");
       }
       if (specifier === "./constants.js") {
         return { shortCircuit: true, url: constantsUrl };
