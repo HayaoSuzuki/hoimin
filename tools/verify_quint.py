@@ -3296,6 +3296,14 @@ MODELS = (
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("database_isolation_test.qnt", "database_isolation_test"),
     ),
+    Model(
+        "managed_environment.qnt",
+        "managed_environment",
+        "managed_environment",
+        simulation_only=True,
+        simulation_mutant_step="skipBaselineResetStep",
+        test_suite=("managed_environment_test.qnt", "managed_environment_test"),
+    ),
 )
 
 

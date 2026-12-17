@@ -541,3 +541,7 @@ root = "WorkerMetricsAuditMain"
 [[lean_exe]]
 name = "generate_database_isolation"
 root = "DatabaseIsolationAuditMain"
+
+[[lean_exe]]
+name = "generate_managed_environment"
+root = "ManagedEnvironmentAuditMain"

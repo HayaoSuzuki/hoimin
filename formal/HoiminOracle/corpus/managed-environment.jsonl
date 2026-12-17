@@ -1,0 +1,8 @@
+{"calls":[["create","test","reset","test","reset","test","destroy"]],"exit":0,"id":"serial","mode":"strict","results":["survived","killed"],"schema":1}
+{"calls":[["create","test","reset","test","destroy"],["create","test","destroy"]],"exit":0,"id":"parallel","mode":"strict","results":["survived","killed"],"schema":1}
+{"calls":[["create","test","reset","test","reset","test","destroy"]],"exit":4,"id":"timeout","mode":"strict","results":["timeout","killed"],"schema":1}
+{"calls":[["create","destroy"]],"exit":2,"id":"create","mode":"strict","results":[],"schema":1}
+{"calls":[["create","test","reset","destroy"]],"exit":2,"id":"reset","mode":"strict","results":[],"schema":1}
+{"calls":[["create","test","reset","destroy"]],"exit":2,"id":"hookTimeout","mode":"strict","results":[],"schema":1}
+{"calls":[["create","test","reset","test","reset","test","destroy"]],"exit":2,"id":"destroy","mode":"strict","results":["survived","killed"],"schema":1}
+{"calls":[["create","test","reset","destroy"]],"exit":130,"id":"cancel","mode":"strict","results":[],"schema":1}
