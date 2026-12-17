@@ -1,0 +1,58 @@
+"""Exercise real project hooks with one disposable database per handle."""
+
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+from probe import sql
+
+
+def record(directory, phase):
+    name = os.environ["HOIMIN_ENVIRONMENT_ID"]
+    if not re.fullmatch("h[0-9a-f]{32}", name):
+        raise ValueError(name)
+    worker = Path(os.environ["HOIMIN_WORKER_ROOT"]).resolve()
+    if phase != "test":
+        if "HOIMIN_MUTANT_ID" in os.environ or Path.cwd() != directory / "project":
+            raise ValueError("invalid hook environment")
+    elif Path.cwd() != worker:
+        raise ValueError("invalid worker environment")
+    with (directory / f"{name}.calls").open("a") as log:
+        print(phase, os.environ["HOIMIN_RUN_ID"], worker, file=log)
+    return name
+
+
+def main(directory, phase):
+    name = record(directory, phase)
+    config = json.loads((directory / "inputs.json").read_text())
+    case, container = config["case"], config["container"]
+    database = name if container else directory / name
+    if phase == "create":
+        if container:
+            sql(container, "postgres", f"CREATE DATABASE {name}")
+        else:
+            sqlite3.connect(database).close()
+        sql(container, database, "CREATE TABLE fixture(writer INTEGER NOT NULL)")
+        sql(container, database, "INSERT INTO fixture VALUES (0)")
+    elif phase == "reset":
+        if case in ("hookTimeout", "cancel"):
+            (directory / "resetting").touch()
+            time.sleep(60)
+        sql(container, database, "UPDATE fixture SET writer = 0")
+    elif phase == "destroy":
+        if container:
+            sql(container, "postgres", f"DROP DATABASE {name}")
+        else:
+            database.unlink()
+        (directory / f"{name}.removed").touch()
+    if phase == case:
+        print("private hook output")
+        sys.exit(75)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), sys.argv[2])

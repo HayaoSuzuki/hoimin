@@ -1,0 +1,133 @@
+"""Replay the Lean environment protocol against actual CLI commands."""
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from probe import wait_for
+from replay import CORPUS, invocation, plan, postgres, require
+
+
+def replay(binary, schedule, directory, container):
+    case, jobs = schedule["id"], len(schedule["calls"])
+    timeout = "2s" if case == "hookTimeout" else "30s"
+    hooks = f'[tool.hoimin.environment]\ntimeout = "{timeout}"\n'
+    for phase in ["create", "reset", "destroy"]:
+        argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
+        hooks += f"{phase} = {json.dumps(argv)}\n"
+    root, manifest, ids = plan(binary, directory, case, jobs, hooks)
+    config = dict(case=case, jobs=jobs, ids=ids, container=container, managed=True)
+    (directory / "inputs.json").write_text(json.dumps(config))
+    command = [binary, "verify", manifest, "--candidate", ids[1], "--candidate", ids[2]]
+    if case == "parallel":
+        command = invocation(binary, "run", root, directory, case, jobs)
+    if case == "serial":
+        project = root / "pyproject.toml"
+        project.write_text(hooks + "# drift")
+        changed = subprocess.run(command, capture_output=True, timeout=30, check=False)
+        require(changed.returncode != 0 and b"fingerprint" in changed.stderr, changed)
+        project.write_text(hooks)
+    require(not list(directory.glob("*.calls")), "unexpected provisioning")
+    env = dict(
+        os.environ, HOIMIN_ENVIRONMENT_ID="inherited", HOIMIN_MUTANT_ID="inherited"
+    )
+    with (
+        tempfile.TemporaryFile() as out,
+        tempfile.TemporaryFile() as err,
+        subprocess.Popen(command, stdout=out, stderr=err, env=env) as process,
+    ):
+        try:
+            if case == "cancel":
+                wait_for(directory / "resetting")
+                process.send_signal(signal.SIGINT)
+            process.wait(timeout=95)
+            out.seek(0)
+            err.seek(0)
+            stdout, stderr = out.read(), err.read()
+        finally:
+            if process.poll() is None:
+                process.kill()
+    require(b"private hook output" not in stdout + stderr, "leaked hook output")
+    events = [json.loads(line) for line in stdout.splitlines()]
+    require(
+        process.returncode == schedule["exit"] and events,
+        (case, process.returncode, stdout, stderr),
+    )
+    summary = events[-1]
+    require(
+        summary["kind"] == "run_finished"
+        and summary["exit_code"] == process.returncode
+        and summary["complete"] == (process.returncode == 0),
+        (summary, stderr),
+    )
+    calls, roots = [], set()
+    for log in directory.glob("*.calls"):
+        rows = [line.split(" ", 2) for line in log.read_text().splitlines()]
+        require({r[1] for r in rows} == {summary["run_id"]}, rows)
+        require(len({r[2] for r in rows}) == 1, rows)
+        roots.add(rows[0][2])
+        calls.append([r[0] for r in rows])
+        require(log.with_suffix(".removed").exists(), log)
+    require(
+        len(roots) == jobs and sorted(calls) == sorted(schedule["calls"]),
+        (case, calls, stderr),
+    )
+    results = {
+        e["candidate"]["id"]: e["status"]
+        for e in events
+        if e["kind"] == "mutant_finished" and e["status"] != "not_run"
+    }
+    require(
+        len(schedule["results"]) in (0, 2)
+        and results == dict(zip(ids[1:], schedule["results"], strict=False)),
+        (case, results, events),
+    )
+    for owner in range(1, 1 + sum(row.count("test") for row in calls)):
+        receipt = json.loads((directory / f"{owner}.json").read_text())
+        require(
+            receipt["before"] == 0
+            and receipt["after"] == owner
+            and receipt["mutant"] == ids[owner - 1],
+            receipt,
+        )
+    if process.returncode == 2:
+        phase = "reset" if case == "hookTimeout" else case
+        require(
+            any(
+                e.get("code") == f"environment.{phase}" and e.get("level") == "error"
+                for e in map(json.loads, stderr.splitlines())
+            ),
+            (stderr, events),
+        )
+    print(case, calls, list(results.values()), process.returncode, flush=True)
+
+
+def run(binary, container=None):
+    corpus = CORPUS.with_name("managed-environment.jsonl")
+    lines = corpus.read_text().splitlines()
+    require(len(lines) == 8, "unexpected corpus size")
+    for line in lines:
+        schedule = json.loads(line)
+        require(schedule["mode"] == "strict" and schedule["schema"] == 1, schedule)
+        if os.name == "nt" and schedule["id"] == "cancel":
+            continue
+        if container and schedule["id"] not in ("serial", "parallel", "reset"):
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            replay(binary, schedule, Path(tmp).resolve(), container)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("--postgres", action="store_true")
+    args = parser.parse_args()
+    binary = args.binary.resolve()
+    run(binary)
+    if args.postgres:
+        postgres(binary, run)

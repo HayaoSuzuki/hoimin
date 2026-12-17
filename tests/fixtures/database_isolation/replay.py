@@ -56,37 +56,41 @@ def provision(root, case, container):
     return names
 
 
-def replay(binary, schedule, directory, container):
-    case, jobs = schedule["id"], schedule["jobs"]
+def invocation(binary, action, root, directory, case, jobs):
+    return [
+        binary,
+        action,
+        "--root",
+        root,
+        "--file",
+        "calc.py",
+        "--operators",
+        "binary_add_sub",
+        "--jobs",
+        str(jobs),
+        "--allow-best-effort-memory",
+        "--mutant-timeout",
+        "2s" if case == "timeout" else "30s",
+        "--total-timeout",
+        "90s",
+        "--",
+        sys.executable,
+        "-B",
+        "probe.py",
+        directory,
+    ]
+
+
+def plan(binary, directory, case, jobs, hooks=None):
     root = directory / "project"
     root.mkdir()
     (root / "calc.py").write_text(SOURCE)
     shutil.copyfile(HERE / "probe.py", root / "probe.py")
-    start = time.monotonic()
+    if hooks:
+        (root / "pyproject.toml").write_text(hooks)
+        shutil.copyfile(HERE / "hooks.py", root / "hooks.py")
     plan = subprocess.check_output(
-        [
-            binary,
-            "plan",
-            "--root",
-            root,
-            "--file",
-            "calc.py",
-            "--operators",
-            "binary_add_sub",
-            "--jobs",
-            str(jobs),
-            "--allow-best-effort-memory",
-            "--mutant-timeout",
-            "2s" if case == "timeout" else "30s",
-            "--total-timeout",
-            "90s",
-            "--",
-            sys.executable,
-            "-B",
-            "probe.py",
-            directory,
-        ],
-        timeout=60,
+        invocation(binary, "plan", root, directory, case, jobs), timeout=60
     )
     manifest = directory / "plan.json"
     manifest.write_bytes(plan)
@@ -94,6 +98,13 @@ def replay(binary, schedule, directory, container):
     require([c["line"] for c in candidates] == [2, 3], candidates)
     ids = [None, *(c["id"] for c in candidates)]
     require(len(set(ids)) == 3, ids)
+    return root, manifest, ids
+
+
+def replay(binary, schedule, directory, container):
+    case, jobs = schedule["id"], schedule["jobs"]
+    start = time.monotonic()
+    root, manifest, ids = plan(binary, directory, case, jobs)
     prepared = time.monotonic()
     names = provision(root, case, container)
     config = {
@@ -180,7 +191,7 @@ def run(binary, container=None):
     return ids
 
 
-def postgres(binary):
+def postgres(binary, exercise=run):
     project = "hoimin_probe_" + secrets.token_hex(8)
     print("Disposable project", project, flush=True)
     command = ["docker", "compose", "-f", HERE / "compose.yaml", "-p", project]
@@ -197,7 +208,7 @@ def postgres(binary):
         ).strip()
         require(container and len(container.splitlines()) == 1, "missing database")
         print("PostgreSQL", sql(container, "postgres", "SHOW server_version"))
-        return run(binary, container)
+        return exercise(binary, container)
     finally:
         # This file only declares disposable resources owned by this project.
         subprocess.run([*command, "down", "--volumes"], env=env, check=True, timeout=60)

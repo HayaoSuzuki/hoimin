@@ -54,7 +54,12 @@ def main(directory):
     mutant = os.environ.get("HOIMIN_MUTANT_ID")
     owner = config["ids"].index(mutant) + 1
     container = config["container"]
-    name = config["names"][owner - 1]
+    if config.get("managed"):
+        from hooks import record
+
+        name = record(directory, "test")
+    else:
+        name = config["names"][owner - 1]
     database = (
         name if container else (directory if name else root) / (name or "seed.db")
     )
