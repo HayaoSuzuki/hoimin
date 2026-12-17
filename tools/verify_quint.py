@@ -3288,6 +3288,14 @@ MODELS = (
             "ReleasePrivateDraftHandoffTest",
         ),
     ),
+    Model(
+        "database_isolation.qnt",
+        "database_isolation",
+        "database_isolation",
+        simulation_only=True,
+        simulation_mutant_step="skipBaselineResetStep",
+        test_suite=("database_isolation_test.qnt", "database_isolation_test"),
+    ),
 )
 
 

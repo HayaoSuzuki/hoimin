@@ -1206,6 +1206,8 @@ jobs:
             HoiminOracle.MetricsValidationModel
             HoiminOracle.MetricsValidationCases
             WorkerMetricsAuditMain
+            HoiminOracle.DatabaseIsolationModel
+            DatabaseIsolationAuditMain
             HoiminOracle
             MultipleHandlerJoinAuditMain
             NestedMatchExitAuditMain
@@ -1354,6 +1356,7 @@ jobs:
             'generate_sampling|corpus/sampling.jsonl|sensitivity'
             'generate_reduce_spec|corpus/reduce-spec.jsonl|sensitivity'
             'generate_worker_metrics|corpus/worker-metrics.jsonl|sensitivity'
+            'generate_database_isolation|corpus/database-isolation.jsonl|sensitivity'
           )
           for entry in "${generators[@]}"; do
             IFS='|' read -r executable corpus sensitivity <<< "$entry"

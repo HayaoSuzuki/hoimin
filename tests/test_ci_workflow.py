@@ -227,6 +227,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_sampling": "corpus/sampling.jsonl",
     "generate_reduce_spec": "corpus/reduce-spec.jsonl",
     "generate_worker_metrics": "corpus/worker-metrics.jsonl",
+    "generate_database_isolation": "corpus/database-isolation.jsonl",
 }
 LEAN_SENSITIVITY_EXECUTABLES = {
     name
