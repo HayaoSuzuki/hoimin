@@ -14,6 +14,7 @@ For questions and bug reports, see the [reporting guide](../about/support.md).
 - [Select mutation targets](#select-mutation-targets)
 - [Python source encodings](#python-source-encodings)
 - [Limits and defaults](#limits-and-defaults)
+- [Tests that use a database or queue](#tests-that-use-a-database-or-queue)
 - [Disk-safe execution](#disk-safe-execution)
 - [Mutation operators](#mutation-operators)
 - [Mutation profiles](#mutation-profiles)
@@ -660,6 +661,123 @@ error. This protects hoimin's own writes and does not prevent a test program
 from writing elsewhere.
 
 These controls reduce accidental resource exhaustion. hoimin executes user-selected Python and test programs and is **not a security boundary** for untrusted code.
+
+### Tests that use a database or queue
+
+Each worker has its own files. Two workers that connect to the same database
+can still overwrite each other's rows. Even with `--jobs 1`, the baseline
+or a timed-out command can leave data for the next test. A failing assertion
+caused by that data can count as a [kill](#results).
+
+Start with tests that need no service. For tests that do, compare the same
+candidate IDs at `--jobs 1` and `--jobs 2` with a fresh seed in both runs.
+Check each verdict and the initial data, since equal totals can hide a swap.
+
+#### A copied SQLite fixture
+
+Create and close a test-only database in the project before running hoimin.
+Use a self-contained file with all commits checkpointed, no live writers
+and no pending journal. In a clean example project containing `calc.py` and
+tests, prepare the file once before the first run.
+
+```bash
+python -c "import sqlite3; db = sqlite3.connect('seed.db'); db.execute('CREATE TABLE items (id INTEGER PRIMARY KEY)'); db.commit(); db.close()"
+hoimin run --root . --file calc.py --include seed.db --jobs 2 -- python -m pytest -q
+```
+
+Apply the [platform memory policy](#before-execution) to this command.
+In the test fixture, open only the existing worker copy. A missing copy
+must never fall back to the original database.
+
+```python
+import os
+import sqlite3
+from pathlib import Path
+
+path = Path(os.environ["HOIMIN_WORKER_ROOT"]) / "seed.db"
+connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
+```
+
+Close the connection when done. Keep this file separate from `--session`.
+Hoimin restores the baseline worker before dispatch and restores a worker
+before reuse, including after a timeout. A failed workspace reset stops
+execution. Budget for the pristine copy, one copy per worker and comparison
+or rewriting of changed bytes on reset.
+
+#### An external service
+
+For a small selection, prepare one disposable resource per **command**.
+The project can do this without a worker number.
+
+1. Save a [plan](#plan-and-verify-with-an-agent) with the desired `--jobs`
+   and a test wrapper as its command. Choose explicit candidate IDs.
+2. Outside the copied project, create a fresh directory for this invocation.
+   Provision the baseline and each selected ID from the same seed. Validate
+   the schema, data and settings for every resource. On any failure, stop
+   before `verify` and clean up the partial allocation.
+3. Write a mapping to that directory and pass its absolute path to the wrapper
+   through an inherited environment variable. Run `hoimin verify PLAN.json
+   --candidate ID1 --candidate ID2`. The wrapper selects a resource before
+   importing the application. For example, for a test suite that reads
+   `TEST_DATABASE`, use a JSON object whose keys are `baseline` and the full
+   candidate IDs and whose values are database names.
+
+    ```python
+    import json
+    import os
+    import sys
+    from pathlib import Path
+
+    databases = json.loads(Path(os.environ["TEST_DB_MAP"]).read_text())
+    key = os.environ.get("HOIMIN_MUTANT_ID", "baseline")
+    os.environ["TEST_DATABASE"] = databases[key]
+    os.execv(sys.executable, [sys.executable, "-m", "pytest", "-q"])
+    ```
+
+Make sure the framework actually uses that **test** database, including any
+child processes, connection pools and background workers. If it creates
+its own database, configure its test-name override and avoid sharing a
+reused test database. One baseline suffices when every command starts with
+equivalent data and configuration. If environments differ, validate each
+independently before proceeding. One baseline cannot certify those differences.
+
+For PostgreSQL, an idle, migrated template can supply the copies with
+[`CREATE DATABASE … TEMPLATE …`](https://www.postgresql.org/docs/18/sql-createdatabase.html).
+Disconnect template clients first. For N candidates this costs N + 1 copies
+plus the template. Use smaller batches if necessary. Docker Compose is
+optional. A unique Compose project per invocation can own one server for
+these databases. A project name alone does not isolate clients of the same
+database, fixed host ports, bind mounts or external volumes. Give queues,
+caches and consumers separate namespaces too. Avoid irreversible calls to
+shared APIs. Limit connections, concurrency, storage and memory at the
+service itself. Hoimin's process limits do not bound an independent server.
+
+A smaller pool keyed by the invocation and `HOIMIN_WORKER_ROOT` requires a
+verified reset **before every command**, including the first mutant after
+baseline. Treat the root as opaque. `HOIMIN_RUN_ID` helps correlate logs but
+can be reused on resume. Drain old writers before reset. If reset fails or
+drain is uncertain, quarantine that resource and stop the run. A wrapper
+alone cannot retire a hoimin worker. Prefer preallocation when in-command
+recovery would be necessary.
+
+#### Failures and cleanup
+
+A wrapper that exits 75 on setup failure can still produce `killed`. No
+ordinary nonzero exit code distinguishes that failure from a test failure.
+Keep setup outside the command. If failures can occur during execution,
+have the project supervisor require independent evidence of successful
+setup and completed test execution for each ID. Cancel on failure and
+discard the whole report if evidence is missing or inconsistent, even if
+`complete` is true. Avoid session reuse for such runs. A framework that
+reports a service outage as an assertion failure needs its own diagnostics.
+
+On cancellation the supervisor should stop new work, wait for writers to
+stop and release only resources owned by this invocation. Run cleanup
+outside the test process, since termination can skip teardown. Report
+cleanup failure separately with the resource identity, fail the outer job
+and retain ownership records for retry. After a hard stop, reclaim expired
+allocations only after confirming their owner is gone. Never reuse a
+resource whose state is uncertain.
 
 ## Disk-safe execution
 
