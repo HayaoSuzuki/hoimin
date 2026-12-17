@@ -60,6 +60,24 @@ module environment_disposal {
     })
   val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
   val partialCutoff = issues == Set((1, Owed)) and s.expired
+  // Project the two origins onto workers 0 (baseline) and 1 (mutant).
+  // A close timeout is distinct from losing the termination altogether.
+  pure val terminations = Set(Removed, Failed, TimedOut)
+  pure def hookEvidence(w: int, t: Phase, complete: bool, inherit: bool): (Phase, bool) =
+    (if (inherit and w == 0 and not(complete)) Unknown else t, complete)
+  pure def preserves(inherit: bool): bool =
+    terminations.forall(t => Set(true, false).forall(c =>
+      workers.forall(w => hookEvidence(w, t, c, inherit) == (t, c))))
+  action incompleteHook(w: int, t: Phase): bool = {
+    val e = hookEvidence(w, t, false, false)
+    finish(w, if (e._1 == Unknown) Unknown else Incomplete)
+  }
+  // The inner path consumes the diagnostic only with a workspace receipt.
+  // If absent, the outer path owns the remaining single attempt.
+  pure def routes(pending: bool, receipt: bool, writable: bool): (bool, bool, bool) =
+    (pending and receipt, pending and not(receipt) and writable,
+      pending and not(receipt) and not(writable))
+  val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
     workers.forall(w => {
@@ -82,7 +100,7 @@ module environment_disposal {
     else observe(true)
   action advance(w: int): bool = any {
     cutoff(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
-    finish(w, TimedOut), finish(w, Incomplete)
+    finish(w, TimedOut), incompleteHook(w, Failed)
   }
   action step = any {begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false)}
 }

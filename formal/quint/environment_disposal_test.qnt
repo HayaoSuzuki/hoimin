@@ -24,4 +24,12 @@ module environment_disposal_test {
     .then(cutoff(1)).then(observe(false)).expect(partialCutoff and Safety)
     .then(begin).then(register(false)).then(launch(1)).then(finish(1, Removed))
     .then(observe(false)).expect(issues == Set() and Safety)
+  run historyTest = init.then(start).then(launch(0)).then(launch(1)).then(leave)
+    .then(incompleteHook(1, Failed)).then(incompleteHook(0, Failed))
+    .then(begin).then(observe(false)).expect(bothIncomplete and Safety)
+    .expect(preserves(false) and not(preserves(true)))
+    .expect(routes(true, true, true) == (true, false, false))
+    .expect(routes(true, false, true) == (false, true, false))
+    .expect(routes(true, false, false) == (false, false, true))
+    .expect(routes(false, false, true) == (false, false, false))
 }

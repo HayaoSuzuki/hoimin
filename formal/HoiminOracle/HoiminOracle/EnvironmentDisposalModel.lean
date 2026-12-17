@@ -130,4 +130,66 @@ theorem retained_evidence (o : Outcome) (es : List Input) :
     recover (observe (run (.terminal o) es)) = some o := by
   rw [stable, lossless]
 
+inductive Origin where
+  | baseline | mutant
+  deriving DecidableEq
+
+inductive Hook where
+  | create | reset | destroy
+  deriving DecidableEq
+
+inductive Purpose where
+  | test (origin : Origin) | hook (phase : Hook)
+  deriving DecidableEq
+
+inductive Output where
+  | complete | closeTimeout | failed
+  deriving DecidableEq
+
+-- None means that the caller receives a supervision error, without a
+-- process receipt. This models a known termination and a separate pipe join.
+def combine (p : Purpose) (t : Termination) : Output → Option Outcome
+  | .complete => some ⟨t, true⟩
+  | .failed => none
+  | .closeTimeout => match p with
+    | .test .baseline => none
+    | .test .mutant | .hook _ => some ⟨t, false⟩
+
+def purpose (_origin : Origin) (phase : Hook) : Purpose := .hook phase
+
+example : combine (purpose .baseline .destroy) (.exit 75) .closeTimeout =
+    some ⟨.exit 75, false⟩ := by decide
+
+theorem origin_independent (a b : Origin) (phase : Hook) (t : Termination) (o : Output) :
+    combine (purpose a phase) t o = combine (purpose b phase) t o := by rfl
+
+theorem hook_lossless (a : Origin) (phase : Hook) (t : Termination) (c : Bool) :
+    (combine (purpose a phase) t (if c then .complete else .closeTimeout)).bind
+      (fun o => recover (observe (.terminal o))) = some ⟨t, c⟩ := by
+  cases c <;> simp [combine, purpose, lossless]
+
+theorem definite_error (a : Origin) (phase : Hook) (t : Termination) :
+    combine (purpose a phase) t .failed = none := by rfl
+
+-- Ownership passes to the outer reporter only when the inner path had
+-- no receipt. A failed delivery keeps the details in the returned error.
+inductive Route where
+  | silent | inner | outer | retained
+  deriving DecidableEq
+
+def route (pending receipt delivered : Bool) : Route :=
+  if !pending then .silent else if receipt then .inner
+  else if delivered then .outer else .retained
+
+theorem fallback_iff (p r d : Bool) :
+    route p r d = .outer ↔ p ∧ ¬r ∧ d := by
+  cases p <;> cases r <;> cases d <;> decide
+
+theorem never_silent (r d : Bool) : route true r d ≠ .silent := by
+  cases r <;> cases d <;> decide
+
+theorem no_duplicate (r d : Bool) :
+    route true true d = .inner ∧ route false r d = .silent := by
+  constructor <;> rfl
+
 end HoiminOracle.EnvironmentDisposal

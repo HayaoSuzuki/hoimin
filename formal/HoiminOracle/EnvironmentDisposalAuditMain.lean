@@ -97,8 +97,45 @@ def publicRun (a b : Outcome) : Json :=
     ("results", toJson (states.map report)),
     ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
 
+def hookCases : List (Origin × Hook × Termination × Output) :=
+  [Origin.baseline, .mutant].flatMap fun a =>
+  [Hook.create, .reset, .destroy].flatMap fun h =>
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
+  [Output.complete, .closeTimeout, .failed].map fun o => (a, h, t, o)
+
+def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
+  let result := match combine (purpose a h) t o with
+    | none => "output_error"
+    | some receipt => report (.terminal receipt)
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("origin", toJson (if a == .baseline then "baseline" else "mutant")),
+    ("phase", toJson (match h with | .create => "create" | .reset => "reset" | .destroy => "destroy")),
+    ("termination", toJson (termination t)),
+    ("output", toJson (match o with
+      | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
+    ("result", toJson result)]
+
+def routeCases : List (Bool × Bool × Bool) :=
+  [false, true].flatMap fun p => [false, true].flatMap fun r =>
+  [false, true].map fun d => (p, r, d)
+
+def routeRow (p r d : Bool) : Json :=
+  let path := match route p r d with
+    | .silent => "silent" | .inner => "inner" | .outer => "outer" | .retained => "retained"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("pending", toJson p), ("receipt", toJson r), ("delivered", toJson d), ("route", toJson path)]
+
+def pipePair : Json :=
+  let result := fun a => ((combine (purpose a .destroy) (.exit 75) .closeTimeout).map
+    (fun o => report (.terminal o))).getD "output_error"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
+    ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
+    ("results", toJson [result .baseline, result .mutant])]
+
 def corpus := String.join ((schedules ++ receipts.map projection ++
-    pairs.map (fun (a,b) => publicRun a b)).map fun (j : Json) => j.compress ++ "\n")
+    pairs.map (fun (a,b) => publicRun a b) ++
+    hookCases.map (fun (a,h,t,o) => hookRow a h t o) ++
+    routeCases.map (fun (p,r,d) => routeRow p r d) ++ [pipePair]).map fun (j : Json) => j.compress ++ "\n")
 
 def sensitivity : Bool :=
   let detects := fun (broken : State → Input → State) =>
@@ -108,6 +145,10 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  hookCases.any (fun (a,h,t,o) => combine (.test a) t o != combine (purpose a h) t o) &&
+  hookCases.any (fun (a,h,t,o) => combine (purpose a h) t .complete != combine (purpose a h) t o) &&
+  routeCases.any (fun (p,r,d) => route p r d != route p r false) &&
+  routeCases.any (fun (p,r,d) => route p r d != route p false d) &&
   detects (fun s e => if e == .observe then .terminal pass else step s e) &&
   detects (fun s e => if e == .dropWaiter then .terminal timeout else step s e) &&
   detects (fun s e => if e == .expiredBeforeSpawn then .terminal fail else step s e) &&
@@ -126,6 +167,6 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length}"
+    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} pipePairs=1"
     return 0
   | _ => return 2

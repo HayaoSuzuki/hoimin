@@ -425,3 +425,24 @@ and mutant reset, cancellation and no further dispatch. No real remote
 failure, leaked service, crash cleanup or resource exhaustion was injected.
 Recheck the models before changing the ownership contract and rerun the
 adapter after changing the environment, reset, command or result protocol.
+
+## Hook execution and diagnostic routing
+
+The phase of the hook determines its operation. The first test to use
+the worker must have no influence on how a hook combines termination and
+output evidence. A known exit plus an output close timeout must retain
+both facts and cannot certify success. A definite output failure remains
+a supervision error. A worker's command directory supplies its identity
+even if the request originally named a different directory.
+
+| Claim | Model | Implementation observation | Mode |
+| --- | --- | --- | --- |
+| Hook evidence is independent of the test | Origin, phase, termination, output | Build each real hook request and call the process result combiner | internal-fixture |
+| The project and worker directories have separate roles | Command binding | Compare the prepared request, effective cwd and worker metadata | internal-fixture |
+| Both workers preserve the same exit and timeout | Two failed destructions, no workspace receipt | macOS portable CLI with short-lived output holders | strict |
+| A pending diagnostic has one owner | Normal event, fallback or retained error | Finalization tests and CLI stderr | internal-fixture |
+| Arbitrary exit values and reordered model transitions | Losslessness and commutativity | Proofs and simulation | model-only |
+
+The model assumes a known process termination for receipt preservation.
+No report write can be guaranteed after the budget expires or the sink
+fails. Harness failures have mode `infrastructure-error`.
