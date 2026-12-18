@@ -11,19 +11,23 @@ sources:
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 01ae63d753a67ef0b0add0564deeffd24d3b2d53
+  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
+  working_tree: clean
+- id: environment-acknowledgement
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
+  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: 3b8598dc97d7f1ac2d96258473cbb65e3e825caa
+  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 1c6a659651a502fa1b357549f37d287b7530b742
+  revision: f7e585dadb38e4374f18a8d9612f4172ad1bb50d
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: 1c6a659651a502fa1b357549f37d287b7530b742
+  revision: f7e585dadb38e4374f18a8d9612f4172ad1bb50d
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -620,9 +624,16 @@ output evidence separately from a missing receipt. The replay checks
 child starts and repeated snapshots, including observer cancellation and
 a cutoff affecting only one of two workers. Hook execution has its own
 context. An output close timeout preserves the known exit for both baseline
-and mutant origins.[^environment-disposal] If the workspace receipt is
-missing, outer finalization attempts a separate `environment.destroy`
-diagnostic while the report sink and budget permit it.[^database-guide]
+and mutant origins.[^environment-disposal]
+
+A workspace receipt permits preparation of an `environment.destroy`
+diagnostic. Outer finalization may still dispatch it if no write has
+started and time remains. Only the matching write and flush acknowledgement
+releases the IDs. If the waiter is lost, a later flush cannot confirm
+the original delivery. Both paths retain unconfirmed IDs in the shell
+error and report a shared quiescence failure once in that error.[^environment-acknowledgement]
+A permanently unavailable writer can keep
+the CLI from displaying recovery details.[^database-guide]
 
 The shared-state controls reproduced both concurrent overwrite and serial
 residue. The models assume distinct resources and equivalent seeds.
@@ -632,6 +643,7 @@ the calls and verdicts, including Unix cancellation. The optional PostgreSQL
 replay covers serial and parallel execution, failed reset and distinct
 destroy failures on two workers.[^environment-replay]
 
+[^environment-acknowledgement]: Generated delivery cases and writer fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics.rs`.
 [^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
 [^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
