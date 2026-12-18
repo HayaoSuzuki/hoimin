@@ -2160,7 +2160,7 @@ pub fn transition(
                 state.flags.outcome.infrastructure_error = true;
                 state.diagnostic_effect(&EffectFailed::other(
                     value.id,
-                    "environment.destroy",
+                    crate::ENVIRONMENT_DESTROY_CODE,
                     message,
                 ))?
             } else {

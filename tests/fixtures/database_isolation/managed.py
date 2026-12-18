@@ -30,6 +30,7 @@ def replay(binary, schedule, directory, container, disposal=None):
         "container": container,
         "managed": True,
         "disposal": disposal["hooks"] if disposal else None,
+        "portable_pipes": bool(disposal and disposal.get("portablePipes")),
     }
     (directory / "inputs.json").write_text(json.dumps(config))
     command = [binary, "verify", manifest, "--candidate", ids[1], "--candidate", ids[2]]
@@ -154,6 +155,7 @@ def check_display(directory, disposal, stderr):
     # Only this presentation check depends on the wording. Compare both
     # worker orders without inferring the semantic result from the message.
     templates = {
+        "unconfirmed:exit:75:false": "environment.destroy: {} unconfirmed (Exit(75), output CloseTimedOut)",
         "failed:75": "environment.destroy for {}: Exit(75), output Complete",
         "unconfirmed:timeout:true": "environment.destroy: {} unconfirmed (Timeout, output Complete)",
     }
@@ -163,9 +165,23 @@ def check_display(directory, disposal, stderr):
         for name, result in zip(ids, disposal["results"], strict=True)
         if result != "clean"
     ]
+    diagnostics = list(map(json.loads, stderr.splitlines()))
+    if disposal.get("portablePipes"):
+        require(
+            any(e["code"] == "workspace.cleanup.deferred" for e in diagnostics), stderr
+        )
+        require(
+            all(
+                name not in event["message"]
+                for event in diagnostics
+                if event["code"] == "run.finalization.failed"
+                for name in ids
+            ),
+            stderr,
+        )
     messages = [
         event["message"]
-        for event in map(json.loads, stderr.splitlines())
+        for event in diagnostics
         if event.get("code") == "environment.destroy" and event["level"] == "error"
     ]
     if not expected:
@@ -176,7 +192,10 @@ def check_display(directory, disposal, stderr):
 def replay_disposals(binary, parallel, container):
     rows = CORPUS.with_name("environment-disposal.jsonl").read_text().splitlines()
     cases = [row for row in map(json.loads, rows) if row["mode"] == "strict"]
-    require(len(cases) == 9, cases)
+    require(len(cases) == 10, cases)
+    if sys.platform != "darwin":
+        # Only macOS guarantees the portable backend in this CLI fixture.
+        cases = [case for case in cases if not case.get("portablePipes")]
     if container:
         cases = [case for case in cases if case["hooks"] == ["exit:75", "timeout"]]
         require(len(cases) == 1, cases)

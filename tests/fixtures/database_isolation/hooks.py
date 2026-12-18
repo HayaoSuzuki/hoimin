@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -56,6 +57,13 @@ def main(directory, phase):
         if config.get("disposal"):
             ids = sorted(log.stem for log in directory.glob("*.calls"))
             action = config["disposal"][ids.index(name)]
+            if config["portable_pipes"]:
+                # Keep the inherited descriptors open beyond the one-second
+                # output grace. This child does no work and exits on its own.
+                subprocess.Popen(
+                    [sys.executable, "-c", "import time; time.sleep(2.5)"],
+                    start_new_session=True,
+                )
             if action == "timeout":
                 time.sleep(60)
             sys.exit(int(action.removeprefix("exit:")))

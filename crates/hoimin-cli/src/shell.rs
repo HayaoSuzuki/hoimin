@@ -5608,11 +5608,21 @@ async fn run_loop_context(
                     .await;
             }
         }
-        let result = combine_close_results(
+        let mut result = combine_close_results(
             run_result.map(|(exit_code, _)| exit_code),
             close.workspace,
             close.process,
         );
+        if let Some(delivery) = finalization
+            .report_remaining_environments(&mut context.report, &diagnostic_run_id, *budget)
+            .await
+        {
+            post_report_output = true;
+            result = match delivery {
+                Ok(_) => result.map(|code| if code == 130 { 130 } else { 2 }),
+                Err(message) => append_finalization_error(result, message),
+            };
+        }
         if let Err(error) = &result
             && context.report.is_quiescent()
             && tokio::time::Instant::now() < budget.deadline()

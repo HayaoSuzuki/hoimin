@@ -16,6 +16,7 @@ use super::{
     merge_lifecycle_stop,
 };
 use crate::process::{DisposalIssue, EnvironmentIssue};
+use crate::report::delivery::ReportDelivery;
 use crate::workspace::{CleanupDisposition, CleanupEvidence, CleanupRecord, FilesystemKey};
 
 fn environment_diagnostic(issue: EnvironmentIssue) -> String {
@@ -117,24 +118,64 @@ impl ExecutionFinalization {
         (reaped, report.output_drains_joined)
     }
 
-    /// Report service failures once, preserving the workspace cleanup receipt.
-    /// If no receipt arrives, outer finalization retains the diagnostics.
+    /// Consume the entire snapshot exactly once, through whichever shutdown
+    /// path can report it. A missing workspace receipt leaves it pending.
+    fn take_environment_diagnostic(&mut self) -> Option<String> {
+        if self.environment_errors.is_empty() {
+            return None;
+        }
+        Some(
+            self.environment_errors
+                .drain(..)
+                .map(environment_diagnostic)
+                .collect::<Vec<_>>()
+                .join(", "),
+        )
+    }
+
+    /// Preserve the successful workspace receipt even when a service failed.
     pub(super) fn cleanup_event(&mut self, event: hoimin_core::RunEvent) -> hoimin_core::RunEvent {
         use hoimin_core::RunEvent;
         match event {
-            RunEvent::CleanupFinished(cleanup) if !self.environment_errors.is_empty() => {
-                RunEvent::EnvironmentCleanupFailed {
-                    cleanup,
-                    message: self
-                        .environment_errors
-                        .drain(..)
-                        .map(environment_diagnostic)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                }
-            }
+            RunEvent::CleanupFinished(cleanup) => match self.take_environment_diagnostic() {
+                Some(message) => RunEvent::EnvironmentCleanupFailed { cleanup, message },
+                None => RunEvent::CleanupFinished(cleanup),
+            },
             other => other,
         }
+    }
+
+    /// When no workspace receipt reached the machine, emit the same diagnostic
+    /// directly. An unavailable sink or elapsed budget leaves the IDs in the
+    /// returned error. Never retry a write whose acknowledgement was lost.
+    pub(super) async fn report_remaining_environments(
+        &mut self,
+        report: &mut ReportDelivery,
+        run_id: &str,
+        budget: super::ShutdownBudget,
+    ) -> Option<Result<hoimin_core::OutputEmitted, String>> {
+        use hoimin_core::{
+            Diagnostic, ENVIRONMENT_DESTROY_CODE, EffectId, EmitOutput, OutputEvent,
+        };
+        let message = self.take_environment_diagnostic()?;
+        if report.is_quiescent()
+            && tokio::time::Instant::now() < budget.deadline()
+            && let Ok(Ok(receipt)) = budget
+                .wait(report.handle(EmitOutput {
+                    id: EffectId(u64::MAX),
+                    event: OutputEvent::Diagnostic(Diagnostic::new(
+                        run_id,
+                        u64::MAX,
+                        "error",
+                        ENVIRONMENT_DESTROY_CODE,
+                        &message,
+                    )),
+                }))
+                .await
+        {
+            return Some(Ok(receipt));
+        }
+        Some(Err(message))
     }
 
     pub(super) fn apply(&mut self, event: DiskLifecycleEvent) -> bool {
@@ -232,11 +273,6 @@ impl ExecutionFinalization {
         evidence: DrainEvidence,
         errors: &mut Vec<String>,
     ) -> bool {
-        errors.extend(
-            self.environment_errors
-                .drain(..)
-                .map(environment_diagnostic),
-        );
         let snapshot = self.snapshot();
         let states = [
             snapshot.process_drain,
@@ -450,8 +486,75 @@ mod tests {
         assert_eq!(inner.environment_errors, []);
         let mut errors = Vec::new();
         outer.observe_outer_drains(JOINED, &mut errors);
-        assert_eq!(errors, expected);
+        assert_eq!(errors, Vec::<String>::new());
+        assert_eq!(
+            outer.take_environment_diagnostic(),
+            Some(expected.join(", "))
+        );
         assert_eq!(outer.environment_errors, []);
+    }
+
+    #[tokio::test]
+    async fn disposal_routing_matches_lean() {
+        use crate::report::ReportHandler;
+        use hoimin_core::{CleanupFinished, EffectId, RunEvent};
+        use std::sync::Arc;
+        use std::time::Duration;
+        let corpus = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
+        ));
+        let mut count = 0;
+        for line in corpus.lines() {
+            let row: serde_json::Value = serde_json::from_str(line).unwrap();
+            let Some(route) = row["route"].as_str() else {
+                continue;
+            };
+            let mut owner = ExecutionFinalization::new().unwrap();
+            if row["pending"].as_bool().unwrap() {
+                owner.environment_errors.push(EnvironmentIssue {
+                    id: "h1".into(),
+                    kind: DisposalIssue::Failed(75),
+                });
+            }
+            let inner = row["receipt"].as_bool().unwrap()
+                && matches!(
+                    owner.cleanup_event(RunEvent::CleanupFinished(CleanupFinished {
+                        id: EffectId(1),
+                        released_reservations: vec![],
+                    })),
+                    RunEvent::EnvironmentCleanupFailed { .. }
+                );
+            let grace = if row["delivered"].as_bool().unwrap() {
+                Duration::from_secs(5)
+            } else {
+                Duration::ZERO
+            };
+            let budget = super::super::ShutdownBudget::after_observation_with_grace(
+                super::super::ShutdownCause::Failure,
+                tokio::time::Instant::now(),
+                grace,
+            );
+            let mut report =
+                ReportDelivery::new(ReportHandler::new(io::sink(), io::sink()), Arc::new(()));
+            let delivery = owner
+                .report_remaining_environments(&mut report, "run", budget)
+                .await;
+            let actual = match (inner, delivery) {
+                (true, None) => "inner",
+                (false, None) => "silent",
+                (false, Some(Ok(_))) => "outer",
+                (false, Some(Err(details))) => {
+                    assert!(details.contains("h1"));
+                    "retained"
+                }
+                _ => panic!("duplicate report: {row}"),
+            };
+            assert_eq!(actual, route, "{row}");
+            assert_eq!(owner.take_environment_diagnostic(), None);
+            count += 1;
+        }
+        assert_eq!(count, 8);
     }
 
     fn record(disposition: CleanupDisposition) -> CleanupRecord {
