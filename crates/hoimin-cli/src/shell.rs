@@ -97,7 +97,9 @@ use crate::workspace::{
 };
 
 mod finalization;
-use finalization::{DrainEvidence, EnvironmentReport, ExecutionFinalization};
+use finalization::{
+    DrainEvidence, EnvironmentReport, ExecutionFinalization, FinalOutcome, RunCompletion,
+};
 
 #[cfg(test)]
 #[path = "shell/owner_io_faults.rs"]
@@ -2078,23 +2080,7 @@ async fn run_cleanup_thread_with_spawner<T: Send + 'static>(
 enum CleanupProgress {
     NotAttempted,
     Attempted,
-    DeferredForQuiescence,
     Cleaned,
-}
-
-impl CleanupProgress {
-    /// Inner and outer finalization may observe the same unsafe delivery
-    /// root. Preserve the per-root evidence and report this cause only once.
-    fn defer_for_quiescence(&mut self) -> Option<String> {
-        if matches!(self, Self::DeferredForQuiescence | Self::Cleaned) {
-            return None;
-        }
-        *self = Self::DeferredForQuiescence;
-        Some(format!(
-            "{}: {CLEANUP_QUIESCENCE_UNPROVEN}",
-            hoimin_core::WORKSPACE_CLEANUP_DEFERRED
-        ))
-    }
 }
 
 /// Classification belongs to the workspace record; error is presentation only.
@@ -2269,13 +2255,6 @@ async fn cleanup_managed_root(
             error,
         };
         return attach_cleanup_ready_error(outcome, marker_error.as_deref());
-    }
-}
-
-fn append_finalization_error<T>(result: Result<T, String>, error: String) -> Result<T, String> {
-    match result {
-        Ok(_) => Err(error),
-        Err(primary) => Err(combine_shutdown_errors(primary, Some(error))),
     }
 }
 
@@ -2921,7 +2900,7 @@ pub(crate) async fn run_loop_with_report<Stdout, Stderr>(
     stdout: Stdout,
     stderr: Stderr,
     report_out: Option<std::path::PathBuf>,
-) -> Result<i32, String>
+) -> RunCompletion
 where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
@@ -2945,7 +2924,9 @@ where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
 {
-    run_loop_with_report_control(config, stdout, stderr, control, None).await
+    run_loop_with_report_control(config, stdout, stderr, control, None)
+        .await
+        .into_result()
 }
 
 async fn run_loop_with_report_control<Stdout, Stderr>(
@@ -2954,7 +2935,7 @@ async fn run_loop_with_report_control<Stdout, Stderr>(
     stderr: Stderr,
     control: RunControl,
     report_out: Option<std::path::PathBuf>,
-) -> Result<i32, String>
+) -> RunCompletion
 where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
@@ -3028,7 +3009,7 @@ where
         .await
     {
         Ok(config) => config,
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     Box::pin(run_loop_prepared_timed(
         config,
@@ -3053,7 +3034,9 @@ where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
 {
-    run_verified_with_report(verified, stdout, stderr, None).await
+    run_verified_with_report(verified, stdout, stderr, None)
+        .await
+        .into_result()
 }
 
 pub(crate) async fn run_verified_with_report<Stdout, Stderr>(
@@ -3061,7 +3044,7 @@ pub(crate) async fn run_verified_with_report<Stdout, Stderr>(
     stdout: Stdout,
     stderr: Stderr,
     report_out: Option<std::path::PathBuf>,
-) -> Result<i32, String>
+) -> RunCompletion
 where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
@@ -3080,14 +3063,15 @@ where
                 crate::write_terminal_error(error.clone(), stderr).await;
                 Err(error)
             })()
-            .await;
+            .await
+            .into();
         }
         #[cfg(not(coverage_nightly))]
         {
             let error =
                 "selected candidate execution does not support sessions or resume".to_owned();
             crate::write_terminal_error(error.clone(), stderr).await;
-            return Err(error);
+            return Err(error).into();
         }
     }
     let control = RunControl::new();
@@ -3103,7 +3087,7 @@ where
     .await
     {
         Ok(archive) => archive,
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     let context = match Box::pin(prepare_loop_context(
         &verified.config,
@@ -3117,14 +3101,15 @@ where
         Err(PreparationError::DiskAdmission(failure)) => {
             return timing
                 .report_disk_admission(verified.config, verified.selection, failure, stdout, stderr)
-                .await;
+                .await
+                .into();
         }
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     let (prepared, monitor) = context;
     let archive = match archive.map(|request| request.bind(&prepared)).transpose() {
         Ok(archive) => archive,
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     let mut context = ShellContext::from_prepared(prepared, stdout, stderr);
     context.metrics_protected_inputs = verified.manifest_inputs;
@@ -3169,6 +3154,7 @@ where
         interrupts,
     ))
     .await
+    .into_result()
 }
 
 #[allow(
@@ -3185,7 +3171,7 @@ async fn run_loop_prepared_timed<Stdout, Stderr>(
     report_out: Option<std::path::PathBuf>,
     timing: PreparationToken,
     mut interrupts: crate::interrupt::InterruptMonitor,
-) -> Result<i32, String>
+) -> RunCompletion
 where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
@@ -3193,7 +3179,7 @@ where
     let archive =
         match inspect_named_archive(report_out, &config, &[], &timing, &mut interrupts).await {
             Ok(archive) => archive,
-            Err(error) => return timing.report(error, stderr).await,
+            Err(error) => return timing.report(error, stderr).await.into(),
         };
     let context = match Box::pin(prepare_loop_context(
         &config,
@@ -3207,14 +3193,15 @@ where
         Err(PreparationError::DiskAdmission(failure)) => {
             return timing
                 .report_disk_admission(config, candidate_selection, failure, stdout, stderr)
-                .await;
+                .await
+                .into();
         }
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     let (prepared, monitor) = context;
     let archive = match archive.map(|request| request.bind(&prepared)).transpose() {
         Ok(archive) => archive,
-        Err(error) => return timing.report(error, stderr).await,
+        Err(error) => return timing.report(error, stderr).await.into(),
     };
     let mut context = ShellContext::from_prepared(prepared, stdout, stderr);
     context.attach_archive(archive);
@@ -3401,7 +3388,7 @@ async fn run_loop_context(
     timing: PreparationToken,
     mut interrupts: crate::interrupt::InterruptMonitor,
     prepared_monitor: DiskMonitor,
-) -> Result<i32, String> {
+) -> RunCompletion {
     #[cfg(test)]
     let mut routing_audit = tests::shell_drain::SchedulerAudit::start(&context.process);
     context.git = crate::target::git::GitRunner::for_run(control.start_gate(), timing.deadline);
@@ -3459,7 +3446,8 @@ async fn run_loop_context(
                 {
                     Err(format!("disk lifecycle initialization failed: {error}"))
                 }
-            };
+            }
+            .into();
         }
     };
     context.candidate_replay = Some(CandidateReplay::new(
@@ -4179,7 +4167,7 @@ async fn run_loop_context(
                                     "disk lifecycle rejected deferred delivery cleanup".to_owned(),
                                 );
                             }
-                            delivery_errors.extend(delivery_cleanup.defer_for_quiescence());
+                            delivery_errors.extend(finalization.defer_for_quiescence());
                         }
                         let mut terminal_errors = finalization_errors.clone();
                         let output = match emitted {
@@ -5136,13 +5124,12 @@ async fn run_loop_context(
         if let Some(metrics) = metrics.as_mut() {
             metrics.set_run_id(state.run_id());
         }
-        Ok((state.exit_code(), state.run_id().to_owned()))
+        Ok(state.exit_policy())
     }
     .await;
     #[cfg(test)]
     routing_audit.drain(&context.process, &finalization);
     let outer_finalization = async |interrupts: &mut crate::interrupt::InterruptMonitor| {
-        let mut post_report_output = false;
         ensure_outer_finalization_budget(
             &mut shutdown_budget,
             run_result.is_err(),
@@ -5196,7 +5183,7 @@ async fn run_loop_context(
                 Err(_) => finalization_errors.push(budget.expiry_error(0, 1)),
             }
         }
-        let archive_exit = if context.archive_requested {
+        let archive_failure = if context.archive_requested {
             let cutoff = if tokio::time::Instant::now() < deadline {
                 deadline.min(budget.deadline())
             } else {
@@ -5233,7 +5220,7 @@ async fn run_loop_context(
                     }))
                     .await;
             }
-            settled.exit
+            settled.failure
         } else {
             None
         };
@@ -5256,24 +5243,19 @@ async fn run_loop_context(
         if close.expiry.is_some() {
             shutdown_expiry_reported = true;
         }
-        let mut run_result = if monitor_joined {
-            run_result
-        } else {
-            let join_error =
-                "disk.measurement.failed: disk monitor join exceeded shutdown budget".to_owned();
-            match run_result {
-                Ok(_) => Err(join_error),
-                Err(primary) => Err(combine_shutdown_errors(primary, Some(join_error))),
-            }
-        };
-        run_result = match (run_result, close.expiry) {
-            (Ok(_), Some(expiry)) => Err(expiry),
-            (Err(primary), Some(expiry)) => Err(combine_shutdown_errors(primary, Some(expiry))),
-            (result, None) => result,
-        };
+        let mut outcome = FinalOutcome::new(run_result);
+        outcome.archive(archive_failure);
+        if !monitor_joined {
+            outcome.fail(
+                "disk.measurement.failed: disk monitor join exceeded shutdown budget".to_owned(),
+            );
+        }
+        if let Some(expiry) = close.expiry {
+            outcome.fail(expiry);
+        }
         finalization_errors.append(&mut context.blocking_secondary_errors);
         for error in finalization_errors.drain(..) {
-            run_result = append_finalization_error(run_result, error);
+            outcome.fail(error);
         }
         if execution_safe_to_remove {
             if !finalization.cleanup_attempted() {
@@ -5296,43 +5278,24 @@ async fn run_loop_context(
                             // finalization during removal. The unchanged succeeded safety
                             // evidence admits Clean (core disk::complete_cleanup).
                             let rejected = !accepted;
-                            run_result = std::convert::identity(
-                                #[cfg_attr(coverage_nightly, coverage(off))]
-                                |result| {
-                                    if rejected {
-                                        append_finalization_error(
-                                            result,
-                                            "disk lifecycle rejected outer clean execution cleanup"
-                                                .to_owned(),
-                                        )
-                                    } else {
-                                        result
-                                    }
-                                },
-                            )(run_result);
+                            outcome.check_lifecycle(
+                                rejected,
+                                "disk lifecycle rejected outer clean execution cleanup",
+                            );
                         }
                         CleanupDisposition::Failed | CleanupDisposition::Deferred(_) => {
                             // The accepted request stays Requested across removal; safety
                             // evidence is unchanged. Failed requires that evidence; Deferred
                             // is always admitted (core disk::complete_cleanup).
                             let rejected = !accepted;
-                            run_result = std::convert::identity(
-                                #[cfg_attr(coverage_nightly, coverage(off))]
-                                |result| {
-                                    if rejected {
-                                        append_finalization_error(
-                                            result,
-                                            "disk lifecycle rejected outer incomplete execution cleanup".to_owned(),
-                                        )
-                                    } else {
-                                        result
-                                    }
-                                },
-                            )(run_result);
+                            outcome.check_lifecycle(
+                                rejected,
+                                "disk lifecycle rejected outer incomplete execution cleanup",
+                            );
                             context.spool_dir.execution_root.abandon_for_janitor(
                                 "outer execution-root cleanup did not complete".to_owned(),
                             );
-                            run_result = append_finalization_error(run_result, error);
+                            outcome.fail(error);
                         }
                     }
                 }
@@ -5340,20 +5303,10 @@ async fn run_loop_context(
                 // execution_safe_to_remove proves settled successful safety and zero active
                 // work (core disk::request_cleanup).
                 let rejected = !requested;
-                run_result = std::convert::identity(
-                    #[cfg_attr(coverage_nightly, coverage(off))]
-                    |result| {
-                        if rejected {
-                            append_finalization_error(
-                                result,
-                                "disk lifecycle rejected outer execution cleanup request"
-                                    .to_owned(),
-                            )
-                        } else {
-                            result
-                        }
-                    },
-                )(run_result);
+                outcome.check_lifecycle(
+                    rejected,
+                    "disk lifecycle rejected outer execution cleanup request",
+                );
             }
             if !finalization.cleaned() {
                 context
@@ -5369,20 +5322,10 @@ async fn run_loop_context(
                 // safety and active work. Request admits settled failure too, and Deferred
                 // completion always accepts (core disk::{request_cleanup, complete_cleanup}).
                 let rejected = !completed;
-                run_result = std::convert::identity(
-                    #[cfg_attr(coverage_nightly, coverage(off))]
-                    |result| {
-                        if rejected {
-                            append_finalization_error(
-                                result,
-                                "disk lifecycle rejected deferred outer execution cleanup"
-                                    .to_owned(),
-                            )
-                        } else {
-                            result
-                        }
-                    },
-                )(run_result);
+                outcome.check_lifecycle(
+                    rejected,
+                    "disk lifecycle rejected deferred outer execution cleanup",
+                );
             }
             if !finalization.cleaned() {
                 context
@@ -5397,19 +5340,7 @@ async fn run_loop_context(
                 // ReportFailed. core disk::complete_component accepts Pending.
                 let rejected = finalization.snapshot().report == DiskComponentState::Pending
                     && !finalization.apply(DiskLifecycleEvent::ReportFailed);
-                run_result = std::convert::identity(
-                    #[cfg_attr(coverage_nightly, coverage(off))]
-                    |result| {
-                        if rejected {
-                            append_finalization_error(
-                                result,
-                                "disk lifecycle rejected outer report failure".to_owned(),
-                            )
-                        } else {
-                            result
-                        }
-                    },
-                )(run_result);
+                outcome.check_lifecycle(rejected, "disk lifecycle rejected outer report failure");
                 context.spool_dir.release_delivery_spool();
                 #[cfg(test)]
                 control.observe_finalization_event("delivery_cleanup_requested_once");
@@ -5436,54 +5367,34 @@ async fn run_loop_context(
                                     root: DiskRootId::Delivery,
                                     outcome: DiskCleanupOutcome::Clean,
                                 });
-                            run_result = std::convert::identity(
-                                #[cfg_attr(coverage_nightly, coverage(off))]
-                                |result| {
-                                    if rejected {
-                                        append_finalization_error(
-                                            result,
-                                            "disk lifecycle rejected outer clean delivery cleanup"
-                                                .to_owned(),
-                                        )
-                                    } else {
-                                        result
-                                    }
-                                },
-                            )(run_result);
+                            outcome.check_lifecycle(
+                                rejected,
+                                "disk lifecycle rejected outer clean delivery cleanup",
+                            );
                             delivery_cleanup = CleanupProgress::Cleaned;
                             for error in delivery_cleanup_secondary_errors(&cleanup) {
-                                run_result = append_finalization_error(run_result, error);
+                                outcome.fail(error);
                             }
                             #[cfg(test)]
                             control.observe_finalization_event("delivery_root_absent");
                         }
                         CleanupDisposition::Failed | CleanupDisposition::Deferred(_) => {
-                            let outcome = disk_cleanup_outcome;
                             // The accepted Delivery request stays Requested across removal.
                             // Safety success is unchanged; Failed and Deferred are admitted
                             // by core disk::complete_cleanup.
                             let rejected =
                                 !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
                                     root: DiskRootId::Delivery,
-                                    outcome,
+                                    outcome: disk_cleanup_outcome,
                                 });
-                            run_result = std::convert::identity(
-                                #[cfg_attr(coverage_nightly, coverage(off))]
-                                |result| {
-                                    if rejected {
-                                        append_finalization_error(
-                                            result,
-                                            "disk lifecycle rejected outer incomplete delivery cleanup".to_owned(),
-                                        )
-                                    } else {
-                                        result
-                                    }
-                                },
-                            )(run_result);
+                            outcome.check_lifecycle(
+                                rejected,
+                                "disk lifecycle rejected outer incomplete delivery cleanup",
+                            );
                             context.spool_dir.delivery_root.abandon_for_janitor(
                                 "outer delivery-root cleanup did not complete".to_owned(),
                             );
-                            run_result = append_finalization_error(run_result, error);
+                            outcome.fail(error);
                         }
                     }
                 }
@@ -5491,19 +5402,10 @@ async fn run_loop_context(
                 // execution_safe_to_remove proves settled successful safety and zero active
                 // work (core disk::request_cleanup).
                 let rejected = !requested;
-                run_result = std::convert::identity(
-                    #[cfg_attr(coverage_nightly, coverage(off))]
-                    |result| {
-                        if rejected {
-                            append_finalization_error(
-                                result,
-                                "disk lifecycle rejected outer delivery cleanup request".to_owned(),
-                            )
-                        } else {
-                            result
-                        }
-                    },
-                )(run_result);
+                outcome.check_lifecycle(
+                    rejected,
+                    "disk lifecycle rejected outer delivery cleanup request",
+                );
             }
             if delivery_cleanup != CleanupProgress::Cleaned {
                 context
@@ -5534,20 +5436,10 @@ async fn run_loop_context(
                 // completion accept these premises (core disk::{request_cleanup,
                 // complete_cleanup}).
                 let rejected = !completed;
-                run_result = std::convert::identity(
-                    #[cfg_attr(coverage_nightly, coverage(off))]
-                    |result| {
-                        if rejected {
-                            append_finalization_error(
-                                result,
-                                "disk lifecycle rejected deferred outer delivery cleanup"
-                                    .to_owned(),
-                            )
-                        } else {
-                            result
-                        }
-                    },
-                )(run_result);
+                outcome.check_lifecycle(
+                    rejected,
+                    "disk lifecycle rejected deferred outer delivery cleanup",
+                );
             }
             if delivery_cleanup != CleanupProgress::Cleaned {
                 context
@@ -5555,8 +5447,8 @@ async fn run_loop_context(
                     .delivery_root
                     .abandon_for_janitor(CLEANUP_QUIESCENCE_UNPROVEN.to_owned());
             }
-            if let Some(reason) = delivery_cleanup.defer_for_quiescence() {
-                run_result = append_finalization_error(run_result, reason);
+            if let Some(reason) = finalization.defer_for_quiescence() {
+                outcome.fail(reason);
             }
         }
         if metrics_requested {
@@ -5572,14 +5464,14 @@ async fn run_loop_context(
                 if shutdown_expiry_reported {
                     skip_expired_metrics_finalization(
                         metrics,
-                        run_result.as_ref().err().map(String::as_str),
+                        outcome.diagnostic().as_deref(),
                         &mut metrics_warnings,
                     );
                 } else {
                     let finalized = finalize_metrics_with_shutdown(
                         path,
                         metrics,
-                        run_result.as_ref().err().cloned(),
+                        outcome.diagnostic(),
                         discovered,
                         executed,
                         metrics_warnings,
@@ -5589,88 +5481,65 @@ async fn run_loop_context(
                     .await;
                     metrics_warnings = finalized.warnings;
                     if let Some(expiry) = finalized.expiry {
-                        run_result = match run_result {
-                            Ok(_) => Err(expiry),
-                            Err(primary) => Err(combine_shutdown_errors(primary, Some(expiry))),
-                        };
+                        outcome.fail(expiry);
                     }
                 }
             }
-
-            for (code, message) in metrics_warnings {
-                if tokio::time::Instant::now() >= budget.deadline()
-                    || !context.report.is_quiescent()
-                {
-                    break;
-                }
-                post_report_output = true;
-                let _ = budget
-                    .wait(emit_metrics_warning(
-                        &mut context,
-                        &diagnostic_run_id,
-                        code,
-                        message,
-                    ))
-                    .await;
-            }
+        } else {
+            metrics_warnings.clear();
         }
-        let result = combine_close_results(
-            run_result.map(|(exit_code, _)| exit_code),
-            close.workspace,
-            close.process,
-        );
-        let (result, emitted) = context
-            .environment_report
-            .finish(&mut context.report, &diagnostic_run_id, *budget, result)
+        outcome.close(close.workspace, close.process);
+        let result = context
+            .finish_reporting(
+                outcome,
+                metrics_warnings,
+                &diagnostic_run_id,
+                budget.deadline(),
+            )
             .await;
-        post_report_output |= emitted;
-        if let Err(error) = &result
-            && context.report.is_quiescent()
-            && tokio::time::Instant::now() < budget.deadline()
-        {
-            post_report_output = true;
-            let _ = budget
-                .wait(context.report.handle(EmitOutput {
-                    id: EffectId(u64::MAX),
-                    event: OutputEvent::Diagnostic(Diagnostic::new(
-                        &diagnostic_run_id,
-                        u64::MAX,
-                        "error",
-                        "run.finalization.failed",
-                        error,
-                    )),
-                }))
-                .await;
-        }
-        if post_report_output
-            && context.report.is_quiescent()
-            && tokio::time::Instant::now() < budget.deadline()
-        {
-            let _ = budget.wait(context.report.flush()).await;
-        }
         #[cfg(test)]
         routing_audit.drain(&context.process, &finalization);
-        match (result, archive_exit) {
-            (_, Some(130)) | (Ok(130), _) => Ok(130),
-            (Ok(2), _) => Ok(2),
-            (Ok(_), Some(code)) => Ok(code),
-            (result, _) => result,
-        }
+        result
     };
     finish_with_interrupt_monitor(interrupts, outer_finalization).await
+}
+
+/// Archive settlement contributes evidence. The combined outcome selects
+/// the process status after all cleanup observations are available.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ArchiveFailure {
+    Save,
+    Cutoff,
+    Interrupted,
+}
+
+impl ArchiveFailure {
+    fn or_interrupt(self, interrupted: bool) -> Self {
+        if interrupted { Self::Interrupted } else { self }
+    }
+
+    #[cfg(test)]
+    fn from_expected_exit(code: i32) -> Self {
+        match code {
+            2 => Self::Save,
+            4 => Self::Cutoff,
+            130 => Self::Interrupted,
+            _ => panic!("unexpected archive exit in oracle: {code}"),
+        }
+    }
 }
 
 #[derive(Default)]
 #[cfg_attr(test, derive(Clone, Debug))]
 struct ArchiveFinalization {
-    exit: Option<i32>,
+    failure: Option<ArchiveFailure>,
     diagnostics: Vec<(&'static str, String)>,
 }
 
 impl ArchiveFinalization {
-    fn failed(code: i32, message: impl Into<String>) -> Self {
+    fn failed(failure: ArchiveFailure, message: impl Into<String>) -> Self {
         Self {
-            exit: Some(code),
+            failure: Some(failure),
             diagnostics: vec![("report.archive.save_failed", message.into())],
         }
     }
@@ -5708,7 +5577,7 @@ async fn settle_named_archive(
 ) -> ArchiveFinalization {
     let Some(archive) = archive else {
         return ArchiveFinalization::failed(
-            if interrupted { 130 } else { 2 },
+            ArchiveFailure::Save.or_interrupt(interrupted),
             "live output did not settle before archive finalization",
         );
     };
@@ -5754,7 +5623,7 @@ async fn wait_for_archive_installation(
             signal = interrupts.first(), if !interrupted => {
                 gate.stop();
                 if let Err(error) = signal {
-                    return ArchiveFinalization::failed(2, error);
+                    return ArchiveFinalization::failed(ArchiveFailure::Save, error);
                 }
                 interrupted = true;
                 wait_until = shortened();
@@ -5770,13 +5639,13 @@ async fn wait_for_archive_installation(
                 let receipt = match receipt {
                     Ok(receipt) => receipt,
                     Err(error) => return ArchiveFinalization::failed(
-                        if interrupted { 130 } else { 2 }, error.to_string(),
+                        ArchiveFailure::Save.or_interrupt(interrupted), error.to_string(),
                     ),
                 };
                 let mut result = match receipt.save {
                     Ok(()) => ArchiveFinalization::default(),
                     Err(error) => ArchiveFinalization::failed(
-                        if interrupted { 130 } else if error.is_timeout() { 4 } else { 2 },
+                        (if error.is_timeout() { ArchiveFailure::Cutoff } else { ArchiveFailure::Save }).or_interrupt(interrupted),
                         error.to_string(),
                     ),
                 };
@@ -5790,11 +5659,11 @@ async fn wait_for_archive_installation(
                 work.abort();
                 return if attempting {
                     ArchiveFinalization {
-                        exit: Some(if interrupted { 130 } else { 2 }),
+                        failure: Some(ArchiveFailure::Save.or_interrupt(interrupted)),
                         diagnostics: vec![("report.archive.install_unconfirmed", "report installation did not return a receipt before cutoff".to_owned())],
                     }
                 } else {
-                    ArchiveFinalization::failed(if interrupted { 130 } else { 4 }, "report save cutoff reached")
+                    ArchiveFinalization::failed(ArchiveFailure::Cutoff.or_interrupt(interrupted), "report save cutoff reached")
                 };
             }
         }
@@ -5942,27 +5811,6 @@ fn phase_stage(phase: RunPhase) -> Option<&'static str> {
         RunPhase::Cleaning => Some("cleanup"),
         _ => None,
     }
-}
-
-async fn emit_metrics_warning(
-    context: &mut ShellContext,
-    run_id: &str,
-    code: &str,
-    message: String,
-) {
-    let _ = context
-        .report
-        .handle(EmitOutput {
-            id: EffectId(u64::MAX),
-            event: OutputEvent::Diagnostic(Diagnostic::new(
-                run_id,
-                u64::MAX,
-                "warning",
-                code,
-                message,
-            )),
-        })
-        .await;
 }
 
 fn first_interrupt_event(signal: Result<(), String>) -> Result<RunEvent, String> {
@@ -6385,26 +6233,6 @@ async fn finalize_metrics_with_shutdown<C: crate::metrics::Clock + Send + 'stati
     }
 }
 
-fn combine_close_results(
-    run: Result<i32, String>,
-    workspace: Result<(), String>,
-    process: Result<(), String>,
-) -> Result<i32, String> {
-    let mut failures = Vec::new();
-    if let Err(error) = workspace {
-        failures.push(format!("workspace cleanup failed: {error}"));
-    }
-    if let Err(error) = process {
-        failures.push(format!("process backend close failed: {error}"));
-    }
-    match (run, failures.is_empty()) {
-        (Ok(code), true) => Ok(code),
-        (Ok(_), false) => Err(failures.join("; ")),
-        (Err(error), true) => Err(error),
-        (Err(error), false) => Err(format!("{error}; {}", failures.join("; "))),
-    }
-}
-
 #[cfg(test)]
 pub(crate) fn drain_cleanup_admitted(
     report: &crate::process::ProcessDrainReport,
@@ -6700,14 +6528,14 @@ mod tests {
     }
 
     #[rstest::rstest]
-    #[case::late_installation(false, false, 2)]
-    #[case::late_collision(true, false, 2)]
-    #[case::interrupted_installation(false, true, 130)]
+    #[case::late_installation(false, false, ArchiveFailure::Save)]
+    #[case::late_collision(true, false, ArchiveFailure::Save)]
+    #[case::interrupted_installation(false, true, ArchiveFailure::Interrupted)]
     #[tokio::test(start_paused = true)]
     async fn an_unconfirmed_archive_installation_can_settle_after_cutoff(
         #[case] competing_destination: bool,
         #[case] interrupt: bool,
-        #[case] expected_exit: i32,
+        #[case] expected_failure: ArchiveFailure,
     ) {
         use crate::report::archive::{ArchiveOutput, CommitGate, Destination};
         use crate::workspace::{DiskMeter, DiskWriteBudget, SystemAvailableSpace, WorkspaceError};
@@ -6771,7 +6599,7 @@ mod tests {
         )
         .await;
 
-        assert_eq!(result.exit, Some(expected_exit));
+        assert_eq!(result.failure, Some(expected_failure));
         assert_eq!(result.diagnostics.len(), 1);
         assert_eq!(
             result.diagnostics[0].0,

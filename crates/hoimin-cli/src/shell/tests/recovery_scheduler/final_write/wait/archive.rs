@@ -5,6 +5,20 @@ use std::path::{Path, PathBuf};
 
 mod receipt;
 
+// The archive corpus observes the CLI interrupt override and otherwise
+// distinguishes a returned error from a numeric code. Check both fields
+// independently in the finalization corpus.
+async fn observe_archive(run: impl Future<Output = RunCompletion>) -> Result<i32, String> {
+    let completion = run.await;
+    if completion.exit_code == 130 {
+        return Ok(completion.exit_code);
+    }
+    let code = completion.exit_code;
+    let result = completion.into_result();
+    assert_eq!(code, result.as_ref().copied().unwrap_or(2));
+    result
+}
+
 #[derive(Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Mode {
@@ -201,13 +215,13 @@ async fn replay_archive(case: Case, id: &str) {
     if case.mode == Mode::Commit {
         out.inner.reject_commit = Some(session.clone());
     }
-    let mut run = Box::pin(run_loop_with_report_control(
+    let mut run = Box::pin(observe_archive(run_loop_with_report_control(
         config.clone(),
         Segmented(out),
         Diagnostics(err, stderr.clone()),
         control,
         Some(path.clone()),
-    ));
+    )));
     tokio::select! {
         result = &mut run => panic!("{id} returned before pause: {result:?}: {}", String::from_utf8_lossy(&stderr.snapshot())),
         ready = tokio::time::timeout(Duration::from_secs(10), ready) => ready.unwrap().unwrap(),

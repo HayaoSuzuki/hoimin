@@ -2,7 +2,9 @@ use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use hoimin_core::{EffectFailed, EffectFailure, EffectId, EmitOutput, OutputEmitted};
+use hoimin_core::{
+    Diagnostic, EffectFailed, EffectFailure, EffectId, EmitOutput, OutputEmitted, OutputEvent,
+};
 use tokio::task::JoinHandle;
 
 use super::ReportHandler;
@@ -18,7 +20,70 @@ pub(crate) struct ReportDelivery {
     admission: Arc<ReportAdmission>,
 }
 
+/// Trailing diagnostics share the remaining shutdown deadline. Each
+/// successful send confirms its own write and flush. The final best-effort
+/// flush cannot acknowledge an operation whose waiter was dropped.
+pub(crate) struct FinalDiagnostics<'a> {
+    report: &'a mut ReportDelivery,
+    run_id: &'a str,
+    deadline: tokio::time::Instant,
+    attempted: bool,
+}
+
+impl FinalDiagnostics<'_> {
+    pub(crate) const ID: EffectId = EffectId(u64::MAX);
+
+    fn available(&self) -> bool {
+        self.report.is_quiescent() && tokio::time::Instant::now() < self.deadline
+    }
+
+    pub(crate) async fn send(
+        &mut self,
+        level: &str,
+        code: &str,
+        message: impl Into<String>,
+    ) -> Option<OutputEmitted> {
+        if !self.available() {
+            return None;
+        }
+        let request = EmitOutput {
+            id: Self::ID,
+            event: OutputEvent::Diagnostic(Diagnostic::new(
+                self.run_id,
+                u64::MAX,
+                level,
+                code,
+                message,
+            )),
+        };
+        self.attempted = true;
+        tokio::time::timeout_at(self.deadline, self.report.handle(request))
+            .await
+            .ok()?
+            .ok()
+    }
+
+    pub(crate) async fn finish(self) {
+        if self.attempted && self.available() {
+            let _ = tokio::time::timeout_at(self.deadline, self.report.flush()).await;
+        }
+    }
+}
+
 impl ReportDelivery {
+    pub(crate) fn final_diagnostics<'a>(
+        &'a mut self,
+        run_id: &'a str,
+        deadline: tokio::time::Instant,
+    ) -> FinalDiagnostics<'a> {
+        FinalDiagnostics {
+            report: self,
+            run_id,
+            deadline,
+            attempted: false,
+        }
+    }
+
     pub(crate) fn new<Stdout, Stderr>(
         handler: ReportHandler<Stdout, Stderr>,
         owner: Arc<dyn Send + Sync>,

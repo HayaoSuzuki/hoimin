@@ -533,12 +533,12 @@ mod runtime_coverage {
         assert!(actual);
     }
     #[rstest::rstest]
-    #[case(Ok(7), Ok(()), Ok(()), Ok(7))]
+    #[case(Ok(()), Ok(()), Ok(()), Ok(0))]
     #[case(Err("run"), Ok(()), Ok(()), Err("run"))]
-    #[case(Ok(7), Err("workspace"), Ok(()), Err("workspace cleanup failed: workspace"))]
-    #[case(Ok(7), Ok(()), Err("process"), Err("process backend close failed: process"))]
+    #[case(Ok(()), Err("workspace"), Ok(()), Err("workspace cleanup failed: workspace"))]
+    #[case(Ok(()), Ok(()), Err("process"), Err("process backend close failed: process"))]
     #[case(
-        Ok(7),
+        Ok(()),
         Err("workspace"),
         Err("process"),
         Err("workspace cleanup failed: workspace; process backend close failed: process")
@@ -551,18 +551,19 @@ mod runtime_coverage {
     )]
     #[test]
     fn closing_resources_retains_primary_and_secondary_failure_order(
-        #[case] run: Result<i32, &str>,
+        #[case] run: Result<(), &str>,
         #[case] workspace: Result<(), &str>,
         #[case] process: Result<(), &str>,
         #[case] expected: Result<i32, &str>,
     ) {
-        let actual = combine_close_results(
-            run.map_err(str::to_owned),
+        let mut outcome = FinalOutcome::new(
+            run.map(|()| hoimin_core::ExitPolicy::default()).map_err(str::to_owned),
+        );
+        outcome.close(
             workspace.map_err(str::to_owned),
             process.map_err(str::to_owned),
         );
-
-        assert_eq!(actual, expected.map_err(str::to_owned));
+        assert_eq!(outcome.complete().into_result(), expected.map_err(str::to_owned));
     }
 
     fn initialized_metrics(stages: &[&str]) -> MetricsCollector {
@@ -1650,7 +1651,7 @@ mod runtime_coverage {
         ))
         .await;
 
-        let actual = result.unwrap();
+        let actual = result.into_result().unwrap();
         let actual_2 = observed.max_process_tasks();
 
         assert_eq!(actual, 4);
@@ -2645,7 +2646,7 @@ mod runtime_coverage {
             ),
             observation
         );
-        result
+        result.into_result()
     }
 
     #[rstest::rstest]
@@ -2807,7 +2808,7 @@ mod runtime_coverage {
             ),
             observation
         );
-        let error = result.unwrap_err();
+        let error = result.into_result().unwrap_err();
         let primary_interrupt_preserved = error.contains("owned interrupt setup failure");
         let shutdown_grace_expired = error.contains("shutdown grace expired");
         let delivery_root_before_drop = observed.managed_root_paths()[1].exists();

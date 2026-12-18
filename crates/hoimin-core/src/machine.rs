@@ -397,7 +397,10 @@ impl RunState {
         self.completed_gaps.len()
     }
 
-    fn exit_policy(&self) -> ExitPolicy {
+    /// Terminal conditions observed by the machine. The shell can add
+    /// shutdown failures without discarding an accepted interruption.
+    #[must_use]
+    pub fn exit_policy(&self) -> ExitPolicy {
         let summary_policy = ExitPolicy::from_summary(&self.summary);
         ExitPolicy {
             infrastructure_error: self.flags.outcome.infrastructure_error

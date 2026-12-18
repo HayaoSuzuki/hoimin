@@ -380,6 +380,7 @@ async fn shutdown_matches_lean() {
         if fields.contains_key("origin")
             || fields.contains_key("route")
             || fields.contains_key("deferrals")
+            || fields.contains_key("finalization")
         {
             continue;
         }

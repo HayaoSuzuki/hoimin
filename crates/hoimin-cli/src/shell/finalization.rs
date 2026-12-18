@@ -11,17 +11,17 @@ use std::io;
 use camino::Utf8PathBuf;
 use hoimin_core::disk::{DiskCleanupOutcome, DiskComponentState, DiskLifecycleEvent, DiskRootId};
 use hoimin_core::{
-    Diagnostic, DiskFailureReason, DiskLifecycleError, ENVIRONMENT_DESTROY_CODE, EffectFailed,
-    EffectId, EmitOutput, OutputEmitted, OutputEvent, RunEvent, RunSummary,
+    DiskFailureReason, DiskLifecycleError, ENVIRONMENT_DESTROY_CODE, EffectFailed, EffectId,
+    EmitOutput, ExitPolicy, OutputEmitted, OutputEvent, RunEvent, RunSummary,
 };
 
 use super::{
-    CLEANUP_QUIESCENCE_UNPROVEN, CleanupThreadFailure, ShellDiskLifecycle,
+    ArchiveFailure, CLEANUP_QUIESCENCE_UNPROVEN, CleanupThreadFailure, ShellDiskLifecycle,
     apply_execution_cleanup_evidence, cleanup_quiescence_proven, lifecycle_safety_succeeded,
     merge_lifecycle_stop,
 };
 use crate::process::{DisposalIssue, EnvironmentIssue};
-use crate::report::delivery::ReportDelivery;
+use crate::report::delivery::{FinalDiagnostics, ReportDelivery};
 use crate::workspace::{CleanupDisposition, CleanupEvidence, CleanupRecord, FilesystemKey};
 
 fn environment_diagnostic(issue: EnvironmentIssue) -> String {
@@ -114,8 +114,8 @@ impl EnvironmentReport {
         }
     }
 
-    /// Both normal and fallback dispatch cross this boundary before the
-    /// writer can receive any bytes. Other output cannot settle the batch.
+    /// Track the machine diagnostic before the writer can receive any
+    /// bytes. Other output cannot settle this batch.
     pub(super) async fn emit(
         &mut self,
         report: &mut ReportDelivery,
@@ -138,47 +138,167 @@ impl EnvironmentReport {
         Ok(receipt)
     }
 
-    /// Settle any remaining batch within the original shutdown budget.
-    /// Return whether post-summary output needs a flush, preserving a primary
-    /// failure and including unconfirmed IDs in the finalization error.
-    pub(super) async fn finish(
-        &mut self,
-        report: &mut ReportDelivery,
-        run_id: &str,
-        budget: super::ShutdownBudget,
-        result: Result<i32, String>,
-    ) -> (Result<i32, String>, bool) {
-        let attempted = if let Self::Pending(message) = self
-            && report.is_quiescent()
-            && tokio::time::Instant::now() < budget.deadline()
-        {
-            let request = EmitOutput {
-                id: EffectId(u64::MAX),
-                event: OutputEvent::Diagnostic(Diagnostic::new(
-                    run_id,
-                    u64::MAX,
-                    "error",
-                    ENVIRONMENT_DESTROY_CODE,
-                    &*message,
-                )),
-            };
-            let _ = budget.wait(self.emit(report, request)).await;
-            true
-        } else {
-            false
-        };
-        let result = match self {
-            Self::Pending(message) | Self::Awaiting { message, .. } => {
-                super::append_finalization_error(result, message.clone())
+    /// Settle the remaining batch once. An abandoned wait leaves its IDs
+    /// available for recovery without authorizing a second attempt.
+    async fn finish(&mut self, output: &mut FinalDiagnostics<'_>) -> DisposalStatus {
+        if matches!(self, Self::Pending(_)) {
+            self.begin(FinalDiagnostics::ID);
+            if let Self::Awaiting { message, .. } = self
+                && let Some(receipt) = output
+                    .send("error", ENVIRONMENT_DESTROY_CODE, &*message)
+                    .await
+            {
+                self.acknowledge(&receipt);
             }
-            Self::Acknowledged if attempted => result.map(|code| if code == 130 { 130 } else { 2 }),
-            _ => result,
-        };
-        (result, attempted)
+        }
+        match self {
+            Self::Empty => DisposalStatus::Clean,
+            Self::Acknowledged => DisposalStatus::Reported,
+            Self::Pending(message) | Self::Awaiting { message, .. } => {
+                DisposalStatus::Unconfirmed(message.clone())
+            }
+        }
+    }
+}
+
+enum DisposalStatus {
+    Clean,
+    Reported,
+    Unconfirmed(String),
+}
+
+/// Keep the command status and library diagnostics together until the
+/// boundary. The CLI reads the code even when a library caller needs
+/// the error text to identify unreleased resources.
+#[derive(Debug)]
+pub(crate) struct RunCompletion {
+    pub(crate) exit_code: i32,
+    error: Option<String>,
+}
+
+impl RunCompletion {
+    pub(super) fn into_result(self) -> Result<i32, String> {
+        self.error.map_or(Ok(self.exit_code), Err)
+    }
+}
+
+impl From<Result<i32, String>> for RunCompletion {
+    fn from(preparation: Result<i32, String>) -> Self {
+        match preparation {
+            Ok(exit_code) => Self {
+                exit_code,
+                error: None,
+            },
+            Err(error) => Self {
+                exit_code: 2,
+                error: Some(error),
+            },
+        }
+    }
+}
+
+/// Exit conditions and diagnostic details are independent. In particular,
+/// recording a failure never replaces an accepted machine interruption.
+/// A shutdown clock describes the wait budget, not an accepted interrupt.
+pub(super) struct FinalOutcome {
+    policy: ExitPolicy,
+    errors: Vec<String>,
+}
+
+impl FinalOutcome {
+    pub(super) fn new(run: Result<ExitPolicy, String>) -> Self {
+        match run {
+            Ok(policy) => Self {
+                policy,
+                errors: Vec::new(),
+            },
+            Err(error) => Self {
+                policy: ExitPolicy {
+                    infrastructure_error: true,
+                    ..ExitPolicy::default()
+                },
+                errors: vec![error],
+            },
+        }
+    }
+
+    pub(super) fn fail(&mut self, error: String) {
+        self.policy.infrastructure_error = true;
+        self.errors.push(error);
+    }
+
+    pub(super) fn check_lifecycle(&mut self, rejected: bool, error: &str) {
+        if rejected {
+            self.fail(error.to_owned());
+        }
+    }
+
+    pub(super) fn close(&mut self, workspace: Result<(), String>, process: Result<(), String>) {
+        if let Err(error) = workspace {
+            self.fail(format!("workspace cleanup failed: {error}"));
+        }
+        if let Err(error) = process {
+            self.fail(format!("process backend close failed: {error}"));
+        }
+    }
+
+    /// Archive errors have their own diagnostics. A save cutoff overrides
+    /// the run verdict except for infrastructure failure or cancellation.
+    pub(super) fn archive(&mut self, failure: Option<ArchiveFailure>) {
+        match failure {
+            Some(ArchiveFailure::Interrupted) => self.policy.interrupted = true,
+            Some(ArchiveFailure::Cutoff) => {
+                self.policy.incomplete = true;
+                self.policy.baseline_failed = false;
+            }
+            Some(ArchiveFailure::Save) => self.policy.infrastructure_error = true,
+            None => {}
+        }
+    }
+
+    fn disposal(&mut self, status: DisposalStatus) {
+        match status {
+            DisposalStatus::Clean => {}
+            DisposalStatus::Reported => self.policy.infrastructure_error = true,
+            DisposalStatus::Unconfirmed(message) => self.fail(message),
+        }
+    }
+
+    pub(super) fn diagnostic(&self) -> Option<String> {
+        (!self.errors.is_empty()).then(|| self.errors.join("; "))
+    }
+
+    pub(super) fn complete(self) -> RunCompletion {
+        RunCompletion {
+            exit_code: hoimin_core::exit_code_for(self.policy),
+            error: self.diagnostic(),
+        }
     }
 }
 
 impl super::ShellContext {
+    /// Finish post-summary output under the original deadline. Metrics
+    /// warnings do not change the outcome or acknowledge a destroy write.
+    pub(super) async fn finish_reporting(
+        &mut self,
+        mut outcome: FinalOutcome,
+        warnings: Vec<(&'static str, String)>,
+        run_id: &str,
+        deadline: tokio::time::Instant,
+    ) -> RunCompletion {
+        let mut output = self.report.final_diagnostics(run_id, deadline);
+        for (code, message) in warnings {
+            let _ = output.send("warning", code, message).await;
+        }
+        outcome.disposal(self.environment_report.finish(&mut output).await);
+        let completion = outcome.complete();
+        if let Some(error) = &completion.error {
+            let _ = output.send("error", "run.finalization.failed", error).await;
+        }
+        output.finish().await;
+        completion
+    }
+
     /// Both finalization paths share one deadline and the same failure policy.
     /// Service cleanup can fail even when workspace removal is safe.
     pub(super) async fn drain_commands(
@@ -235,6 +355,7 @@ pub(super) struct ExecutionFinalization {
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
     end_available: EndAvailable,
+    quiescence_reported: bool,
 }
 
 impl ExecutionFinalization {
@@ -246,8 +367,21 @@ impl ExecutionFinalization {
                 measurement: FinalMeasurement::Quiescent(None),
                 cleanup: ExecutionCleanup::NotAttempted(None),
                 end_available: EndAvailable::NotObserved,
+                quiescence_reported: false,
             }
         })
+    }
+
+    /// Only a previous observation of this cause suppresses the message.
+    /// Removing the delivery root cannot certify a later resource close.
+    pub(super) fn defer_for_quiescence(&mut self) -> Option<String> {
+        if std::mem::replace(&mut self.quiescence_reported, true) {
+            return None;
+        }
+        Some(format!(
+            "{}: {CLEANUP_QUIESCENCE_UNPROVEN}",
+            hoimin_core::WORKSPACE_CLEANUP_DEFERRED
+        ))
     }
 
     pub(super) fn apply(&mut self, event: DiskLifecycleEvent) -> bool {
