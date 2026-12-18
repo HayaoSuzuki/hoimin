@@ -170,6 +170,27 @@ def runRow (c a f : Bool) (r : Response) : Json :=
     ("writes", toJson f.toNat), ("retained", toJson (!result.details.isEmpty)),
     ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
 
+def boundaryCases : List (Bool × Bool × Bool × Boundary) :=
+  observations.flatMap fun (c,a) =>
+  [false,true].flatMap fun f =>
+  [Boundary.delivered, .body, .newline, .flush, .barrier, .cleanup].map fun b => (c,a,f,b)
+
+def boundaryRow (c a f : Bool) (b : Boundary) : Json :=
+  let initial := beforeDelivery c f
+  let save := if !a then Save.unchanged else if c then .interrupted
+              else if b == .delivered || b == .cleanup then .unchanged else .failure
+  let result := record (handoff initial b) (.archive save)
+  let fault := match b with
+    | .delivered => "none" | .body => "body" | .newline => "newline"
+    | .flush => "flush" | .barrier => "barrier" | .cleanup => "cleanup" | .abandoned => "abandoned"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("finalization", toJson "delivery"), ("cancel", toJson c), ("archive", toJson a),
+    ("destroy", toJson (if f then 75 else 0)), ("fault", toJson fault),
+    ("requests", toJson (claims false [.permitted, .permitted])),
+    ("ack", toJson (b == .delivered)), ("saved", toJson (a && save == .unchanged)),
+    ("summary", toJson (status initial.cause)), ("libraryError", toJson (libraryError result)),
+    ("exit", toJson (status result.cause))]
+
 inductive Fault where
   | none | close | both
   deriving DecidableEq
@@ -208,6 +229,7 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     routeCases.map (fun (p,r,d) => routeRow p r d) ++
     closeCases.map (fun (a,b,d) => deferralRow a b d) ++ [pipePair] ++
     runCases.map (fun (c,a,f,r) => runRow c a f r) ++
+    boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
 
 def sensitivity : Bool :=
@@ -218,6 +240,10 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  boundaryCases.any (fun (c,a,f,b) =>
+    let s := beforeDelivery c f
+    !a && (legacyHandoff s b).cause != (handoff s b).cause) &&
+  claims false [.permitted, .permitted] != 2 &&
   runCases.any (fun (c,a,f,r) => legacyExit c a f r != status (scenario c a f r).cause) &&
   runCases.any (fun (c,a,f,r) => (scenario c a f r).details != (scenario c a f .success).details) &&
   compositionCases.any (fun (c,a,f) => (compose c a f).cause != (compose c .unchanged f).cause) &&
@@ -248,6 +274,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
+    IO.println s!"delivery={boundaryCases.length}"
     IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
     return 0
   | _ => return 2

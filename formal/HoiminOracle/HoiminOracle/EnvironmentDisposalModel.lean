@@ -411,4 +411,68 @@ theorem removal_independent (removed outer : Bool) :
     observeClose false removed outer = outer.toNat := by
   cases outer <;> rfl
 
+-- A failure before the inner loop returns used to replace its policy.
+inductive Boundary where
+  | delivered | body | newline | flush | barrier | cleanup | abandoned
+  deriving DecidableEq
+
+def legacyHandoff (s : Resolution) (b : Boundary) : Resolution :=
+  if b == .delivered then s else ⟨.infrastructure, ["delivery"]⟩
+
+example : status (legacyHandoff ⟨.cancelled, []⟩ .flush).cause = 2 := by decide
+
+-- The machine supplies the accepted interruption before output dispatch.
+-- An ignored request (e.g. after cleanup starts) supplies no such evidence.
+def beforeDelivery (accepted destroyFailed : Bool) : Resolution :=
+  ⟨if accepted then .cancelled else if destroyFailed then .infrastructure else .success, []⟩
+
+def handoff (s : Resolution) (b : Boundary) : Resolution :=
+  if b == .delivered then s else record s (.failure "delivery")
+
+theorem accepted_survives_handoff (f : Bool) (b : Boundary) (es : List Evidence) :
+    status (es.foldl record (handoff (beforeDelivery true f) b)).cause = 130 := by
+  unfold handoff
+  split
+  · exact congrArg status (cancellation_sticky [] es)
+  · exact congrArg status (cancellation_sticky ["delivery"] es)
+
+theorem handoff_keeps_errors (s : Resolution) (b : Boundary) (es : List Evidence) :
+    (es.foldl record (handoff s b)).details =
+      s.details ++ (if b == .delivered then [] else ["delivery"]) ++ es.flatMap detail := by
+  rw [preserve_details]
+  unfold handoff
+  split <;> simp_all [record]
+
+theorem no_spurious_cancel (f : Bool) (b : Boundary) :
+    (handoff (beforeDelivery false f) b).cause ≠ .cancelled := by
+  cases f <;> cases b <;> decide
+
+-- The first visit consumes the request before the asynchronous operation.
+-- Later observations can add a reason, but cannot start another removal.
+inductive Visit where
+  | absent | permitted | unsafeRoot
+  deriving DecidableEq
+
+def claims : Bool → List Visit → Nat
+  | _, [] => 0
+  | taken, .absent :: vs => claims taken vs
+  | taken, v :: vs => (if !taken && v == .permitted then 1 else 0) + claims true vs
+
+theorem no_second_removal (vs : List Visit) : claims true vs = 0 := by
+  induction vs with
+  | nil => rfl
+  | cons v vs ih => cases v <;> simp [claims, ih]
+
+theorem first_visit_owns_removal (vs : List Visit) :
+    claims false vs = if vs.find? (· != .absent) == some .permitted then 1 else 0 := by
+  induction vs with
+  | nil => rfl
+  | cons v vs ih =>
+    cases v
+    · exact ih
+    · change 1 + claims true vs = 1
+      rw [no_second_removal]
+    · change 0 + claims true vs = 0
+      rw [no_second_removal]
+
 end HoiminOracle.EnvironmentDisposal

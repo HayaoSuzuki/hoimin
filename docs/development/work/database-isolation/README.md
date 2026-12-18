@@ -607,3 +607,22 @@ with peak sampled RSS of 789,824 KiB. Sensitivity and corpus freshness
 checks passed. A separate Unix signal check exercised `run` and `verify`
 with and without an archive. All four returned 130 after a failed destroy
 and rejection of its first diagnostic.
+
+### Final output and cleanup
+
+The machine can accept cancellation before the shell writes the final
+record. If that write fails, the failed operation must still leave the
+accepted decision available to the caller. A late request ignored by the
+machine supplies no such evidence. The first cleanup request consumes the
+right to attempt removal even when the operation fails.
+
+| Premise | Model | Observation |
+| --- | --- | --- |
+| Cancellation during reset or ordinary execution, destroy exit 0 or 75 | Machine decision before final delivery | `internal-fixture` records the attempted summary and checks the CLI status and library result separately |
+| Rejected body, newline, record flush, pre-cleanup flush, cleanup identity failure or no fault | Delivery boundary and archive result | `internal-fixture` checks the selected fault, acknowledgement, archive presence and number of cleanup requests with both destination choices |
+| Arbitrary later evidence, repeated visits and abandoned waits | Lists of evidence and cleanup visits | `model-only` proves preservation of cancellation, detail order and at most one removal |
+
+The comparison covers supervised execution and owned output writers.
+Setup failures, a missing injection and unexpected fixture timeouts are
+`infrastructure-error`. No claim covers a hard kill or the durability of
+bytes after a failed flush.

@@ -150,6 +150,32 @@ module environment_disposal {
       val error = x.batch.held and not(erase and status(x) == 130)
       status(x) == 130 and error and deferred == outer
     }))
+  type Boundary = Delivered | Body | Newline | Flush | Barrier | CleanupError | Abandoned
+  pure def handoff(x: Result, b: Boundary, erase: bool): Result =
+    if (b == Delivered) x
+    else record(if (erase) x.with("stopped", false) else x, CloseError)
+  pure def handoffSafe(erase: bool): bool =
+    Set([Interrupt, Cleaning], [Cleaning, Interrupt], [Cleaning]).forall(events =>
+      Set(Delivered, Body, Newline, Flush, Barrier, CleanupError, Abandoned).forall(b =>
+        Set([], [ArchiveError], [ArchiveCancel], [ArchiveCutoff]).forall(save => {
+          val x = resolve(events)
+          val y = save.foldl(handoff(x, b, erase), record)
+          all {
+            (status(y) == 130) iff (events[0] == Interrupt or save == [ArchiveCancel]),
+            y.errors == (if (b == Delivered) 0 else 1),
+            (not(y.stopped) and b != Delivered) implies status(y) == 2
+          }
+        })))
+  // Request ownership is consumed even when removal fails or is deferred.
+  type Visit = Skip | Safe | Unsafe
+  pure def visitsSafe(retry: bool): bool =
+    Set(Skip, Safe, Unsafe).forall(inner => Set(Safe, Unsafe).forall(outer => {
+      val n = (if (inner == Safe) 1 else 0)
+        + (if ((retry or inner == Skip) and outer == Safe) 1 else 0)
+      all {
+        n <= 1, (n == 1) iff (inner == Safe or (inner == Skip and outer == Safe))
+      }
+    }))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,

@@ -54,4 +54,9 @@ module environment_disposal_test {
     .expect(projectionSafe(false, false))
     .expect(not(projectionSafe(true, false)))
     .expect(not(projectionSafe(false, true)))
+  run handoffTest = init
+    .expect(status(handoff(resolve([Interrupt, Cleaning]), Flush, true)) == 2)
+    .expect(handoffSafe(false) and not(handoffSafe(true)))
+  run cleanupOwnershipTest = init
+    .expect(visitsSafe(false) and not(visitsSafe(true)))
 }
