@@ -5,11 +5,16 @@ description: Artifact/attestation identity, source identity, publication gates a
   hosted evidence.
 status: draft
 sources:
+- id: maintenance-policy
+  resource: ../../../tools/release_maintenance.py
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: d86f3e0965b239e32859c9c34ae429ef586fd4ff08c4afd5bac62970793f4cc7
 - id: workflow
   resource: ../../../.github/workflows/release.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
-  working_tree: modified
-  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: c423e9c7ef1b0ec7dbfe813081b828610b2e574b8ef2edbc10abd21fd0b4eabb
 - id: validator
   resource: ../../../tools/release.py
   revision: e9acbf4e5da6d749a789405522feab6b6ac8ecc0
@@ -17,9 +22,9 @@ sources:
   sha256: 2a5ff1d47bdb4f0147db9458d0bccc559d0f7b582d7f78f9542cf1d9d62fec82
 - id: guide
   resource: ../releases/index.md
-  revision: b8e839798f0d644171433215b52eb612f884bc09
-  working_tree: modified
-  sha256: 15062501d0d4dd33d7588c6ea6e9ad730c657eab9b109b5d97d1800ffcfe5674
+  revision: 65b4e732f590226bbf713f60563b943d0316295c
+  working_tree: clean
+  sha256: a344d1a1b4a4eef9350549c0684853f8c50769aba5a1efc8dff3d0d016cb8ff4
 - id: review
   resource: ../work/reviews/2026-10-10-issue-750-release-provenance.md
   revision: c08574663a363228fed310fbf75157831b4a5669
@@ -32,9 +37,9 @@ sources:
   sha256: ae58498410a4d1d5ce6918244e4af5b78667d82daba568e5c3502ed4943a9c8f
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
-  working_tree: modified
-  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: c2814e167471912f8fd8a9a2955b6e7ed5d02519408e07b1270c71df832a6ee0
 ---
 
 # Attested files and publication gates
@@ -67,6 +72,14 @@ The attestation identifies the workflow and source including that adjustment; it
 
 # Verification evidence and rechecking
 
+Only the three platform uploads and their combined verified archive are
+eligible for post-publication cleanup. The job checks publication age,
+inventory metadata, tag identity and the successful push run. Its decision
+does not confer trust on an asset. Public assets and attestations remain
+available for independent verification. Diagnostic evidence keeps its
+ordinary Actions expiry. A preview archive expires seven days from upload.
+See [retention and recovery](../releases/index.md#release-retention-and-recovery).[^maintenance-policy]
+
 The [verification record](../work/reviews/2026-10-10-issue-750-release-provenance.md) records local regressions, shell control flow, strict lint, mutation checks, and at least five self-reviews at each stage.
 Local tests are not treated as issuing GitHub OIDC certificates.[^review]
 
@@ -76,6 +89,7 @@ Certificate attributes and digests are stored in the [hosted evidence JSON](../w
 Recheck when changing triggers, permissions, official Actions, GH CLI, artifact retrieval, or the distribution inventory.[^guide][^review]
 
 [^workflow]: [Release workflow](../../../.github/workflows/release.yml).
+[^maintenance-policy]: The selection rules are in `tools/release_maintenance.py`.
 [^ci]: [Reusable CI workflow](../../../.github/workflows/ci.yml).
 [^validator]: [Checksum and SBOM validation](../../../tools/release.py).
 [^guide]: [Consumer verification and reruns](../releases/index.md#github-build-provenance).

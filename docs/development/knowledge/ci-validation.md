@@ -5,6 +5,11 @@ description: Conservative diff classification, result aggregation and workflow v
 status: draft
 catalog_revision: 00893465e0328204453e5008dc3884035b85c7bd
 sources:
+- id: maintenance
+  resource: ../../../.github/workflows/release-maintenance.yml
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: cba034ddc5c9e7ad505df018989e8ac94dfca0076a2084bfb530c3c00ad334ad
 - id: guide
   resource: ../ci/index.md
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -17,9 +22,9 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: c516602cff4c837865c254b76b5dea4e146ed11f
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
   working_tree: clean
-  sha256: e9557f6ab298cf66c8d88f2893339cdd1d83baae752b9b7440373bdf7d13f988
+  sha256: c2814e167471912f8fd8a9a2955b6e7ed5d02519408e07b1270c71df832a6ee0
 - id: recovery
   resource: ../../../formal/quint/README.md
   revision: c516602cff4c837865c254b76b5dea4e146ed11f
@@ -27,14 +32,14 @@ sources:
   sha256: b695a544493e1b1250fec17693863c677474931a002c881b25c3f6872ab74995
 - id: release
   resource: ../../../.github/workflows/release.yml
-  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
-  working_tree: modified
-  sha256: 664db66a98175b1a92caa589e2157389033bc9901a12e9b5c1d479d8071d8981
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: c423e9c7ef1b0ec7dbfe813081b828610b2e574b8ef2edbc10abd21fd0b4eabb
 - id: non-linux-ci
   resource: ../../../.github/workflows/non-linux-ci.yml
-  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
-  working_tree: modified
-  sha256: 3ecd3aa9ed6aea4e4ed55295eeb0264d195e4d079c8c63787c0cb69192cfce3f
+  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  working_tree: clean
+  sha256: 6193169de75614a603c3694c6c934c9b1c216ec2c61587904bab6228b98b1f43
 - id: creusot-image
   resource: ../../../formal/creusot/Dockerfile
   revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
@@ -392,6 +397,12 @@ cover the selected schedules only.[^recovery]
 
 # Publication and checking operations
 
+Trusted `main` pushes clear only caches whose exact PR merge ref resolves to a
+closed, merged PR. A daily pass also picks up late cache writes and redundant
+archives. Manual dispatch lists eligible IDs without deleting them. The job
+checks out the trusted revision and requests Actions write access, repository
+read access and PR read access.[^maintenance]
+
 Only superseded PR validation and preview runs are cancelled.
 Preview is selected for distribution-input changes and manual runs.
 On a `main` push, the release workflow runs CI from the same commit using read
@@ -427,6 +438,7 @@ Recheck this contract and negative tests when changing path classification, job 
 [^guide]: [CI operational guide](../ci/index.md).
 [^planner]: [Change selection and aggregation](../../../tools/ci_selection.py).
 [^ci]: [CI workflow](../../../.github/workflows/ci.yml).
+[^maintenance]: The workflow in `.github/workflows/release-maintenance.yml` applies the [retention policy](../releases/index.md#release-retention-and-recovery).
 [^release]: [Release workflow](../../../.github/workflows/release.yml).
 
 

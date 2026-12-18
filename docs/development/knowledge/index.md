@@ -26,7 +26,7 @@ their rationale, implementation boundaries and observed evidence:
 | Isolate database-backed tests | [Database and queue setup](../../user/guides/usage.md#tests-that-use-a-database-or-queue) | [Hook lifecycle](design/runtime-lifecycle.md#database-isolation-across-test-commands) and [fingerprint inputs](design/fingerprint-inputs.md#managed-environment-configuration) |
 | Change saved plans, reports or sessions | [Compatibility](../../user/reference/compatibility.md) | [Selection](design/selection-plan-verify.md) and [session/report contracts](design/session-report.md) |
 | Change or validate the CLI | [Generated CLI procedure](../guides/contributing.md#generated-cli-reference) and [quality gate](../guides/contributing.md#local-quality-gate) | [CLI reference scope](cli-reference.md) |
-| Diagnose CI or release publication | [CI](../ci/index.md), [releases](../releases/index.md) and [PyPI recovery](../releases/pypi-publishing.md) | [CI validation](ci-validation.md), [provenance](release-provenance.md) and [PyPI evidence](pypi-publishing.md) |
+| Diagnose CI, release publication or archive expiry | [CI](../ci/index.md), [releases](../releases/index.md), [retention](../releases/index.md#release-retention-and-recovery) and [PyPI recovery](../releases/pypi-publishing.md) | [CI validation](ci-validation.md), [provenance](release-provenance.md) and [PyPI evidence](pypi-publishing.md) |
 | Edit documentation or interpret an audit | [OKF update procedure](../guides/okf-workflow.md) and [site publication](../guides/documentation.md) | [Evidence guide](overview.md) and [Lean evidence limits](audits/lean-evidence.md) |
 
 ## Maintainer playbooks and scope
