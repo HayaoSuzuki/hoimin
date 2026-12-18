@@ -1,21 +1,317 @@
 //! Owns execution cleanup evidence shared by normal and outer finalization.
 
 #[cfg(test)]
+mod diagnostics;
+#[cfg(test)]
 mod quint;
+mod roots;
 
 use std::collections::BTreeMap;
 use std::io;
 
 use camino::Utf8PathBuf;
 use hoimin_core::disk::{DiskCleanupOutcome, DiskComponentState, DiskLifecycleEvent, DiskRootId};
-use hoimin_core::{DiskFailureReason, DiskLifecycleError, RunSummary};
+use hoimin_core::{
+    DiskFailureReason, DiskLifecycleError, ENVIRONMENT_DESTROY_CODE, EffectFailed, EffectId,
+    EmitOutput, ExitPolicy, OutputEmitted, OutputEvent, RunEvent, RunSummary,
+};
 
 use super::{
-    CLEANUP_QUIESCENCE_UNPROVEN, CleanupThreadFailure, ShellDiskLifecycle,
+    ArchiveFailure, CLEANUP_QUIESCENCE_UNPROVEN, CleanupThreadFailure, ShellDiskLifecycle,
     apply_execution_cleanup_evidence, cleanup_quiescence_proven, lifecycle_safety_succeeded,
     merge_lifecycle_stop,
 };
+use crate::process::{DisposalIssue, EnvironmentIssue};
+use crate::report::delivery::{FinalDiagnostics, ReportDelivery};
 use crate::workspace::{CleanupDisposition, CleanupEvidence, CleanupRecord, FilesystemKey};
+
+fn environment_diagnostic(issue: EnvironmentIssue) -> String {
+    let EnvironmentIssue { id, kind } = issue;
+    match kind {
+        DisposalIssue::Deferred => format!("environment.destroy: {id} deferred before spawn"),
+        DisposalIssue::AwaitingReceipt => format!("environment.destroy: {id} unconfirmed"),
+        DisposalIssue::Failed(code) => {
+            format!("environment.destroy for {id}: Exit({code}), output Complete")
+        }
+        DisposalIssue::Unconfirmed {
+            termination,
+            output,
+        } => {
+            format!("environment.destroy: {id} unconfirmed ({termination:?}, output {output:?})")
+        }
+        DisposalIssue::Supervisor(error) => {
+            format!(
+                "environment.destroy for {id}: {}: {}",
+                error.code(),
+                error.message()
+            )
+        }
+    }
+}
+
+/// A drain may refresh a batch until the first write starts. From then on,
+/// only the matching write-and-flush receipt can release its IDs. A dropped
+/// waiter leaves the batch awaiting acknowledgement, never eligible for retry.
+#[derive(Default)]
+pub(super) enum EnvironmentReport {
+    #[default]
+    Empty,
+    Pending(String),
+    Awaiting {
+        id: EffectId,
+        message: String,
+    },
+    Acknowledged,
+}
+
+impl EnvironmentReport {
+    fn snapshot(&mut self, issues: Vec<EnvironmentIssue>) {
+        if matches!(self, Self::Empty | Self::Pending(_)) {
+            *self = if issues.is_empty() {
+                Self::Empty
+            } else {
+                Self::Pending(
+                    issues
+                        .into_iter()
+                        .map(environment_diagnostic)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+            };
+        }
+    }
+
+    /// Preparing the machine's diagnostic preserves the workspace receipt
+    /// and leaves the outer path available until actual output dispatch.
+    pub(super) fn cleanup_event(&self, event: RunEvent) -> RunEvent {
+        match (self, event) {
+            (Self::Pending(message), RunEvent::CleanupFinished(cleanup)) => {
+                RunEvent::EnvironmentCleanupFailed {
+                    cleanup,
+                    message: message.clone(),
+                }
+            }
+            (_, other) => other,
+        }
+    }
+
+    fn begin(&mut self, id: EffectId) -> bool {
+        match self {
+            Self::Pending(message) => {
+                *self = Self::Awaiting {
+                    id,
+                    message: std::mem::take(message),
+                };
+                true
+            }
+            Self::Empty => true,
+            Self::Awaiting { .. } | Self::Acknowledged => false,
+        }
+    }
+
+    fn acknowledge(&mut self, receipt: &OutputEmitted) {
+        if matches!(self, Self::Awaiting { id, .. } if *id == receipt.id) {
+            *self = Self::Acknowledged;
+        }
+    }
+
+    /// Track the machine diagnostic before the writer can receive any
+    /// bytes. Other output cannot settle this batch.
+    pub(super) async fn emit(
+        &mut self,
+        report: &mut ReportDelivery,
+        request: EmitOutput,
+    ) -> Result<OutputEmitted, EffectFailed> {
+        if !matches!(&request.event, OutputEvent::Diagnostic(d) if d.code == ENVIRONMENT_DESTROY_CODE)
+        {
+            return report.handle(request).await;
+        }
+        if !self.begin(request.id) {
+            return Err(EffectFailed {
+                id: request.id,
+                failure: hoimin_core::EffectFailure::ReportState {
+                    message: "destroy diagnostic already attempted".into(),
+                },
+            });
+        }
+        let receipt = report.handle(request).await?;
+        self.acknowledge(&receipt);
+        Ok(receipt)
+    }
+
+    /// Settle the remaining batch once. An abandoned wait leaves its IDs
+    /// available for recovery without authorizing a second attempt.
+    async fn finish(&mut self, output: &mut FinalDiagnostics<'_>) -> DisposalStatus {
+        if matches!(self, Self::Pending(_)) {
+            self.begin(FinalDiagnostics::ID);
+            if let Self::Awaiting { message, .. } = self
+                && let Some(receipt) = output
+                    .send("error", ENVIRONMENT_DESTROY_CODE, &*message)
+                    .await
+            {
+                self.acknowledge(&receipt);
+            }
+        }
+        match self {
+            Self::Empty => DisposalStatus::Clean,
+            Self::Acknowledged => DisposalStatus::Reported,
+            Self::Pending(message) | Self::Awaiting { message, .. } => {
+                DisposalStatus::Unconfirmed(message.clone())
+            }
+        }
+    }
+}
+
+enum DisposalStatus {
+    Clean,
+    Reported,
+    Unconfirmed(String),
+}
+
+/// Keep the command status and library diagnostics together until the
+/// boundary. The CLI reads the code even when a library caller needs
+/// the error text to identify unreleased resources.
+#[derive(Debug)]
+pub(crate) struct RunCompletion {
+    pub(crate) exit_code: i32,
+    error: Option<String>,
+}
+
+impl RunCompletion {
+    pub(super) fn into_result(self) -> Result<i32, String> {
+        self.error.map_or(Ok(self.exit_code), Err)
+    }
+}
+
+impl From<Result<i32, String>> for RunCompletion {
+    fn from(preparation: Result<i32, String>) -> Self {
+        match preparation {
+            Ok(exit_code) => Self {
+                exit_code,
+                error: None,
+            },
+            Err(error) => Self {
+                exit_code: 2,
+                error: Some(error),
+            },
+        }
+    }
+}
+
+/// Keep the latest accepted machine snapshot separate from evidence
+/// observed by the shell. Refreshing the snapshot cannot undo a failure
+/// or interruption. The shutdown clock supplies no decision of its own.
+#[derive(Default)]
+pub(super) struct FinalOutcome {
+    machine: ExitPolicy,
+    archive_interrupted: bool,
+    archive_cutoff: bool,
+    reported_failure: bool,
+    errors: Vec<String>,
+}
+
+impl FinalOutcome {
+    /// Capture each accepted transition before dispatching its effects.
+    /// A failure producing the next observation cannot erase this decision.
+    pub(super) fn observe_machine(&mut self, policy: ExitPolicy) {
+        self.machine = policy;
+    }
+
+    pub(super) fn fail(&mut self, error: String) {
+        self.errors.push(error);
+    }
+
+    pub(super) fn close(&mut self, workspace: Result<(), String>, process: Result<(), String>) {
+        if let Err(error) = workspace {
+            self.fail(format!("workspace cleanup failed: {error}"));
+        }
+        if let Err(error) = process {
+            self.fail(format!("process backend close failed: {error}"));
+        }
+    }
+
+    /// Archive errors already have a diagnostic, so they add no library detail.
+    pub(super) fn archive(&mut self, failure: Option<ArchiveFailure>) {
+        match failure {
+            Some(ArchiveFailure::Interrupted) => self.archive_interrupted = true,
+            Some(ArchiveFailure::Cutoff) => self.archive_cutoff = true,
+            Some(ArchiveFailure::Save) => self.reported_failure = true,
+            None => {}
+        }
+    }
+
+    fn disposal(&mut self, status: DisposalStatus) {
+        match status {
+            DisposalStatus::Clean => {}
+            DisposalStatus::Reported => self.reported_failure = true,
+            DisposalStatus::Unconfirmed(message) => self.fail(message),
+        }
+    }
+
+    pub(super) fn diagnostic(&self) -> Option<String> {
+        (!self.errors.is_empty()).then(|| self.errors.join("; "))
+    }
+
+    pub(super) fn complete(self) -> RunCompletion {
+        // An archive cutoff supersedes a baseline verdict. Core owns the
+        // priority of cancellation, infrastructure and incomplete outcomes.
+        let policy = ExitPolicy {
+            interrupted: self.machine.interrupted || self.archive_interrupted,
+            infrastructure_error: self.machine.infrastructure_error
+                || self.reported_failure
+                || !self.errors.is_empty(),
+            baseline_failed: self.machine.baseline_failed && !self.archive_cutoff,
+            incomplete: self.machine.incomplete || self.archive_cutoff,
+        };
+        RunCompletion {
+            exit_code: hoimin_core::exit_code_for(policy),
+            error: self.diagnostic(),
+        }
+    }
+}
+
+impl super::ShellContext {
+    /// Finish post-summary output under the original deadline. Metrics
+    /// warnings do not change the outcome or acknowledge a destroy write.
+    pub(super) async fn finish_reporting(
+        &mut self,
+        mut outcome: FinalOutcome,
+        warnings: Vec<(&'static str, String)>,
+        run_id: &str,
+        deadline: tokio::time::Instant,
+    ) -> RunCompletion {
+        let mut output = self.report.final_diagnostics(run_id, deadline);
+        for (code, message) in warnings {
+            let _ = output.send("warning", code, message).await;
+        }
+        outcome.disposal(self.environment_report.finish(&mut output).await);
+        let completion = outcome.complete();
+        if let Some(error) = &completion.error {
+            let _ = output.send("error", "run.finalization.failed", error).await;
+        }
+        output.finish().await;
+        completion
+    }
+
+    /// Both finalization paths share one deadline and the same failure policy.
+    /// Service cleanup can fail even when workspace removal is safe.
+    pub(super) async fn drain_commands(
+        &mut self,
+        deadline: tokio::time::Instant,
+        errors: &mut Vec<String>,
+    ) -> (bool, bool) {
+        let git_result = self
+            .git
+            .drain_for_shutdown(deadline.saturating_duration_since(tokio::time::Instant::now()))
+            .await;
+        let report = self.process.drain_until(deadline).await;
+        self.environment_report.snapshot(report.environment_errors);
+        errors.extend(report.secondary_errors);
+        let reaped = report.all_reaped && git_result.is_ok();
+        errors.extend(git_result.err());
+        (reaped, report.output_drains_joined)
+    }
+}
 
 /// Quiescence is independent of whether a joined scan produced a usable reading.
 /// An unjoined scan remains unsafe even if a later observation succeeds.
@@ -52,7 +348,9 @@ pub(super) struct ExecutionFinalization {
     disk_primary: Option<DiskFailureReason>,
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
+    delivery: roots::DeliveryState,
     end_available: EndAvailable,
+    quiescence_reported: bool,
 }
 
 impl ExecutionFinalization {
@@ -63,9 +361,23 @@ impl ExecutionFinalization {
                 disk_primary: None,
                 measurement: FinalMeasurement::Quiescent(None),
                 cleanup: ExecutionCleanup::NotAttempted(None),
+                delivery: roots::DeliveryState::default(),
                 end_available: EndAvailable::NotObserved,
+                quiescence_reported: false,
             }
         })
+    }
+
+    /// Only a previous observation of this cause suppresses the message.
+    /// Removing the delivery root cannot certify a later resource close.
+    fn defer_for_quiescence(&mut self) -> Option<String> {
+        if std::mem::replace(&mut self.quiescence_reported, true) {
+            return None;
+        }
+        Some(format!(
+            "{}: {CLEANUP_QUIESCENCE_UNPROVEN}",
+            hoimin_core::WORKSPACE_CLEANUP_DEFERRED
+        ))
     }
 
     pub(super) fn apply(&mut self, event: DiskLifecycleEvent) -> bool {
@@ -210,7 +522,7 @@ impl ExecutionFinalization {
         !matches!(self.cleanup, ExecutionCleanup::NotAttempted(_))
     }
 
-    pub(super) fn cleaned(&self) -> bool {
+    fn cleaned(&self) -> bool {
         matches!(&self.cleanup, ExecutionCleanup::Completed(record) if matches!(record.disposition, CleanupDisposition::Clean))
     }
 
@@ -237,7 +549,7 @@ impl ExecutionFinalization {
     }
 
     /// Record deferred cleanup without granting permission to touch the root.
-    pub(super) fn defer_cleanup(&mut self, root: Utf8PathBuf) -> bool {
+    fn defer_cleanup(&mut self, root: Utf8PathBuf) -> bool {
         self.begin_cleanup_attempt()
             && self.apply(DiskLifecycleEvent::CleanupRequested {
                 root: DiskRootId::Execution,
@@ -245,7 +557,7 @@ impl ExecutionFinalization {
             && self.complete_cleanup(Self::deferred_record(root), CLEANUP_QUIESCENCE_UNPROVEN)
     }
 
-    pub(super) fn complete_cleanup(&mut self, record: CleanupRecord, error: &str) -> bool {
+    fn complete_cleanup(&mut self, record: CleanupRecord, error: &str) -> bool {
         let outcome = match record.disposition {
             CleanupDisposition::Clean => DiskCleanupOutcome::Clean,
             CleanupDisposition::Failed => DiskCleanupOutcome::Failed(error.to_owned()),
@@ -324,6 +636,57 @@ mod tests {
         output_drained: true,
         monitor_joined: true,
     };
+
+    #[test]
+    fn preparing_the_diagnostic_preserves_all_environment_evidence() {
+        use hoimin_core::{
+            CleanupFinished, EffectFailed, EffectId, ProcessOutputState, ProcessTermination,
+            RunEvent,
+        };
+        let failure = EffectFailed::other(EffectId(1), "process.spawn", "unavailable");
+        let issues = [
+            DisposalIssue::Deferred,
+            DisposalIssue::AwaitingReceipt,
+            DisposalIssue::Failed(75),
+            DisposalIssue::Unconfirmed {
+                termination: ProcessTermination::Timeout,
+                output: ProcessOutputState::CloseTimedOut,
+            },
+            DisposalIssue::Supervisor(Box::new(failure.failure)),
+        ];
+        let expected = [
+            "environment.destroy: h0 deferred before spawn",
+            "environment.destroy: h1 unconfirmed",
+            "environment.destroy for h2: Exit(75), output Complete",
+            "environment.destroy: h3 unconfirmed (Timeout, output CloseTimedOut)",
+            "environment.destroy for h4: process.spawn: unavailable",
+        ];
+        let mut report = EnvironmentReport::default();
+        report.snapshot(
+            issues
+                .into_iter()
+                .enumerate()
+                .map(|(i, kind)| EnvironmentIssue {
+                    id: format!("h{i}"),
+                    kind,
+                })
+                .collect(),
+        );
+        let cleanup = CleanupFinished {
+            id: EffectId(2),
+            released_reservations: vec![],
+        };
+        assert_eq!(
+            report.cleanup_event(RunEvent::CleanupFinished(cleanup.clone())),
+            RunEvent::EnvironmentCleanupFailed {
+                cleanup,
+                message: expected.join(", ")
+            }
+        );
+        assert!(
+            matches!(report, EnvironmentReport::Pending(message) if message == expected.join(", "))
+        );
+    }
 
     fn record(disposition: CleanupDisposition) -> CleanupRecord {
         CleanupRecord {

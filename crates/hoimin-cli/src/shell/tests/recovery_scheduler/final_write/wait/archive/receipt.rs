@@ -201,7 +201,13 @@ fn check_result(case: &Schedule, observed: &RunControl, result: &Result<i32, Str
         .unwrap()
         .take()
         .expect("archive waiter returned");
-    assert_eq!(archive.exit, expected.archive_exit, "{case:?}");
+    assert_eq!(
+        archive.failure,
+        expected
+            .archive_exit
+            .map(ArchiveFailure::from_expected_exit),
+        "{case:?}"
+    );
     let diagnostics: Vec<_> = archive.diagnostics.iter().map(|(code, _)| *code).collect();
     assert_eq!(diagnostics, expected.archive_error.as_slice(), "{case:?}");
     assert_eq!(
@@ -334,13 +340,13 @@ async fn replay(case: Schedule, id: &str) {
         captured: stdout.clone(),
         reject_commit: (!case.commit).then(|| session.clone()),
     };
-    let mut run = Box::pin(run_loop_with_report_control(
+    let mut run = Box::pin(observe_archive(run_loop_with_report_control(
         config.clone(),
         out,
         stderr.clone(),
         control,
         Some(path.clone()),
-    ));
+    )));
     let charged = tokio::select! {
         result = &mut run => panic!("{id}: returned before pause: {result:?}"),
         ready = tokio::time::timeout(Duration::from_secs(10), ready) => ready.unwrap().unwrap(),

@@ -1,0 +1,734 @@
+# Database isolation decision (#1268)
+
+## Design questions and recommended decisions
+
+**Round 1. What is the unit of isolation?** A test command owns its mutable
+state until all writers stop. Reusing a worker does not confer permission to
+reuse dirty state. Test this with a disposable SQLite row, two workers and
+two mutations. Separate concurrent overwrite from serial residue. Compare
+candidate IDs and observations, not completion order or just the score.
+
+**Round 2. Who restores it?** Use workspace reset for a closed database
+file. For external services, hoimin controls the lifecycle and the project
+implements three commands. A successful create or reset certifies an
+equivalent seed. One baseline is sufficient only if data, configuration
+and test semantics agree across all workers. The baseline worker must
+reset before testing its first mutant.
+
+**Round 3. What if a transition fails?** Quarantine incomplete creation
+and failed reset. Stop scheduling and report an infrastructure error.
+Cancellation closes admission, including between hook and test. Destruction
+requires process and output drain and an independent cancellation token.
+A project must additionally stop external writers that the backend cannot
+observe. An ordinary test exit cannot identify setup failure.
+
+**Round 4. What should hoimin own?** Publish one opaque handle per active
+worker. Reserve it before creation, so partial allocations receive cleanup.
+Retain it across workspace resets. Generate fresh handles on resume.
+Keep database names, migrations, queues and optional Compose configuration
+in the project. Compose alone cannot choose a seed or route connections.
+
+**Round 5. Which tests pay for setup?** Select one named environment for
+a run or plan. Plain runs skip hook configuration entirely. The saved plan
+selects the same commands during verification. Require an explicit list
+of files, including an empty list for self-contained commands, so the
+project records dependency decisions beside the commands.
+
+**Round 6. What does the name select?** Simon Stewart’s
+[Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
+(Google Testing Blog, December 13, 2010) is the source for the Small,
+Medium and Large classification and the rationale for isolating test
+state across execution orders. Both Medium and Large tests may use a
+database, so size alone cannot identify the required service. Hoimin's
+`--environment NAME` selects a project-defined resource setup. The CLI
+leaves test selection to the test command. The examples use `database`
+and `queue` as arbitrary names.
+
+## Design review
+
+The initial recommendation to preallocate a resource per command scored
+5/8 (6.25/10) on re-evaluation. It made every caller understand candidate
+selection, baseline mapping, cancellation and resource ownership. Its
+storage requirement grew with the number of mutants. A worker number alone
+also leaves callers responsible for separating failed setup from test exits.
+
+The revised interface hides dispatch, reuse, interruption and failure
+classification in one pool. The project needs only a resource name and
+three operations. A different database implementation can preserve all
+three contracts. For N mutants on W active workers, the uninterrupted
+path uses W resources and N + 1 + W hook processes. A costly reset can
+dominate short tests. Use workspace copies for self-contained files.
+
+A second review scored automatic activation 6/8 (7.5/10). Change
+isolation and interface documentation failed. Adding a service to a
+project could break unit tests. Moving a script required editing every
+invocation. The pool read supervisor counters directly and managed
+shutdown invalidated a promise that the handler could be reused.
+
+The current design addresses those findings. The configuration reader
+resolves only the selected name and binds the exact project bytes.
+The fingerprint resolver treats declared paths like other exact files.
+Changing a script and its declaration leaves the CLI invocation stable.
+The process handler owns cancellation, counters and deadlines. It
+authorizes destruction after all tracked activity settles with intact
+reap and output evidence. The pool owns the lease registry and the
+one-way admission gate. Execution finalization combines command drains
+and routes service errors through the cleanup receipt or fallback path.
+
+A follow-up review found two remaining problems with change isolation
+and the shutdown contract. The hook builder used cwd to calculate the
+worker root, then changed cwd. The pool consumed all leases before knowing
+whether destruction had even started. A second observation could report
+success after a failed release. Hook construction now takes both paths
+explicitly. The pool owns shutdown and retains a result for each ID.
+The process handler supplies stop evidence and owns supervised tasks.
+The [disposal replay](#disposal-replay) checks the resulting contract.
+
+The fingerprint still covers the complete project file. A comment or an
+edit to an unselected table invalidates the plan. A hook can read other
+project settings, so narrowing that input would require an explicit
+contract for dependencies outside the selected table.
+
+Hooks run trusted project code outside the mutated workspace. Success
+must certify real service readiness. The project still owns crash recovery,
+external writers and a complete dependency list. Fingerprinting checks
+inputs during preparation and preflight. It cannot freeze project files
+while commands execute. See the [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
+
+## Correspondence and scope
+
+| Premise or observation | Model | Public exercise and evidence | Mode |
+| --- | --- | --- | --- |
+| Baseline and serial reuse | Seed, writer, readback | One worker, same root, SQLite row before and after commit | strict |
+| Overlapping commands | Overwrite between write and read | Two roots, ordered commits and readback via barriers | strict |
+| Independent fresh resources | Private cells | Copied database or preallocated files, same IDs and statuses | strict |
+| Interrupted dirty writer | Timeout, reset, next start | One worker, committed row, CLI timeout, next row | strict |
+| Nonzero setup exit | Raw observation | Wrapper exits before testing, JSONL status | strict |
+| Explicit selection | Plain, absent or named | Unselected run with invalid TOML, unknown name rejected before provisioning | strict |
+| Replay identity | Project, hook and seed digests | Change each independently, verify rejects all three before dispatch | strict |
+| Managed setup and reuse | Reserve, seed, launch, dirty | Ordered per-ID hook calls and committed rows, serial and parallel | strict |
+| Partial create and reset failure | Quarantine | Exit 75 from each hook, no affected test, diagnostic, destroy | strict |
+| Hook timeout and cancellation | Closed gate, reap | Sleeping reset, local timeout or Unix SIGINT, cleanup call | strict |
+| Destruction failure | Leaked | Nonzero destroy exit after releasing the fixture, incomplete report | strict |
+| Lost drain evidence | Quiescence prerequisite | Injected missing reap or output evidence, no child receipt across drains | strict |
+| Lost observer | Independent task ownership | Drop waiter before and after child startup, compare successive reports | strict |
+| Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
+
+The pool in `crates/hoimin-cli/src/process/environment.rs` represents
+creating, resetting, ready and running as one exclusive reservation held
+by the owned lifecycle. An available lease is dirty. Only a successful
+preparation permits the test spawn. A failed reservation stays unavailable.
+Shutdown seals reservations before waiting and retains the registry. The
+handler checks lifecycle, process and output counters before destruction
+and checks them again before closing the backend. A failed destroy carries the successful
+workspace release through `RunEvent::EnvironmentCleanupFailed`.
+Preparation errors use the existing effect failure path. They produce no
+executed verdict. The machine still gates file reuse on `ResetWorker`.
+
+Quint models shared memory. Each worker has a phase and the database records
+the last committed writer. A command samples the seed, writes, then reads.
+These operations may interleave. Baseline restoration precedes mutant dispatch.
+Timeout ends a writer without undoing its commit. Time is abstract. Service
+equivalence, complete writer drain, unique ownership across invocations and
+deterministic tests are assumptions. No remote rollback, Docker, resource
+enforcement, or proof of SQLite or Rust internals is implied.
+
+## Experiment and decision
+
+The original controls below compare copying and preallocation with unsafe
+sharing. They establish the need for isolation and a separate setup
+failure channel. The managed replay exercises the resulting CLI protocol.
+
+Run the following from the repository root with Python 3.14, the repository
+Rust toolchain and the development dependencies. The probe opts into the
+portable best-effort memory policy. The PostgreSQL runs additionally require
+Docker Compose and a PostgreSQL 18 image. Only SQLite runs in CI.
+
+```sh
+cargo build --locked -p hoimin-cli --bin hoimin
+python tests/fixtures/database_isolation/replay.py target/debug/hoimin
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin
+python tests/fixtures/database_isolation/replay.py target/debug/hoimin --postgres
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin --postgres
+cargo test --locked -p hoimin-core --test machine -- baseline_restoration reset_failure_is_fatal baseline_success_requires_owned_restoration
+```
+
+The adapter [replay.py](../../../../tests/fixtures/database_isolation/replay.py)
+saves a new plan for each configuration and requires the same two IDs
+across all schedules. It checks the run, command receipts, worker roots,
+baseline, exit, completion, both readbacks and per-ID outcomes. Missing
+receipts or unexpected exits invalidate the experiment. The optional
+[Compose file](../../../../tests/fixtures/database_isolation/compose.yaml)
+has no host mount, published port or external network. The adapter runs
+`psql` inside its own container. It prints the unique project name before
+startup and requests removal of that project's disposable volumes in
+`finally`. Forced termination can still require manual cleanup.
+
+At (1, 0), changing A from x + y to x − y preserves the first result.
+Changing B from y + x to y − x changes the second. The fixture starts at
+0. Writers 1, 2 and 3 represent the baseline, A and B. Parallel schedules
+force A to commit before B writes and A to read after B commits. No sleep
+or database lock error determines their order. Serial residue never uses
+a second worker.
+
+| Schedule | Jobs | A before → after | B before → after | A / B | Backends |
+| --- | ---: | --- | --- | --- | --- |
+| Serial, clean | 1 | 0 → 2 | 0 → 3 | survived / killed | both |
+| Copied fixture | 2 | 0 → 2 | 0 → 3 | survived / killed | SQLite |
+| Preallocated external copies | 2 | 0 → 2 | 0 → 3 | survived / killed | both |
+| Shared, reset per command | 2 | 0 → 3 | 0 → 3 | killed / killed | both |
+| External, no reset | 1 | 1 → 2 | 2 → 3 | killed / killed | both |
+| A times out after commit | 1 | 0 → 2 | 0 → 3 | timeout / killed | SQLite |
+| A exits 75 before testing | 1 | 0 → 0 | 0 → 3 | killed / killed | SQLite |
+
+All baselines observed 0 → 1 and passed. The timeout run exited 4. Even
+the setup control exited 0 at run level. Its raw kill is unusable.
+These are matches to the Lean schedules, including intentionally unsafe
+controls. There are no outstanding mismatches in the exercised cases.
+The controls demonstrate misuse of shared state and the limit of exit
+classification. They do not establish a defect in workspace restoration.
+
+Local observation on macOS ARM64 with the debug CLI from `80a0d564`,
+the replay at `36e2d86d`, Python 3.14.10 and PostgreSQL 18.7. One run took
+0.002 s to prepare three external SQLite copies and 0.161 s to verify.
+PostgreSQL preparation took 0.460 s for the template and three private
+copies versus 0.336 s for the template and one shared database. Verification
+took 0.506 s and 0.718 s respectively. These wall times include client
+processes and barriers, exclude Compose startup and teardown and do not
+predict a real application's migration, throughput or storage costs.
+
+## Managed replay
+
+[managed.py](../../../../tests/fixtures/database_isolation/managed.py)
+checks the eight rows generated by Lean against the CLI. It orders calls
+within each handle, allows either worker to finish first and compares
+verdicts by candidate ID. The parallel case uses `run`, the others use
+`verify`. Changing the project file, hook or seed independently must invalidate a
+saved plan before any hook runs. The version 2 corpus checks
+phase, working directory, worker root and mutant identity for every call.
+Fixture logs also record the run and handle. Each
+admitted test records its initial and final row. Hook output stays private.
+
+On macOS with CLI `da1e0651` and replay `87c779e8`, all eight SQLite
+cases matched. The PostgreSQL 18.7 Compose replay matched serial, parallel
+and failed reset. Both backends produced survived / killed for the same
+two mutations with one and two workers. Each started with the seed.
+The two-worker run used two creates, one reset and two destroys. SQLite
+also reproduced timeout / killed after a committed mutation timed out.
+Create failure, reset failure and reset timeout exited 2 without a mutant
+test. Reset failure closed the announced candidate as `not_run`. Cancellation
+closed both selected IDs as `not_run`. Destroy failure retained both verdicts and exited 2. SIGINT during
+reset exited 130 after destruction. Windows CI skips the Unix signal case.
+
+## Disposal replay
+
+A lease starts with one pending command. A funded drain may submit that
+command after process and output quiescence. The task retains ownership
+through publication, including when the waiter disappears. Only a proven
+cutoff before spawn returns the command to pending. A terminal failure or
+unknown outcome remains visible without authorizing another start.
+
+[Lean](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalModel.lean)
+proves at most one accepted child start over arbitrary input histories,
+preservation of terminal results, observer independence and noninterference
+between IDs. Its generators include broken transitions for missing drain
+evidence, omitted deadlines, lost results and cancelled waiters.
+[Quint](../../../../formal/quint/environment_disposal.qnt) samples two
+leases. In 5,000 traces of up to 24 steps, 1,795 included another
+registration after a cutoff, 4,288 lost a waiter with active work and 327
+reached mixed outcomes. In 65 traces worker zero failed and worker one
+timed out. In 278 traces the first release succeeded and only the second
+remained deferred. The observer that erased a failure violated Safety.
+These are simulation results. They do not prove scheduler fairness.
+
+The [Rust adapter](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs)
+reserves one or two IDs, drives `ProcessHandler::drain_for_shutdown` across clones
+and counts actual child receipts. It injects missing evidence, holds a
+registration barrier or pauses the child after startup. It compares two
+successive reports to the [generated expectations](../../../../formal/HoiminOracle/corpus/environment-disposal.jsonl).
+The initial 17 cases found 11 mismatches on the original implementation.
+
+| Minimal history | Original observation | Required observation |
+| --- | --- | --- |
+| Destroy exits nonzero, drain again | Second report omitted the failure | Both reports retain it |
+| No time before registration, then a funded drain | No child started | Deferred, then one start |
+| Waiter dropped at the admission barrier | Clean report with zero child receipts | Task continues and publishes one result |
+| Deadline expires before spawn | Obligation lost | Later funded drain may start the child |
+| Concurrent observer exhausts its budget | Generic error without an ID | Unconfirmed result naming the ID |
+| Started child times out, drain again | Error disappeared | Unconfirmed on both observations |
+
+The original 19 schedules matched after the fix, including two additional cases
+where the observer leaves after the running child signals readiness.
+The fixture uses the test binary as a child. It observes local process
+behavior and in-memory ownership only. Remote effects, restart recovery
+and OS scheduling guarantees remain outside this model.
+
+## Per-environment disposal evidence
+
+A shutdown snapshot must associate each unresolved or failed release with
+its own environment ID and retain the available termination and output
+evidence. Only confirmed pre-spawn expiry restores permission to start.
+Repeated observations and other workers cannot change a terminal result.
+
+| Premise or observation | Lean representation | Configuration and evidence | Mode |
+| --- | --- | --- | --- |
+| Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
+| Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
+| Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
+| Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
+| Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
+| Missing fixture, invalid data or harness timeout | No semantic result | Fail the replay before comparing outcomes | infrastructure-error |
+
+The comparison excludes remote database state, process crashes of hoimin
+itself, and fairness. An unconfirmed receipt cannot authorize a retry.
+
+### Counterexample and repair
+
+The smallest loss starts with one allocation. Admit the command, start
+it and observe a timeout with complete output. The old snapshot displayed
+only `unconfirmed`, just as it did while waiting for a receipt. The
+`causesTest` and `incompleteTest` scenarios both rejected that projection.
+The Lean example for a timed-out receipt also failed before the repair.
+
+Before the Rust change, the CLI at `57e091d3` missed the cause in all five
+ordered pairs containing a timeout. For example, an exit of 75 and a
+timeout yielded both IDs but only the exit code. The pool now publishes
+typed evidence. Both shutdown paths share the shell's latest diagnostic
+batch. The first dispatch freezes that batch until acknowledgement.
+
+For arbitrary integer exits and all modeled termination and output
+combinations, Lean proves that the observed issue reconstructs the
+terminal receipt. Only exit zero with complete output produces no issue.
+Terminal observations survive arbitrary further inputs. Publications to
+distinct IDs commute. The original ten negative controls cover
+erased cause, ignored output, swapped IDs and overwriting a peer.
+These proofs concern the model. The corpus checks selected observations
+of the implementation.
+
+The first 51 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 30 child schedules and 12 receipt classifications. The schedules preserve the
+original 19, add all nine ordered pairs of success, exit 75 and timeout,
+drop a waiter during paired cleanup and expire just one registration.
+The adapter compares IDs, typed causes, actual starts at the first
+snapshot when present, and final counts after two funded observations.
+The two commands in the partial cutoff are identical. The first child
+receipt identifies the released worker independently of scheduler order.
+The 12 classifications cross six termination examples with both output
+states. The guard limited each Lean command to 20 seconds and 2 GiB.
+The original generator build took 3.12 seconds and peaked at 768,768 KiB
+sampled RSS. Generation and the freshness check each took under 0.25 s.
+
+On macOS, the public CLI matched all nine strict pairs on SQLite. The
+optional PostgreSQL 18.7 replay also matched exit 75 alongside timeout.
+The hooks release the disposable databases before injecting either
+failure. This tests reporting even when a remote change may have taken
+effect. Run the [managed replay](#managed-replay) with the commands above
+and the [formal checks](#formal-checks) to repeat the comparison.
+
+## Formal checks
+
+After installing the pinned tools, reproduce the model checks from the
+repository root. Use the same resource guard as CI for Lean.
+
+```sh
+(
+  cd formal/quint
+  q=node_modules/.bin/quint
+  "$q" typecheck environment_disposal.qnt
+  "$q" test environment_disposal_test.qnt --backend=typescript
+  "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete
+  "$q" typecheck environment_selection.qnt
+  "$q" test environment_selection_test.qnt --backend=typescript
+  "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses plain stale unknown pending released
+  "$q" typecheck managed_environment.qnt
+  "$q" test managed_environment_test.qnt --backend=typescript
+  "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked
+  "$q" typecheck database_isolation.qnt
+  "$q" test database_isolation_test.qnt --backend=typescript
+  "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses started overlap interrupted quarantined cancelling released detected
+)
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_disposal")]'
+(
+  cd formal/HoiminOracle
+  check_isolation() {
+    python tools/lean_resource_guard.py --timeout-seconds 20 --rss-limit-mib 2048 \
+      --sample-ms 200 --stats "${TMPDIR:-/tmp}/database-isolation-lean.json" -- "$@"
+  }
+  check_isolation lake build generate_run_fingerprint
+  check_isolation lake exe generate_run_fingerprint -- --sensitivity
+  check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
+  check_isolation lake build generate_environment_disposal
+  check_isolation lake exe generate_environment_disposal -- --sensitivity
+  check_isolation lake exe generate_environment_disposal -- --check corpus/environment-disposal.jsonl
+  check_isolation lake build generate_managed_environment
+  check_isolation lake exe generate_managed_environment -- --sensitivity
+  check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+  check_isolation lake build generate_database_isolation
+  check_isolation lake exe generate_database_isolation -- --sensitivity
+  check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
+)
+cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization fingerprint_inputs::tests
+```
+
+For `environment_selection`, Quint passed eleven scenarios and 5,000 samples.
+All five observations occurred. Omitting the seed digest violated Safety.
+Lean proves independence of plain runs from the environment lookup,
+rejection of unknown names and changed file records, the exact criteria
+for a drain certificate and irreversible closure of admission. The
+fingerprint corpus checks 40 preimages, including two names with identical
+other inputs. Only selected environments add tag 14. These proofs assume
+canonical file records and accurate process observations.
+
+For `managed_environment`, Quint passed twelve scenarios and 5,000 sampled
+traces through 24 steps. Observations included 59 overlapping schedules,
+112 timeouts and 99 detections. The negative control bypassed the seed
+after the baseline and violated Safety. The four recorded ITF traces
+were regenerated and checked. Lean proves that admission requires a ready
+handle and an open gate, only a running test can produce a kill, quarantine
+prevents later admission and destruction requires a drain certificate.
+For arbitrary accepted local histories, creation and destruction counts
+agree with the final phase and are each at most one. Gate observations are
+premises in this projection. Quint exercises their composition across two
+workers. The Lean sensitivity check rejects premature, stale and duplicate
+operations. Neither check proves scheduler fairness, UUID uniqueness,
+the drain certificate itself or recovery after process death.
+
+For the original `database_isolation` model, Quint passed 10 scenarios and sampled 5,000 traces through at most 24 steps.
+The seven observations above occurred in 1,255, 43, 24, 260, 704, 5,000
+and 23 traces respectively. The CI control `skipBaselineResetStep`
+violated Safety. Other controls expose peer overwrite and stale state
+after timeout. This is simulation, without an exhaustive TLC claim.
+
+Lean enumerated enabled local prefixes for eight events (three starts,
+finish, timeout, restore, fail, cancel). Counts at depths 0 through 4 were
+1, 5, 16, 38 and 94, for 153 transitions including duplicates. The guarded
+depth-4 sensitivity run took 236 ms with sampled peak RSS 4,832 KiB.
+The generator checks stale baseline, stale timeout, shared identity,
+retirement and indistinguishable exit codes. Imported proofs contain no
+trace search. `isolation` covers all reachable worker pools, `frame` all
+finite sequences of updates on other cells, and `retired_absorbing` all
+enabled successors of a retired cell. `serial_equivalence` requires an
+identical intrinsic exit code and a ready cell followed by the expected
+writer's read. A single prevalidated seed is a premise, not a theorem about
+service equivalence. Neither model proves the CLI or external service.
+
+The focused Rust run passed 20 machine tests, including failed baseline
+and mutant reset, cancellation and no further dispatch. No real remote
+failure, leaked service, crash cleanup or resource exhaustion was injected.
+Recheck the models before changing the ownership contract and rerun the
+adapter after changing the environment, reset, command or result protocol.
+
+## Hook execution and diagnostic routing
+
+The phase of the hook determines its operation. The first test to use
+the worker must have no influence on how a hook combines termination and
+output evidence. A known exit plus an output close timeout must retain
+both facts and cannot certify success. A definite output failure remains
+a supervision error. A worker's command directory supplies its identity
+even if the request originally named a different directory.
+
+| Claim | Model | Implementation observation | Mode |
+| --- | --- | --- | --- |
+| Hook evidence is independent of the test | Origin, phase, termination, output | Build each real hook request and call the process result combiner | internal-fixture |
+| The project and worker directories have separate roles | Command binding | Compare the prepared request, effective cwd and worker metadata | internal-fixture |
+| Both workers preserve the same exit and timeout | Two failed destructions, no workspace receipt | macOS portable CLI with short-lived output holders | strict |
+| A pending diagnostic has one owner | Normal event, fallback or retained error | Finalization tests and CLI stderr | internal-fixture |
+| Arbitrary exit values and reordered model transitions | Losslessness and commutativity | Proofs and simulation | model-only |
+
+The model assumes a known process termination for receipt preservation.
+No report write can be guaranteed after the budget expires or the sink
+fails. Harness failures have mode `infrastructure-error`.
+
+### Reproduction and results
+
+On `755c150e`, start one environment from the baseline and the other
+from a mutant. Let each destroy exit 75 while another process still holds
+its output open. The baseline worker returned only the output timeout.
+The other worker preserved the exit and timeout. Without a workspace
+receipt, both IDs appeared only in the generic finalization error.
+
+The hook builder now assigns a dedicated execution context. This preserves
+known termination on a close timeout for all hooks. Create and reset still
+require complete output and exit zero. An ordinary baseline retains its
+existing failure policy. If the workspace receipt is missing, outer
+finalization attempts the same `environment.destroy` diagnostic once under
+the remaining shutdown budget. Unacknowledged delivery leaves the message
+available to the caller as an error.
+
+The [Quint scenarios](#formal-checks)
+rejected the inherited policy. All nine passed with the dedicated policy.
+With seed 1172, 87 of 5,000 traces through 24 steps reached incomplete
+output on both workers. The controls detect a missing cause, an exchanged
+ID and loss of evidence after the observer leaves.
+
+Lean rejected the inherited policy on exit 75 and a close timeout.
+For every modeled termination, phase and worker origin, the repaired
+combiner preserves termination and output completeness through observation.
+The model also proves that a definite output failure yields no receipt and
+that delivery has one owner given the receipt and delivery premises. The
+guarded build took 5.98 s with peak sampled RSS of 781,648 KiB. Corpus
+generation and checking each took under 0.25 s. Each command had a 20 s
+and 2 GiB limit. No larger search was required.
+
+The [disposal corpus](#disposal-replay)
+now has 322 rows. The 271 cases beyond the original 51 cover the following checks.
+
+| Cases | Premises and observed result |
+| --- | --- |
+| 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter checks command selection, admission and diagnostics as well as process evidence. Before repair, 18 baseline cases lost the known termination. All now match. |
+| 12 | Both paths cover an empty batch, success, write and flush errors, loss of the waiter and an unrelated acknowledgement. |
+| 6 | Inner and outer observations of a shared deferral contribute at most one reason. Two cases check a later observation after successful delivery-root removal. |
+| 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
+| 16 | Unix shell executions vary cancellation during reset, the report destination and the destroy and diagnostic outcomes. |
+| 80 | Each combination of primary status, archive settlement and secondary failures checks the CLI status, library error and order of recovery details with and without a later machine observation. |
+| 48 | Final delivery cases vary the report failure point, archive selection, interrupt acceptance and destroy outcome. |
+
+Run the [formal checks](#formal-checks) above and, from the repository root,
+run the following commands to repeat the public comparison.
+
+```sh
+cargo build --locked -p hoimin-cli --bin hoimin
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin
+# Optional disposable PostgreSQL replay in addition to SQLite
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin --postgres
+```
+
+The output-holder case runs on macOS where the portable backend is
+guaranteed. Other backends can end the entire process tree before the
+output grace expires. The PostgreSQL comparison includes a timeout
+alongside exit 75. It does not inject inherited pipes.
+
+### Diagnostic acknowledgement
+
+A workspace receipt can prepare a diagnostic. Only the matching output
+acknowledgement can release its evidence. Once an attempt starts, losing
+the acknowledgement must not cause another destroy diagnostic. The
+finalization error retains the unconfirmed IDs. Two observations of the
+same quiescence failure contribute one reason to that error.
+
+| Premise and observation | Lean representation | Mode and comparison |
+| --- | --- | --- |
+| A failed destroy with a workspace receipt, rejected write or flush | Pending payload, dispatch, no matching receipt | `internal-fixture` injects a writer in the shell, checks the returned error and counts diagnostic writes |
+| Inner or outer dispatch, missing or unrelated receipt, repeated observations | Attempt ID, acknowledgement ID, retained payload | `internal-fixture` supplies controlled events and checks ownership in the finalizer |
+| Repeated observation of unproven quiescence | Inner and outer flags, number of reasons | `internal-fixture` checks both observations independently |
+| Two pipe holders on the portable backend | Both flags set, acknowledged outer diagnostic | `strict` compares CLI JSON lines and exit status on macOS |
+| Arbitrary event histories | List of dispatch and receipt events | `model-only` proves safety without a claim about real scheduling |
+
+An unavailable fixture or malformed output is an `infrastructure-error`.
+The observation boundary is an acknowledged write and flush. A failed
+flush can leave visible bytes. Permanent sink failure, process death and
+delivery to a downstream reader are outside the guarantee.
+
+On `09021fa2`, rejecting the first diagnostic write after a successful
+workspace cleanup returned `Ok(2)` from the shell without the affected ID.
+The earlier Quint and Lean models also discarded the ID on this input.
+The pipe-holder replay observed the same quiescence reason twice in one
+`run.finalization.failed` message.
+
+Quint now enumerates both possible dispatch IDs, a matching, unrelated or
+missing acknowledgement, and a second dispatch opportunity. Negative
+controls accept a wrong receipt, retry an unconfirmed write or append the
+same reason twice. All ten initial scenarios passed. The separate two-worker
+simulation passed 5,000 traces through 24 steps with seed 1172.
+
+Lean proves that, for any list of dispatch and acknowledgement events,
+a batch starts at most one write. Its payload survives every suffix
+without a matching acknowledgement. An acknowledged batch stays closed.
+The generated cases also distinguish a rejected write from a failed flush.
+The guarded generator build used 796,976 KiB peak sampled RSS and took
+4.45 seconds. Sensitivity and corpus freshness checks passed.
+
+The Rust adapter in `shell/finalization/diagnostics.rs` compares the
+generated routes, attempt counts and deferral counts. It
+drops the waiter during a blocked flush and then joins the writer. The
+Unix shell test compares the ID recorded by the destroy hook with the
+returned error and the diagnostic emitted when the writer recovers.
+The portable replay checks for one reason in the final error while
+preserving the separate workspace diagnostic.
+
+### Cancellation and finalization
+
+An interrupt accepted by the run machine determines exit 130 even if a
+destroy hook and diagnostic delivery both fail. A secondary failure keeps
+its recovery details. Requesting an archive cannot change that exit.
+Late requests ignored by the machine during cleanup are distinct from
+accepted stops. The archive may independently observe cancellation.
+
+| Premise and observation | Model input | Comparison |
+| --- | --- | --- |
+| Accepted cancellation during reset or normal completion, with and without a named archive | Run cause and archive selection | `internal-fixture` uses the owned cancellation gate, real hooks and report destination |
+| Successful or failed destroy, write or flush rejection | Hook result and response | `internal-fixture` compares the returned status, attempted diagnostic count and IDs in the recovery diagnostic |
+| Other primary outcomes, archive failure, timeout or cancellation, and secondary errors | Exit evidence and ordered error list | `internal-fixture` compares the finalizer's projection and retained errors |
+| Interleaved observations, receipt loss and stop ordering | Finite schedules and arbitrary suffixes | `model-only` explores evidence composition independently of real signal timing |
+
+Fixture setup and synchronization failures are `infrastructure-error`.
+The claim covers execution after preparation. It excludes forced exit
+on a second interrupt, survival of external writers and successful
+delivery to a permanently unavailable sink.
+
+The shell has two observers. The CLI reads the selected exit code.
+The library returns a finalization error whenever details remain, including
+on cancellation. The existing worker scheduler compares that second
+projection. A successful delivery-root removal also does not establish
+that a later close finished within budget. The worker receipt replay
+checks the outer deferral after a delayed archive operation. Both use
+`internal-fixture` barriers.
+
+At `e904bf2a`, cancellation during reset followed by destroy exit 75
+and a rejected diagnostic returned 2 without `--report-out` and 130
+with it. The old result type discarded the cancellation when it retained
+an error. The generated shell cases reproduced the mismatch for both a
+write error and a flush error.
+
+Quint and Lean rejected that policy before the shell changed. Replaying
+the worker schedules then exposed two missing distinctions. Returning
+130 early could hide a library error, and a completed root cleanup could
+hide a subsequent close timeout. We extended the models and generated
+cases for both before repairing those paths.
+
+Run the [formal checks](#formal-checks) and replay the generated cases
+and worker schedules from the repository root.
+
+```sh
+cargo test --locked -p hoimin-cli --lib -- shell::finalization::diagnostics shell::tests::recovery_scheduler
+```
+
+All 13 Quint scenarios passed. The two-worker simulation covered 5,000
+traces of up to 24 steps with seed 1172. The deliberately faulty observer
+still produced a counterexample. The guarded Lean build took 6.63 seconds
+with peak sampled RSS of 789,824 KiB. Sensitivity and corpus freshness
+checks passed. A separate Unix signal check exercised `run` and `verify`
+with and without an archive. All four returned 130 after a failed destroy
+and rejection of its first diagnostic.
+
+### Final output and cleanup
+
+The machine can accept cancellation before the shell writes the final
+record. If that write fails, the failed operation must still leave the
+accepted decision available to the caller. A late request ignored by the
+machine supplies no such evidence. The first cleanup request consumes the
+right to attempt removal even when the operation fails.
+
+| Premise | Model | Observation |
+| --- | --- | --- |
+| Cancellation during reset or ordinary execution, destroy exit 0 or 75 | Machine decision before final delivery | `internal-fixture` records the attempted summary and checks the CLI status and library result separately |
+| Rejected body, newline, record flush, pre-cleanup flush, cleanup identity failure or no fault | Delivery boundary and archive result | `internal-fixture` checks the selected fault, acknowledgement, archive presence and number of cleanup requests with both destination choices |
+| Arbitrary later evidence, repeated visits and abandoned waits | Lists of evidence and cleanup visits | `model-only` proves preservation of cancellation, detail order and at most one removal |
+
+The comparison covers supervised execution and owned output writers.
+Setup failures, a missing injection and unexpected fixture timeouts are
+`infrastructure-error`. No claim covers a hard kill or the durability of
+bytes after a failed flush.
+
+At `93f6937b`, the smallest flush example was an interrupt during reset,
+successful destroy and a rejected flush of `run_finished`. The summary
+contained 130, but the CLI returned 2. Adding an archive restored 130.
+The shell used to copy the machine policy only on normal loop return.
+It now records the policy after each accepted transition, before any
+of its effects can fail.
+
+Both Quint and Lean rejected the previous policy on this example. The
+17 Quint scenarios include 84 combinations of request ordering, delivery
+and archive settlement, plus six pairs of cleanup observations. The
+separate two-worker simulation sampled 5,000 traces up to 24 steps with
+seed 1172. The broken observer still violated the invariant.
+
+Lean proves the handoff properties for arbitrary lists of later evidence
+and proves that the first cleanup visit determines whether removal can
+start. The proofs use induction without a search depth limit. With the
+20-second and 2 GiB guard on each command, the model build took 1.34 s
+and the generator build took 2.89 s. Peak sampled RSS was 788,400 KiB.
+Sensitivity, generation and corpus freshness checks all passed.
+
+Run the [formal checks](#formal-checks), then run this Unix replay.
+
+```sh
+cargo test --locked -p hoimin-cli --lib -- final_delivery_matches_lean
+```
+
+The generated cases found ten status mismatches before the change.
+All five injected failures returned 2 for both destroy outcomes when
+cancellation was accepted and no archive was requested. All 48 cases
+now match. A separate signal test used the public writer interface with
+`run` and `verify`, both archive choices, both destroy outcomes and
+successful or rejected record flush. All 16 runs exited 130. All eight
+rejections retained the error in `run.finalization.failed`.
+
+### Repeated design review
+
+Use the same eight questions for each pass. Check each module's purpose,
+interface cost, change isolation, interface comments, review evidence,
+ownership of decisions, discoverability and continuing design investment.
+Compare the failed questions and the concrete counterexamples as well as
+the score. Stop if a recommendation reverses a previous one without new
+evidence. A stable assessment requires a second pass over the same scope
+and no remaining change with a demonstrated reduction in complexity.
+
+At `1a7ecefd`, six questions passed (7.5/10). The lease interface made
+the caller translate a boolean into a command and a diagnostic. Tests
+for all three phases classified receipts through the destroy projection.
+Exit evidence also depended on the caller finishing every machine
+observation before reporting any other failure.
+
+| Premise | Representation | Observation |
+| --- | --- | --- |
+| New or reusable lease with either origin | Phase selected by lease history | `internal-fixture` obtains a real reservation and checks command and diagnostic against distinct configured programs |
+| Complete, timed-out or failed output for any termination | Hook evidence and acceptance | `internal-fixture` observes setup admission or destroy classification after combining process and output evidence |
+| Arbitrary exit values | Integer and completion flag | `model-only` proves acceptance exactly on complete exit zero |
+| Subsequent machine observation around archive and close failures | Machine policy and independent evidence | `internal-fixture` checks retained details and both exit projections on either side of a repeated observation |
+| Three reads of one normalized path | Two byte versions across a parsed project or a seed and its aliases | `internal-fixture` compares acceptance and the unique fingerprint against 16 Lean rows in `environment-inputs.jsonl` |
+| Arbitrary read histories | Equality of digests for one path | `model-only` proves a differing read survives every suffix. Edits between observations are outside the model. |
+
+These checks exclude service readiness and OS process scheduling. Missing
+fixtures or malformed observations are `infrastructure-error`.
+
+| Pass | Score | Remaining design work |
+| --- | --- | --- |
+| Initial | 6/8 | #2 exposed command selection and #3 required a specific observation order. |
+| After reservations | 7/8 | #3 still allowed a machine refresh to discard a close failure. |
+| After separating exit evidence | 7/8 | #3 now surfaced in preparation. Two aliases could hide conflicting reads of the same file. |
+| After input consistency checks | 8/8 | A review from the calling code found no further decision that a caller had to duplicate. |
+| Recheck from the operating guide | 8/8 | Changing the service, forcing reset failure and interrupting a run confirmed the same boundaries. |
+
+The two 7/8 results describe different counterexamples. No change reversed
+an earlier decision. The last two passes used the same scope from selection
+through final delivery. The investment score uses repeated design reviews,
+proofs and regression tests as evidence of ongoing work. The fraction of
+engineering time spent on design was not measured.
+
+**Interface review.** The configuration reader owns table selection and
+the bytes it parsed. The resolver owns normalized file identity. A pool
+reservation binds the command, ID and diagnostic. The process supervisor
+establishes quiescence. The shell combines the latest machine decision
+with its own independent observations. These contracts explain how to
+change a hook, a process backend or an output destination without moving
+policy into their callers. The interface comments and the
+[operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+give the entry points for each decision.
+
+**Counterexamples.** The 108 hook cases now check distinct programs and
+phase codes. All 160 finalization observations agree with Lean. Before the
+change, 48 disagreed when the fixture repeated a machine observation.
+This is an internal ordering test. The public signal replay separately
+confirmed exit 130 in all 16 combinations. Eight of the 16 input histories
+were incorrectly accepted before repair. Two restored the parsed project
+after a conflicting read. Six changed a seed selected through aliases.
+All 16 now agree. Lean proves that a disagreement persists for arbitrary
+later reads. The guarded build took 7.02 s and peaked at 773,456 KiB.
+
+**Operational review.** SQLite and PostgreSQL 18.7 both produced one kill
+and one survivor in serial and parallel execution. Both rejected reset
+failure before running the mutant. Paired disposal diagnostics matched in
+ten SQLite cases and one PostgreSQL case. A project can change service
+provisioning while retaining the same command contract. This still relies
+on a faithful seed, isolated connection routing and project-side recovery
+after a crash.

@@ -226,6 +226,10 @@ jobs:
         run: rustup toolchain install
       - run: uv sync --frozen
       - run: cargo test --workspace
+      - name: Compare isolated SQLite runs with the Lean oracle
+        run: python tests/fixtures/database_isolation/replay.py target/debug/hoimin
+      - name: Compare environment hook lifecycles with the Lean oracle
+        run: python tests/fixtures/database_isolation/managed.py target/debug/hoimin
       - run: cargo test --locked -p hoimin-cli --example generate_cli_reference
       - name: Check generated CLI reference
         run: cargo run --locked -p hoimin-cli --example generate_cli_reference -- --check
@@ -1206,6 +1210,12 @@ jobs:
             HoiminOracle.MetricsValidationModel
             HoiminOracle.MetricsValidationCases
             WorkerMetricsAuditMain
+            HoiminOracle.DatabaseIsolationModel
+            HoiminOracle.ManagedEnvironmentModel
+            HoiminOracle.EnvironmentDisposalModel
+            DatabaseIsolationAuditMain
+            ManagedEnvironmentAuditMain
+            EnvironmentDisposalAuditMain
             HoiminOracle
             MultipleHandlerJoinAuditMain
             NestedMatchExitAuditMain
@@ -1354,6 +1364,9 @@ jobs:
             'generate_sampling|corpus/sampling.jsonl|sensitivity'
             'generate_reduce_spec|corpus/reduce-spec.jsonl|sensitivity'
             'generate_worker_metrics|corpus/worker-metrics.jsonl|sensitivity'
+            'generate_database_isolation|corpus/database-isolation.jsonl|sensitivity'
+            'generate_managed_environment|corpus/managed-environment.jsonl|sensitivity'
+            'generate_environment_disposal|corpus/environment-disposal.jsonl|sensitivity'
           )
           for entry in "${generators[@]}"; do
             IFS='|' read -r executable corpus sensitivity <<< "$entry"
@@ -1534,6 +1547,8 @@ jobs:
             lake exe generate_environment_fingerprint -- --check-relative-path corpus/relative-path.jsonl
           run_guard check-target-path \
             lake exe generate_environment_fingerprint -- --check-target-path corpus/target-path.jsonl
+          run_guard check-environment-inputs \
+            lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
           run_guard check-changed-config \
             lake exe generate_changed_context -- --check-config corpus/changed-config.jsonl
           run_guard check-selector-syntax \

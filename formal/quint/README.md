@@ -42,6 +42,49 @@ gap, closes it and retries both kinds of consumed IDs.
 These schedules constrain inputs and reuse the same model transitions to compute
 expectations. They avoid depending on chance to cover these paths.
 
+The simulation-only `database_isolation` model covers the project-side
+contract in [#1268](../../docs/development/work/database-isolation/README.md).
+It separates startup, commit, readback, reset, drain and disposal. The
+negative control skips the baseline reset. Deterministic tests also share
+a cell and retain a timed-out write. Terminal cleanup success and reported
+leaks intentionally end the trace. The independent Lean model proves
+per-cell preservation and noninterference for arbitrary peer updates.
+The companion `managed_environment` simulation separates reservation,
+hook completion, admission, child exit, global drain and per-handle
+destruction. It covers lazy allocation, shared shutdown after partial
+setup, quarantine and destruction failure. Its negative control admits
+an unseeded handle after the baseline. Keep the models and CLI observations
+aligned when changing this contract.
+
+The `environment_selection` simulation covers plain and named plans,
+project and dependency drift, rejection before provisioning and shutdown
+with either order of process and output completion. Its negative control
+ignores a changed seed. A second control accepts a restored file by
+checking only its last digest. The model remembers any observed conflict
+within a single preparation. The Lean model checks arbitrary selection names
+and file records. The run fingerprint corpus binds the name separately
+from the file digests.
+
+The `environment_disposal` simulation refines the destroy transition for
+two leases. It separates registration, the pre-spawn cutoff, child start,
+completion and loss of a waiter. The snapshot associates each outstanding
+ID with its cause, including timeouts and incomplete output. Tests reject
+exchanged IDs, erased causes and a hook that inherits the first test's
+output policy. The diagnostic tests enumerate two effect IDs, a missing
+reply and both matching and unrelated replies. They reject early release,
+a second attempt after a lost reply and duplicate deferral reasons.
+The [finalization cases](../../docs/development/work/database-isolation/README.md#cancellation-and-finalization)
+check that accepted cancellation survives archive and diagnostic failures.
+They also check that library errors remain observable and that an earlier
+cleanup receipt cannot suppress a later deferral.
+The [final output replay](../../docs/development/work/database-isolation/README.md#final-output-and-cleanup)
+covers the interval between accepting a machine event and returning
+from the loop. Negative controls lose an interrupt on output failure
+or allow a second removal attempt during recovery.
+A deliberately broken observer forgets
+an earlier failure. The [disposal replay](../../docs/development/work/database-isolation/README.md#disposal-replay)
+checks the Lean observation contract against actual child processes.
+
 For a model-to-implementation mismatch, see the developer skill
 [Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).
 For a new local installation, link it from the repository root.

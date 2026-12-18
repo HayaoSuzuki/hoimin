@@ -3288,6 +3288,38 @@ MODELS = (
             "ReleasePrivateDraftHandoffTest",
         ),
     ),
+    Model(
+        "database_isolation.qnt",
+        "database_isolation",
+        "database_isolation",
+        simulation_only=True,
+        simulation_mutant_step="skipBaselineResetStep",
+        test_suite=("database_isolation_test.qnt", "database_isolation_test"),
+    ),
+    Model(
+        "managed_environment.qnt",
+        "managed_environment",
+        "managed_environment",
+        simulation_only=True,
+        simulation_mutant_step="skipBaselineResetStep",
+        test_suite=("managed_environment_test.qnt", "managed_environment_test"),
+    ),
+    Model(
+        "environment_selection.qnt",
+        "environment_selection",
+        "environment_selection",
+        simulation_only=True,
+        simulation_mutant_step="omitSeedStep",
+        test_suite=("environment_selection_test.qnt", "environment_selection_test"),
+    ),
+    Model(
+        "environment_disposal.qnt",
+        "environment_disposal",
+        "environment_disposal",
+        simulation_only=True,
+        simulation_mutant_step="forgetFailureStep",
+        test_suite=("environment_disposal_test.qnt", "environment_disposal_test"),
+    ),
 )
 
 

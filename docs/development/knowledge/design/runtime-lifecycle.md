@@ -5,6 +5,38 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: environment-pool
+  resource: ../../../../crates/hoimin-cli/src/process/environment.rs
+  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
+  working_tree: clean
+- id: environment-disposal
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
+  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
+  working_tree: clean
+- id: environment-acknowledgement
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
+  revision: 81a3444208d0904b1852b674039624836a041f62
+  working_tree: clean
+- id: environment-final-output
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs
+  revision: 941869a15fefc7470911e18fa0848e4c6b758512
+  working_tree: clean
+- id: finalization-roots
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/roots.rs
+  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
+  working_tree: clean
+- id: environment-replay
+  resource: ../../../../tests/fixtures/database_isolation/managed.py
+  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
+  working_tree: clean
+- id: database-isolation
+  resource: ../../work/database-isolation/README.md
+  revision: 6810e352fd19cb1ee68d04b24612f5aa7b936037
+  working_tree: clean
+- id: database-guide
+  resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
+  revision: 6810e352fd19cb1ee68d04b24612f5aa7b936037
+  working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
   revision: c238fdeb27ace693f727859d61701325871a0b02
@@ -473,9 +505,8 @@ sources:
   sha256: d0ba6dbcdb372619e61909db4eb3fb08d90acfd6891b842fc23ca940d1a36498
 - id: issue-844-shell
   resource: ../../../../crates/hoimin-cli/src/shell.rs
-  revision: 1713c3a17face763839ecd93793db52de8147f3f
-  working_tree: modified
-  sha256: 790f2890e17fa91a9da4d776e1d101dc7f2975f7f80e5f764df309494c98635a
+  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
+  working_tree: clean
 - id: readme
   resource: ../../../user/guides/usage.md
   revision: 2831bde6adf75facf0a379b8a915267c278d8511
@@ -572,6 +603,70 @@ sources:
   working_tree: clean
   sha256: 38f792d82e4f83b1b1fd8f2ece294ca2a7428d8bd959f6fde9a5612d7a209692
 ---
+
+# Database isolation across test commands
+
+Workspace reset covers a copied, closed database file. For an external
+service the project defines the seed, connection routing and cleanup.
+The [operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+describes the configuration and limits. An ordinary failure inside the
+test can still count as a kill.[^database-guide]
+
+Only an explicit environment selection enables hooks. Verification inherits
+the selection saved by the plan. A managed worker reserves a fresh handle
+before creation. Its reservation selects the command and failure code
+together. All three hooks require complete output and exit zero.
+Test admission requires a successful create or reset,
+including before reuse after timeout.
+Preparation failure leaves the handle unavailable. Shutdown seals the
+pool before waiting. Only confirmed process and output quiescence permits
+destruction. A deferred drain can be observed again. Tracked cleanup work
+must settle before backend close. External writers and resources that
+outlive a crash require project-side recovery.[^environment-pool]
+
+The in-memory registry retains failures across shutdown observations.
+Dropping a waiter leaves registered tasks running. Only confirmed expiry
+before spawn permits another submission. When an observer cannot establish
+the outcome, the ID remains visible for recovery. The pool keeps typed
+issues until the shell renders them. A timeout preserves termination and
+output evidence separately from a missing receipt. The replay checks
+child starts and repeated snapshots, including observer cancellation and
+a cutoff affecting only one of two workers. Hook execution has its own
+context. An output close timeout preserves the known exit for both baseline
+and mutant origins.[^environment-disposal]
+
+A workspace receipt permits preparation of an `environment.destroy`
+diagnostic. Outer finalization may still dispatch it if no write has
+started and time remains. Only the matching write and flush acknowledgement
+releases the IDs. If the waiter is lost, a later flush cannot confirm
+the original delivery. Both paths retain unconfirmed IDs in the shell
+error and report a shared quiescence failure once in that error.
+The library returns those details even when the CLI exits 130. A later
+close timeout can still defer cleanup after successful removal of the
+delivery root. Refreshing the machine snapshot preserves archive,
+disposal and close failures already observed by the shell.[^environment-acknowledgement]
+
+The shell records the machine decision before dispatching the next effects.
+After an accepted interrupt during reset, a failure writing the final record,
+flushing it or removing the delivery root leaves the CLI status at 130
+with either archive choice.[^environment-final-output] A permanently
+unavailable writer can keep the CLI from displaying recovery details.[^database-guide]
+
+The shared-state controls reproduced both concurrent overwrite and serial
+residue. The models assume distinct resources and equivalent seeds.
+Quint samples interleavings. Lean proves local admission, lifetime bounds
+and quarantine.[^database-isolation] The managed SQLite replay checks
+the calls and verdicts, including Unix cancellation. The optional PostgreSQL
+replay covers serial and parallel execution, failed reset and distinct
+destroy failures on two workers.[^environment-replay]
+
+[^environment-final-output]: Final record and cleanup fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs`.
+[^environment-acknowledgement]: Generated delivery cases and writer fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics.rs`.
+[^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
+[^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
+[^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
+[^database-guide]: [Database and queue operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
+[^database-isolation]: [Design, observed schedules and model boundaries](../../work/database-isolation/README.md).
 
 # Native names and early copy admission (Issues #993 and #994)
 
@@ -724,14 +819,17 @@ The [shell module contract](../../../../crates/hoimin-cli/src/shell.rs) maps the
 current dispatch, completion-acceptance and finalization boundaries. Consult it
 before changing cancellation, deadlines or output failure handling; it points
 to the existing guide, native tests and model comparisons. `DiskLifecycle`
-controls safety admission, while `CleanupProgress` records local attempts and
-cannot authorize deletion. Task termination and buffered ownership recovery do
-not by themselves acknowledge completion to core.[^issue-844-shell]
+controls safety admission. `ExecutionFinalization` records each root request
+before removal, so recovery cannot repeat a rejected or outstanding attempt.
+It tracks writer release separately from deletion.[^finalization-roots]
+Task termination and buffered ownership recovery do not by themselves
+acknowledge completion to core.[^issue-844-shell]
 
-This is a documentation change verified against the implementation, not a new
-shutdown guarantee or a fresh proof of Rust/OS behavior. Existing model and
-platform evidence above retains its original scope.
+The [final output replay](../../work/database-isolation/README.md#final-output-and-cleanup)
+checks both observations on the Unix shell. The model assumes reliable
+process supervision and does not establish OS cleanup guarantees.[^database-isolation]
 
+[^finalization-roots]: Execution and delivery root ownership in `crates/hoimin-cli/src/shell/finalization/roots.rs`.
 [^issue-844-shell]: [Shell coordination contract](../../../../crates/hoimin-cli/src/shell.rs).
 
 # Process lifecycle API (Issue #858)
@@ -744,7 +842,8 @@ acknowledge termination, reap or output collection.[^issue-858-process]
 
 `drain_for_shutdown` observes tracked activity and then attempts backend close
 within the remaining shutdown budget. Callers coordinate dispatch, in-flight
-setup and cancellation; the observation does not prevent later work. Reap and
+setup and cancellation. Unmanaged requests remain reusable. The managed
+worker pool closes permanently across handler clones.[^environment-pool] Reap and
 output-quiescence evidence remain distinct from output validity and secondary
 close errors. A close timeout does not erase already-observed drain evidence
 and does not preempt blocking cleanup.[^issue-858-process]

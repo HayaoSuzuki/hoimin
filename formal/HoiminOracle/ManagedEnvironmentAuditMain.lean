@@ -1,0 +1,112 @@
+import HoiminOracle.ManagedEnvironmentModel
+import Lean.Data.Json
+
+open Lean HoiminOracle.ManagedEnvironment
+
+structure Case where
+  name : String
+  workers : List (List Event)
+  deriving Inhabited
+
+def base : List Event := [.create, .seeded, .launch, .pass]
+def reuse (result : Event) : List Event := [.reset, .seeded, .launch, result]
+def finish (es : List Event) : List Event := es ++ [.destroy, .removed]
+def normal := base ++ reuse .pass ++ reuse .kill
+
+def schedules : List Case := [
+  ⟨"serial", [finish normal]⟩,
+  ⟨"parallel", [finish (base ++ reuse .pass), finish [.create, .seeded, .launch, .kill]]⟩,
+  ⟨"timeout", [finish (base ++ reuse .timeout ++ reuse .kill)]⟩,
+  ⟨"create", [finish [.create, .failed]]⟩,
+  ⟨"reset", [finish (base ++ [.reset, .failed])]⟩,
+  ⟨"hookTimeout", [finish (base ++ [.reset, .failed])]⟩,
+  ⟨"destroy", [normal ++ [.destroy, .leak]]⟩,
+  ⟨"cancel", [finish (base ++ [.reset, .reaped])]⟩]
+
+def gate : Event → Gate
+  | .reaped => .closed
+  | .destroy | .leak | .removed => .drained
+  | _ => .accepting
+
+def replay (es : List Event) : Option Slot :=
+  es.foldlM (fun s e => step (gate e) s e) Slot.unused
+
+def observable : Event → Option String
+  | .create => some "create" | .reset => some "reset"
+  | .launch => some "test" | .destroy => some "destroy" | _ => none
+
+def observations (worker : Nat) (es : List Event) : List (List String) := Id.run do
+  let mut baseline := worker == 0
+  let mut rows := []
+  for e in es do
+    if let some phase := observable e then
+      let hook := phase != "test"
+      let view := commandView "project" "worker" (if baseline then none else some "mutant") hook
+      rows := [phase, view.cwd, view.root, view.mutant.getD "none"] :: rows
+      if !hook then baseline := false
+  return rows.reverse
+
+def expected (c : Case) : Json := Id.run do
+  let es := c.workers.flatten
+  let code : Nat := if es.contains .reaped then 130
+    else if es.contains .failed || es.contains .leak then 2
+    else if es.contains .timeout then 4 else 0
+  let results := es.filterMap fun e => match e with
+    | .pass => some "survived" | .kill => some "killed"
+    | .timeout => some "timeout" | _ => none
+  -- In this two-candidate fixture, SIGINT drains the remaining selection.
+  -- A fatal reset only closes the already announced mutant.
+  let statuses := if es.contains .reaped then ["not_run", "not_run"]
+    else if es.contains .failed && es.contains .reset then ["not_run"]
+    else results.drop 1
+  return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
+    ("id", toJson c.name), ("exit", toJson code),
+    ("calls", toJson (c.workers.zipIdx.map (fun (es, w) => observations w es))),
+    ("results", toJson statuses)]
+
+def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
+
+def inputCorpus : String := Id.run do
+  let mut rows := []
+  for path in ["pyproject.toml", "seed.sql"] do
+    for a in [0, 1] do
+      for b in [0, 1] do
+        for c in [0, 1] do
+          let row := Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+            ("path", toJson path), ("reads", toJson [a,b,c]),
+            ("accepted", toJson (consistent a [b,c]))]
+          rows := (row.compress ++ "\n") :: rows
+  return String.join rows.reverse
+
+def sensitivity : Bool :=
+  let read : ReadProject := fun _ => some ("project", [("seed", "old")])
+  let hook := commandView "project" "worker" (some "mutant") true
+  let lastOnly := fun (first : Nat) (later : List Nat) => later.getLast? == some first
+  consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
+  decide (hook ≠ {hook with root := hook.cwd}) &&
+  decide (hook ≠ {hook with mutant := some "mutant"}) &&
+  verifyEnvironment read .plain &&
+  verifyEnvironment read (.managed ⟨"database", "project", [("seed", "old")]⟩) &&
+  !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
+  decide (certify .closed 0 true false = .closed) &&
+  decide (certify .closed 0 true true = .drained) &&
+  schedules.all (fun c => c.workers.all fun es =>
+    replay es == some (if es.contains .leak then Slot.leaked else .done)) &&
+  (replay (base ++ [.launch])).isNone &&
+  (replay (base ++ reuse .timeout ++ [.launch])).isNone &&
+  (replay [.create, .failed, .launch]).isNone &&
+  (replay (base ++ [.reset, .failed, .kill])).isNone &&
+  (replay (finish base ++ [.destroy])).isNone &&
+  (step .closed .ready .launch).isNone && (step .closed .dirty .destroy).isNone &&
+  (step .drained .running .destroy).isNone
+
+def main (args : List String) : IO UInt32 := do
+  let args := if args.head? = some "--" then args.drop 1 else args
+  if !sensitivity then return 1
+  match args with
+  | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
+  | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
+  | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
+  | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
+  | ["--sensitivity"] => return 0
+  | _ => return 2

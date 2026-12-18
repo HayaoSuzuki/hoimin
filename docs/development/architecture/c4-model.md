@@ -345,8 +345,11 @@ JSON delivery spool. Candidate bodies, captured process output and consumer-side
 data still have their own memory costs.
 
 `DiskLifecycle` owns admission for dispatch, cleanup and final acknowledgement.
-The shell's `CleanupProgress` records attempts, including rejected attempts, and
-cannot authorize removal. A shared immutable workspace manifest contains path,
+`ExecutionFinalization` records each root request before awaiting removal.
+Both the normal path and recovery respect a rejected or outstanding request.
+The shell saves the machine's exit policy after each accepted transition
+so final output errors preserve an accepted interrupt.
+A shared immutable workspace manifest contains path,
 size and digest metadata; sharing it does not grant cleanup authority or own a
 copy reservation.
 

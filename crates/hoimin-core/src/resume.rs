@@ -28,6 +28,7 @@ pub struct FingerprintInput {
     pub sources: Vec<SourceHash>,
     pub fingerprint_inputs: Vec<FingerprintInputFile>,
     pub environment: crate::EnvironmentSnapshot,
+    pub worker_environment: Option<String>,
     pub targets: Vec<TargetSlice>,
     pub import_roots: Vec<Utf8PathBuf>,
     pub source_roots: Vec<Utf8PathBuf>,
@@ -56,6 +57,7 @@ impl FingerprintInput {
             sources,
             fingerprint_inputs: config.fingerprint_inputs.clone(),
             environment: config.environment.clone(),
+            worker_environment: config.worker_environment.clone(),
             targets,
             operators: config.operators.names(),
             profile: config.profile,
@@ -135,6 +137,9 @@ fn fingerprint_preimage(input: &FingerprintInput) -> Vec<u8> {
         }
     }
     encoder.field(13, &environment.bytes);
+    if let Some(name) = &input.worker_environment {
+        encoder.field(14, name.as_bytes());
+    }
     encoder.bytes
 }
 

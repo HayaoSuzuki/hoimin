@@ -877,7 +877,7 @@ mod coverage_tests {
         drop(run);
         let (result, ()) = completed.unwrap();
         ReportObservation {
-            result,
+            result: result.into_result(),
             retained_delivery,
             acknowledged,
         }
@@ -1066,7 +1066,7 @@ mod coverage_tests {
         drop(run);
         controller.await.unwrap();
         let (result, ()) = completed.unwrap();
-        (result, observed.max_process_tasks())
+        (result.into_result(), observed.max_process_tasks())
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

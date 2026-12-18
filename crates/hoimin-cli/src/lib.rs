@@ -6,6 +6,7 @@ mod artifacts;
 mod baseline_output;
 pub mod cli;
 mod copy_policy;
+mod environment_config;
 mod file_links;
 mod fingerprint_env;
 pub mod fingerprint_inputs;
@@ -85,7 +86,7 @@ where
             };
             shell::run_loop_with_report(config, stdout, stderr, report_out)
                 .await
-                .unwrap_or(2)
+                .exit_code
         }
         Ok(cli::ParsedCommand::Progress(args)) => command_result(
             progress::run(args, &mut stdout, &mut stderr).map(|()| 0),
@@ -137,7 +138,7 @@ where
                     args.report_out,
                 )
                 .await
-                .unwrap_or(2)
+                .exit_code
             }
         }
         Err(cli::CliError::Clap(mut error)) => {

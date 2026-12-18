@@ -227,6 +227,9 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_sampling": "corpus/sampling.jsonl",
     "generate_reduce_spec": "corpus/reduce-spec.jsonl",
     "generate_worker_metrics": "corpus/worker-metrics.jsonl",
+    "generate_database_isolation": "corpus/database-isolation.jsonl",
+    "generate_managed_environment": "corpus/managed-environment.jsonl",
+    "generate_environment_disposal": "corpus/environment-disposal.jsonl",
 }
 LEAN_SENSITIVITY_EXECUTABLES = {
     name
@@ -2244,6 +2247,11 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "generate_environment_fingerprint",
             "--check-target-path",
             "corpus/target-path.jsonl",
+        ),
+        (
+            "generate_managed_environment",
+            "--check-inputs",
+            "corpus/environment-inputs.jsonl",
         ),
         ("generate_changed_context", "--check-config", "corpus/changed-config.jsonl"),
         (

@@ -116,6 +116,9 @@ pub enum ProcessOutputState {
     CloseTimedOut,
 }
 
+/// Shared by the normal cleanup receipt and the outer shutdown reporter.
+pub const ENVIRONMENT_DESTROY_CODE: &str = "environment.destroy";
+
 pub const PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE: &str = "process.output.close.timeout";
 
 impl ProcessOutputState {
@@ -361,6 +364,11 @@ pub enum RunEvent {
     SessionFinished(SessionFinished),
     OutputEmitted(OutputEmitted),
     CleanupFinished(CleanupFinished),
+    /// The workspace was released, but project-owned resources may remain.
+    EnvironmentCleanupFailed {
+        cleanup: CleanupFinished,
+        message: String,
+    },
     EffectFailed(EffectFailed),
     DiskStopRequested(DiskStopRequested),
     DeadlineReached,

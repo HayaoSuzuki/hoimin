@@ -73,6 +73,8 @@ private def cases : List Case :=
   , one "source-root-order" { sample with sourceRoots := sample.sourceRoots.reverse } 12
   , one "environment-untracked" { sample with environment := .untracked } 13
   , one "environment-digest" { sample with environment := .captured ["A", "B_1"] (labelHash 'a') } 13
+  , one "worker-database" { sample with workerEnvironment := some "database" } 14
+  , one "worker-queue" { sample with workerEnvironment := some "queue" } 14
   , one "environment-names" { sample with environment := .captured ["A", "C"] (labelHash 'c') } 13
   ]
 
@@ -120,7 +122,9 @@ private def inputJson (input : Input) : Lean.Json :=
     , ("profile", .str (match input.profile with | .full => "full" | .focused => "focused"))
     , ("fingerprint_inputs", jsonArray (fun file => jsonObj [("path", .str file.path), ("hash", .str file.hash)])
         input.inputFiles)
-    ])
+    ] ++ (match input.workerEnvironment with
+      | none => []
+      | some name => [("worker_environment", .str name)]))
 
 private def hex (data : Bytes) : String :=
   let digit := fun n => Char.ofNat (if n < 10 then 48 + n else 87 + n)
@@ -132,8 +136,9 @@ def corpus : String :=
 
 def sensitivity : IO UInt32 := do
   for item in cases do
-    let actual := ((sections sample).zip (sections item.input)).filterMap fun (before, after) =>
+    let common := ((sections sample).zip (sections item.input)).filterMap fun (before, after) =>
       if before.2 != after.2 then some before.1 else none
+    let actual := common ++ ((sections item.input).drop (sections sample).length).map Prod.fst
     if actual != item.changed then
       IO.eprintln s!"run fingerprint {item.id}: expected changed tags {item.changed}, found {actual}"
       return 1
@@ -151,6 +156,7 @@ def sensitivity : IO UInt32 := do
           | .windows units => .unix (units.map (· % 256))
           | other => other })
     , ("include_max_mutants", fun input => preimage input ++ littleEndian 8 input.limits.maxMutants)
+    , ("omit_worker_environment", fun input => preimage { input with workerEnvironment := none })
     , ("omit_environment_digest", fun input => preimage { input with environment := match input.environment with
           | .untracked => .untracked
           | .captured names _ => .captured names "" })

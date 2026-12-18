@@ -8,7 +8,7 @@
 //!
 //! Cancellation requests, lifecycle results, drain evidence and backend release
 //! serve different purposes. [`ProcessHandler::drain_for_shutdown`] observes
-//! tracked process/output activity and then attempts backend close; it does not
+//! tracked activity, releases managed environments, then attempts backend close. It does not
 //! stop dispatch or send cancellation requests. The caller must coordinate new
 //! dispatch and in-flight setup: an idle observation cannot prevent later work.
 //! A successful process result alone does not prove tree quiescence on every
@@ -29,10 +29,14 @@
 //! [development guide]: https://github.com/HayaoSuzuki/hoimin/blob/main/docs/development/guides/contributing.md#shutdown-deadline-invariants
 
 mod blocking;
+mod environment;
 mod output;
 mod root;
 
+pub use environment::{DisposalIssue, EnvironmentIssue};
+
 use std::borrow::Borrow;
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::future::Future;
 use std::process::Stdio;
@@ -234,7 +238,7 @@ pub struct ProcessRequest {
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
     run_deadline: Option<tokio::time::Instant>,
-    environment: Option<CommandEnvironment>,
+    environment: Option<BTreeMap<OsString, OsString>>,
     output_budget: Option<Arc<DiskWriteBudget>>,
 }
 
@@ -259,9 +263,12 @@ impl ProcessRequest {
         self
     }
 
+    /// Bind both parts of the command together. Spawn, diagnostics and hook
+    /// metadata all use the same working directory after this call.
     #[must_use]
     pub fn with_environment(mut self, environment: CommandEnvironment) -> Self {
-        self.environment = Some(environment);
+        self.process.cwd = environment.cwd;
+        self.environment = Some(environment.env);
         self
     }
 
@@ -275,6 +282,9 @@ impl ProcessRequest {
 #[derive(Clone, Debug)]
 enum ExecutionContext {
     Probe(hoimin_core::ProbeContext),
+    /// Hooks run inside an existing lease. They cannot reserve a worker or
+    /// inherit the result policy of the test which first acquired the lease.
+    EnvironmentHook,
     Baseline(hoimin_core::BaselineContext),
     Mutant(hoimin_core::MutantContext),
 }
@@ -282,7 +292,7 @@ enum ExecutionContext {
 impl ExecutionContext {
     fn worker(&self) -> Option<u32> {
         match self {
-            Self::Probe(_) => None,
+            Self::Probe(_) | Self::EnvironmentHook => None,
             Self::Baseline(value) => Some(value.worker),
             Self::Mutant(value) => Some(value.worker),
         }
@@ -290,7 +300,7 @@ impl ExecutionContext {
 
     fn mutant_id(&self) -> Option<&str> {
         match self {
-            Self::Probe(_) | Self::Baseline(_) => None,
+            Self::Probe(_) | Self::Baseline(_) | Self::EnvironmentHook => None,
             Self::Mutant(value) => Some(&value.mutant_id),
         }
     }
@@ -331,10 +341,11 @@ pub enum ProcessError {
 
 /// Runs owned process lifecycles; clones share backend and shutdown evidence.
 ///
-/// The caller owns dispatch admission and cancellation policy. This handler's
-/// drain report is an observation, not a gate preventing future requests.
+/// The caller owns dispatch and cancellation. Shutdown permanently closes
+/// managed worker admission across clones. Unmanaged requests remain reusable.
 #[derive(Clone, Debug)]
 pub struct ProcessHandler {
+    environments: Option<Arc<environment::Pool>>,
     backend: ResourceBackend,
     backend_close: Arc<tokio::sync::Mutex<()>>,
     output_dir: Utf8PathBuf,
@@ -399,6 +410,9 @@ impl BackendClosePause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
+    /// Snapshot of outstanding or failed releases, including their environment IDs.
+    /// A later snapshot replaces this one. Terminal failures remain visible.
+    pub environment_errors: Vec<EnvironmentIssue>,
     /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
     pub all_reaped: bool,
@@ -408,6 +422,45 @@ pub struct ProcessDrainReport {
     /// Backend-close, close-task join or close-wait timeout errors after activity settled.
     /// Empty does not by itself prove close was attempted or process/output drain succeeded.
     pub secondary_errors: Vec<String>,
+}
+
+/// Issued only for a sealed pool with confirmed process and output quiescence.
+/// Register destruction synchronously, independent of cancelled test admission.
+struct Cleanup<'a> {
+    handler: &'a ProcessHandler,
+    deadline: tokio::time::Instant,
+}
+
+/// Only a positive pre-spawn cutoff permits another attempt.
+enum CleanupOutcome {
+    Deferred(Box<ProcessRequest>),
+    Finished(Result<ProcessFinished, EffectFailed>),
+}
+
+impl Cleanup<'_> {
+    /// Registration and result publication belong to the supervised task.
+    /// Dropping the drain waiter leaves both the task and its accounting intact.
+    fn submit(
+        &self,
+        mut request: Box<ProcessRequest>,
+        publish: impl FnOnce(CleanupOutcome) + Send + 'static,
+    ) {
+        request.cancellation = ProcessCancellation::new();
+        request.start_gate = None;
+        request.run_deadline = Some(self.deadline);
+        let handler = self.handler.clone();
+        let activity = ActiveCounter::enter(Arc::clone(&handler.active_lifecycles));
+        tokio::spawn(async move {
+            let _activity = activity;
+            let outcome = match handler.run_owned((*request).clone()).await {
+                Err(error) if error.failure.code() == PROCESS_RUN_DEADLINE_BEFORE_SPAWN => {
+                    CleanupOutcome::Deferred(request)
+                }
+                result => CleanupOutcome::Finished(result),
+            };
+            publish(outcome);
+        });
+    }
 }
 
 struct ActiveCounter<C: Borrow<AtomicUsize>>(C);
@@ -473,6 +526,7 @@ impl ProcessHandler {
     pub fn new(backend: ResourceBackend, output_dir: Utf8PathBuf) -> Self {
         Self {
             backend,
+            environments: None,
             backend_close: Arc::new(tokio::sync::Mutex::new(())),
             output_dir,
             output_budget: None,
@@ -581,11 +635,16 @@ impl ProcessHandler {
     /// calling. Owned tasks count as active from the first poll of `run`, including
     /// queued work and setup. The shell registers earlier, before submitting its
     /// worker task. A detached supervisor stays active through destruction.
-    /// This method neither cancels requests nor seals the handler against later runs.
+    /// Draining permanently stops new managed reservations. Once process and
+    /// output drain are confirmed, each allocation may start destroy at most
+    /// once. A deadline before spawn leaves work for a later funded drain.
+    /// Dropping this waiter does not stop registered cleanup. Later calls
+    /// observe the same failures and never retry a possibly started command.
+    /// Unmanaged requests and probes remain the caller's responsibility.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
-    /// close wait under one deadline. Pass the remaining duration of an existing
-    /// shutdown deadline, rather than restarting its grace period. This is an async
+    /// environment destruction and close under one deadline. Pass the time
+    /// remaining on the existing shutdown deadline. This is an async
     /// waiting deadline and a cutoff for starting backend close. A close already
     /// running can retain the backend after timeout while its blocking call finishes.
     /// Concurrent drains wait for that call within their own deadlines before retrying.
@@ -599,6 +658,64 @@ impl ProcessHandler {
     }
 
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
+        match &self.environments {
+            Some(pool) => pool.shutdown(self, deadline).await,
+            None => self.finish_shutdown(deadline).await,
+        }
+    }
+
+    /// Only a quiet, funded supervisor can admit a batch of cleanup commands.
+    async fn authorize_cleanup(
+        &self,
+        deadline: tokio::time::Instant,
+    ) -> Result<Cleanup<'_>, ProcessDrainReport> {
+        let Some(report) = self.observe_shutdown(deadline).await else {
+            return Err(ProcessDrainReport::default());
+        };
+        if !report.all_reaped
+            || !report.output_drains_joined
+            || tokio::time::Instant::now() >= deadline
+        {
+            return Err(self.close_after_drain(report, deadline).await);
+        }
+        Ok(Cleanup {
+            handler: self,
+            deadline,
+        })
+    }
+
+    async fn finish_shutdown(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
+        match self.observe_shutdown(deadline).await {
+            Some(report) => self.close_after_drain(report, deadline).await,
+            None => ProcessDrainReport::default(),
+        }
+    }
+
+    async fn close_after_drain(
+        &self,
+        mut report: ProcessDrainReport,
+        deadline: tokio::time::Instant,
+    ) -> ProcessDrainReport {
+        report
+            .secondary_errors
+            .extend(self.close_backend_before(deadline).await);
+        report
+    }
+
+    fn completion_evidence(&self) -> ProcessDrainReport {
+        ProcessDrainReport {
+            all_reaped: !self.process_reap_failed.load(Ordering::Acquire),
+            output_drains_joined: !self.output_drain_failed.load(Ordering::Acquire),
+            ..ProcessDrainReport::default()
+        }
+    }
+
+    fn confirmed_completion(&self, result: &ProcessFinished) -> bool {
+        let evidence = self.completion_evidence();
+        result.output_state.is_complete() && evidence.all_reaped && evidence.output_drains_joined
+    }
+
+    async fn observe_shutdown(&self, deadline: tokio::time::Instant) -> Option<ProcessDrainReport> {
         loop {
             let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
             #[cfg(test)]
@@ -609,24 +726,10 @@ impl ProcessHandler {
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
             if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
-                let all_reaped = !self.process_reap_failed.load(Ordering::Acquire);
-                let output_drains_joined = !self.output_drain_failed.load(Ordering::Acquire);
-                return ProcessDrainReport {
-                    all_reaped,
-                    output_drains_joined,
-                    secondary_errors: self
-                        .close_backend_before(deadline)
-                        .await
-                        .into_iter()
-                        .collect(),
-                };
+                return Some(self.completion_evidence());
             }
             if tokio::time::Instant::now() >= deadline {
-                return ProcessDrainReport {
-                    all_reaped: false,
-                    output_drains_joined: false,
-                    secondary_errors: Vec::new(),
-                };
+                return None;
             }
             tokio::time::sleep_until(
                 deadline.min(tokio::time::Instant::now() + Duration::from_millis(10)),
@@ -742,6 +845,11 @@ impl ProcessHandler {
         match tokio::spawn(
             async move {
                 let _activity = activity;
+                if let Some(pool) = &self.environments
+                    && let Some(worker) = request.process.context.worker()
+                {
+                    return pool.run(&self, worker, request).await;
+                }
                 self.run_owned(request).await
             }
             .in_current_span(),
@@ -837,13 +945,9 @@ impl ProcessHandler {
 
         let mut command = Command::new(program);
         command.args(arguments);
+        command.current_dir(&process.cwd);
         if let Some(environment) = environment {
-            command
-                .current_dir(environment.cwd)
-                .env_clear()
-                .envs(environment.env);
-        } else {
-            command.current_dir(&process.cwd);
+            command.env_clear().envs(environment);
         }
         command
             .env("PYTHONDONTWRITEBYTECODE", "1")
@@ -1687,8 +1791,10 @@ fn combine_process_and_output(
         Ok(termination) => match output {
             Ok(output) => Ok((termination, output, ProcessOutputState::Complete)),
             Err(error)
-                if matches!(context, ExecutionContext::Mutant(_))
-                    && output_close_timed_out(&error) =>
+                if matches!(
+                    context,
+                    ExecutionContext::Mutant(_) | ExecutionContext::EnvironmentHook
+                ) && output_close_timed_out(&error) =>
             {
                 Ok((
                     termination,

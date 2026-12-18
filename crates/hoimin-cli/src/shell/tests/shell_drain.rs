@@ -1,5 +1,6 @@
 //! Replay the shell admission check across inner drain and outer recovery.
 use super::*;
+use hoimin_core::disk::DiskComponentState;
 use serde::Deserialize;
 
 /// Compare actual registrations across all handler clones with the ordered

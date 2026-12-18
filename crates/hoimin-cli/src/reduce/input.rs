@@ -161,6 +161,9 @@ impl Input {
         .await
         .map_err(|e| e.to_string())?;
         check_waiter()?;
+        if config.worker_environment.is_some() {
+            return Err("reduce does not support plans with worker environments".into());
+        }
         let ids: BTreeSet<_> = args.candidate.iter().collect();
         let candidates = plan
             .manifest

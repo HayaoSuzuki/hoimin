@@ -5,6 +5,14 @@ description: 複数のinclude globを一度のディレクトリ走査で解決�
 status: draft
 source_revision: 165a2d284a1af92eb02ffd214ba8c0070c2f3808
 sources:
+  - id: environment-config
+    resource: ../../../../crates/hoimin-cli/src/environment_config.rs
+    revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
+    working_tree: clean
+  - id: environment-resolution
+    resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
+    revision: 95773541148891c3d54664e64514cb2428ef358b
+    working_tree: clean
   - id: design
     resource: ../../work/designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
     revision: 67b82d65bfa6f4c13b7476531161c1852be50381
@@ -31,6 +39,28 @@ sources:
     working_tree: modified
     sha256: bca74014f517c33728e844b9e876a77b24ef3025c7e42fc75afb89d5849580f1
 ---
+
+# Managed environment configuration
+
+Without `--environment`, hook configuration is never read. A selected name
+resolves one table in `pyproject.toml`. The entire file contributes one
+BLAKE3 record even when explicit selectors also match it. Execution reads
+commands from bytes matching that record. Plans save the selected name
+separately from inherited variable metadata.[^environment-config]
+
+The table's required `inputs` array declares exact project-relative paths
+to scripts, seed files and other dependencies. Empty arrays are valid.
+The resolver merges these with explicit files and glob matches. Repeated
+exact reads of the same normalized path must agree. A later read of the
+original bytes cannot cancel a conflict. Glob discovery contributes a
+path only. The parsed project digest must also agree with any separate
+read of that file. This check covers observed bytes only. Verification
+and preflight check the resulting records before dispatch.
+See [worker lifecycle](runtime-lifecycle.md#database-isolation-across-test-commands)
+for the boundary between execution and service state.[^environment-resolution]
+
+[^environment-config]: [Environment configuration](../../../../crates/hoimin-cli/src/environment_config.rs).
+[^environment-resolution]: [Input resolution](../../../../crates/hoimin-cli/src/fingerprint_inputs.rs).
 
 # Worker root ownership (Issue #949)
 

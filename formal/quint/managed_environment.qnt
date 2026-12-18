@@ -1,0 +1,116 @@
+// Each allocated handle names a distinct cell (see database_isolation).
+// A hook's observable success certifies the seed. The process gate checks
+// cancellation again between hook completion and the actual test spawn.
+module managed_environment {
+  type Phase = Baseline | Testing | Stopping | Drained
+  type Slot = Unused | Creating | Resetting | Ready | Running | Dirty
+            | Expired | Quarantined | Destroying | Done | Leaked
+  type State = { phase: Phase, slot: int -> Slot, seeded: int -> bool,
+    creates: int -> int, destroys: int -> int, errors: int, kills: int,
+    detections: int, stale: bool }
+  pure val workers = Set(0, 1)
+  var s: State
+
+  action init = s' = {phase: Baseline, slot: workers.mapBy(_ => Unused),
+    seeded: workers.mapBy(_ => false), creates: workers.mapBy(_ => 0),
+    destroys: workers.mapBy(_ => 0), errors: 0, kills: 0, detections: 0, stale: false}
+
+  pure def busy(t: Slot): bool = Set(Creating, Resetting, Ready, Running).contains(t)
+  val quiet = workers.forall(w => not(busy(s.slot.get(w))))
+  def openFor(w: int): bool = s.phase == Testing or (s.phase == Baseline and w == 0)
+  def at(w: int, t: Slot): State = s.with("slot", s.slot.set(w, t))
+
+  action reserve(w: int): bool = all {
+    openFor(w),
+    val t = s.slot.get(w)
+    all {
+      Set(Unused, Dirty, Expired).contains(t),
+      s' = if (t == Unused) at(w, Creating).with("creates", s.creates.set(w, s.creates.get(w)+1))
+           else at(w, Resetting)
+    }
+  }
+  action prepared(w: int, ok: bool, skip: bool): bool = all {
+    openFor(w), Set(Creating, Resetting).contains(s.slot.get(w)),
+    s' = if (ok) at(w, Ready).with("seeded", s.seeded.set(w, not(skip)))
+         else at(w, Quarantined).with("errors", s.errors+1).with("phase", Stopping)
+  }
+  action launch(w: int): bool = all {
+    openFor(w), s.slot.get(w) == Ready,
+    s' = at(w, Running).with("stale", s.stale or not(s.seeded.get(w)))
+      .with("seeded", s.seeded.set(w, false))
+  }
+  type Result = Pass | Fail | Timeout
+  action finish(w: int, result: Result): bool = all {
+    openFor(w), s.slot.get(w) == Running,
+    val hit = s.phase == Testing and result == Fail
+    s' = at(w, if (result == Timeout) Expired else Dirty)
+      .with("phase", if (s.phase == Baseline and result != Pass) Stopping else Testing)
+      .with("kills", if (hit) s.kills+1 else s.kills)
+      .with("detections", if (result == Fail and s.phase != Baseline) s.detections+1 else s.detections)
+  }
+  action stop = all {
+    s.phase == Testing or s.phase == Baseline, s' = s.with("phase", Stopping)
+  }
+  action reap(w: int): bool = all {
+    s.phase == Stopping, busy(s.slot.get(w)), s' = at(w, Quarantined)
+  }
+  action drain = all { s.phase == Stopping, quiet, s' = s.with("phase", Drained) }
+  action destroy(w: int): bool = all {
+    s.phase == Drained, Set(Quarantined, Dirty, Expired).contains(s.slot.get(w)),
+    s' = at(w, Destroying).with("destroys", s.destroys.set(w, s.destroys.get(w)+1))
+  }
+  action disposed(w: int, ok: bool): bool = all {
+    s.slot.get(w) == Destroying,
+    s' = if (ok) at(w, Done) else at(w, Leaked).with("errors", s.errors+1)
+  }
+
+  // -1 denotes the original project. Worker identity survives a cwd change.
+  pure def view(w: int, hook: bool, mutant: bool, useCwd: bool): { cwd: int, root: int, mutant: bool } = {
+    val cwd = if (hook) -1 else w
+    { cwd: cwd, root: if (useCwd) cwd else w, mutant: not(hook) and mutant }
+  }
+  pure def validView(w: int, useCwd: bool): bool = {
+    val hook = view(w, true, true, useCwd)
+    val test = view(w, false, true, useCwd)
+    all { hook.cwd == -1, hook.root == w, not(hook.mutant),
+      test.cwd == w, test.root == hook.root, test.mutant,
+      not(view(w, false, false, useCwd).mutant) }
+  }
+  val started = s.slot.get(0) == Running
+  val overlap = workers.forall(w => s.slot.get(w) == Running)
+  val interrupted = workers.exists(w => s.slot.get(w) == Expired)
+  val quarantined = workers.exists(w => s.slot.get(w) == Quarantined)
+  val cancelling = s.phase == Stopping and not(quiet)
+  val partial = s.errors > 0 and s.slot.get(0) == Quarantined
+  val released = workers.exists(w => s.slot.get(w) == Done)
+  val leaked = workers.exists(w => s.slot.get(w) == Leaked)
+  val detected = s.kills > 0
+  val Safety = all {
+    not(s.stale), s.kills == s.detections,
+    s.phase == Baseline implies (s.slot.get(1) == Unused and s.kills == 0),
+    (s.errors > 0 or quarantined) implies Set(Stopping, Drained).contains(s.phase),
+    s.phase == Drained implies quiet,
+    leaked implies s.errors > 0,
+    workers.forall(w => all {
+      s.creates.get(w) == (if (s.slot.get(w) == Unused) 0 else 1),
+      s.destroys.get(w) <= s.creates.get(w),
+      s.destroys.get(w) > 0 implies s.phase == Drained,
+      s.slot.get(w) == Ready implies s.seeded.get(w),
+      Set(Destroying, Done, Leaked).contains(s.slot.get(w)) iff s.destroys.get(w) == 1
+    })
+  }
+  action skipBaselineResetStep =
+    if (s.slot.get(0) == Creating) prepared(0, true, false)
+    else if (s.slot.get(0) == Ready) launch(0)
+    else if (started) finish(0, Pass)
+    else if (s.slot.get(0) == Resetting) prepared(0, true, true)
+    else reserve(0)
+
+  action advance(w: int): bool = any {
+    reserve(w), prepared(w, true, false), prepared(w, false, false), prepared(w, true, false), launch(w),
+    finish(w, Pass), all { s.phase == Testing, finish(w, Fail) },
+    all { s.phase == Testing, finish(w, Timeout) },
+    reap(w), destroy(w), disposed(w, true), disposed(w, false)
+  }
+  action step = any { advance(0), advance(1), advance(0), advance(1), advance(0), advance(1), stop, drain }
+}

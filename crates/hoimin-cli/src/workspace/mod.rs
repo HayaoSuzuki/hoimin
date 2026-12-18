@@ -667,6 +667,57 @@ pub struct CommandEnvironment {
     pub env: BTreeMap<OsString, OsString>,
 }
 
+impl CommandEnvironment {
+    const ENVIRONMENT_ID: &str = "HOIMIN_ENVIRONMENT_ID";
+
+    /// Hooks use original code and imports, but retain the workspace's
+    /// identity. A hook never receives a mutant ID, even on a reset.
+    pub(crate) fn for_hook(
+        project: &Utf8Path,
+        worker: &Utf8Path,
+        run_id: &str,
+        environment_id: &str,
+    ) -> Self {
+        let mut hook = Self {
+            cwd: project.to_owned(),
+            env: std::env::vars_os().collect(),
+        };
+        Self::write_identity(&mut hook.env, worker, run_id, None);
+        Self::bind_environment(&mut hook.env, environment_id);
+        hook
+    }
+
+    /// A workspace test runs in the same directory that identifies its worker.
+    pub(crate) fn set_execution_metadata(&mut self, run_id: &str, mutant_id: Option<&str>) {
+        Self::write_identity(&mut self.env, &self.cwd, run_id, mutant_id);
+    }
+
+    /// Add the lease selected for a prepared test or hook.
+    pub(crate) fn bind_environment(env: &mut BTreeMap<OsString, OsString>, id: &str) {
+        env.insert(Self::ENVIRONMENT_ID.into(), id.into());
+    }
+
+    fn write_identity(
+        env: &mut BTreeMap<OsString, OsString>,
+        worker: &Utf8Path,
+        run_id: &str,
+        mutant_id: Option<&str>,
+    ) {
+        let reserved = [
+            "HOIMIN_WORKER_ROOT",
+            "HOIMIN_RUN_ID",
+            "HOIMIN_MUTANT_ID",
+            Self::ENVIRONMENT_ID,
+        ];
+        env.retain(|key, _| !reserved.iter().any(|name| key.eq_ignore_ascii_case(name)));
+        env.insert("HOIMIN_WORKER_ROOT".into(), worker.as_str().into());
+        env.insert("HOIMIN_RUN_ID".into(), run_id.into());
+        if let Some(id) = mutant_id {
+            env.insert("HOIMIN_MUTANT_ID".into(), id.into());
+        }
+    }
+}
+
 /// # Errors
 /// Returns `PythonPath` if the rewritten environment cannot be encoded.
 pub fn build_command_environment(

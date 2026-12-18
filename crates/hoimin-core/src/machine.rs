@@ -397,7 +397,10 @@ impl RunState {
         self.completed_gaps.len()
     }
 
-    fn exit_policy(&self) -> ExitPolicy {
+    /// Terminal conditions observed by the machine. The shell can add
+    /// shutdown failures without discarding an accepted interruption.
+    #[must_use]
+    pub fn exit_policy(&self) -> ExitPolicy {
         let summary_policy = ExitPolicy::from_summary(&self.summary);
         ExitPolicy {
             infrastructure_error: self.flags.outcome.infrastructure_error
@@ -460,8 +463,10 @@ impl RunState {
                 received,
             });
         }
-        if let (Some(expected_reservations), RunEvent::CleanupFinished(cleanup)) =
-            (&expected.cleanup_reservations, event)
+        if let (
+            Some(expected_reservations),
+            RunEvent::CleanupFinished(cleanup) | RunEvent::EnvironmentCleanupFailed { cleanup, .. },
+        ) = (&expected.cleanup_reservations, event)
             && !cleanup_reservations_match(expected_reservations, &cleanup.released_reservations)
         {
             return Err(MachineError::CleanupReservationMismatch {
@@ -2136,8 +2141,11 @@ pub fn transition(
             state.phase = RunPhase::Finished;
             Vec::new()
         }
-        RunEvent::CleanupFinished(value) if state.phase == RunPhase::Cleaning => {
-            release_workspace_copy(&mut state.budgets, &value)
+        RunEvent::CleanupFinished(ref value)
+        | RunEvent::EnvironmentCleanupFailed {
+            cleanup: ref value, ..
+        } if state.phase == RunPhase::Cleaning => {
+            release_workspace_copy(&mut state.budgets, value)
                 .map_err(|error| MachineError::Budget(error.to_string()))?;
             state.copy_grant = None;
             state.flags.cleanup.cleanup_done = true;
@@ -2151,7 +2159,16 @@ pub fn transition(
                 omitted_detail_count: 0,
                 remaining_root: None,
             });
-            state.post_cleanup_effects()?
+            if let RunEvent::EnvironmentCleanupFailed { message, .. } = event {
+                state.flags.outcome.infrastructure_error = true;
+                state.diagnostic_effect(&EffectFailed::other(
+                    value.id,
+                    crate::ENVIRONMENT_DESTROY_CODE,
+                    message,
+                ))?
+            } else {
+                state.post_cleanup_effects()?
+            }
         }
         RunEvent::EffectFailed(failed) if state.phase == RunPhase::Cleaning => {
             let cleanup_status = if failed.failure.code() == crate::WORKSPACE_CLEANUP_DEFERRED {
@@ -2409,7 +2426,10 @@ fn completion(event: &RunEvent) -> Option<(EffectId, CompletionKind)> {
         RunEvent::ResultPersisted(value) => (value.id, CompletionKind::ResultPersisted),
         RunEvent::SessionFinished(value) => (value.id, CompletionKind::SessionFinished),
         RunEvent::OutputEmitted(value) => (value.id, CompletionKind::OutputEmitted),
-        RunEvent::CleanupFinished(value) => (value.id, CompletionKind::CleanupFinished),
+        RunEvent::CleanupFinished(value)
+        | RunEvent::EnvironmentCleanupFailed { cleanup: value, .. } => {
+            (value.id, CompletionKind::CleanupFinished)
+        }
         RunEvent::EffectFailed(value) => {
             let expected = CompletionKind::OutputEmitted;
             (value.id, expected)

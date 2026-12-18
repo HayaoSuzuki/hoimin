@@ -2408,10 +2408,58 @@ under `context`; obsolete sibling metadata and missing context fields fail
 deserialization. This internal change does not change public report schemas.
 
 The shell prepares workspace commands only from baseline or mutant contexts.
-It removes inherited `HOIMIN_WORKER_ROOT`, `HOIMIN_RUN_ID` and `HOIMIN_MUTANT_ID`
+It removes inherited `HOIMIN_WORKER_ROOT`, `HOIMIN_RUN_ID`, `HOIMIN_ENVIRONMENT_ID` and `HOIMIN_MUTANT_ID`
 case-insensitively, then writes the actual worker root and required run ID.
 Mutant commands also receive their required mutant ID; baseline commands have
 no mutant variable. Empty supplied IDs retain their existing meaning.
+For [managed environments](../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+the selected name travels through run configuration and persisted plans.
+The configuration reader binds the project bytes and declares exact files
+for the fingerprint resolver. No selection means no hook lookup.
+The pool reserves a fresh ID per worker. The process handler registers
+preparation and test under one lifecycle. Draining seals managed admission
+across clones before observing counters. Confirmed quiescence authorizes
+destruction within the shutdown deadline. The pool owns disposal state
+across observers. The process handler registers each task before submitting
+it and keeps it active through publication of the result. Dropping an
+observer cannot cancel the task. Only a confirmed pre-spawn cutoff gives
+the pending command back to the pool. The handler observes cleanup activity
+again before closing the backend. Execution finalization uses the latest
+snapshot of service errors separately from workspace removal evidence.
+Each `EnvironmentIssue` carries an environment ID and a typed cause.
+The pool retains termination and output state together. Only the shell
+renders diagnostics. Compare typed snapshots in process replays and
+check wording separately at the CLI boundary.
+
+`CommandEnvironment::for_hook` takes the original project directory and
+the worker directory separately. The former controls cwd and the latter
+defines `HOIMIN_WORKER_ROOT`. The same metadata writer clears inherited
+aliases for hooks and tests. See the [disposal replay](../work/database-isolation/README.md#disposal-replay)
+for the generated cases and their limits. Binding a command environment moves
+its directory into the request. Spawning, failure diagnostics and hook construction
+all read that one directory.
+
+Hooks use a private `EnvironmentHook` context. A known termination survives
+an output close timeout regardless of which test first acquired the lease.
+Incomplete output still prevents a successful hook. A workspace receipt
+lets the machine prepare a service diagnostic. `EnvironmentReport` keeps
+the batch until the matching write and flush are acknowledged. Outer
+finalization can send a batch only if dispatch has not started and the
+sink and shutdown budget allow it. A missing acknowledgement leaves the
+IDs in the returned error. A later flush cannot confirm an earlier write.
+See the [diagnostic cases](../work/database-isolation/README.md#diagnostic-acknowledgement)
+for the fault injection and the model boundary.
+
+`FinalDiagnostics` owns the remaining wait budget and final flush.
+`FinalOutcome` observes the machine policy before dispatching each batch
+of effects. Early returns can add errors without erasing that decision.
+`ExecutionFinalization` owns both root requests and their receipts in
+normal execution and recovery. Keep the code and recovery details together in
+`RunCompletion` until the caller chooses its result. The CLI reads the
+code, while library callers receive an error if recovery details remain.
+See the [cancellation cases](../work/database-isolation/README.md#cancellation-and-finalization)
+and [final output replay](../work/database-isolation/README.md#final-output-and-cleanup)
+for checks of both observations.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource

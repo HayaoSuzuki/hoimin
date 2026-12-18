@@ -1,0 +1,440 @@
+//! Observe real destroy children through successive shutdown calls. The test
+//! controls admission, process evidence and a barrier inside the child.
+use super::*;
+use crate::process::ProcessDrainReport;
+use hoimin_core::ProcessOutputState;
+use std::io::Write;
+use std::path::Path;
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Case {
+    schedule: String,
+    workers: Vec<Worker>,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Worker {
+    first_starts: Option<usize>,
+    hook: String,
+    first: Option<String>,
+    result: String,
+    again: String,
+    starts: usize,
+}
+
+const BUDGET: Duration = Duration::from_secs(10);
+
+#[test]
+#[ignore = "destroy subprocess for the Lean environment disposal corpus"]
+fn destroy_child() {
+    let name = std::env::var("HOIMIN_ENVIRONMENT_ID").unwrap();
+    let root = std::env::current_dir().unwrap();
+    let worker = std::path::PathBuf::from(std::env::var_os("HOIMIN_WORKER_ROOT").unwrap());
+    assert_eq!(
+        std::fs::canonicalize(&worker).unwrap(),
+        std::fs::canonicalize(root.join(std::fs::read_to_string(&name).unwrap())).unwrap()
+    );
+    assert_eq!(std::env::var("HOIMIN_RUN_ID").unwrap(), "run");
+    assert!(std::env::var_os("HOIMIN_MUTANT_ID").is_none());
+    let mut calls = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join(format!("{name}.calls")))
+        .unwrap();
+    writeln!(calls, "{name}").unwrap();
+    drop(calls);
+    if worker.join("hold").exists() {
+        let start = std::time::Instant::now();
+        std::fs::write("started", "").unwrap();
+        while !root.join("release").exists() {
+            assert!(start.elapsed() < BUDGET, "parent did not release child");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    match std::fs::read_to_string(worker.join("action"))
+        .unwrap()
+        .as_str()
+    {
+        "exit:0" => (),
+        "exit:75" => std::process::exit(75),
+        "timeout" => std::thread::sleep(Duration::from_secs(60)),
+        _ => unreachable!(),
+    }
+}
+
+fn encode(termination: ProcessTermination) -> String {
+    match termination {
+        ProcessTermination::Exit(code) => format!("exit:{code}"),
+        ProcessTermination::Timeout => "timeout".into(),
+        ProcessTermination::OutOfMemory => "oom".into(),
+        ProcessTermination::ProcessLimit => "process_limit".into(),
+        ProcessTermination::Cancelled => "cancelled".into(),
+    }
+}
+
+fn status(issue: Option<&DisposalIssue>) -> String {
+    match issue {
+        None => "clean".into(),
+        Some(DisposalIssue::Deferred) => "deferred".into(),
+        Some(DisposalIssue::AwaitingReceipt) => "awaiting_receipt".into(),
+        Some(DisposalIssue::Failed(code)) => format!("failed:{code}"),
+        Some(DisposalIssue::Unconfirmed {
+            termination,
+            output,
+        }) => {
+            format!(
+                "unconfirmed:{}:{}",
+                encode(*termination),
+                output.is_complete()
+            )
+        }
+        Some(DisposalIssue::Supervisor(error)) => panic!("fixture error: {error:?}"),
+    }
+}
+
+fn snapshot(report: &ProcessDrainReport, names: &[String]) -> Vec<String> {
+    let mut issues = BTreeMap::new();
+    for issue in &report.environment_errors {
+        assert!(names.contains(&issue.id), "foreign ID: {issue:?}");
+        assert!(
+            issues.insert(&issue.id, &issue.kind).is_none(),
+            "duplicate ID"
+        );
+    }
+    names
+        .iter()
+        .map(|name| status(issues.get(name).copied()))
+        .collect()
+}
+
+fn starts(root: &Path, name: &str) -> usize {
+    match std::fs::read_to_string(root.join(format!("{name}.calls"))) {
+        Ok(data) => {
+            assert!(data.lines().all(|line| line == name));
+            data.lines().count()
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+        Err(error) => panic!("cannot read hook receipt: {error}"),
+    }
+}
+
+async fn at_registration(
+    handler: &mut ProcessHandler,
+    schedule: &str,
+) -> Option<ProcessDrainReport> {
+    let pause = handler.pause_entry_for_tests();
+    let owner = handler.clone();
+    handler.entry_pause = None;
+    let mut drain = Box::pin(owner.drain_for_shutdown(BUDGET));
+    tokio::select! {
+        () = pause.entered.notified() => (),
+        report = &mut drain => panic!("missed entry barrier: {report:?}"),
+    }
+    let concurrent = if schedule == "concurrent" {
+        Some(handler.drain_for_shutdown(Duration::ZERO).await)
+    } else {
+        None
+    };
+    // Drop only the owner of the observation while a child is registered.
+    drop(drain);
+    if schedule == "partial_cutoff" {
+        // Release exactly one task before advancing the other task's clock.
+        pause.release.notify_one();
+        while handler.active_lifecycles_for_tests() > 1 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+    if matches!(schedule, "registered_cutoff" | "partial_cutoff") {
+        tokio::time::pause();
+        tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
+        pause.release.notify_one();
+        let start = std::time::Instant::now();
+        while handler.active_lifecycles_for_tests() > 0 {
+            assert!(start.elapsed() < BUDGET, "pre-spawn task did not settle");
+            tokio::task::yield_now().await;
+        }
+        tokio::time::resume();
+        return Some(handler.drain_for_shutdown(Duration::ZERO).await);
+    }
+    pause.release.notify_one();
+    concurrent
+}
+
+async fn replay(case: &Case) {
+    let (temp, mut handler, request) = setup();
+    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+    let exe = std::env::current_exe().unwrap().into_os_string();
+    pool.hooks.destroy = [
+        exe,
+        "--ignored".into(),
+        "--exact".into(),
+        "process::environment::tests::disposal::destroy_child".into(),
+    ]
+    .iter()
+    .map(crate::cli::command_arg)
+    .collect();
+    pool.hooks.timeout = Duration::from_secs(3);
+    let mut names = Vec::new();
+    for (index, worker) in case.workers.iter().enumerate() {
+        let mut test = request.clone();
+        let folder = format!("worker-{index}");
+        test.process.cwd.push(&folder);
+        let index = u32::try_from(index).unwrap();
+        test.process.context = ExecutionContext::Baseline(BaselineContext {
+            worker: index,
+            run_id: "run".into(),
+        });
+        test.process.id = EffectId(u64::from(index) + 1);
+        std::fs::create_dir(&test.process.cwd).unwrap();
+        std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
+        let name = pool.reserve(index, &test).unwrap().name;
+        std::fs::write(temp.path().join(&name), folder).unwrap();
+        names.push(name);
+    }
+    let first = match case.schedule.as_str() {
+        "normal" => None,
+        "running" => {
+            std::fs::write(temp.path().join("worker-0/hold"), "").unwrap();
+            tokio::select! {
+                () = async {
+                    while !temp.path().join("started").exists() {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                } => (),
+                report = handler.drain_for_shutdown(BUDGET) =>
+                    panic!("missed running child barrier: {report:?}"),
+            }
+            // The losing drain future has been dropped. Observe via a new call.
+            std::fs::write(temp.path().join("release"), "").unwrap();
+            None
+        }
+        "idle_cutoff" => Some(handler.drain_for_shutdown(Duration::ZERO).await),
+        "busy" => {
+            let pending = handler.register_run(request);
+            let report = handler.drain_for_shutdown(Duration::ZERO).await;
+            drop(pending);
+            Some(report)
+        }
+        "lost_reap" | "lost_output" => {
+            if case.schedule == "lost_reap" {
+                handler.inject_process_reap_failure();
+            } else {
+                handler
+                    .output_drain_failed
+                    .store(true, std::sync::atomic::Ordering::Release);
+            }
+            Some(handler.drain_for_shutdown(BUDGET).await)
+        }
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "concurrent" => {
+            at_registration(&mut handler, &case.schedule).await
+        }
+        _ => panic!("unknown schedule: {case:?}"),
+    };
+    if case.schedule == "partial_cutoff" {
+        // Both commands are identical. Index zero denotes whichever started.
+        names.sort_by_key(|name| std::cmp::Reverse(starts(temp.path(), name)));
+    }
+    let first_counts = first.as_ref().map(|_| {
+        names
+            .iter()
+            .map(|name| starts(temp.path(), name))
+            .collect::<Vec<_>>()
+    });
+    let first = first.map(|r| snapshot(&r, &names));
+    let result = snapshot(&handler.drain_for_shutdown(BUDGET).await, &names);
+    let again = snapshot(&handler.clone().drain_for_shutdown(BUDGET).await, &names);
+    for (i, worker) in case.workers.iter().enumerate() {
+        assert_eq!(
+            first.as_ref().map(|v| &v[i]),
+            worker.first.as_ref(),
+            "{case:?}"
+        );
+        assert_eq!(
+            first_counts.as_ref().map(|v| v[i]),
+            worker.first_starts,
+            "{case:?}"
+        );
+        assert_eq!(result[i], worker.result, "{case:?}");
+        assert_eq!(again[i], worker.again, "{case:?}");
+        assert_eq!(starts(temp.path(), &names[i]), worker.starts, "{case:?}");
+    }
+}
+
+fn termination_for(row: &serde_json::Value) -> ProcessTermination {
+    use ProcessTermination::{Cancelled, Exit, OutOfMemory, ProcessLimit, Timeout};
+    [
+        Exit(0),
+        Exit(75),
+        Timeout,
+        Cancelled,
+        OutOfMemory,
+        ProcessLimit,
+    ]
+    .into_iter()
+    .find(|t| row["termination"] == encode(*t))
+    .unwrap()
+}
+
+fn projection(row: &serde_json::Value) {
+    let termination = termination_for(row);
+    let output = if row["complete"].as_bool().unwrap() {
+        ProcessOutputState::Complete
+    } else {
+        ProcessOutputState::CloseTimedOut
+    };
+    let issue = DisposalIssue::from_receipt(termination, output);
+    assert_eq!(row["result"], status(issue.as_ref()), "{row}");
+}
+
+const CORPUS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
+));
+
+#[test]
+fn hook_evidence_matches_lean() {
+    use crate::process::{
+        combine_process_and_output,
+        tests::{execution_context, output_ref},
+    };
+    let (_temp, mut handler, mut test) = setup();
+    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+    pool.hooks.create = vec![crate::cli::command_arg(&"create".into())];
+    pool.hooks.reset = vec![crate::cli::command_arg(&"reset".into())];
+    pool.hooks.destroy = vec![crate::cli::command_arg(&"destroy".into())];
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for line in CORPUS.lines() {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let Some(origin) = row["origin"].as_str() else {
+            continue;
+        };
+        test.process.context = execution_context(origin);
+        let phase = row["phase"].as_str().unwrap();
+        let worker = u32::try_from(count).unwrap();
+        let mut reservation = pool.reserve(worker, &test).unwrap();
+        if phase == "reset" {
+            let original = reservation.name;
+            pool.registry
+                .lock()
+                .unwrap()
+                .leases
+                .get_mut(&worker)
+                .unwrap()
+                .state = LeaseState::NeedsReset;
+            reservation = pool.reserve(worker, &test).unwrap();
+            assert_eq!(reservation.name, original);
+        }
+        let hook = if phase == "destroy" {
+            let registry = pool.registry.lock().unwrap();
+            let Disposal::Pending(request) = &registry.leases[&worker].disposal else {
+                panic!("no destroy request")
+            };
+            (**request).clone()
+        } else {
+            pool.hook(&test, reservation.command, &reservation.name)
+        };
+        assert_eq!(hook.process.argv, [crate::cli::command_arg(&phase.into())]);
+        assert_eq!(hook.process.context.mutant_id(), None);
+        assert_eq!(hook.process.context.worker(), None);
+        let error = |code| EffectFailed::other(test.process.id, code, "fixture");
+        let output = match row["output"].as_str().unwrap() {
+            "complete" => Ok(output_ref()),
+            "close_timeout" => Err(error(hoimin_core::PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE)),
+            "failed" => Err(error("process.stdout.read")),
+            _ => unreachable!(),
+        };
+        let combined = combine_process_and_output(
+            Ok(termination_for(&row)),
+            output,
+            &hook.process.context,
+            output_ref(),
+        );
+        let actual = match &combined {
+            Ok((t, _, o)) => status(DisposalIssue::from_receipt(*t, *o).as_ref()),
+            Err(e) if e.failure.code() == "process.stdout.read" => "output_error".into(),
+            Err(e) => e.failure.code().to_owned(),
+        };
+        let diagnostic = if phase == "destroy" {
+            (actual != "clean").then(|| hoimin_core::ENVIRONMENT_DESTROY_CODE.to_owned())
+        } else {
+            let receipt = combined.map(|(termination, output, output_state)| ProcessFinished {
+                id: test.process.id,
+                worker: None,
+                termination,
+                output,
+                output_state,
+                elapsed: Duration::ZERO,
+                resource_mode: hoimin_core::ResourceMode::BestEffort,
+            });
+            reservation.check(test.process.id, receipt).err().map(|e| {
+                assert!(e.failure.message().contains(&reservation.name));
+                e.failure.code().to_owned()
+            })
+        };
+        assert_eq!(row["admitted"], diagnostic.is_none(), "{row}");
+        assert_eq!(row["diagnostic"], serde_json::json!(diagnostic), "{row}");
+        if row["result"] != actual {
+            failures.push((row, actual));
+        }
+        count += 1;
+    }
+    assert_eq!(count, 108);
+    assert_eq!(failures.len(), 0, "first mismatch: {:?}", failures.first());
+}
+
+#[test]
+fn binding_an_environment_sets_the_worker_root_used_by_hooks() {
+    let (_temp, handler, test) = setup();
+    let pool = handler.environments.as_ref().unwrap();
+    let worker = pool.root.join("worker");
+    let test = test.with_environment(CommandEnvironment {
+        cwd: worker.clone(),
+        env: BTreeMap::new(),
+    });
+    let hook = pool.hook(&test, &pool.hooks.create, "lease");
+    assert_eq!(test.process.cwd, worker);
+    assert_eq!(hook.process.cwd, pool.root);
+    let env = hook.environment.unwrap();
+    assert_eq!(
+        env[std::ffi::OsStr::new("HOIMIN_WORKER_ROOT")],
+        worker.as_str()
+    );
+}
+
+#[tokio::test]
+async fn shutdown_matches_lean() {
+    let mut counts = (0, 0, 0);
+    for line in CORPUS.lines() {
+        let mut row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let fields = row.as_object_mut().unwrap();
+        assert_eq!(fields.remove("schema").unwrap(), 2);
+        let mode = fields.remove("mode").unwrap();
+        if mode == "strict" {
+            // Public CLI diagnostics are exercised by managed.py.
+            counts.2 += 1;
+            continue;
+        }
+        assert_eq!(mode, "internal-fixture");
+        if fields.contains_key("origin")
+            || fields.contains_key("route")
+            || fields.contains_key("deferrals")
+            || fields.contains_key("finalization")
+        {
+            continue;
+        }
+        if fields.contains_key("termination") {
+            projection(&row);
+            counts.1 += 1;
+            continue;
+        }
+        let case: Case = serde_json::from_value(row).unwrap();
+        tokio::time::timeout(Duration::from_secs(35), replay(&case))
+            .await
+            .expect("fixture timeout");
+        counts.0 += 1;
+    }
+    assert_eq!(counts, (30, 12, 10));
+}

@@ -1,0 +1,13 @@
+# Optional local control. No published ports, host directories or shared volumes.
+services:
+  db:
+    image: postgres:18
+    network_mode: none
+    environment:
+      POSTGRES_PASSWORD: ${PROBE_DB_PASSWORD:?set by replay.py}
+    healthcheck:
+      # The entrypoint's temporary bootstrap server only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

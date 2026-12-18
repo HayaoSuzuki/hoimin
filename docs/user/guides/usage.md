@@ -14,6 +14,7 @@ For questions and bug reports, see the [reporting guide](../about/support.md).
 - [Select mutation targets](#select-mutation-targets)
 - [Python source encodings](#python-source-encodings)
 - [Limits and defaults](#limits-and-defaults)
+- [Tests that use a database or queue](#tests-that-use-a-database-or-queue)
 - [Disk-safe execution](#disk-safe-execution)
 - [Mutation operators](#mutation-operators)
 - [Mutation profiles](#mutation-profiles)
@@ -661,6 +662,196 @@ from writing elsewhere.
 
 These controls reduce accidental resource exhaustion. hoimin executes user-selected Python and test programs and is **not a security boundary** for untrusted code.
 
+### Tests that use a database or queue
+
+Each worker has its own files. Two workers that connect to the same database
+can still overwrite each other's rows. Even with `--jobs 1`, the baseline
+or a timed-out command can leave data for the next test. A failing assertion
+caused by that data can count as a [kill](#results).
+
+Start with tests that need no service. For tests that do, compare the same
+candidate IDs at `--jobs 1` and `--jobs 2` with a fresh seed in both runs.
+Check each verdict and the initial data, since equal totals can hide a swap.
+
+#### A copied SQLite fixture
+
+Create and close a test-only database in the project before running hoimin.
+Use a self-contained file with all commits checkpointed, no live writers
+and no pending journal. In a clean example project containing `calc.py` and
+tests, prepare the file once before the first run.
+
+```bash
+python -c "import sqlite3; db = sqlite3.connect('seed.db'); db.execute('CREATE TABLE items (id INTEGER PRIMARY KEY)'); db.commit(); db.close()"
+hoimin run --root . --file calc.py --include seed.db --jobs 2 -- python -m pytest -q
+```
+
+Apply the [platform memory policy](#before-execution) to this command.
+In the test fixture, open only the existing worker copy. A missing copy
+must never fall back to the original database.
+
+```python
+import os
+import sqlite3
+from pathlib import Path
+
+path = Path(os.environ["HOIMIN_WORKER_ROOT"]) / "seed.db"
+connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
+```
+
+Close the connection when done. Keep this file separate from `--session`.
+Hoimin restores the baseline worker before dispatch and restores a worker
+before reuse, including after a timeout. A failed workspace reset stops
+execution. Budget for the pristine copy, one copy per worker and comparison
+or rewriting of changed bytes on reset.
+
+#### A managed environment per worker
+
+Choose an environment based on the resources the command needs.
+Simon Stewart’s [Test Sizes](https://testing.googleblog.com/2010/12/test-sizes.html)
+(Google Testing Blog, December 13, 2010) classifies tests by resource use
+and explains why parallel tests need independent state. In that scheme,
+Small tests cannot use a database. Medium and Large tests can.
+
+In hoimin, `--environment NAME` selects a set of hooks you define in the
+project root's `pyproject.toml`. Hoimin does not assign or enforce test sizes.
+Here `database` is a project-defined name for PostgreSQL setup. Select it
+on `run` or `plan` and omit the option for commands that need no setup.
+Only select trusted environments. Hooks run with your user's permissions.
+
+```toml
+[tool.hoimin.environments.database]
+inputs = ["scripts/environment.py", "tests/fixtures/seed.sql"]
+create = ["python", "scripts/environment.py", "create"]
+reset = ["python", "scripts/environment.py", "reset"]
+destroy = ["python", "scripts/environment.py", "destroy"]
+timeout = "60s"
+```
+
+```bash
+hoimin run --root . --source src --jobs 2 --environment database -- python -m pytest tests/test_orders.py
+```
+
+Apply the [platform memory policy](#before-execution) as needed. Each hook
+is an argument array, launched directly from the **original project root**.
+Tests still run in the worker copy. All four commands receive the same
+`HOIMIN_ENVIRONMENT_ID` for that worker, a fresh `h` followed by 32 lowercase
+hex digits. Use it as a test database name or namespace. For example,
+a project that reads `TEST_DATABASE` can set it before importing the app.
+
+```python
+import os
+
+os.environ["TEST_DATABASE"] = os.environ["HOIMIN_ENVIRONMENT_ID"]
+```
+
+Configure the framework's actual test database name, including any child
+processes and connection pools. Require the ID in managed tests. Never
+fall back to a shared database. Hook processes cannot export variables to
+later commands. For dynamic connection details, use a private registry
+outside the workspace keyed by this ID. Hooks also receive
+`HOIMIN_WORKER_ROOT` and `HOIMIN_RUN_ID`. Only a mutant test gets
+`HOIMIN_MUTANT_ID`. A resumed run can reuse its run ID and gets fresh
+environment IDs.
+
+Implement the three commands in the project. Exit zero only after verifying
+the operation. The [example hooks](../../../tests/fixtures/database_isolation/hooks.py)
+exercise this protocol with disposable SQLite files and PostgreSQL databases.
+
+| Hook | When hoimin calls it | What the project must do |
+| --- | --- | --- |
+| `create` | Before the first test on each worker, including the baseline | Allocate a private resource, migrate it and verify the seed. Record ownership for recovery. |
+| `reset` | Before every later test on that worker, including after the baseline or a timeout | Stop external writers, restore the same seed and verify the result. Fail if drain or freshness is uncertain. |
+| `destroy` | At most once per attempted allocation, after tracked processes and output settle and while time remains | Release only the named resource. Accept an absent or partially created resource. |
+
+A single baseline suffices when every worker starts with equivalent data,
+configuration and test behavior. With N mutants, W active workers and one
+baseline, an uninterrupted run executes W creates, N + 1 − W resets and W
+destroys. W is bounded by `--jobs`. For PostgreSQL an idle, migrated
+[template database](https://www.postgresql.org/docs/18/sql-createdatabase.html)
+can supply the copies. Disconnect template clients first. Include the cost
+of closing connections, restoring sequences and verifying the seed.
+
+Docker Compose is optional. A unique Compose project can own one server
+for the run. Isolate databases within it and avoid shared host ports,
+bind mounts or external volumes. Give queues, caches and consumers private
+namespaces too. Limit connections, concurrency, storage and memory on the
+service itself. Process limits cannot constrain an independent server or
+undo external API calls.
+
+The default hook timeout is 60 seconds per command. It is separate from
+test timeouts. Preparation consumes the run budget and destruction uses
+the remaining shutdown budget. Hooks inherit the process resource limits.
+Hoimin drains and discards their output. Write any recovery records to a
+project-controlled location outside the worker.
+
+`plan` records the selection without running hooks. `verify` uses that saved
+selection. Names are case-sensitive and use ASCII letters, digits, underscores
+and hyphens. An unknown name stops preparation. Without a selection hoimin
+skips hook configuration, even if you fingerprint `pyproject.toml` explicitly.
+
+List the exact project-relative paths of scripts, migrations and seed files
+in `inputs`. Use `inputs = []` if there are none. Hoimin fingerprints the
+selected name, the entire `pyproject.toml` and every declared file. It cannot
+infer dependencies from command arguments. Use `--fingerprint-env` for
+inherited variables and `--fingerprint-file` for additional files.
+If two declarations refer to the same path, Hoimin stores one fingerprint.
+If it reads different bytes for that path during preparation, it stops.
+Finish any updates to the files before retrying. This check cannot detect
+an edit that was undone between reads.
+Regenerate plans and start a fresh session when those inputs change.
+The separate `reduce` runner rejects plans with a worker environment.
+
+#### Failures and cleanup
+
+A failed or timed-out `create` or `reset` stops the run with an error
+diagnostic (`environment.create` or `environment.reset`). The affected test
+does not start and the worker cannot be reused. An announced mutant whose
+test never started receives `not_run`. A failed `destroy` produces
+`environment.destroy` independently of workspace cleanup. If workspace
+removal is deferred, hoimin still tries to emit this diagnostic while
+the report writer is available and shutdown time remains. If the write
+or flush fails, hoimin keeps the affected IDs in the finalization error.
+Check `run.finalization.failed` if the writer recovers. A failed flush can
+leave visible bytes, so hoimin never retries the original diagnostic.
+If stderr remains unavailable or the deadline expires, the CLI may be
+unable to display the IDs.
+These infrastructure failures normally exit 2 with an incomplete report.
+When the run accepts an interrupt during `reset`, hoimin attempts cleanup
+within the shutdown budget. The CLI exits 130 even if `destroy` fails,
+stderr rejects its diagnostic or stdout fails to flush `run_finished`.
+This holds with or without `--report-out`. Check any reported IDs for
+resources requiring manual recovery.
+
+A deferred `destroy` has not started. Hoimin can still start it if a later
+shutdown check in the same run confirms that work has stopped and time
+remains. An unconfirmed `destroy` may already have changed the service.
+When a process result is available, the diagnostic includes the cause and
+output state for each affected environment ID. For example,
+`unconfirmed (Timeout, output Complete)` means the command timed out even
+though output collection finished. With `Exit(75), output CloseTimedOut`,
+the hook returned 75 and its output pipes did not close in time. A bare
+`unconfirmed` means no result was available at the time of the check.
+Hoimin never repeats a command that might have started. Inspect the named
+resource before taking recovery action. These observations live in memory
+for this run. Keep ownership records outside hoimin for crash recovery.
+
+A wrapper that exits 75 on setup failure can still produce `killed`. No
+ordinary nonzero exit code distinguishes that failure from a test failure.
+Keep setup outside the command. If failures can occur during execution,
+have the project supervisor require independent evidence of successful
+setup and completed test execution for each ID. Cancel on failure and
+discard the whole report if evidence is missing or inconsistent, even if
+`complete` is true. Avoid session reuse for such runs. A framework that
+reports a service outage as an assertion failure needs its own diagnostics.
+
+On cancellation the supervisor should stop new work, wait for writers to
+stop and release only resources owned by this invocation. Run cleanup
+outside the test process, since termination can skip teardown. Report
+cleanup failure separately with the resource identity, fail the outer job
+and retain ownership records for retry. After a hard stop, reclaim expired
+allocations only after confirming their owner is gone. Never reuse a
+resource whose state is uncertain.
+
 ## Disk-safe execution
 
 Hoimin treats disk safety as an ownership problem as well as a capacity limit. It
@@ -1099,7 +1290,10 @@ Exit codes are:
 | `4` | incomplete because of timeout, memory/process/candidate/mutant limits, or `not_run` |
 | `130` | user cancellation |
 
-Higher-priority conditions win in this order: cancellation, infrastructure error, baseline failure, incomplete result.
+Once the run accepts a cancellation, the CLI keeps exit 130 through
+final output and cleanup, including when a write or flush fails. Choosing
+`--report-out` does not change this rule. Without cancellation, infrastructure
+errors take precedence over baseline failure, then incomplete results.
 Survivors remain visible in mutant statuses, summary counts and scores; they do
 not change the exit code of a complete run.
 
@@ -1129,8 +1323,8 @@ deadline or the first cancellation request; changing stages does not restart it.
 Preparation rollback and diagnostics share it, including cleanup of multiple
 managed roots. A timeout whose cleanup
 completes inside that grace remains an incomplete run with exit code `4`. If
-cleanup cannot finish before the shutdown grace expires, the run is an
-infrastructure failure with exit code `2`. CLI report writes and flushes share
+cleanup after a timeout cannot finish before the shutdown grace expires,
+the run exits with infrastructure error `2`. CLI report writes and flushes share
 that shutdown deadline. Once the budget expires, the CLI can exit without a
 final stderr diagnostic; stdout can contain a partial report if its consumer
 stalls. Library run and verify entry points require owned `Write + Send + 'static`

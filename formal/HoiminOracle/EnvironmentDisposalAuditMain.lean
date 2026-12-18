@@ -1,0 +1,290 @@
+import HoiminOracle.EnvironmentDisposalModel
+import Lean.Data.Json
+
+open Lean HoiminOracle.EnvironmentDisposal
+
+-- The adapter supplies the named OS schedule and observes real child starts.
+inductive Schedule where
+  | normal | idleCutoff | busy | lostReap | lostOutput | dropped | running | registeredCutoff | concurrent
+  deriving Repr, DecidableEq
+
+def prefixEvents : Schedule → List Input
+  | .normal => []
+  | .idleCutoff => [.admit true false]
+  | .busy | .lostReap | .lostOutput => [.admit false true]
+  | .dropped => [.admit true true, .dropWaiter]
+  | .running => [.admit true true, .spawn, .dropWaiter]
+  | .registeredCutoff => [.admit true true, .expiredBeforeSpawn]
+  | .concurrent => [.admit true true, .observe]
+
+def events (schedule : Schedule) (outcome : Outcome) : List Input :=
+  let quiet := schedule != .lostReap && schedule != .lostOutput
+  prefixEvents schedule ++ [.admit quiet true, .spawn, .finish outcome, .observe]
+
+def termination : Termination → String
+  | .exit n => s!"exit:{n}"
+  | .timeout => "timeout"
+  | .outOfMemory => "oom"
+  | .processLimit => "process_limit"
+  | .cancelled => "cancelled"
+
+def report (s : State) : String :=
+  match observe s with
+  | none => "clean"
+  | some .deferred => "deferred"
+  | some .awaitingReceipt => "awaiting_receipt"
+  | some (.failed n) => s!"failed:{n}"
+  | some (.unconfirmed o) => s!"unconfirmed:{termination o.termination}:{o.complete}"
+
+def pass : Outcome := ⟨.exit 0, true⟩
+def fail : Outcome := ⟨.exit 75, true⟩
+def timeout : Outcome := ⟨.timeout, true⟩
+
+def label : Schedule → String
+  | .normal => "normal" | .idleCutoff => "idle_cutoff" | .busy => "busy"
+  | .lostReap => "lost_reap" | .lostOutput => "lost_output" | .dropped => "dropped"
+  | .running => "running"
+  | .registeredCutoff => "registered_cutoff" | .concurrent => "concurrent"
+
+def singles : List (Schedule × Outcome) :=
+  [Schedule.normal, .idleCutoff, .busy, .lostReap, .lostOutput, .dropped, .running,
+    .registeredCutoff, .concurrent].flatMap (fun s => [(s, pass), (s, fail)]) ++
+    [(.normal, timeout)]
+
+def pairs : List (Outcome × Outcome) :=
+  let outcomes := [pass, fail, timeout]
+  outcomes.flatMap fun a => outcomes.map fun b => (a, b)
+
+def receipts : List Outcome :=
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap
+    fun t => [⟨t, true⟩, ⟨t, false⟩]
+
+def worker (s : Schedule) (o : Outcome) (completedFirst := false) : Json :=
+  let es := events s o
+  let repeated := if s == .lostReap || s == .lostOutput then es ++ es else es ++ events .normal o
+  let first := if completedFirst then toJson (report (run .owed es)) else
+    match s with
+    | .normal | .dropped | .running => Json.null
+    | _ => toJson (report (run .owed (prefixEvents s)))
+  Json.mkObj [("hook", toJson (termination o.termination)), ("first", first),
+    ("firstStarts", if first == Json.null then Json.null else
+      toJson (launches .owed (if completedFirst then es else prefixEvents s))),
+    ("result", toJson (report (run .owed es))), ("again", toJson (report (run .owed repeated))),
+    ("starts", toJson (launches .owed repeated))]
+
+def row (name : String) (workers : List Json) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("schedule", toJson name), ("workers", toJson workers)]
+
+def schedules : List Json :=
+  (singles.map fun (s, o) => row (label s) [worker s o]) ++
+  (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
+  [row "running" [worker .running fail, worker .normal pass],
+   row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]]
+
+def projection (o : Outcome) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("termination", toJson (termination o.termination)), ("complete", toJson o.complete),
+    ("result", toJson (report (.terminal o)))]
+
+-- A public run has one final diagnostic. Repeated internal observations
+-- and injected barriers are tested separately through the process handler.
+def publicRun (a b : Outcome) : Json :=
+  let outcomes := [a, b]
+  let states := outcomes.map fun o => run .owed (events .normal o)
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
+    ("hooks", toJson (outcomes.map fun o => termination o.termination)),
+    ("results", toJson (states.map report)),
+    ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
+
+def hookCases : List (Origin × Hook × Termination × Output) :=
+  [Origin.baseline, .mutant].flatMap fun a =>
+  [Hook.create, .reset, .destroy].flatMap fun h =>
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
+  [Output.complete, .closeTimeout, .failed].map fun o => (a, h, t, o)
+
+def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
+  let result := match combine (purpose a h) t o with
+    | none => "output_error"
+    | some receipt => report (.terminal receipt)
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("origin", toJson (if a == .baseline then "baseline" else "mutant")),
+    ("phase", toJson (phaseName h)),
+    ("admitted", toJson (admitted (combine (purpose a h) t o))),
+    ("diagnostic", toJson (diagnostic h (combine (purpose a h) t o))),
+    ("termination", toJson (termination t)),
+    ("output", toJson (match o with
+      | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
+    ("result", toJson result)]
+
+def routeCases : List (Bool × Bool × Response) :=
+  [false, true].flatMap fun r =>
+    [(false, r, Response.success)] ++
+    [Response.success, .writeError, .flushError, .dropped, .unrelated].map fun d => (true, r, d)
+
+def routeRow (p r : Bool) (d : Response) : Json :=
+  let path := match route p r d with
+    | .silent => "silent" | .inner => "inner" | .outer => "outer" | .retained => "retained"
+  let response := match d with
+    | .success => "success" | .writeError => "write_error" | .flushError => "flush_error"
+    | .dropped => "dropped" | .unrelated => "unrelated"
+  let i := if r then 1 else 2
+  let writes := if p then attempts (.pending "batch") [.send i, reply i d, .send 2] else 0
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("pending", toJson p), ("receipt", toJson r), ("response", toJson response),
+    ("writes", toJson writes), ("route", toJson path)]
+
+def observations := [false, true].flatMap fun a => [false, true].map fun b => (a,b)
+
+def closeCases := (observations.map fun (a,b) => (a,b,false)) ++
+  [(false,false,true), (false,true,true)]
+
+def deferralRow (a b cleaned : Bool) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("inner", toJson a), ("outer", toJson b), ("cleaned", toJson cleaned),
+    ("deferrals", toJson (observeClose a cleaned b))]
+
+def pipePair : Json :=
+  let result := fun a => ((combine (purpose a .destroy) (.exit 75) .closeTimeout).map
+    (fun o => report (.terminal o))).getD "output_error"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
+    ("deferrals", toJson (deferrals true true)),
+    ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
+    ("results", toJson [result .baseline, result .mutant])]
+
+def runCases : List (Bool × Bool × Bool × Response) :=
+  observations.flatMap fun (c, a) =>
+    [(false, Response.success), (true, .success), (true, .writeError), (true, .flushError)].map
+      fun (f,r) => (c,a,f,r)
+
+def libraryError (s : Resolution) : Bool :=
+  match library s with
+  | .error _ => true
+  | .ok _ => false
+
+def runRow (c a f : Bool) (r : Response) : Json :=
+  let result := scenario c a f r
+  let writer := match r with
+    | .writeError => "write_error" | .flushError => "flush_error" | _ => "success"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("finalization", toJson "shell"), ("cancel", toJson c), ("archive", toJson a),
+    ("destroy", toJson (if f then 75 else 0)), ("writer", toJson writer),
+    ("writes", toJson f.toNat), ("retained", toJson (!result.details.isEmpty)),
+    ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
+
+def boundaryCases : List (Bool × Bool × Bool × Boundary) :=
+  observations.flatMap fun (c,a) =>
+  [false,true].flatMap fun f =>
+  [Boundary.delivered, .body, .newline, .flush, .barrier, .cleanup].map fun b => (c,a,f,b)
+
+def boundaryRow (c a f : Bool) (b : Boundary) : Json :=
+  let initial := beforeDelivery c f
+  let save := if !a then Save.unchanged else if c then .interrupted
+              else if b == .delivered || b == .cleanup then .unchanged else .failure
+  let result := record (handoff initial b) (.archive save)
+  let fault := match b with
+    | .delivered => "none" | .body => "body" | .newline => "newline"
+    | .flush => "flush" | .barrier => "barrier" | .cleanup => "cleanup" | .abandoned => "abandoned"
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("finalization", toJson "delivery"), ("cancel", toJson c), ("archive", toJson a),
+    ("destroy", toJson (if f then 75 else 0)), ("fault", toJson fault),
+    ("requests", toJson (claims false [.permitted, .permitted])),
+    ("ack", toJson (b == .delivered)), ("saved", toJson (a && save == .unchanged)),
+    ("summary", toJson (status initial.cause)), ("libraryError", toJson (libraryError result)),
+    ("exit", toJson (status result.cause))]
+
+inductive Fault where
+  | none | close | both | reported
+  deriving DecidableEq
+
+def compositionCases : List (Cause × Save × Fault) :=
+  [Cause.success, .incomplete, .baseline, .infrastructure, .cancelled].flatMap fun c =>
+  [Save.unchanged, .failure, .cutoff, .interrupted].flatMap fun a =>
+  [Fault.none, .close, .both, .reported].map fun f => (c,a,f)
+
+def compose (c : Cause) (a : Save) (f : Fault) : Resolution :=
+  let es := match f with
+    | .none => []
+    | .close => [Evidence.failure "close"]
+    | .both => [.failure "close", .disposal .retained "id"]
+    | .reported => [.disposal .inner "id"]
+  es.foldl record (record ⟨c, []⟩ (.archive a))
+
+def compositionRow (c : Cause) (a : Save) (f : Fault) : Json :=
+  let result := compose c a f
+  let archive := match a with
+    | .unchanged => Json.null | .failure => toJson 2
+    | .cutoff => toJson 4 | .interrupted => toJson 130
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("finalization", toJson "composition"), ("primary", toJson (status c)),
+    ("archive", archive), ("close", toJson (f == .close || f == .both)), ("lost", toJson (f == .both)),
+    ("reported", toJson (f == .reported)), ("refresh", toJson [false, true]),
+    ("details", toJson result.details), ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
+
+-- The former projection erased the interrupt when converting a lost
+-- receipt to an error. Only an explicit archive override restored it.
+def legacyExit (cancel archive failed : Bool) (r : Response) :=
+  if archive && cancel then 130 else if failed && r != .success then 2
+  else if cancel then 130 else if failed then 2 else 0
+
+def corpus := String.join ((schedules ++ receipts.map projection ++
+    pairs.map (fun (a,b) => publicRun a b) ++
+    hookCases.map (fun (a,h,t,o) => hookRow a h t o) ++
+    routeCases.map (fun (p,r,d) => routeRow p r d) ++
+    closeCases.map (fun (a,b,d) => deferralRow a b d) ++ [pipePair] ++
+    runCases.map (fun (c,a,f,r) => runRow c a f r) ++
+    boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
+    compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
+
+def sensitivity : Bool :=
+  let detects := fun (broken : State → Input → State) =>
+    singles.any fun (s, o) =>
+      let es := events s o
+      report (es.foldl broken .owed) != report (run .owed es)
+  let evidence := fun (broken : Outcome → State) =>
+    receipts.any fun o => report (broken o) != report (.terminal o)
+  let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  boundaryCases.any (fun (c,a,f,b) =>
+    let s := beforeDelivery c f
+    !a && (legacyHandoff s b).cause != (handoff s b).cause) &&
+  claims false [.permitted, .permitted] != 2 &&
+  hookCases.any (fun (a,h,t,o) => exitOnly t != admitted (combine (purpose a h) t o)) &&
+  hookCases.any (fun (a,h,t,o) =>
+    let r := combine (purpose a h) t o
+    diagnostic (preparation true) r != diagnostic (preparation false) r) &&
+  runCases.any (fun (c,a,f,r) => legacyExit c a f r != status (scenario c a f r).cause) &&
+  runCases.any (fun (c,a,f,r) => (scenario c a f r).details != (scenario c a f .success).details) &&
+  compositionCases.any (fun (c,a,f) => (compose c a f).cause != (compose c .unchanged f).cause) &&
+  compositionCases.any (fun (c,a,f) => overwrite c (compose c a f) != compose c a f) &&
+  compositionCases.all (fun (c,a,f) => project c (compose .success a f) == compose c a f) &&
+  compositionCases.any (fun (c,a,f) => (compose c a f).details != (compose c a f).details.reverse) &&
+  hookCases.any (fun (a,h,t,o) => combine (.test a) t o != combine (purpose a h) t o) &&
+  hookCases.any (fun (a,h,t,o) => combine (purpose a h) t .complete != combine (purpose a h) t o) &&
+  routeCases.any (fun (p,r,d) => r && route p r d != route p r .success) &&
+  routeCases.any (fun (p,r,d) => route p r d != route p false d) &&
+  routeCases.any (fun (p,r,d) => d == .unrelated && route p r d != route p r .success) &&
+  closeCases.any (fun (a,b,d) => observeClose a d b != deferrals a (b && !d)) &&
+  runCases.any (fun (c,a,f,r) => c && libraryError (scenario c a f r)) &&
+  observations.any (fun (a,b) => deferrals a b != a.toNat + b.toNat) &&
+  detects (fun s e => if e == .observe then .terminal pass else step s e) &&
+  detects (fun s e => if e == .dropWaiter then .terminal timeout else step s e) &&
+  detects (fun s e => if e == .expiredBeforeSpawn then .terminal fail else step s e) &&
+  detects (fun s e => if e == .admit false true then .registered else step s e) &&
+  detects (fun s e => if e == .admit true false then .terminal timeout else step s e) &&
+  detects (fun s e => if e == .finish timeout then .terminal pass else step s e) &&
+  evidence (fun o => if o == timeout then .running else .terminal o) &&
+  evidence (fun o => .terminal {o with complete := true}) &&
+  pairs.any (fun (a,b) => snapshot a b != snapshot b a) &&
+  pairs.any (fun (a,b) => snapshot a b != snapshot b b)
+
+def main (args : List String) : IO UInt32 := do
+  let args := if args.head? = some "--" then args.drop 1 else args
+  if !sensitivity then return 1
+  match args with
+  | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
+  | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
+  | ["--sensitivity"] =>
+    IO.println s!"delivery={boundaryCases.length}"
+    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
+    return 0
+  | _ => return 2
