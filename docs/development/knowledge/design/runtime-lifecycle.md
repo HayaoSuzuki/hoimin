@@ -7,23 +7,23 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: 9b9d7bd7831231bcfbaf5d89d41606e643e029b8
+  revision: 01ae63d753a67ef0b0add0564deeffd24d3b2d53
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 9b9d7bd7831231bcfbaf5d89d41606e643e029b8
+  revision: 01ae63d753a67ef0b0add0564deeffd24d3b2d53
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
-  revision: f7dd84fb6449e883ed1ce5f487d0638955897ceb
+  revision: 3b8598dc97d7f1ac2d96258473cbb65e3e825caa
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 3531c251373ef940f7573e405ffd2435ce3d0ece
+  revision: 1c6a659651a502fa1b357549f37d287b7530b742
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: 3531c251373ef940f7573e405ffd2435ce3d0ece
+  revision: 1c6a659651a502fa1b357549f37d287b7530b742
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -618,7 +618,11 @@ the outcome, the ID remains visible for recovery. The pool keeps typed
 issues until the shell renders them. A timeout preserves termination and
 output evidence separately from a missing receipt. The replay checks
 child starts and repeated snapshots, including observer cancellation and
-a cutoff affecting only one of two workers.[^environment-disposal]
+a cutoff affecting only one of two workers. Hook execution has its own
+context. An output close timeout preserves the known exit for both baseline
+and mutant origins.[^environment-disposal] If the workspace receipt is
+missing, outer finalization attempts a separate `environment.destroy`
+diagnostic while the report sink and budget permit it.[^database-guide]
 
 The shared-state controls reproduced both concurrent overwrite and serial
 residue. The models assume distinct resources and equivalent seeds.

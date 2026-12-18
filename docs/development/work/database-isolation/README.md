@@ -463,7 +463,7 @@ finalization attempts the same `environment.destroy` diagnostic once under
 the remaining shutdown budget. Unacknowledged delivery leaves the message
 available to the caller as an error.
 
-The [Quint scenarios](../../../../formal/quint/environment_disposal_test.qnt)
+The [Quint scenarios](#formal-checks)
 rejected the inherited policy. All nine passed with the dedicated policy.
 With seed 1172, 87 of 5,000 traces through 24 steps reached incomplete
 output on both workers. The controls detect a missing cause, an exchanged
@@ -478,7 +478,7 @@ guarded build took 5.98 s with peak sampled RSS of 781,648 KiB. Corpus
 generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
-The [corpus](../../../../formal/HoiminOracle/corpus/environment-disposal.jsonl)
+The [disposal corpus](#disposal-replay)
 now has 168 rows. The additional 117 comprise the following checks.
 
 | Cases | Premises and observed result |
