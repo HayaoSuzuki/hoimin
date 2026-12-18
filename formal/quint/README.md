@@ -71,6 +71,10 @@ exchanged IDs, erased causes and a hook that inherits the first test's
 output policy. The diagnostic tests enumerate two effect IDs, a missing
 reply and both matching and unrelated replies. They reject early release,
 a second attempt after a lost reply and duplicate deferral reasons.
+The [finalization cases](../../docs/development/work/database-isolation/README.md#cancellation-and-finalization)
+check that accepted cancellation survives archive and diagnostic failures.
+They also check that library errors remain observable and that an earlier
+cleanup receipt cannot suppress a later deferral.
 A deliberately broken observer forgets
 an earlier failure. The [disposal replay](../../docs/development/work/database-isolation/README.md#disposal-replay)
 checks the Lean observation contract against actual child processes.

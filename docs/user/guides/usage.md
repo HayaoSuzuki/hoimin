@@ -812,9 +812,11 @@ leave visible bytes, so hoimin never retries the original diagnostic.
 If stderr remains unavailable or the deadline expires, the CLI may be
 unable to display the IDs.
 These infrastructure failures normally exit 2 with an incomplete report.
-An interrupt takes precedence. After cancellation, hoimin attempts cleanup
-within the shutdown budget. Check any reported IDs for resources requiring
-manual recovery.
+When the run accepts an interrupt during `reset`, hoimin attempts cleanup
+within the shutdown budget. If the run reaches its cancelled state, the
+CLI exits 130 even if `destroy` fails and stderr rejects its diagnostic.
+This holds with or without `--report-out`. Check any reported IDs for
+resources requiring manual recovery.
 
 A deferred `destroy` has not started. Hoimin can still start it if a later
 shutdown check in the same run confirms that work has stopped and time

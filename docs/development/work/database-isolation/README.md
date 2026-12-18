@@ -479,14 +479,16 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 176 rows. The additional 125 comprise the following checks.
+now has 254 rows. The 203 cases beyond the original 51 cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
 | 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter constructs the hook and exercises the process combiner. Before repair, 18 baseline cases lost the known termination. All now match. |
 | 12 | Both paths cover an empty batch, success, write and flush errors, loss of the waiter and an unrelated acknowledgement. |
-| 4 | Either or both finalization paths can observe the same reason for deferring removal. Neither path contributes a reason when both observations are absent. |
+| 6 | Inner and outer observations of a shared deferral contribute at most one reason. Two cases check a later observation after successful delivery-root removal. |
 | 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
+| 16 | Unix shell executions vary cancellation during reset, the report destination and the destroy and diagnostic outcomes. |
+| 60 | Combinations of primary status, archive settlement and secondary failures check the CLI status, library error and order of recovery details. |
 
 Run the [formal checks](#formal-checks) above and, from the repository root,
 run the following commands to repeat the public comparison.
@@ -533,7 +535,7 @@ The pipe-holder replay observed the same quiescence reason twice in one
 Quint now enumerates both possible dispatch IDs, a matching, unrelated or
 missing acknowledgement, and a second dispatch opportunity. Negative
 controls accept a wrong receipt, retry an unconfirmed write or append the
-same reason twice. All ten scenarios passed. The separate two-worker
+same reason twice. All ten initial scenarios passed. The separate two-worker
 simulation passed 5,000 traces through 24 steps with seed 1172.
 
 Lean proves that, for any list of dispatch and acknowledgement events,
@@ -578,3 +580,30 @@ projection. A successful delivery-root removal also does not establish
 that a later close finished within budget. The worker receipt replay
 checks the outer deferral after a delayed archive operation. Both use
 `internal-fixture` barriers.
+
+At `e904bf2a`, cancellation during reset followed by destroy exit 75
+and a rejected diagnostic returned 2 without `--report-out` and 130
+with it. The old result type discarded the cancellation when it retained
+an error. The generated shell cases reproduced the mismatch for both a
+write error and a flush error.
+
+Quint and Lean rejected that policy before the shell changed. Replaying
+the worker schedules then exposed two missing distinctions. Returning
+130 early could hide a library error, and a completed root cleanup could
+hide a subsequent close timeout. We extended the models and generated
+cases for both before repairing those paths.
+
+Run the [formal checks](#formal-checks) and replay the generated cases
+and worker schedules from the repository root.
+
+```sh
+cargo test --locked -p hoimin-cli --lib -- shell::finalization::diagnostics shell::tests::recovery_scheduler
+```
+
+All 13 Quint scenarios passed. The two-worker simulation covered 5,000
+traces of up to 24 steps with seed 1172. The deliberately faulty observer
+still produced a counterexample. The guarded Lean build took 6.63 seconds
+with peak sampled RSS of 789,824 KiB. Sensitivity and corpus freshness
+checks passed. A separate Unix signal check exercised `run` and `verify`
+with and without an archive. All four returned 130 after a failed destroy
+and rejection of its first diagnostic.

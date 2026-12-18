@@ -2450,6 +2450,14 @@ IDs in the returned error. A later flush cannot confirm an earlier write.
 See the [diagnostic cases](../work/database-isolation/README.md#diagnostic-acknowledgement)
 for the fault injection and the model boundary.
 
+`FinalDiagnostics` owns the remaining wait budget and final flush.
+`FinalOutcome` combines the machine's exit policy with archive settlement
+and cleanup errors. Keep the code and recovery details together in
+`RunCompletion` until the caller chooses its result. The CLI reads the
+code, while library callers receive an error if recovery details remain.
+See the [cancellation cases](../work/database-isolation/README.md#cancellation-and-finalization)
+for checks of both observations.
+
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource
 supervision, cancellation and output drains for all contexts. Optional worker
