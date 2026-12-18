@@ -115,27 +115,42 @@ def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
       | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
     ("result", toJson result)]
 
-def routeCases : List (Bool × Bool × Bool) :=
-  [false, true].flatMap fun p => [false, true].flatMap fun r =>
-  [false, true].map fun d => (p, r, d)
+def routeCases : List (Bool × Bool × Response) :=
+  [false, true].flatMap fun r =>
+    [(false, r, Response.success)] ++
+    [Response.success, .writeError, .flushError, .dropped, .unrelated].map fun d => (true, r, d)
 
-def routeRow (p r d : Bool) : Json :=
+def routeRow (p r : Bool) (d : Response) : Json :=
   let path := match route p r d with
     | .silent => "silent" | .inner => "inner" | .outer => "outer" | .retained => "retained"
+  let response := match d with
+    | .success => "success" | .writeError => "write_error" | .flushError => "flush_error"
+    | .dropped => "dropped" | .unrelated => "unrelated"
+  let i := if r then 1 else 2
+  let writes := if p then attempts (.pending "batch") [.send i, reply i d, .send 2] else 0
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
-    ("pending", toJson p), ("receipt", toJson r), ("delivered", toJson d), ("route", toJson path)]
+    ("pending", toJson p), ("receipt", toJson r), ("response", toJson response),
+    ("writes", toJson writes), ("route", toJson path)]
+
+def observations := [false, true].flatMap fun a => [false, true].map fun b => (a,b)
+
+def deferralRow (a b : Bool) : Json :=
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("inner", toJson a), ("outer", toJson b), ("deferrals", toJson (deferrals a b))]
 
 def pipePair : Json :=
   let result := fun a => ((combine (purpose a .destroy) (.exit 75) .closeTimeout).map
     (fun o => report (.terminal o))).getD "output_error"
   Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
+    ("deferrals", toJson (deferrals true true)),
     ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
     ("results", toJson [result .baseline, result .mutant])]
 
 def corpus := String.join ((schedules ++ receipts.map projection ++
     pairs.map (fun (a,b) => publicRun a b) ++
     hookCases.map (fun (a,h,t,o) => hookRow a h t o) ++
-    routeCases.map (fun (p,r,d) => routeRow p r d) ++ [pipePair]).map fun (j : Json) => j.compress ++ "\n")
+    routeCases.map (fun (p,r,d) => routeRow p r d) ++
+    observations.map (fun (a,b) => deferralRow a b) ++ [pipePair]).map fun (j : Json) => j.compress ++ "\n")
 
 def sensitivity : Bool :=
   let detects := fun (broken : State → Input → State) =>
@@ -147,8 +162,10 @@ def sensitivity : Bool :=
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
   hookCases.any (fun (a,h,t,o) => combine (.test a) t o != combine (purpose a h) t o) &&
   hookCases.any (fun (a,h,t,o) => combine (purpose a h) t .complete != combine (purpose a h) t o) &&
-  routeCases.any (fun (p,r,d) => route p r d != route p r false) &&
+  routeCases.any (fun (p,r,d) => r && route p r d != route p r .success) &&
   routeCases.any (fun (p,r,d) => route p r d != route p false d) &&
+  routeCases.any (fun (p,r,d) => d == .unrelated && route p r d != route p r .success) &&
+  observations.any (fun (a,b) => deferrals a b != a.toNat + b.toNat) &&
   detects (fun s e => if e == .observe then .terminal pass else step s e) &&
   detects (fun s e => if e == .dropWaiter then .terminal timeout else step s e) &&
   detects (fun s e => if e == .expiredBeforeSpawn then .terminal fail else step s e) &&
@@ -167,6 +184,6 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} pipePairs=1"
+    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={observations.length} pipePairs=1"
     return 0
   | _ => return 2

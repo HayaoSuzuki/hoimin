@@ -28,8 +28,14 @@ module environment_disposal_test {
     .then(incompleteHook(1, Failed)).then(incompleteHook(0, Failed))
     .then(begin).then(observe(false)).expect(bothIncomplete and Safety)
     .expect(preserves(false) and not(preserves(true)))
+    .expect(routes(true, true, false) == (false, false, true))
     .expect(routes(true, true, true) == (true, false, false))
     .expect(routes(true, false, true) == (false, true, false))
     .expect(routes(true, false, false) == (false, false, true))
     .expect(routes(false, false, true) == (false, false, false))
+  run acknowledgementTest = init
+    .expect(deliverySafe(false, false))
+    .expect(not(deliverySafe(false, true)))
+    .expect(not(deliverySafe(true, false)))
+    .expect(uniqueReason(false) and not(uniqueReason(true)))
 }

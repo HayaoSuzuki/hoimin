@@ -72,11 +72,37 @@ module environment_disposal {
     val e = hookEvidence(w, t, false, false)
     finish(w, if (e._1 == Unknown) Unknown else Incomplete)
   }
-  // The inner path consumes the diagnostic only with a workspace receipt.
-  // If absent, the outer path owns the remaining single attempt.
-  pure def routes(pending: bool, receipt: bool, writable: bool): (bool, bool, bool) =
-    (pending and receipt, pending and not(receipt) and writable,
-      pending and not(receipt) and not(writable))
+  // A prepared diagnostic is still pending. Dispatch freezes the batch.
+  // Zero denotes no attempt or no acknowledgement. IDs 1 and 2 are distinct.
+  type Batch = {held: bool, effect: int, writes: int}
+  pure def send(b: Batch, id: int, retryLost: bool): Batch =
+    if (b.held and (b.effect == 0 or retryLost))
+      {held: true, effect: id, writes: b.writes + 1}
+    else b
+  pure def settle(b: Batch, ack: int, acceptAny: bool): Batch =
+    if (b.effect != 0 and (b.effect == ack or acceptAny)) b.with("held", false)
+    else b
+  pure def deliverySafe(retryLost: bool, acceptAny: bool): bool =
+    Set(true, false).forall(p => Set(1, 2).forall(id => Set(0, 1, 2).forall(ack => {
+      val start = {held: p, effect: 0, writes: 0}
+      val sent = send(settle(start, ack, acceptAny), id, retryLost)
+      val endState = send(settle(sent, ack, acceptAny), 2, retryLost)
+      all {
+        endState.writes == (if (p) 1 else 0),
+        endState.held == (p and id != ack),
+        endState.effect == sent.effect
+      }
+    })))
+  pure def routes(pending: bool, receipt: bool, delivered: bool): (bool, bool, bool) = {
+    val id = if (receipt) 1 else 2
+    val sent = send({held: pending, effect: 0, writes: 0}, id, false)
+    val done = settle(sent, if (delivered) id else 0, false)
+    (done.effect == 1 and not(done.held), done.effect == 2 and not(done.held), done.held)
+  }
+  pure def uniqueReason(duplicate: bool): bool =
+    Set(true, false).forall(a => Set(true, false).forall(b =>
+      (if (a) 1 else 0) + (if (b and (not(a) or duplicate)) 1 else 0)
+        == (if (a or b) 1 else 0)))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,

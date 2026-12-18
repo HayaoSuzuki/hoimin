@@ -501,3 +501,24 @@ The output-holder case runs on macOS where the portable backend is
 guaranteed. Other backends can end the entire process tree before the
 output grace expires. The PostgreSQL comparison includes a timeout
 alongside exit 75. It does not inject inherited pipes.
+
+### Diagnostic acknowledgement
+
+A workspace receipt can prepare a diagnostic. Only the matching output
+acknowledgement can release its evidence. Once an attempt starts, losing
+the acknowledgement must not cause another destroy diagnostic. The
+finalization error retains the unconfirmed IDs. Two observations of the
+same quiescence failure contribute one reason to that error.
+
+| Premise and observation | Lean representation | Mode and comparison |
+| --- | --- | --- |
+| A failed destroy with a workspace receipt, rejected write or flush | Pending payload, dispatch, no matching receipt | `internal-fixture` injects a writer in the shell, checks the returned error and counts diagnostic writes |
+| Inner or outer dispatch, missing or unrelated receipt, repeated observations | Attempt ID, acknowledgement ID, retained payload | `internal-fixture` supplies controlled events and checks ownership in the finalizer |
+| Repeated observation of unproven quiescence | Inner and outer flags, number of reasons | `internal-fixture` checks both observations independently |
+| Two pipe holders on the portable backend | Both flags set, acknowledged outer diagnostic | `strict` compares CLI JSON lines and exit status on macOS |
+| Arbitrary event histories | List of dispatch and receipt events | `model-only` proves safety without a claim about real scheduling |
+
+An unavailable fixture or malformed output is an `infrastructure-error`.
+The observation boundary is an acknowledged write and flush. A failed
+flush can leave visible bytes. Permanent sink failure, process death and
+delivery to a downstream reader are outside the guarantee.
