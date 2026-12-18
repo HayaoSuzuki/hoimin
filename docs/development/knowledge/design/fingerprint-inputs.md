@@ -11,7 +11,7 @@ sources:
     working_tree: clean
   - id: environment-resolution
     resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
-    revision: 0e2f6d8359666c091cfca7fbddb4d880a7dc44f9
+    revision: 95773541148891c3d54664e64514cb2428ef358b
     working_tree: clean
   - id: design
     resource: ../../work/designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
@@ -50,7 +50,11 @@ separately from inherited variable metadata.[^environment-config]
 
 The table's required `inputs` array declares exact project-relative paths
 to scripts, seed files and other dependencies. Empty arrays are valid.
-The resolver merges these with explicit files and glob matches. Verification
+The resolver merges these with explicit files and glob matches. Repeated
+exact reads of the same normalized path must agree. A later read of the
+original bytes cannot cancel a conflict. Glob discovery contributes a
+path only. The parsed project digest must also agree with any separate
+read of that file. This check covers observed bytes only. Verification
 and preflight check the resulting records before dispatch.
 See [worker lifecycle](runtime-lifecycle.md#database-isolation-across-test-commands)
 for the boundary between execution and service state.[^environment-resolution]

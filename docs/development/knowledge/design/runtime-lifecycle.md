@@ -7,15 +7,15 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: 01ae63d753a67ef0b0add0564deeffd24d3b2d53
+  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 4344bd0f3b01eced7b5de447740ce8f5542070f3
+  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
   working_tree: clean
 - id: environment-acknowledgement
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
-  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
+  revision: 81a3444208d0904b1852b674039624836a041f62
   working_tree: clean
 - id: environment-final-output
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs
@@ -31,11 +31,11 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: bd113d395a95c46d9c620d6b340fd0304ab0e3dd
+  revision: 6810e352fd19cb1ee68d04b24612f5aa7b936037
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: bd113d395a95c46d9c620d6b340fd0304ab0e3dd
+  revision: 6810e352fd19cb1ee68d04b24612f5aa7b936037
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -614,7 +614,9 @@ test can still count as a kill.[^database-guide]
 
 Only an explicit environment selection enables hooks. Verification inherits
 the selection saved by the plan. A managed worker reserves a fresh handle
-before creation. Test admission requires a successful create or reset,
+before creation. Its reservation selects the command and failure code
+together. All three hooks require complete output and exit zero.
+Test admission requires a successful create or reset,
 including before reuse after timeout.
 Preparation failure leaves the handle unavailable. Shutdown seals the
 pool before waiting. Only confirmed process and output quiescence permits
@@ -641,7 +643,8 @@ the original delivery. Both paths retain unconfirmed IDs in the shell
 error and report a shared quiescence failure once in that error.
 The library returns those details even when the CLI exits 130. A later
 close timeout can still defer cleanup after successful removal of the
-delivery root.[^environment-acknowledgement]
+delivery root. Refreshing the machine snapshot preserves archive,
+disposal and close failures already observed by the shell.[^environment-acknowledgement]
 
 The shell records the machine decision before dispatching the next effects.
 After an accepted interrupt during reset, a failure writing the final record,
