@@ -15,7 +15,15 @@ sources:
   working_tree: clean
 - id: environment-acknowledgement
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
-  revision: 4344bd0f3b01eced7b5de447740ce8f5542070f3
+  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
+  working_tree: clean
+- id: environment-final-output
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs
+  revision: 941869a15fefc7470911e18fa0848e4c6b758512
+  working_tree: clean
+- id: finalization-roots
+  resource: ../../../../crates/hoimin-cli/src/shell/finalization/roots.rs
+  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
@@ -23,11 +31,11 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: fd84d1f899777a6cab8555333a80b6c01dbb5470
+  revision: bd113d395a95c46d9c620d6b340fd0304ab0e3dd
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: fd84d1f899777a6cab8555333a80b6c01dbb5470
+  revision: bd113d395a95c46d9c620d6b340fd0304ab0e3dd
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -497,9 +505,8 @@ sources:
   sha256: d0ba6dbcdb372619e61909db4eb3fb08d90acfd6891b842fc23ca940d1a36498
 - id: issue-844-shell
   resource: ../../../../crates/hoimin-cli/src/shell.rs
-  revision: 1713c3a17face763839ecd93793db52de8147f3f
-  working_tree: modified
-  sha256: 790f2890e17fa91a9da4d776e1d101dc7f2975f7f80e5f764df309494c98635a
+  revision: cd7c747b4aec907ae6d5f2a590c3c82cb610d5ee
+  working_tree: clean
 - id: readme
   resource: ../../../user/guides/usage.md
   revision: 2831bde6adf75facf0a379b8a915267c278d8511
@@ -636,8 +643,10 @@ The library returns those details even when the CLI exits 130. A later
 close timeout can still defer cleanup after successful removal of the
 delivery root.[^environment-acknowledgement]
 
-When cancellation during reset reaches the terminal run state, the CLI
-keeps exit 130 regardless of the archive selection. A permanently
+The shell records the machine decision before dispatching the next effects.
+After an accepted interrupt during reset, a failure writing the final record,
+flushing it or removing the delivery root leaves the CLI status at 130
+with either archive choice.[^environment-final-output] A permanently
 unavailable writer can keep the CLI from displaying recovery details.[^database-guide]
 
 The shared-state controls reproduced both concurrent overwrite and serial
@@ -648,6 +657,7 @@ the calls and verdicts, including Unix cancellation. The optional PostgreSQL
 replay covers serial and parallel execution, failed reset and distinct
 destroy failures on two workers.[^environment-replay]
 
+[^environment-final-output]: Final record and cleanup fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs`.
 [^environment-acknowledgement]: Generated delivery cases and writer fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics.rs`.
 [^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
@@ -806,14 +816,17 @@ The [shell module contract](../../../../crates/hoimin-cli/src/shell.rs) maps the
 current dispatch, completion-acceptance and finalization boundaries. Consult it
 before changing cancellation, deadlines or output failure handling; it points
 to the existing guide, native tests and model comparisons. `DiskLifecycle`
-controls safety admission, while `CleanupProgress` records local attempts and
-cannot authorize deletion. Task termination and buffered ownership recovery do
-not by themselves acknowledge completion to core.[^issue-844-shell]
+controls safety admission. `ExecutionFinalization` records each root request
+before removal, so recovery cannot repeat a rejected or outstanding attempt.
+It tracks writer release separately from deletion.[^finalization-roots]
+Task termination and buffered ownership recovery do not by themselves
+acknowledge completion to core.[^issue-844-shell]
 
-This is a documentation change verified against the implementation, not a new
-shutdown guarantee or a fresh proof of Rust/OS behavior. Existing model and
-platform evidence above retains its original scope.
+The [final output replay](../../work/database-isolation/README.md#final-output-and-cleanup)
+checks both observations on the Unix shell. The model assumes reliable
+process supervision and does not establish OS cleanup guarantees.[^database-isolation]
 
+[^finalization-roots]: Execution and delivery root ownership in `crates/hoimin-cli/src/shell/finalization/roots.rs`.
 [^issue-844-shell]: [Shell coordination contract](../../../../crates/hoimin-cli/src/shell.rs).
 
 # Process lifecycle API (Issue #858)
