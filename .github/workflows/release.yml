@@ -266,6 +266,8 @@ jobs:
         id: upload
         with:
           name: release-windows-x86_64-${{ github.run_attempt }}
+          # Push archives must survive delayed publication and partial reruns.
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -378,6 +380,7 @@ jobs:
         id: upload
         with:
           name: release-linux-x86_64-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -471,6 +474,7 @@ jobs:
         id: upload
         with:
           name: release-macos-aarch64-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -587,6 +591,7 @@ jobs:
         id: upload
         with:
           name: verified-release-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 

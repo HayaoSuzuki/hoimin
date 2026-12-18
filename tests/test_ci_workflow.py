@@ -710,6 +710,7 @@ def assert_github_release(workflow: str) -> None:
             "id": "upload",
             "with": {
                 "name": "release-" + platform + "-${{ github.run_attempt }}",
+                "retention-days": "${{ github.event_name != 'push' && 7 || 0 }}",
                 "path": "dist/*",
                 "if-no-files-found": "error",
             },

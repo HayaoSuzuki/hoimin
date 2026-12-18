@@ -34,6 +34,11 @@ jobs:
       - run: uv run --frozen --no-sync ruff format --check .
       - run: uv run --frozen --no-sync ruff check --no-fix .
       - run: uv run --frozen --no-sync ty check
+      - name: Check draft visibility and release maintenance
+        run: >-
+          uv run --frozen --no-sync pytest
+          tests/test_release.py::test_draft_visibility_retries_only_the_read
+          tests/test_release_maintenance.py
       - name: Release artifact tests
         run: >-
           uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py

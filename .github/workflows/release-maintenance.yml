@@ -1,0 +1,48 @@
+name: Release and cache maintenance
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '43 17 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  UV_MANAGED_PYTHON: "1"
+
+concurrency:
+  group: release-maintenance
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Retire published intermediates and merged PR caches
+    if: github.repository == 'HayaoSuzuki/hoimin' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write # Delete selected Actions archive and cache IDs.
+      contents: read # Read published releases, tags and the trusted maintenance code.
+      pull-requests: read # Confirm the merge for each PR cache.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+          activate-environment: true
+          enable-cache: false
+      - name: Select maintenance scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            push) args=(--apply --caches-only) ;;
+            schedule) args=(--apply) ;;
+            workflow_dispatch) args=() ;;
+            *) exit 1 ;;
+          esac
+          python -m tools.release_maintenance "${args[@]}"
