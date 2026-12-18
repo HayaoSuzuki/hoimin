@@ -137,6 +137,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_pypi_artifact_handoff": "corpus/pypi-artifact-handoff.jsonl",
     "generate_pypi_artifact_producer": "corpus/pypi-artifact-producer.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
+    "generate_release_maintenance": "corpus/release-maintenance.jsonl",
     "generate_release_artifact_handoff": "corpus/release-artifact-handoff.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
     "generate_release_checksum": "corpus/release-checksum.jsonl",

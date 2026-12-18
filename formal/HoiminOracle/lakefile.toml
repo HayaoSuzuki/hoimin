@@ -187,6 +187,10 @@ name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 
 [[lean_exe]]
+name = "generate_release_maintenance"
+root = "ReleaseMaintenanceAuditMain"
+
+[[lean_exe]]
 name = "generate_release_artifact_handoff"
 root = "ReleaseArtifactHandoffAuditMain"
 
