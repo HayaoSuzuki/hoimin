@@ -2435,7 +2435,16 @@ check wording separately at the CLI boundary.
 the worker directory separately. The former controls cwd and the latter
 defines `HOIMIN_WORKER_ROOT`. The same metadata writer clears inherited
 aliases for hooks and tests. See the [disposal replay](../work/database-isolation/README.md#disposal-replay)
-for the generated cases and their limits.
+for the generated cases and their limits. Binding a command environment moves
+its directory into the request. Spawning, failure diagnostics and hook construction
+all read that one directory.
+
+Hooks use a private `EnvironmentHook` context. A known termination survives
+an output close timeout regardless of which test first acquired the lease.
+Incomplete output still prevents a successful hook. The normal workspace
+receipt consumes the service diagnostic. If there is no such receipt,
+outer finalization attempts the same code under the remaining deadline
+and keeps the details in the returned error if delivery fails.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource

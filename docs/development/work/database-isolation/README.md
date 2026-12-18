@@ -300,13 +300,13 @@ For arbitrary integer exits and all modeled termination and output
 combinations, Lean proves that the observed issue reconstructs the
 terminal receipt. Only exit zero with complete output produces no issue.
 Terminal observations survive arbitrary further inputs. Publications to
-distinct IDs commute. The generator rejects ten broken variants including
+distinct IDs commute. The original ten negative controls cover
 erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The version 2 corpus contains 51 rows. The Rust adapter matched 30 child
-schedules and 12 receipt classifications. The schedules preserve the
+The first 51 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 30 child schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup and expire just one registration.
 The adapter compares IDs, typed causes, actual starts at the first
@@ -315,7 +315,7 @@ The two commands in the partial cutoff are identical. The first child
 receipt identifies the released worker independently of scheduler order.
 The 12 classifications cross six termination examples with both output
 states. The guard limited each Lean command to 20 seconds and 2 GiB.
-The final generator build took 3.12 seconds and peaked at 768,768 KiB
+The original generator build took 3.12 seconds and peaked at 768,768 KiB
 sampled RSS. Generation and the freshness check each took under 0.25 s.
 
 On macOS, the public CLI matched all nine strict pairs on SQLite. The
@@ -338,7 +338,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test environment_disposal_test.qnt --backend=typescript
   "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff
+    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -375,7 +375,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
-cargo test --locked -p hoimin-cli --lib -- process::environment::tests
+cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization
 ```
 
 For `environment_selection`, Quint passed eight scenarios and 5,000 samples.
@@ -446,3 +446,58 @@ even if the request originally named a different directory.
 The model assumes a known process termination for receipt preservation.
 No report write can be guaranteed after the budget expires or the sink
 fails. Harness failures have mode `infrastructure-error`.
+
+### Reproduction and results
+
+On `755c150e`, start one environment from the baseline and the other
+from a mutant. Let each destroy exit 75 while another process still holds
+its output open. The baseline worker returned only the output timeout.
+The other worker preserved the exit and timeout. Without a workspace
+receipt, both IDs appeared only in the generic finalization error.
+
+The hook builder now assigns a dedicated execution context. This preserves
+known termination on a close timeout for all hooks. Create and reset still
+require complete output and exit zero. An ordinary baseline retains its
+existing failure policy. If the workspace receipt is missing, outer
+finalization attempts the same `environment.destroy` diagnostic once under
+the remaining shutdown budget. Unacknowledged delivery leaves the message
+available to the caller as an error.
+
+The [Quint scenarios](../../../../formal/quint/environment_disposal_test.qnt)
+rejected the inherited policy. All nine passed with the dedicated policy.
+With seed 1172, 87 of 5,000 traces through 24 steps reached incomplete
+output on both workers. The controls detect a missing cause, an exchanged
+ID and loss of evidence after the observer leaves.
+
+Lean rejected the inherited policy on exit 75 and a close timeout.
+For every modeled termination, phase and worker origin, the repaired
+combiner preserves termination and output completeness through observation.
+The model also proves that a definite output failure yields no receipt and
+that delivery has one owner given the receipt and delivery premises. The
+guarded build took 5.98 s with peak sampled RSS of 781,648 KiB. Corpus
+generation and checking each took under 0.25 s. Each command had a 20 s
+and 2 GiB limit. No larger search was required.
+
+The [corpus](../../../../formal/HoiminOracle/corpus/environment-disposal.jsonl)
+now has 168 rows. The additional 117 comprise the following checks.
+
+| Cases | Premises and observed result |
+| --- | --- |
+| 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter constructs the hook and exercises the process combiner. Before repair, 18 baseline cases lost the known termination. All now match. |
+| 8 | Pending error, workspace receipt and delivery availability each take both values. The adapter compares the normal event, direct diagnostic, retained error or absence of a report. |
+| 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
+
+Run the [formal checks](#formal-checks) above and, from the repository root,
+run the following commands to repeat the public comparison.
+
+```sh
+cargo build --locked -p hoimin-cli --bin hoimin
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin
+# Optional disposable PostgreSQL replay in addition to SQLite
+python tests/fixtures/database_isolation/managed.py target/debug/hoimin --postgres
+```
+
+The output-holder case runs on macOS where the portable backend is
+guaranteed. Other backends can end the entire process tree before the
+output grace expires. The PostgreSQL comparison includes a timeout
+alongside exit 75. It does not inject inherited pipes.
