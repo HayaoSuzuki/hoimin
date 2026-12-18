@@ -1377,6 +1377,8 @@ jobs:
                 lake exe "$executable" -- --sensitivity
             fi
           done
+          run_guard check-environment-inputs \
+            lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
           run_guard check-analysis-diagnostics-traces \
             lake exe generate_analysis_diagnostics -- --check-quint ../quint/traces
           run_guard check-candidate-dispatch-traces \

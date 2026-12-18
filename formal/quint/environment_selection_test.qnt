@@ -1,5 +1,11 @@
 module environment_selection_test {
   import environment_selection.* from "./environment_selection"
+  run restoredTest = init.then(planWithReads(Database, 0, [1,0]))
+    .expect(stale and Safety and s.launches == 0)
+  run consistentTest = init.then(planWithReads(Queue, 1, [1,1])).then(verify(files))
+    .expect(s.phase == Active and Safety)
+  run lastOnlyTest = init.expect([1,0].foldl(true, (ok, digest) => digest == 0)
+    and not(consistent(0, [1,0])))
   run plainTest = init.then(plan(Plain)).then(edit(Project)).then(verify(files))
     .expect(plain and Safety)
   run unknownTest = init.then(plan(Missing)).expect(unknown and Safety)

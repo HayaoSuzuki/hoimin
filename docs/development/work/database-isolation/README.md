@@ -371,6 +371,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build generate_managed_environment
   check_isolation lake exe generate_managed_environment -- --sensitivity
   check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
@@ -378,7 +379,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
 cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization
 ```
 
-For `environment_selection`, Quint passed eight scenarios and 5,000 samples.
+For `environment_selection`, Quint passed eleven scenarios and 5,000 samples.
 All five observations occurred. Omitting the seed digest violated Safety.
 Lean proves independence of plain runs from the environment lookup,
 rejection of unknown names and changed file records, the exact criteria
@@ -684,6 +685,8 @@ observation before reporting any other failure.
 | Complete, timed-out or failed output for any termination | Hook evidence and acceptance | `internal-fixture` observes setup admission or destroy classification after combining process and output evidence |
 | Arbitrary exit values | Integer and completion flag | `model-only` proves acceptance exactly on complete exit zero |
 | Subsequent machine observation around archive and close failures | Machine policy and independent evidence | `internal-fixture` checks retained details and both exit projections on either side of a repeated observation |
+| Three reads of one normalized path | Two byte versions across a parsed project or a seed and its aliases | `internal-fixture` compares acceptance and the unique fingerprint against 16 Lean rows in `environment-inputs.jsonl` |
+| Arbitrary read histories | Equality of digests for one path | `model-only` proves a differing read survives every suffix. Edits between observations are outside the model. |
 
 These checks exclude service readiness and OS process scheduling. Missing
 fixtures or malformed observations are `infrastructure-error`.

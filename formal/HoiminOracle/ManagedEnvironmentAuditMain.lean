@@ -66,9 +66,23 @@ def expected (c : Case) : Json := Id.run do
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
+def inputCorpus : String := Id.run do
+  let mut rows := []
+  for path in ["pyproject.toml", "seed.sql"] do
+    for a in [0, 1] do
+      for b in [0, 1] do
+        for c in [0, 1] do
+          let row := Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+            ("path", toJson path), ("reads", toJson [a,b,c]),
+            ("accepted", toJson (consistent a [b,c]))]
+          rows := (row.compress ++ "\n") :: rows
+  return String.join rows.reverse
+
 def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
   let hook := commandView "project" "worker" (some "mutant") true
+  let lastOnly := fun (first : Nat) (later : List Nat) => later.getLast? == some first
+  consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
   decide (hook ≠ {hook with root := hook.cwd}) &&
   decide (hook ≠ {hook with mutant := some "mutant"}) &&
   verifyEnvironment read .plain &&
@@ -90,6 +104,8 @@ def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
   match args with
+  | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
+  | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] => return 0

@@ -59,7 +59,9 @@ aligned when changing this contract.
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown
 with either order of process and output completion. Its negative control
-ignores a changed seed. The Lean model checks arbitrary selection names
+ignores a changed seed. A second control accepts a restored file by
+checking only its last digest. The model remembers any observed conflict
+within a single preparation. The Lean model checks arbitrary selection names
 and file records. The run fingerprint corpus binds the name separately
 from the file digests.
 

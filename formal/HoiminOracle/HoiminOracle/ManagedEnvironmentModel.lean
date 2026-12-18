@@ -179,4 +179,18 @@ theorem same_worker (p w : String) (m : Option String) :
 theorem distinct_directories (p w : String) (m : Option String) (h : p ≠ w) :
     (commandView p w m true).cwd ≠ (commandView p w m true).root := h
 
+-- One normalized path, including the parsed project when it is also an input.
+-- A digest names the bytes actually read. Unobserved edits are out of scope.
+def consistent (first : Nat) (later : List Nat) : Bool :=
+  later.all (· == first)
+
+theorem consistent_iff (first : Nat) (later : List Nat) :
+    consistent first later = true ↔ ∀ digest ∈ later, digest = first := by
+  simp [consistent]
+
+theorem conflict_persists (first other : Nat) (prefixReads suffixReads : List Nat)
+    (changed : other ≠ first) :
+    consistent first (prefixReads ++ other :: suffixReads) = false := by
+  simp [consistent, List.all_append, changed]
+
 end HoiminOracle.ManagedEnvironment
