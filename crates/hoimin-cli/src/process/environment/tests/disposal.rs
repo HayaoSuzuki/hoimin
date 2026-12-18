@@ -189,7 +189,7 @@ async fn replay(case: &Case) {
         test.process.id = EffectId(u64::from(index) + 1);
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
-        let (name, _) = pool.reserve(index, &test).unwrap();
+        let name = pool.reserve(index, &test).unwrap().name;
         std::fs::write(temp.path().join(&name), folder).unwrap();
         names.push(name);
     }
@@ -299,8 +299,11 @@ fn hook_evidence_matches_lean() {
         combine_process_and_output,
         tests::{execution_context, output_ref},
     };
-    let (_temp, handler, mut test) = setup();
-    let pool = handler.environments.as_ref().unwrap();
+    let (_temp, mut handler, mut test) = setup();
+    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+    pool.hooks.create = vec![crate::cli::command_arg(&"create".into())];
+    pool.hooks.reset = vec![crate::cli::command_arg(&"reset".into())];
+    pool.hooks.destroy = vec![crate::cli::command_arg(&"destroy".into())];
     let mut failures = Vec::new();
     let mut count = 0;
     for line in CORPUS.lines() {
@@ -309,13 +312,31 @@ fn hook_evidence_matches_lean() {
             continue;
         };
         test.process.context = execution_context(origin);
-        let argv = match row["phase"].as_str().unwrap() {
-            "create" => &pool.hooks.create,
-            "reset" => &pool.hooks.reset,
-            "destroy" => &pool.hooks.destroy,
-            _ => unreachable!(),
+        let phase = row["phase"].as_str().unwrap();
+        let worker = u32::try_from(count).unwrap();
+        let mut reservation = pool.reserve(worker, &test).unwrap();
+        if phase == "reset" {
+            let original = reservation.name;
+            pool.registry
+                .lock()
+                .unwrap()
+                .leases
+                .get_mut(&worker)
+                .unwrap()
+                .state = LeaseState::NeedsReset;
+            reservation = pool.reserve(worker, &test).unwrap();
+            assert_eq!(reservation.name, original);
+        }
+        let hook = if phase == "destroy" {
+            let registry = pool.registry.lock().unwrap();
+            let Disposal::Pending(request) = &registry.leases[&worker].disposal else {
+                panic!("no destroy request")
+            };
+            (**request).clone()
+        } else {
+            pool.hook(&test, reservation.command, &reservation.name)
         };
-        let hook = pool.hook(&test, argv, "lease");
+        assert_eq!(hook.process.argv, [crate::cli::command_arg(&phase.into())]);
         assert_eq!(hook.process.context.mutant_id(), None);
         assert_eq!(hook.process.context.worker(), None);
         let error = |code| EffectFailed::other(test.process.id, code, "fixture");
@@ -325,16 +346,36 @@ fn hook_evidence_matches_lean() {
             "failed" => Err(error("process.stdout.read")),
             _ => unreachable!(),
         };
-        let actual = match combine_process_and_output(
+        let combined = combine_process_and_output(
             Ok(termination_for(&row)),
             output,
             &hook.process.context,
             output_ref(),
-        ) {
-            Ok((t, _, o)) => status(DisposalIssue::from_receipt(t, o).as_ref()),
+        );
+        let actual = match &combined {
+            Ok((t, _, o)) => status(DisposalIssue::from_receipt(*t, *o).as_ref()),
             Err(e) if e.failure.code() == "process.stdout.read" => "output_error".into(),
             Err(e) => e.failure.code().to_owned(),
         };
+        let diagnostic = if phase == "destroy" {
+            (actual != "clean").then(|| hoimin_core::ENVIRONMENT_DESTROY_CODE.to_owned())
+        } else {
+            let receipt = combined.map(|(termination, output, output_state)| ProcessFinished {
+                id: test.process.id,
+                worker: None,
+                termination,
+                output,
+                output_state,
+                elapsed: Duration::ZERO,
+                resource_mode: hoimin_core::ResourceMode::BestEffort,
+            });
+            reservation.check(test.process.id, receipt).err().map(|e| {
+                assert!(e.failure.message().contains(&reservation.name));
+                e.failure.code().to_owned()
+            })
+        };
+        assert_eq!(row["admitted"], diagnostic.is_none(), "{row}");
+        assert_eq!(row["diagnostic"], serde_json::json!(diagnostic), "{row}");
         if row["result"] != actual {
             failures.push((row, actual));
         }

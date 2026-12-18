@@ -49,10 +49,17 @@ pub enum DisposalIssue {
     Supervisor(Box<EffectFailure>),
 }
 
+/// Creation, reset and destruction all require the same positive receipt.
+fn hook_succeeded(termination: ProcessTermination, output: ProcessOutputState) -> bool {
+    termination == ProcessTermination::Exit(0) && output.is_complete()
+}
+
 impl DisposalIssue {
     fn from_receipt(termination: ProcessTermination, output: ProcessOutputState) -> Option<Self> {
+        if hook_succeeded(termination, output) {
+            return None;
+        }
         match (termination, output) {
-            (ProcessTermination::Exit(0), ProcessOutputState::Complete) => None,
             (ProcessTermination::Exit(code), ProcessOutputState::Complete) => {
                 Some(Self::Failed(code))
             }
@@ -79,6 +86,33 @@ struct Lease {
     name: String,
     disposal: Disposal,
     state: LeaseState,
+}
+
+/// The lease history selects the command and its failure code together.
+/// Only the reservation can authorize binding the test to this resource.
+struct Reservation<'a> {
+    name: String,
+    command: &'a [CommandArg],
+    phase: &'static str,
+}
+
+impl Reservation<'_> {
+    fn check(
+        &self,
+        id: EffectId,
+        outcome: Result<ProcessFinished, EffectFailed>,
+    ) -> Result<(), EffectFailed> {
+        let detail = match outcome {
+            Ok(result) if hook_succeeded(result.termination, result.output_state) => return Ok(()),
+            Ok(result) => format!("{:?}, output {:?}", result.termination, result.output_state),
+            Err(error) => format!("{}: {}", error.failure.code(), error.failure.message()),
+        };
+        Err(EffectFailed::other(
+            id,
+            self.phase,
+            format!("{} for {}: {detail}", self.phase, self.name),
+        ))
+    }
 }
 
 #[derive(Debug, Default)]
@@ -140,7 +174,7 @@ impl Pool {
         }
     }
 
-    fn reserve(&self, worker: u32, test: &ProcessRequest) -> Result<(String, bool), EffectFailed> {
+    fn reserve(&self, worker: u32, test: &ProcessRequest) -> Result<Reservation<'_>, EffectFailed> {
         let mut pool = self.registry.lock().expect("environment pool");
         let unavailable = || {
             EffectFailed::other(
@@ -158,7 +192,11 @@ impl Pool {
                 return Err(unavailable());
             }
             lease.state = LeaseState::Reserved;
-            return Ok((lease.name.clone(), false));
+            return Ok(Reservation {
+                name: lease.name.clone(),
+                command: &self.hooks.reset,
+                phase: "environment.reset",
+            });
         }
         let name = format!("h{}", Uuid::new_v4().simple());
         // A partial create also owes a destroy. Keep ownership through cancellation.
@@ -171,7 +209,11 @@ impl Pool {
                 state: LeaseState::Reserved,
             },
         );
-        Ok((name, true))
+        Ok(Reservation {
+            name,
+            command: &self.hooks.create,
+            phase: "environment.create",
+        })
     }
 
     pub(super) async fn run(
@@ -180,8 +222,8 @@ impl Pool {
         worker: u32,
         test: ProcessRequest,
     ) -> Result<ProcessFinished, EffectFailed> {
-        let (name, first) = self.reserve(worker, &test)?;
-        let result = self.execute(handler, test, name, first).await;
+        let reservation = self.reserve(worker, &test)?;
+        let result = self.execute(handler, test, reservation).await;
         let state = match &result {
             Ok(done) if done.termination != ProcessTermination::Cancelled => LeaseState::NeedsReset,
             _ => LeaseState::Quarantined,
@@ -200,17 +242,12 @@ impl Pool {
         &self,
         handler: &ProcessHandler,
         mut test: ProcessRequest,
-        name: String,
-        first: bool,
+        reservation: Reservation<'_>,
     ) -> Result<ProcessFinished, EffectFailed> {
-        let (phase, command) = if first {
-            ("environment.create", &self.hooks.create)
-        } else {
-            ("environment.reset", &self.hooks.reset)
-        };
-        let request = self.hook(&test, command, &name);
+        let request = self.hook(&test, reservation.command, &reservation.name);
         let id = test.process.id;
-        check_hook(id, handler.run_owned(request).await, phase, &name)?;
+        reservation.check(id, handler.run_owned(request).await)?;
+        let name = reservation.name;
         CommandEnvironment::bind_environment(
             test.environment
                 .as_mut()
@@ -304,29 +341,6 @@ impl Pool {
     }
 }
 
-fn check_hook(
-    id: EffectId,
-    outcome: Result<ProcessFinished, EffectFailed>,
-    phase: &str,
-    name: &str,
-) -> Result<(), EffectFailed> {
-    let detail = match outcome {
-        Ok(result)
-            if result.termination == ProcessTermination::Exit(0)
-                && result.output_state.is_complete() =>
-        {
-            return Ok(());
-        }
-        Ok(result) => format!("{:?}, output {:?}", result.termination, result.output_state),
-        Err(error) => format!("{}: {}", error.failure.code(), error.failure.message()),
-    };
-    Err(EffectFailed::other(
-        id,
-        phase,
-        format!("{phase} for {name}: {detail}"),
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     mod disposal;
@@ -376,7 +390,7 @@ mod tests {
     async fn shutdown_seals_before_waiting_and_retries_deferred_cleanup_once() {
         let (_temp, handler, request) = setup();
         let pool = handler.environments.as_ref().unwrap();
-        let (id, _) = pool.reserve(0, &request).unwrap();
+        let id = pool.reserve(0, &request).unwrap().name;
         let pending = handler.register_run(request.clone());
         let report = handler.clone().drain_for_shutdown(Duration::ZERO).await;
         assert!(!report.all_reaped);
