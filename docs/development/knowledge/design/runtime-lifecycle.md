@@ -11,11 +11,11 @@ sources:
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
+  revision: 4344bd0f3b01eced7b5de447740ce8f5542070f3
   working_tree: clean
 - id: environment-acknowledgement
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
-  revision: 5484667d15cd645a1ce1c919f1f56d26e1f3c1fc
+  revision: 4344bd0f3b01eced7b5de447740ce8f5542070f3
   working_tree: clean
 - id: environment-replay
   resource: ../../../../tests/fixtures/database_isolation/managed.py
@@ -23,11 +23,11 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: f7e585dadb38e4374f18a8d9612f4172ad1bb50d
+  revision: fd84d1f899777a6cab8555333a80b6c01dbb5470
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
-  revision: f7e585dadb38e4374f18a8d9612f4172ad1bb50d
+  revision: fd84d1f899777a6cab8555333a80b6c01dbb5470
   working_tree: clean
 - id: reduce-staging-confirmation
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
@@ -631,9 +631,14 @@ diagnostic. Outer finalization may still dispatch it if no write has
 started and time remains. Only the matching write and flush acknowledgement
 releases the IDs. If the waiter is lost, a later flush cannot confirm
 the original delivery. Both paths retain unconfirmed IDs in the shell
-error and report a shared quiescence failure once in that error.[^environment-acknowledgement]
-A permanently unavailable writer can keep
-the CLI from displaying recovery details.[^database-guide]
+error and report a shared quiescence failure once in that error.
+The library returns those details even when the CLI exits 130. A later
+close timeout can still defer cleanup after successful removal of the
+delivery root.[^environment-acknowledgement]
+
+When cancellation during reset reaches the terminal run state, the CLI
+keeps exit 130 regardless of the archive selection. A permanently
+unavailable writer can keep the CLI from displaying recovery details.[^database-guide]
 
 The shared-state controls reproduced both concurrent overwrite and serial
 residue. The models assume distinct resources and equivalent seeds.
