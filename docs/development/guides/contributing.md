@@ -2441,10 +2441,14 @@ all read that one directory.
 
 Hooks use a private `EnvironmentHook` context. A known termination survives
 an output close timeout regardless of which test first acquired the lease.
-Incomplete output still prevents a successful hook. The normal workspace
-receipt consumes the service diagnostic. If there is no such receipt,
-outer finalization attempts the same code under the remaining deadline
-and keeps the details in the returned error if delivery fails.
+Incomplete output still prevents a successful hook. A workspace receipt
+lets the machine prepare a service diagnostic. `EnvironmentReport` keeps
+the batch until the matching write and flush are acknowledged. Outer
+finalization can send a batch only if dispatch has not started and the
+sink and shutdown budget allow it. A missing acknowledgement leaves the
+IDs in the returned error. A later flush cannot confirm an earlier write.
+See the [diagnostic cases](../work/database-isolation/README.md#diagnostic-acknowledgement)
+for the fault injection and the model boundary.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
 and stores one private execution-context enum. The same runner owns resource

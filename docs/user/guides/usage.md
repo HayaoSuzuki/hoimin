@@ -805,8 +805,12 @@ does not start and the worker cannot be reused. An announced mutant whose
 test never started receives `not_run`. A failed `destroy` produces
 `environment.destroy` independently of workspace cleanup. If workspace
 removal is deferred, hoimin still tries to emit this diagnostic while
-the report writer is available and shutdown time remains. If delivery
-cannot be confirmed, check the finalization error for the affected IDs.
+the report writer is available and shutdown time remains. If the write
+or flush fails, hoimin keeps the affected IDs in the finalization error.
+Check `run.finalization.failed` if the writer recovers. A failed flush can
+leave visible bytes, so hoimin never retries the original diagnostic.
+If stderr remains unavailable or the deadline expires, the CLI may be
+unable to display the IDs.
 These infrastructure failures normally exit 2 with an incomplete report.
 An interrupt takes precedence. After cancellation, hoimin attempts cleanup
 within the shutdown budget. Check any reported IDs for resources requiring

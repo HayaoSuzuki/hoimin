@@ -293,8 +293,8 @@ The Lean example for a timed-out receipt also failed before the repair.
 Before the Rust change, the CLI at `57e091d3` missed the cause in all five
 ordered pairs containing a timeout. For example, an exit of 75 and a
 timeout yielded both IDs but only the exit code. The pool now publishes
-typed evidence. The shell formats each issue only when it emits a
-diagnostic. Both shutdown paths consume the same snapshot.
+typed evidence. Both shutdown paths share the shell's latest diagnostic
+batch. The first dispatch freezes that batch until acknowledgement.
 
 For arbitrary integer exits and all modeled termination and output
 combinations, Lean proves that the observed issue reconstructs the
@@ -479,12 +479,13 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 168 rows. The additional 117 comprise the following checks.
+now has 176 rows. The additional 125 comprise the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
 | 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter constructs the hook and exercises the process combiner. Before repair, 18 baseline cases lost the known termination. All now match. |
-| 8 | Pending error, workspace receipt and delivery availability each take both values. The adapter compares the normal event, direct diagnostic, retained error or absence of a report. |
+| 12 | Both paths cover an empty batch, success, write and flush errors, loss of the waiter and an unrelated acknowledgement. |
+| 4 | Either or both finalization paths can observe the same reason for deferring removal. Neither path contributes a reason when both observations are absent. |
 | 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
 
 Run the [formal checks](#formal-checks) above and, from the repository root,
@@ -522,3 +523,30 @@ An unavailable fixture or malformed output is an `infrastructure-error`.
 The observation boundary is an acknowledged write and flush. A failed
 flush can leave visible bytes. Permanent sink failure, process death and
 delivery to a downstream reader are outside the guarantee.
+
+On `09021fa2`, rejecting the first diagnostic write after a successful
+workspace cleanup returned `Ok(2)` from the shell without the affected ID.
+The earlier Quint and Lean models also discarded the ID on this input.
+The pipe-holder replay observed the same quiescence reason twice in one
+`run.finalization.failed` message.
+
+Quint now enumerates both possible dispatch IDs, a matching, unrelated or
+missing acknowledgement, and a second dispatch opportunity. Negative
+controls accept a wrong receipt, retry an unconfirmed write or append the
+same reason twice. All ten scenarios passed. The separate two-worker
+simulation passed 5,000 traces through 24 steps with seed 1172.
+
+Lean proves that, for any list of dispatch and acknowledgement events,
+a batch starts at most one write. Its payload survives every suffix
+without a matching acknowledgement. An acknowledged batch stays closed.
+The generated cases also distinguish a rejected write from a failed flush.
+The guarded generator build used 796,976 KiB peak sampled RSS and took
+4.45 seconds. Sensitivity and corpus freshness checks passed.
+
+The Rust adapter in `shell/finalization/diagnostics.rs` compares the
+generated routes, attempt counts and deferral counts. It
+drops the waiter during a blocked flush and then joins the writer. The
+Unix shell test compares the ID recorded by the destroy hook with the
+returned error and the diagnostic emitted when the writer recovers.
+The portable replay checks for one reason in the final error while
+preserving the separate workspace diagnostic.
