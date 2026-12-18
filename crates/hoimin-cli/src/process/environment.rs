@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use camino::Utf8PathBuf;
 use hoimin_core::{
     CommandArg, EffectFailed, EffectFailure, EffectId, ProcessFinished, ProcessOutputState,
-    ProcessTermination,
+    ProcessTermination, RunProcess,
 };
 use tokio::time::Instant;
 use uuid::Uuid;
@@ -111,18 +111,33 @@ impl ProcessHandler {
 
 impl Pool {
     fn hook(&self, test: &ProcessRequest, argv: &[CommandArg], name: &str) -> ProcessRequest {
-        let mut hook = test.clone();
         let run_id = match &test.process.context {
             ExecutionContext::Baseline(c) => &c.run_id,
             ExecutionContext::Mutant(c) => &c.run_id,
-            ExecutionContext::Probe(_) => unreachable!("probes have no worker"),
+            ExecutionContext::Probe(_) | ExecutionContext::EnvironmentHook => {
+                unreachable!("only tests can acquire a lease")
+            }
         };
         let environment = CommandEnvironment::for_hook(&self.root, &test.process.cwd, run_id, name);
-        hook.process.cwd.clone_from(&environment.cwd);
-        hook.process.argv = argv.to_vec();
-        hook.process.limits.timeout = self.hooks.timeout;
-        hook.process.limits.max_output_bytes = 0;
-        hook.with_environment(environment)
+        // Share admission and resource limits with the initiating test.
+        // Cleanup replaces admission with its independent shutdown budget.
+        let mut limits = test.process.limits;
+        limits.timeout = self.hooks.timeout;
+        limits.max_output_bytes = 0;
+        ProcessRequest {
+            process: RunProcess {
+                id: test.process.id,
+                context: ExecutionContext::EnvironmentHook,
+                argv: argv.to_vec(),
+                cwd: environment.cwd,
+                limits,
+            },
+            environment: Some(environment.env),
+            cancellation: test.cancellation.clone(),
+            start_gate: test.start_gate.clone(),
+            run_deadline: test.run_deadline,
+            output_budget: test.output_budget.clone(),
+        }
     }
 
     fn reserve(&self, worker: u32, test: &ProcessRequest) -> Result<(String, bool), EffectFailed> {
@@ -196,10 +211,12 @@ impl Pool {
         let request = self.hook(&test, command, &name);
         let id = test.process.id;
         check_hook(id, handler.run_owned(request).await, phase, &name)?;
-        test.environment
-            .as_mut()
-            .expect("worker command environment")
-            .bind_environment(&name);
+        CommandEnvironment::bind_environment(
+            test.environment
+                .as_mut()
+                .expect("worker command environment"),
+            &name,
+        );
         // run_owned checks the same admission gate and deadline again.
         let result = handler.run_owned(test).await?;
         if !handler.confirmed_completion(&result) {

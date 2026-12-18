@@ -262,9 +262,9 @@ async fn replay(case: &Case) {
     }
 }
 
-fn projection(row: &serde_json::Value) {
+fn termination_for(row: &serde_json::Value) -> ProcessTermination {
     use ProcessTermination::{Cancelled, Exit, OutOfMemory, ProcessLimit, Timeout};
-    let termination = [
+    [
         Exit(0),
         Exit(75),
         Timeout,
@@ -274,7 +274,11 @@ fn projection(row: &serde_json::Value) {
     ]
     .into_iter()
     .find(|t| row["termination"] == encode(*t))
-    .unwrap();
+    .unwrap()
+}
+
+fn projection(row: &serde_json::Value) {
+    let termination = termination_for(row);
     let output = if row["complete"].as_bool().unwrap() {
         ProcessOutputState::Complete
     } else {
@@ -284,14 +288,85 @@ fn projection(row: &serde_json::Value) {
     assert_eq!(row["result"], status(issue.as_ref()), "{row}");
 }
 
+const CORPUS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
+));
+
+#[test]
+fn hook_evidence_matches_lean() {
+    use crate::process::{
+        combine_process_and_output,
+        tests::{execution_context, output_ref},
+    };
+    let (_temp, handler, mut test) = setup();
+    let pool = handler.environments.as_ref().unwrap();
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for line in CORPUS.lines() {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let Some(origin) = row["origin"].as_str() else {
+            continue;
+        };
+        test.process.context = execution_context(origin);
+        let argv = match row["phase"].as_str().unwrap() {
+            "create" => &pool.hooks.create,
+            "reset" => &pool.hooks.reset,
+            "destroy" => &pool.hooks.destroy,
+            _ => unreachable!(),
+        };
+        let hook = pool.hook(&test, argv, "lease");
+        assert_eq!(hook.process.context.mutant_id(), None);
+        assert_eq!(hook.process.context.worker(), None);
+        let error = |code| EffectFailed::other(test.process.id, code, "fixture");
+        let output = match row["output"].as_str().unwrap() {
+            "complete" => Ok(output_ref()),
+            "close_timeout" => Err(error(hoimin_core::PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE)),
+            "failed" => Err(error("process.stdout.read")),
+            _ => unreachable!(),
+        };
+        let actual = match combine_process_and_output(
+            Ok(termination_for(&row)),
+            output,
+            &hook.process.context,
+            output_ref(),
+        ) {
+            Ok((t, _, o)) => status(DisposalIssue::from_receipt(t, o).as_ref()),
+            Err(e) if e.failure.code() == "process.stdout.read" => "output_error".into(),
+            Err(e) => e.failure.code().to_owned(),
+        };
+        if row["result"] != actual {
+            failures.push((row, actual));
+        }
+        count += 1;
+    }
+    assert_eq!(count, 108);
+    assert_eq!(failures.len(), 0, "first mismatch: {:?}", failures.first());
+}
+
+#[test]
+fn binding_an_environment_sets_the_worker_root_used_by_hooks() {
+    let (_temp, handler, test) = setup();
+    let pool = handler.environments.as_ref().unwrap();
+    let worker = pool.root.join("worker");
+    let test = test.with_environment(CommandEnvironment {
+        cwd: worker.clone(),
+        env: BTreeMap::new(),
+    });
+    let hook = pool.hook(&test, &pool.hooks.create, "lease");
+    assert_eq!(test.process.cwd, worker);
+    assert_eq!(hook.process.cwd, pool.root);
+    let env = hook.environment.unwrap();
+    assert_eq!(
+        env[std::ffi::OsStr::new("HOIMIN_WORKER_ROOT")],
+        worker.as_str()
+    );
+}
+
 #[tokio::test]
 async fn shutdown_matches_lean() {
-    let corpus = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
-    ));
     let mut counts = (0, 0, 0);
-    for line in corpus.lines() {
+    for line in CORPUS.lines() {
         let mut row: serde_json::Value = serde_json::from_str(line).unwrap();
         let fields = row.as_object_mut().unwrap();
         assert_eq!(fields.remove("schema").unwrap(), 2);
@@ -302,6 +377,9 @@ async fn shutdown_matches_lean() {
             continue;
         }
         assert_eq!(mode, "internal-fixture");
+        if fields.contains_key("origin") || fields.contains_key("route") {
+            continue;
+        }
         if fields.contains_key("termination") {
             projection(&row);
             counts.1 += 1;
@@ -313,5 +391,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (30, 12, 9));
+    assert_eq!(counts, (30, 12, 10));
 }

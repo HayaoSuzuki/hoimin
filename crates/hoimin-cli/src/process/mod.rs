@@ -36,6 +36,7 @@ mod root;
 pub use environment::{DisposalIssue, EnvironmentIssue};
 
 use std::borrow::Borrow;
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::future::Future;
 use std::process::Stdio;
@@ -237,7 +238,7 @@ pub struct ProcessRequest {
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
     run_deadline: Option<tokio::time::Instant>,
-    environment: Option<CommandEnvironment>,
+    environment: Option<BTreeMap<OsString, OsString>>,
     output_budget: Option<Arc<DiskWriteBudget>>,
 }
 
@@ -262,9 +263,12 @@ impl ProcessRequest {
         self
     }
 
+    /// Bind both parts of the command together. Spawn, diagnostics and hook
+    /// metadata all use the same working directory after this call.
     #[must_use]
     pub fn with_environment(mut self, environment: CommandEnvironment) -> Self {
-        self.environment = Some(environment);
+        self.process.cwd = environment.cwd;
+        self.environment = Some(environment.env);
         self
     }
 
@@ -278,6 +282,9 @@ impl ProcessRequest {
 #[derive(Clone, Debug)]
 enum ExecutionContext {
     Probe(hoimin_core::ProbeContext),
+    /// Hooks run inside an existing lease. They cannot reserve a worker or
+    /// inherit the result policy of the test which first acquired the lease.
+    EnvironmentHook,
     Baseline(hoimin_core::BaselineContext),
     Mutant(hoimin_core::MutantContext),
 }
@@ -285,7 +292,7 @@ enum ExecutionContext {
 impl ExecutionContext {
     fn worker(&self) -> Option<u32> {
         match self {
-            Self::Probe(_) => None,
+            Self::Probe(_) | Self::EnvironmentHook => None,
             Self::Baseline(value) => Some(value.worker),
             Self::Mutant(value) => Some(value.worker),
         }
@@ -293,7 +300,7 @@ impl ExecutionContext {
 
     fn mutant_id(&self) -> Option<&str> {
         match self {
-            Self::Probe(_) | Self::Baseline(_) => None,
+            Self::Probe(_) | Self::Baseline(_) | Self::EnvironmentHook => None,
             Self::Mutant(value) => Some(&value.mutant_id),
         }
     }
@@ -938,13 +945,9 @@ impl ProcessHandler {
 
         let mut command = Command::new(program);
         command.args(arguments);
+        command.current_dir(&process.cwd);
         if let Some(environment) = environment {
-            command
-                .current_dir(environment.cwd)
-                .env_clear()
-                .envs(environment.env);
-        } else {
-            command.current_dir(&process.cwd);
+            command.env_clear().envs(environment);
         }
         command
             .env("PYTHONDONTWRITEBYTECODE", "1")
@@ -1788,8 +1791,10 @@ fn combine_process_and_output(
         Ok(termination) => match output {
             Ok(output) => Ok((termination, output, ProcessOutputState::Complete)),
             Err(error)
-                if matches!(context, ExecutionContext::Mutant(_))
-                    && output_close_timed_out(&error) =>
+                if matches!(
+                    context,
+                    ExecutionContext::Mutant(_) | ExecutionContext::EnvironmentHook
+                ) && output_close_timed_out(&error) =>
             {
                 Ok((
                     termination,

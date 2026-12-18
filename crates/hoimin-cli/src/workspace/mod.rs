@@ -683,7 +683,7 @@ impl CommandEnvironment {
             env: std::env::vars_os().collect(),
         };
         Self::write_identity(&mut hook.env, worker, run_id, None);
-        hook.bind_environment(environment_id);
+        Self::bind_environment(&mut hook.env, environment_id);
         hook
     }
 
@@ -693,8 +693,8 @@ impl CommandEnvironment {
     }
 
     /// Add the lease selected for a prepared test or hook.
-    pub(crate) fn bind_environment(&mut self, id: &str) {
-        self.env.insert(Self::ENVIRONMENT_ID.into(), id.into());
+    pub(crate) fn bind_environment(env: &mut BTreeMap<OsString, OsString>, id: &str) {
+        env.insert(Self::ENVIRONMENT_ID.into(), id.into());
     }
 
     fn write_identity(

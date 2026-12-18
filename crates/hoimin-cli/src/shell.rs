@@ -2771,7 +2771,7 @@ impl WorkspaceProcessContext for hoimin_core::MutantContext {
 fn worker_process_request<C: WorkspaceProcessContext>(
     context: &ShellContext,
     id: EffectId,
-    mut request: RunProcess<C>,
+    request: RunProcess<C>,
     cancellation: ProcessCancellation,
     admission: Option<(ProcessStartGate, tokio::time::Instant)>,
 ) -> Result<PreparedWorkerProcess, EffectFailed>
@@ -2787,7 +2787,6 @@ where
         .command_environment(worker, &inherited)
         .map_err(|error| EffectFailed::other(id, "shell.worker.environment", error.to_string()))?;
     set_worker_metadata(&mut environment, &request.context);
-    request.cwd.clone_from(&environment.cwd);
     let mut prepared = PreparedWorkerProcess::from(request);
     prepared.request = prepared
         .request
