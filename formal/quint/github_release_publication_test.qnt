@@ -1,6 +1,20 @@
 module GitHubReleasePublicationTest {
   import GitHubReleasePublication.* from "./github_release_publication"
 
+  // Only the observation may lag. A second create is never enabled.
+  action stillAbsent = all {s.phase == ConfirmingCreation, s' = s}
+  run delayedVisibilityTest = init.then(inspect).then(create(Acknowledged))
+    .then(stillAbsent).then(stillAbsent).then(confirmCreation(true)).then(planDraft)
+    .expect(s.phase == Uploading and s.attempts == 1)
+  run visibilityBudgetExhaustedTest = init.then(inspect).then(create(Acknowledged))
+    .then(stillAbsent).then(confirmCreation(false)).expect(s.phase == Failed)
+
+  pure def eligible(public: bool, age: int, archive: bool): bool =
+    public and age >= 604800 and archive
+  run cleanupBoundaryTest = init.expect(eligible(true, 604800, true)
+    and not(eligible(true, 604799, true)) and not(eligible(false, 700000, true))
+    and not(eligible(true, 700000, false)))
+
   action planDraft = plan(true)
   action createForUpload = inspect.then(create(Acknowledged)).then(confirmCreation(true)).then(planDraft)
   action uploadAll = transfer(2, Uploaded).then(transfer(1, Uploaded))

@@ -1197,6 +1197,9 @@ def publication(
     fake_bin.mkdir()
     (fake_bin / "python").symlink_to(sys.executable)
     gh = fake_bin / "gh"
+    sleep = fake_bin / "sleep"
+    sleep.write_text('#!/bin/sh\necho "$1" >> delays\n')
+    sleep.chmod(0o755)
     gh.write_text(
         f"#!{sys.executable}\n"
         "import json, os, pathlib, sys\n"
@@ -1225,6 +1228,9 @@ def publication(
         "        print('[[]]')\n"
         "        sys.exit(1)\n"
         "    if state == 'no-pages': print('[]')\n"
+        "    elif state == 'never-visible' or (state == 'delayed' "
+        "and not pathlib.Path('delays').exists()):\n"
+        "        print('[[]]')\n"
         "    elif state == 'missing' and not pathlib.Path('created').exists():\n"
         "        print('[[]]')\n"
         "    else: print(json.dumps([[row]]))\n"
@@ -1291,6 +1297,31 @@ def publication(
         json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()
     ]
     return result, calls
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    ("publication", "visible"),
+    [("delayed", True), ("never-visible", False)],
+    indirect=["publication"],
+)
+def test_draft_visibility_retries_only_the_read(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+    tmp_path: Path,
+    *,
+    visible: bool,
+) -> None:
+    result, calls = publication
+    assert (result.returncode == 0) == visible, result.stderr
+    assert sum(call[:2] == ["release", "create"] for call in calls) == 1
+    delays = (tmp_path / "delays").read_text().splitlines()
+    if visible:
+        assert delays == ["1"]
+        assert (tmp_path / "uploaded").exists()
+    else:
+        assert delays == ["1", "2", "4", "8", "16"]
+        assert "still missing" in result.stderr
+        assert not any(call[2:3] in (["POST"], ["PATCH"], ["DELETE"]) for call in calls)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")

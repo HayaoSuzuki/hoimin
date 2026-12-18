@@ -266,6 +266,8 @@ jobs:
         id: upload
         with:
           name: release-windows-x86_64-${{ github.run_attempt }}
+          # Push archives must survive delayed publication and partial reruns.
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -378,6 +380,7 @@ jobs:
         id: upload
         with:
           name: release-linux-x86_64-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -471,6 +474,7 @@ jobs:
         id: upload
         with:
           name: release-macos-aarch64-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -587,6 +591,7 @@ jobs:
         id: upload
         with:
           name: verified-release-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name != 'push' && 7 || 0 }}
           path: dist/*
           if-no-files-found: error
 
@@ -910,6 +915,13 @@ jobs:
             create_status=0
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes || create_status=$?
             state=$(find_release)
+            # A successful create can precede visibility in the paginated list.
+            # Only repeat a valid empty read. Never issue a second create.
+            for delay in 1 2 4 8 16; do
+              if [[ "$state" != missing || "$create_status" != 0 ]]; then break; fi
+              sleep "$delay"
+              state=$(find_release)
+            done
             if [[ "$state" == missing ]]; then
               echo "Release $TAG is still missing after the create request." >&2
               exit 1

@@ -148,6 +148,10 @@ Before creating a draft, it resolves the current Git tag and requires the
 commit used by the build.
 After a create request, a fresh inventory read can confirm the draft even if
 the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
+If creation succeeded and a complete listing still omits the tag, the job
+reads again after delays of 1, 2, 4, 8 and 16 seconds. It never repeats the
+create request. A failed, malformed or ambiguous read stops publication.
+If visibility still lags, rerun the failed jobs of the original run.
 
 The job checks the draft assets, keeps matching files, and uploads only missing
 or mismatching files to the selected release ID. Before deleting a file for
@@ -204,6 +208,46 @@ build attestation and a publish attestation. Protected upload jobs have only
 OIDC permission and execute no checked-out code. Manual recovery uses the same
 TestPyPI gate. See [PyPI publishing](pypi-publishing.md) for registration values,
 initial hosted verification, enablement and partial-publication recovery.
+
+## Release retention and recovery
+
+Run **Release and cache maintenance** manually on `main` to preview the
+eligible Actions IDs. The equivalent local command is
+`python -m tools.release_maintenance` with authenticated `gh`. The scheduled
+run at 17:43 UTC performs the cleanup. A push to `main` checks only PR caches.
+Both paths limit deletion to 60 IDs per category per run. The next scheduled
+run picks up any remaining IDs and caches saved after a merge.
+
+| Data | Retention |
+| --- | --- |
+| Published archives, wheels, SBOMs, checksum list, tags, signatures and attestations | The cleanup job has read-only access to repository contents and no attestation write permission. |
+| Smoke reports, provenance bundles, logs and other diagnostic artifacts | Existing Actions retention applies. Cleanup never selects them. |
+| Three platform archives and the verified archive from a successful release push | Eligible seven full days after GitHub publication. The push keeps the repository's normal artifact expiry, so a slow or failed publication can still use its previous job outputs until that expiry. |
+| New PR and manual preview archives | Seven days from upload. They cannot publish a release. |
+| PyPI staging wheels | Seven days from preparation. Recovery reads the published release and verifies its original attestations. |
+| PR caches | Only exact `refs/pull/<number>/merge` entries whose PR is closed and merged. Branch caches stay in place. |
+
+Before removing an intermediate archive, the job matches its run ID and
+commit to a successful `release.yml` push on `main`. It requires a unique
+stable tag at that commit, a public full release with a publication timestamp,
+and all 13 expected uploaded assets with SHA-256 metadata. It recognizes
+the four exact archive names with or without an attempt suffix. Earlier
+`pull_request_target` runs have a different source identity and are excluded.
+The check uses GitHub metadata and does not reverify signatures.
+
+After an intermediate expires, a partial rerun that downloads its ID can
+fail. Use [PyPI recovery](pypi-publishing.md) for an already published
+release. Before publication, rerun the original workflow with all necessary
+producer jobs if previous outputs have expired. Never replace public files
+with rebuilt bytes.
+
+The Lean model proves the publication boundary and the effect of a finite
+sequence of absent draft reads. The 32 `internal-fixture` rows vary the
+archive category, run outcome, commit match and publication time. The
+adapter compares the selected IDs. Quint and the shell fixture check delayed
+visibility and exhaustion. Neither model assumes an upper bound on GitHub
+propagation. Run `pytest tests/test_release_maintenance.py tests/test_release.py`
+to check the adapters locally.
 
 ## GitHub build provenance
 

@@ -92,6 +92,11 @@ jobs:
       - run: uv run --frozen --no-sync ruff format --check .
       - run: uv run --frozen --no-sync ruff check --no-fix .
       - run: uv run --frozen --no-sync ty check
+      - name: Check draft visibility and release maintenance
+        run: >-
+          uv run --frozen --no-sync pytest
+          tests/test_release.py::test_draft_visibility_retries_only_the_read
+          tests/test_release_maintenance.py
       - name: Release artifact tests
         run: >-
           uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
@@ -503,6 +508,7 @@ jobs:
             HoiminOracle.PyPIArtifactHandoffModel
             HoiminOracle.BuildAttestationChoiceModel
             HoiminOracle.GitHubReleasePublicationModel
+            HoiminOracle.ReleaseMaintenanceModel
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseLegacyChecksum
             HoiminOracle.ReleaseRecoveryTrace
@@ -542,6 +548,7 @@ jobs:
             PyPIArtifactHandoffAuditMain
             PyPIArtifactProducerAuditMain
             GitHubReleasePublicationAuditMain
+            ReleaseMaintenanceAuditMain
             ReleaseArtifactHandoffAuditMain
             ReleaseDispatchAuditMain
             ReleaseChecksumAuditMain
@@ -1275,6 +1282,7 @@ jobs:
             'generate_pypi_artifact_handoff|corpus/pypi-artifact-handoff.jsonl|sensitivity'
             'generate_pypi_artifact_producer|corpus/pypi-artifact-producer.jsonl|sensitivity'
             'generate_github_release_publication|corpus/github-release-publication.jsonl|sensitivity'
+            'generate_release_maintenance|corpus/release-maintenance.jsonl|sensitivity'
             'generate_release_artifact_handoff|corpus/release-artifact-handoff.jsonl|sensitivity'
             'generate_release_dispatch|corpus/release-dispatch.jsonl|sensitivity'
             'generate_release_checksum|corpus/release-checksum.jsonl|sensitivity'

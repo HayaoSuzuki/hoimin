@@ -83,6 +83,7 @@ import HoiminOracle.PyPIUploadTransportModel
 import HoiminOracle.PyPIArtifactHandoffModel
 import HoiminOracle.BuildAttestationChoiceModel
 import HoiminOracle.GitHubReleasePublicationModel
+import HoiminOracle.ReleaseMaintenanceModel
 import HoiminOracle.ReleaseDispatchModel
 import HoiminOracle.ReleaseChecksumModel
 import HoiminOracle.WheelValidationModel
