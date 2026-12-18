@@ -198,12 +198,15 @@ impl From<Result<i32, String>> for RunCompletion {
     }
 }
 
-/// Exit conditions and diagnostic details are independent. In particular,
-/// recording a failure never replaces an accepted machine interruption.
-/// A shutdown clock describes the wait budget, not an accepted interrupt.
+/// Keep the latest accepted machine snapshot separate from evidence
+/// observed by the shell. Refreshing the snapshot cannot undo a failure
+/// or interruption. The shutdown clock supplies no decision of its own.
 #[derive(Default)]
 pub(super) struct FinalOutcome {
-    policy: ExitPolicy,
+    machine: ExitPolicy,
+    archive_interrupted: bool,
+    archive_cutoff: bool,
+    reported_failure: bool,
     errors: Vec<String>,
 }
 
@@ -211,11 +214,10 @@ impl FinalOutcome {
     /// Capture each accepted transition before dispatching its effects.
     /// A failure producing the next observation cannot erase this decision.
     pub(super) fn observe_machine(&mut self, policy: ExitPolicy) {
-        self.policy = policy;
+        self.machine = policy;
     }
 
     pub(super) fn fail(&mut self, error: String) {
-        self.policy.infrastructure_error = true;
         self.errors.push(error);
     }
 
@@ -228,16 +230,12 @@ impl FinalOutcome {
         }
     }
 
-    /// Archive errors have their own diagnostics. A save cutoff overrides
-    /// the run verdict except for infrastructure failure or cancellation.
+    /// Archive errors already have a diagnostic, so they add no library detail.
     pub(super) fn archive(&mut self, failure: Option<ArchiveFailure>) {
         match failure {
-            Some(ArchiveFailure::Interrupted) => self.policy.interrupted = true,
-            Some(ArchiveFailure::Cutoff) => {
-                self.policy.incomplete = true;
-                self.policy.baseline_failed = false;
-            }
-            Some(ArchiveFailure::Save) => self.policy.infrastructure_error = true,
+            Some(ArchiveFailure::Interrupted) => self.archive_interrupted = true,
+            Some(ArchiveFailure::Cutoff) => self.archive_cutoff = true,
+            Some(ArchiveFailure::Save) => self.reported_failure = true,
             None => {}
         }
     }
@@ -245,7 +243,7 @@ impl FinalOutcome {
     fn disposal(&mut self, status: DisposalStatus) {
         match status {
             DisposalStatus::Clean => {}
-            DisposalStatus::Reported => self.policy.infrastructure_error = true,
+            DisposalStatus::Reported => self.reported_failure = true,
             DisposalStatus::Unconfirmed(message) => self.fail(message),
         }
     }
@@ -255,8 +253,18 @@ impl FinalOutcome {
     }
 
     pub(super) fn complete(self) -> RunCompletion {
+        // An archive cutoff supersedes a baseline verdict. Core owns the
+        // priority of cancellation, infrastructure and incomplete outcomes.
+        let policy = ExitPolicy {
+            interrupted: self.machine.interrupted || self.archive_interrupted,
+            infrastructure_error: self.machine.infrastructure_error
+                || self.reported_failure
+                || !self.errors.is_empty(),
+            baseline_failed: self.machine.baseline_failed && !self.archive_cutoff,
+            incomplete: self.machine.incomplete || self.archive_cutoff,
+        };
         RunCompletion {
-            exit_code: hoimin_core::exit_code_for(self.policy),
+            exit_code: hoimin_core::exit_code_for(policy),
             error: self.diagnostic(),
         }
     }

@@ -390,6 +390,7 @@ fn deferral_counts_match_lean() {
 
 #[test]
 fn final_outcome_matches_lean() {
+    let mut differences = Vec::new();
     let mut count = 0;
     for row in cases().filter(|r| r["finalization"] == "composition") {
         let policy = hoimin_core::ExitPolicy {
@@ -398,25 +399,41 @@ fn final_outcome_matches_lean() {
             incomplete: row["primary"] == 4,
             baseline_failed: row["primary"] == 3,
         };
-        let mut outcome = FinalOutcome::default();
-        outcome.observe_machine(policy);
-        let archive: Option<i32> = serde_json::from_value(row["archive"].clone()).unwrap();
-        outcome.archive(archive.map(super::ArchiveFailure::from_expected_exit));
-        if row["close"] == true {
-            outcome.fail("close".into());
+        for refresh in row["refresh"].as_array().unwrap() {
+            let mut outcome = FinalOutcome::default();
+            outcome.observe_machine(policy);
+            let archive: Option<i32> = serde_json::from_value(row["archive"].clone()).unwrap();
+            outcome.archive(archive.map(super::ArchiveFailure::from_expected_exit));
+            if row["close"] == true {
+                outcome.fail("close".into());
+            }
+            if row["lost"] == true {
+                outcome.disposal(DisposalStatus::Unconfirmed("id".into()));
+            }
+            if row["reported"] == true {
+                outcome.disposal(DisposalStatus::Reported);
+            }
+            if refresh.as_bool().unwrap() {
+                outcome.observe_machine(policy);
+            }
+            assert_eq!(row["details"], serde_json::json!(outcome.errors), "{row}");
+            let completion = outcome.complete();
+            if row["exit"] != completion.exit_code {
+                differences.push((row.clone(), refresh.clone(), completion.exit_code));
+            }
+            assert_eq!(
+                row["libraryError"],
+                completion.into_result().is_err(),
+                "{row}"
+            );
+            count += 1;
         }
-        if row["lost"] == true {
-            outcome.disposal(DisposalStatus::Unconfirmed("id".into()));
-        }
-        assert_eq!(row["details"], serde_json::json!(outcome.errors), "{row}");
-        let completion = outcome.complete();
-        assert_eq!(row["exit"], completion.exit_code, "{row}");
-        assert_eq!(
-            row["libraryError"],
-            completion.into_result().is_err(),
-            "{row}"
-        );
-        count += 1;
     }
-    assert_eq!(count, 60);
+    assert_eq!(count, 160);
+    assert!(
+        differences.is_empty(),
+        "{} mismatches, first: {:?}",
+        differences.len(),
+        differences.first()
+    );
 }
