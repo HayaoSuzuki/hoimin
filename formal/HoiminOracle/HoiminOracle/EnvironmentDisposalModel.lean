@@ -511,4 +511,38 @@ theorem failed_preparation (reused : Bool) (r : Option Outcome) (h : admitted r 
       some (if reused then "environment.reset" else "environment.create") := by
   cases reused <;> simp [diagnostic, preparation, phaseName, h]
 
+-- The shell used one writable status for the machine and the observers.
+def overwrite (c : Cause) (s : Resolution) : Resolution := { s with cause := c }
+
+example : status (overwrite .success (record ⟨.success, []⟩ (.failure "close"))).cause = 0 := by decide
+
+-- Accumulate observer evidence independently of the machine snapshot.
+-- In observer evidence, incomplete denotes an archive cutoff.
+def project (machine : Cause) (other : Resolution) : Resolution :=
+  let verdict := match machine, other.cause with
+    | .cancelled, _ | _, .cancelled => Cause.cancelled
+    | .infrastructure, _ | _, .infrastructure => .infrastructure
+    | _, .success => machine
+    | _, c => c
+  {other with cause := verdict}
+
+theorem projection_step (machine : Cause) (s : Resolution) (e : Evidence) :
+    project machine (record s e) = record (project machine s) e := by
+  rcases s with ⟨c, ds⟩
+  cases e with
+  | archive a => cases a <;> cases c <;> cases machine <;> rfl
+  | failure => cases c <;> cases machine <;> rfl
+  | disposal r p => cases r <;> cases c <;> cases machine <;> rfl
+
+theorem projection_history (machine : Cause) (s : Resolution) (es : List Evidence) :
+    project machine (es.foldl record s) = es.foldl record (project machine s) := by
+  induction es generalizing s with
+  | nil => rfl
+  | cons e es ih => rw [List.foldl_cons, ih, projection_step, List.foldl_cons]
+
+theorem independent_observation (machine : Cause) (es : List Evidence) :
+    project machine (es.foldl record ⟨.success, []⟩) = es.foldl record ⟨machine, []⟩ := by
+  rw [projection_history]
+  cases machine <;> rfl
+
 end HoiminOracle.EnvironmentDisposal

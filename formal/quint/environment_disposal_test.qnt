@@ -63,4 +63,7 @@ module environment_disposal_test {
     .expect(admissionSafe(false, false))
     .expect(not(admissionSafe(true, false)))
     .expect(not(admissionSafe(false, true)))
+  run refreshTest = init
+    .expect(refreshSafe(false))
+    .expect(not(refreshSafe(true)))
 }

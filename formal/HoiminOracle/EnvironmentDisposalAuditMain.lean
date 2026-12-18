@@ -194,19 +194,20 @@ def boundaryRow (c a f : Bool) (b : Boundary) : Json :=
     ("exit", toJson (status result.cause))]
 
 inductive Fault where
-  | none | close | both
+  | none | close | both | reported
   deriving DecidableEq
 
 def compositionCases : List (Cause × Save × Fault) :=
   [Cause.success, .incomplete, .baseline, .infrastructure, .cancelled].flatMap fun c =>
   [Save.unchanged, .failure, .cutoff, .interrupted].flatMap fun a =>
-  [Fault.none, .close, .both].map fun f => (c,a,f)
+  [Fault.none, .close, .both, .reported].map fun f => (c,a,f)
 
 def compose (c : Cause) (a : Save) (f : Fault) : Resolution :=
   let es := match f with
     | .none => []
     | .close => [Evidence.failure "close"]
     | .both => [.failure "close", .disposal .retained "id"]
+    | .reported => [.disposal .inner "id"]
   es.foldl record (record ⟨c, []⟩ (.archive a))
 
 def compositionRow (c : Cause) (a : Save) (f : Fault) : Json :=
@@ -216,7 +217,8 @@ def compositionRow (c : Cause) (a : Save) (f : Fault) : Json :=
     | .cutoff => toJson 4 | .interrupted => toJson 130
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("finalization", toJson "composition"), ("primary", toJson (status c)),
-    ("archive", archive), ("close", toJson (f != .none)), ("lost", toJson (f == .both)),
+    ("archive", archive), ("close", toJson (f == .close || f == .both)), ("lost", toJson (f == .both)),
+    ("reported", toJson (f == .reported)), ("refresh", toJson [false, true]),
     ("details", toJson result.details), ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
 
 -- The former projection erased the interrupt when converting a lost
@@ -253,6 +255,8 @@ def sensitivity : Bool :=
   runCases.any (fun (c,a,f,r) => legacyExit c a f r != status (scenario c a f r).cause) &&
   runCases.any (fun (c,a,f,r) => (scenario c a f r).details != (scenario c a f .success).details) &&
   compositionCases.any (fun (c,a,f) => (compose c a f).cause != (compose c .unchanged f).cause) &&
+  compositionCases.any (fun (c,a,f) => overwrite c (compose c a f) != compose c a f) &&
+  compositionCases.all (fun (c,a,f) => project c (compose .success a f) == compose c a f) &&
   compositionCases.any (fun (c,a,f) => (compose c a f).details != (compose c a f).details.reverse) &&
   hookCases.any (fun (a,h,t,o) => combine (.test a) t o != combine (purpose a h) t o) &&
   hookCases.any (fun (a,h,t,o) => combine (purpose a h) t .complete != combine (purpose a h) t o) &&

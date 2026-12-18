@@ -190,6 +190,18 @@ module environment_disposal {
         n <= 1, (n == 1) iff (inner == Safe or (inner == Skip and outer == Safe))
       }
     }))
+  pure def refreshSafe(overwrite: bool): bool =
+    Set([], [Interrupt], [DestroyError]).forall(machine =>
+      Set([], [ArchiveError], [ArchiveCutoff], [ArchiveCancel]).forall(archive =>
+        Set([], [CloseError], [DestroyError, Write, Ack], [DestroyError, Write, NoReply]).forall(more => {
+          val m = resolve(machine)
+          val extras = archive.concat(more)
+          val x = resolve(extras)
+          val combined = if (overwrite) m else
+            x.with("failed", x.failed or m.failed).with("stopped", x.stopped or m.stopped)
+          val expected = resolve(machine.concat(extras))
+          all { status(combined) == status(expected), combined.errors == expected.errors }
+        })))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
