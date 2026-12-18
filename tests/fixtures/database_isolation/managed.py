@@ -170,15 +170,15 @@ def check_display(directory, disposal, stderr):
         require(
             any(e["code"] == "workspace.cleanup.deferred" for e in diagnostics), stderr
         )
+        failures = [
+            e["message"] for e in diagnostics if e["code"] == "run.finalization.failed"
+        ]
         require(
-            all(
-                name not in event["message"]
-                for event in diagnostics
-                if event["code"] == "run.finalization.failed"
-                for name in ids
-            ),
+            sum(m.count("workspace.cleanup.deferred") for m in failures)
+            == disposal["deferrals"],
             stderr,
         )
+        require(all(name not in m for m in failures for name in ids), stderr)
     messages = [
         event["message"]
         for event in diagnostics

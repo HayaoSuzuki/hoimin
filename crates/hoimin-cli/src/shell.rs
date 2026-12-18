@@ -97,7 +97,7 @@ use crate::workspace::{
 };
 
 mod finalization;
-use finalization::{DrainEvidence, ExecutionFinalization};
+use finalization::{DrainEvidence, EnvironmentReport, ExecutionFinalization};
 
 #[cfg(test)]
 #[path = "shell/owner_io_faults.rs"]
@@ -2078,7 +2078,23 @@ async fn run_cleanup_thread_with_spawner<T: Send + 'static>(
 enum CleanupProgress {
     NotAttempted,
     Attempted,
+    DeferredForQuiescence,
     Cleaned,
+}
+
+impl CleanupProgress {
+    /// Inner and outer finalization may observe the same unsafe delivery
+    /// root. Preserve the per-root evidence and report this cause only once.
+    fn defer_for_quiescence(&mut self) -> Option<String> {
+        if matches!(self, Self::DeferredForQuiescence | Self::Cleaned) {
+            return None;
+        }
+        *self = Self::DeferredForQuiescence;
+        Some(format!(
+            "{}: {CLEANUP_QUIESCENCE_UNPROVEN}",
+            hoimin_core::WORKSPACE_CLEANUP_DEFERRED
+        ))
+    }
 }
 
 /// Classification belongs to the workspace record; error is presentation only.
@@ -2367,6 +2383,7 @@ pub struct ShellContext {
     candidate_replay: Option<CandidateReplay>,
     process: Arc<ProcessHandler>,
     report: ReportDelivery,
+    environment_report: EnvironmentReport,
     session: Option<SessionDispatcher>,
     session_path: Option<Utf8PathBuf>,
     spool_dir: Arc<ManagedShellRoots>,
@@ -2426,6 +2443,7 @@ impl ShellContext {
             analyzer,
             candidate_replay: Some(CandidateReplay::new([])),
             process,
+            environment_report: EnvironmentReport::default(),
             report: ReportDelivery::new(ReportHandler::new(stdout, stderr), delivery_owner),
             session: None,
             session_path,
@@ -2667,8 +2685,8 @@ async fn execute_serial(
                 run_started.versions = context.report_versions.clone();
             }
             context
-                .report
-                .handle(request)
+                .environment_report
+                .emit(&mut context.report, request)
                 .await
                 .map(RunEvent::OutputEmitted)
         }
@@ -3613,8 +3631,8 @@ async fn run_loop_context(
                     let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                         ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                     });
-                    let (process_reaped, output_drained) = finalization.drain_commands(
-                        &context.git, &context.process, cleanup_budget.deadline(), &mut finalization_errors,
+                    let (process_reaped, output_drained) = context.drain_commands(
+                        cleanup_budget.deadline(), &mut finalization_errors,
                     ).await;
                     #[cfg(test)]
                     {
@@ -4161,10 +4179,7 @@ async fn run_loop_context(
                                     "disk lifecycle rejected deferred delivery cleanup".to_owned(),
                                 );
                             }
-                            delivery_errors.push(format!(
-                                "{}: {detail}",
-                                hoimin_core::WORKSPACE_CLEANUP_DEFERRED
-                            ));
+                            delivery_errors.extend(delivery_cleanup.defer_for_quiescence());
                         }
                         let mut terminal_errors = finalization_errors.clone();
                         let output = match emitted {
@@ -4846,7 +4861,7 @@ async fn run_loop_context(
             let targets_resolved = matches!(&event, RunEvent::TargetsResolved(_));
             let preflight_completed = matches!(&event, RunEvent::PreflightCompleted(_));
             let cleanup_finished = matches!(&event, RunEvent::CleanupFinished(_));
-            event = finalization.cleanup_event(event);
+            event = context.environment_report.cleanup_event(event);
             #[cfg(test)]
             let session_finished = matches!(&event, RunEvent::SessionFinished(_));
             #[cfg(test)]
@@ -5143,13 +5158,8 @@ async fn run_loop_context(
         let (process_reaped, output_drained) = if finalization.safety_proven() {
             (true, true)
         } else {
-            finalization
-                .drain_commands(
-                    &context.git,
-                    &context.process,
-                    budget.deadline(),
-                    &mut finalization_errors,
-                )
+            context
+                .drain_commands(budget.deadline(), &mut finalization_errors)
                 .await
         };
         let monitor_joined = if finalization.safety_proven() {
@@ -5545,13 +5555,9 @@ async fn run_loop_context(
                     .delivery_root
                     .abandon_for_janitor(CLEANUP_QUIESCENCE_UNPROVEN.to_owned());
             }
-            run_result = append_finalization_error(
-                run_result,
-                format!(
-                    "{}: {CLEANUP_QUIESCENCE_UNPROVEN}",
-                    hoimin_core::WORKSPACE_CLEANUP_DEFERRED
-                ),
-            );
+            if let Some(reason) = delivery_cleanup.defer_for_quiescence() {
+                run_result = append_finalization_error(run_result, reason);
+            }
         }
         if metrics_requested {
             let path = match std::mem::take(&mut context.metrics_destination) {
@@ -5608,21 +5614,16 @@ async fn run_loop_context(
                     .await;
             }
         }
-        let mut result = combine_close_results(
+        let result = combine_close_results(
             run_result.map(|(exit_code, _)| exit_code),
             close.workspace,
             close.process,
         );
-        if let Some(delivery) = finalization
-            .report_remaining_environments(&mut context.report, &diagnostic_run_id, *budget)
-            .await
-        {
-            post_report_output = true;
-            result = match delivery {
-                Ok(_) => result.map(|code| if code == 130 { 130 } else { 2 }),
-                Err(message) => append_finalization_error(result, message),
-            };
-        }
+        let (result, emitted) = context
+            .environment_report
+            .finish(&mut context.report, &diagnostic_run_id, *budget, result)
+            .await;
+        post_report_output |= emitted;
         if let Err(error) = &result
             && context.report.is_quiescent()
             && tokio::time::Instant::now() < budget.deadline()

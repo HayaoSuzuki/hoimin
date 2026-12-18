@@ -1,6 +1,8 @@
 //! Owns execution cleanup evidence shared by normal and outer finalization.
 
 #[cfg(test)]
+mod diagnostics;
+#[cfg(test)]
 mod quint;
 
 use std::collections::BTreeMap;
@@ -8,7 +10,10 @@ use std::io;
 
 use camino::Utf8PathBuf;
 use hoimin_core::disk::{DiskCleanupOutcome, DiskComponentState, DiskLifecycleEvent, DiskRootId};
-use hoimin_core::{DiskFailureReason, DiskLifecycleError, RunSummary};
+use hoimin_core::{
+    Diagnostic, DiskFailureReason, DiskLifecycleError, ENVIRONMENT_DESTROY_CODE, EffectFailed,
+    EffectId, EmitOutput, OutputEmitted, OutputEvent, RunEvent, RunSummary,
+};
 
 use super::{
     CLEANUP_QUIESCENCE_UNPROVEN, CleanupThreadFailure, ShellDiskLifecycle,
@@ -40,6 +45,157 @@ fn environment_diagnostic(issue: EnvironmentIssue) -> String {
                 error.message()
             )
         }
+    }
+}
+
+/// A drain may refresh a batch until the first write starts. From then on,
+/// only the matching write-and-flush receipt can release its IDs. A dropped
+/// waiter leaves the batch awaiting acknowledgement, never eligible for retry.
+#[derive(Default)]
+pub(super) enum EnvironmentReport {
+    #[default]
+    Empty,
+    Pending(String),
+    Awaiting {
+        id: EffectId,
+        message: String,
+    },
+    Acknowledged,
+}
+
+impl EnvironmentReport {
+    fn snapshot(&mut self, issues: Vec<EnvironmentIssue>) {
+        if matches!(self, Self::Empty | Self::Pending(_)) {
+            *self = if issues.is_empty() {
+                Self::Empty
+            } else {
+                Self::Pending(
+                    issues
+                        .into_iter()
+                        .map(environment_diagnostic)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+            };
+        }
+    }
+
+    /// Preparing the machine's diagnostic preserves the workspace receipt
+    /// and leaves the outer path available until actual output dispatch.
+    pub(super) fn cleanup_event(&self, event: RunEvent) -> RunEvent {
+        match (self, event) {
+            (Self::Pending(message), RunEvent::CleanupFinished(cleanup)) => {
+                RunEvent::EnvironmentCleanupFailed {
+                    cleanup,
+                    message: message.clone(),
+                }
+            }
+            (_, other) => other,
+        }
+    }
+
+    fn begin(&mut self, id: EffectId) -> bool {
+        match self {
+            Self::Pending(message) => {
+                *self = Self::Awaiting {
+                    id,
+                    message: std::mem::take(message),
+                };
+                true
+            }
+            Self::Empty => true,
+            Self::Awaiting { .. } | Self::Acknowledged => false,
+        }
+    }
+
+    fn acknowledge(&mut self, receipt: &OutputEmitted) {
+        if matches!(self, Self::Awaiting { id, .. } if *id == receipt.id) {
+            *self = Self::Acknowledged;
+        }
+    }
+
+    /// Both normal and fallback dispatch cross this boundary before the
+    /// writer can receive any bytes. Other output cannot settle the batch.
+    pub(super) async fn emit(
+        &mut self,
+        report: &mut ReportDelivery,
+        request: EmitOutput,
+    ) -> Result<OutputEmitted, EffectFailed> {
+        if !matches!(&request.event, OutputEvent::Diagnostic(d) if d.code == ENVIRONMENT_DESTROY_CODE)
+        {
+            return report.handle(request).await;
+        }
+        if !self.begin(request.id) {
+            return Err(EffectFailed {
+                id: request.id,
+                failure: hoimin_core::EffectFailure::ReportState {
+                    message: "destroy diagnostic already attempted".into(),
+                },
+            });
+        }
+        let receipt = report.handle(request).await?;
+        self.acknowledge(&receipt);
+        Ok(receipt)
+    }
+
+    /// Settle any remaining batch within the original shutdown budget.
+    /// Return whether post-summary output needs a flush, preserving a primary
+    /// failure and including unconfirmed IDs in the finalization error.
+    pub(super) async fn finish(
+        &mut self,
+        report: &mut ReportDelivery,
+        run_id: &str,
+        budget: super::ShutdownBudget,
+        result: Result<i32, String>,
+    ) -> (Result<i32, String>, bool) {
+        let attempted = if let Self::Pending(message) = self
+            && report.is_quiescent()
+            && tokio::time::Instant::now() < budget.deadline()
+        {
+            let request = EmitOutput {
+                id: EffectId(u64::MAX),
+                event: OutputEvent::Diagnostic(Diagnostic::new(
+                    run_id,
+                    u64::MAX,
+                    "error",
+                    ENVIRONMENT_DESTROY_CODE,
+                    &*message,
+                )),
+            };
+            let _ = budget.wait(self.emit(report, request)).await;
+            true
+        } else {
+            false
+        };
+        let result = match self {
+            Self::Pending(message) | Self::Awaiting { message, .. } => {
+                super::append_finalization_error(result, message.clone())
+            }
+            Self::Acknowledged if attempted => result.map(|code| if code == 130 { 130 } else { 2 }),
+            _ => result,
+        };
+        (result, attempted)
+    }
+}
+
+impl super::ShellContext {
+    /// Both finalization paths share one deadline and the same failure policy.
+    /// Service cleanup can fail even when workspace removal is safe.
+    pub(super) async fn drain_commands(
+        &mut self,
+        deadline: tokio::time::Instant,
+        errors: &mut Vec<String>,
+    ) -> (bool, bool) {
+        let git_result = self
+            .git
+            .drain_for_shutdown(deadline.saturating_duration_since(tokio::time::Instant::now()))
+            .await;
+        let report = self.process.drain_until(deadline).await;
+        self.environment_report.snapshot(report.environment_errors);
+        errors.extend(report.secondary_errors);
+        let reaped = report.all_reaped && git_result.is_ok();
+        errors.extend(git_result.err());
+        (reaped, report.output_drains_joined)
     }
 }
 
@@ -75,7 +231,6 @@ pub(super) struct DrainEvidence {
 /// Lifecycle success is never inferred from a cleanup attempt or a joined task.
 pub(super) struct ExecutionFinalization {
     lifecycle: ShellDiskLifecycle,
-    environment_errors: Vec<EnvironmentIssue>,
     disk_primary: Option<DiskFailureReason>,
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
@@ -87,95 +242,12 @@ impl ExecutionFinalization {
         ShellDiskLifecycle::new([DiskRootId::Execution, DiskRootId::Delivery]).map(|lifecycle| {
             Self {
                 lifecycle,
-                environment_errors: Vec::new(),
                 disk_primary: None,
                 measurement: FinalMeasurement::Quiescent(None),
                 cleanup: ExecutionCleanup::NotAttempted(None),
                 end_available: EndAvailable::NotObserved,
             }
         })
-    }
-
-    /// Both finalization paths share one deadline and the same failure policy.
-    /// Service cleanup can fail even when workspace removal is safe.
-    pub(super) async fn drain_commands(
-        &mut self,
-        git: &crate::target::git::GitRunner,
-        process: &crate::process::ProcessHandler,
-        deadline: tokio::time::Instant,
-        errors: &mut Vec<String>,
-    ) -> (bool, bool) {
-        let git_result = git
-            .drain_for_shutdown(deadline.saturating_duration_since(tokio::time::Instant::now()))
-            .await;
-        let report = process.drain_until(deadline).await;
-        // Each drain snapshots the complete registry. Replacing the previous
-        // observation removes resolved deferrals and avoids duplicate failures.
-        self.environment_errors = report.environment_errors;
-        errors.extend(report.secondary_errors);
-        let reaped = report.all_reaped && git_result.is_ok();
-        errors.extend(git_result.err());
-        (reaped, report.output_drains_joined)
-    }
-
-    /// Consume the entire snapshot exactly once, through whichever shutdown
-    /// path can report it. A missing workspace receipt leaves it pending.
-    fn take_environment_diagnostic(&mut self) -> Option<String> {
-        if self.environment_errors.is_empty() {
-            return None;
-        }
-        Some(
-            self.environment_errors
-                .drain(..)
-                .map(environment_diagnostic)
-                .collect::<Vec<_>>()
-                .join(", "),
-        )
-    }
-
-    /// Preserve the successful workspace receipt even when a service failed.
-    pub(super) fn cleanup_event(&mut self, event: hoimin_core::RunEvent) -> hoimin_core::RunEvent {
-        use hoimin_core::RunEvent;
-        match event {
-            RunEvent::CleanupFinished(cleanup) => match self.take_environment_diagnostic() {
-                Some(message) => RunEvent::EnvironmentCleanupFailed { cleanup, message },
-                None => RunEvent::CleanupFinished(cleanup),
-            },
-            other => other,
-        }
-    }
-
-    /// When no workspace receipt reached the machine, emit the same diagnostic
-    /// directly. An unavailable sink or elapsed budget leaves the IDs in the
-    /// returned error. Never retry a write whose acknowledgement was lost.
-    pub(super) async fn report_remaining_environments(
-        &mut self,
-        report: &mut ReportDelivery,
-        run_id: &str,
-        budget: super::ShutdownBudget,
-    ) -> Option<Result<hoimin_core::OutputEmitted, String>> {
-        use hoimin_core::{
-            Diagnostic, ENVIRONMENT_DESTROY_CODE, EffectId, EmitOutput, OutputEvent,
-        };
-        let message = self.take_environment_diagnostic()?;
-        if report.is_quiescent()
-            && tokio::time::Instant::now() < budget.deadline()
-            && let Ok(Ok(receipt)) = budget
-                .wait(report.handle(EmitOutput {
-                    id: EffectId(u64::MAX),
-                    event: OutputEvent::Diagnostic(Diagnostic::new(
-                        run_id,
-                        u64::MAX,
-                        "error",
-                        ENVIRONMENT_DESTROY_CODE,
-                        &message,
-                    )),
-                }))
-                .await
-        {
-            return Some(Ok(receipt));
-        }
-        Some(Err(message))
     }
 
     pub(super) fn apply(&mut self, event: DiskLifecycleEvent) -> bool {
@@ -436,7 +508,7 @@ mod tests {
     };
 
     #[test]
-    fn both_paths_render_the_same_environment_evidence_once() {
+    fn preparing_the_diagnostic_preserves_all_environment_evidence() {
         use hoimin_core::{
             CleanupFinished, EffectFailed, EffectId, ProcessOutputState, ProcessTermination,
             RunEvent,
@@ -459,102 +531,31 @@ mod tests {
             "environment.destroy: h3 unconfirmed (Timeout, output CloseTimedOut)",
             "environment.destroy for h4: process.spawn: unavailable",
         ];
-        let mut inner = ExecutionFinalization::new().unwrap();
-        inner.environment_errors = issues
-            .into_iter()
-            .enumerate()
-            .map(|(i, kind)| EnvironmentIssue {
-                id: format!("h{i}"),
-                kind,
-            })
-            .collect();
-        let mut outer = ExecutionFinalization::new().unwrap();
-        outer
-            .environment_errors
-            .clone_from(&inner.environment_errors);
+        let mut report = EnvironmentReport::default();
+        report.snapshot(
+            issues
+                .into_iter()
+                .enumerate()
+                .map(|(i, kind)| EnvironmentIssue {
+                    id: format!("h{i}"),
+                    kind,
+                })
+                .collect(),
+        );
         let cleanup = CleanupFinished {
             id: EffectId(2),
             released_reservations: vec![],
         };
         assert_eq!(
-            inner.cleanup_event(RunEvent::CleanupFinished(cleanup.clone())),
+            report.cleanup_event(RunEvent::CleanupFinished(cleanup.clone())),
             RunEvent::EnvironmentCleanupFailed {
                 cleanup,
                 message: expected.join(", ")
             }
         );
-        assert_eq!(inner.environment_errors, []);
-        let mut errors = Vec::new();
-        outer.observe_outer_drains(JOINED, &mut errors);
-        assert_eq!(errors, Vec::<String>::new());
-        assert_eq!(
-            outer.take_environment_diagnostic(),
-            Some(expected.join(", "))
+        assert!(
+            matches!(report, EnvironmentReport::Pending(message) if message == expected.join(", "))
         );
-        assert_eq!(outer.environment_errors, []);
-    }
-
-    #[tokio::test]
-    async fn disposal_routing_matches_lean() {
-        use crate::report::ReportHandler;
-        use hoimin_core::{CleanupFinished, EffectId, RunEvent};
-        use std::sync::Arc;
-        use std::time::Duration;
-        let corpus = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../formal/HoiminOracle/corpus/environment-disposal.jsonl"
-        ));
-        let mut count = 0;
-        for line in corpus.lines() {
-            let row: serde_json::Value = serde_json::from_str(line).unwrap();
-            let Some(route) = row["route"].as_str() else {
-                continue;
-            };
-            let mut owner = ExecutionFinalization::new().unwrap();
-            if row["pending"].as_bool().unwrap() {
-                owner.environment_errors.push(EnvironmentIssue {
-                    id: "h1".into(),
-                    kind: DisposalIssue::Failed(75),
-                });
-            }
-            let inner = row["receipt"].as_bool().unwrap()
-                && matches!(
-                    owner.cleanup_event(RunEvent::CleanupFinished(CleanupFinished {
-                        id: EffectId(1),
-                        released_reservations: vec![],
-                    })),
-                    RunEvent::EnvironmentCleanupFailed { .. }
-                );
-            let grace = if row["delivered"].as_bool().unwrap() {
-                Duration::from_secs(5)
-            } else {
-                Duration::ZERO
-            };
-            let budget = super::super::ShutdownBudget::after_observation_with_grace(
-                super::super::ShutdownCause::Failure,
-                tokio::time::Instant::now(),
-                grace,
-            );
-            let mut report =
-                ReportDelivery::new(ReportHandler::new(io::sink(), io::sink()), Arc::new(()));
-            let delivery = owner
-                .report_remaining_environments(&mut report, "run", budget)
-                .await;
-            let actual = match (inner, delivery) {
-                (true, None) => "inner",
-                (false, None) => "silent",
-                (false, Some(Ok(_))) => "outer",
-                (false, Some(Err(details))) => {
-                    assert!(details.contains("h1"));
-                    "retained"
-                }
-                _ => panic!("duplicate report: {row}"),
-            };
-            assert_eq!(actual, route, "{row}");
-            assert_eq!(owner.take_environment_diagnostic(), None);
-            count += 1;
-        }
-        assert_eq!(count, 8);
     }
 
     fn record(disposition: CleanupDisposition) -> CleanupRecord {

@@ -377,7 +377,10 @@ async fn shutdown_matches_lean() {
             continue;
         }
         assert_eq!(mode, "internal-fixture");
-        if fields.contains_key("origin") || fields.contains_key("route") {
+        if fields.contains_key("origin")
+            || fields.contains_key("route")
+            || fields.contains_key("deferrals")
+        {
             continue;
         }
         if fields.contains_key("termination") {
