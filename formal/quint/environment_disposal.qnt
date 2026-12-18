@@ -103,6 +103,46 @@ module environment_disposal {
     Set(true, false).forall(a => Set(true, false).forall(b =>
       (if (a) 1 else 0) + (if (b and (not(a) or duplicate)) 1 else 0)
         == (if (a or b) 1 else 0)))
+  // Observe cancellation, admission closure, one disposal batch, and
+  // archive settlement. A clock stop alone cannot cancel a finished run.
+  type Notice = Interrupt | Cleaning | DestroyError | Write | Ack | NoReply
+              | ArchiveError | ArchiveCutoff | ArchiveCancel | CloseError
+  type Result = {stopped: bool, closed: bool, failed: bool, timed: bool,
+                 batch: Batch, errors: int}
+  pure val emptyResult = {stopped: false, closed: false, failed: false, timed: false,
+    batch: {held: false, effect: 0, writes: 0}, errors: 0}
+  pure def record(x: Result, e: Notice): Result = match e {
+    | Interrupt => x.with("stopped", x.stopped or not(x.closed))
+    | Cleaning => x.with("closed", true)
+    | DestroyError => x.with("failed", true).with("batch", x.batch.with("held", true))
+    | Write => x.with("batch", send(x.batch, 1, false))
+    | Ack => x.with("batch", settle(x.batch, 1, false))
+    | NoReply => x
+    | ArchiveError => x.with("failed", true)
+    | ArchiveCutoff => x.with("timed", true)
+    | ArchiveCancel => x.with("stopped", true)
+    | CloseError => x.with("failed", true).with("errors", x.errors + 1)
+  }
+  pure def resolve(es: List[Notice]): Result = es.foldl(emptyResult, record)
+  pure def status(x: Result): int =
+    if (x.stopped) 130 else if (x.failed) 2 else if (x.timed) 4 else 0
+  pure def exitSafe(erase: bool): bool =
+    Set(Ack, NoReply).forall(reply => Set([], [ArchiveError], [ArchiveCutoff], [ArchiveCancel]).forall(save =>
+      Set([], [CloseError]).forall(extra => {
+        val prefix = [Interrupt, Cleaning, DestroyError, Write]
+        val suffix = [reply, Write]
+        val orders = Set(prefix.concat(suffix).concat(save).concat(extra),
+          prefix.concat(save).concat(extra).concat(suffix),
+          prefix.concat(extra).concat(suffix).concat(save))
+        orders.forall(order => {
+          val x = resolve(order)
+          all {
+            status(if (erase and x.batch.held) x.with("stopped", false) else x) == 130,
+            x.batch.writes == 1, x.batch.held == (reply == NoReply),
+            x.errors == extra.length()
+          }
+        })
+      })))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,

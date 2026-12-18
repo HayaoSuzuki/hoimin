@@ -38,4 +38,16 @@ module environment_disposal_test {
     .expect(not(deliverySafe(false, true)))
     .expect(not(deliverySafe(true, false)))
     .expect(uniqueReason(false) and not(uniqueReason(true)))
+  pure def oldExit(cancel: bool, lost: bool, archive: bool): int =
+    if (archive and cancel) 130 else if (lost) 2 else if (cancel) 130 else 2
+  run cancellationExitTest = init.then(start).then(launch(0)).then(finish(0, Failed))
+    .expect(oldExit(true, true, false) != oldExit(true, true, true))
+    .expect(exitSafe(false) and not(exitSafe(true)))
+  run exitPrecedenceTest = init
+    .expect(status(resolve([Cleaning, Interrupt])) == 0)
+    .expect(status(resolve([Cleaning, Interrupt, ArchiveCancel])) == 130)
+    .expect(status(resolve([Cleaning, ArchiveCutoff])) == 4)
+    .expect(status(resolve([Cleaning, DestroyError, Write, Ack, ArchiveCutoff])) == 2)
+    .expect(status(resolve([Cleaning, DestroyError, Write, NoReply])) == 2)
+    .expect(status(resolve([Cleaning, ArchiveError, CloseError])) == 2)
 }

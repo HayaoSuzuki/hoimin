@@ -550,3 +550,23 @@ Unix shell test compares the ID recorded by the destroy hook with the
 returned error and the diagnostic emitted when the writer recovers.
 The portable replay checks for one reason in the final error while
 preserving the separate workspace diagnostic.
+
+### Cancellation and finalization
+
+An interrupt accepted by the run machine determines exit 130 even if a
+destroy hook and diagnostic delivery both fail. A secondary failure keeps
+its recovery details. Requesting an archive cannot change that exit.
+Late requests ignored by the machine during cleanup are distinct from
+accepted stops. The archive may independently observe cancellation.
+
+| Premise and observation | Model input | Comparison |
+| --- | --- | --- |
+| Accepted cancellation during reset or normal completion, with and without a named archive | Run cause and archive selection | `internal-fixture` uses the owned cancellation gate, real hooks and report destination |
+| Successful or failed destroy, write or flush rejection | Hook result and response | `internal-fixture` compares the returned status, attempted diagnostic count and IDs in the recovery diagnostic |
+| Other primary outcomes, archive failure, timeout or cancellation, and secondary errors | Exit evidence and ordered error list | `internal-fixture` compares the finalizer's projection and retained errors |
+| Interleaved observations, receipt loss and stop ordering | Finite schedules and arbitrary suffixes | `model-only` explores evidence composition independently of real signal timing |
+
+Fixture setup and synchronization failures are `infrastructure-error`.
+The claim covers execution after preparation. It excludes forced exit
+on a second interrupt, survival of external writers and successful
+delivery to a permanently unavailable sink.
