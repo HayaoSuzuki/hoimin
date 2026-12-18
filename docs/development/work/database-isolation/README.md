@@ -376,7 +376,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
-cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization
+cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization fingerprint_inputs::tests
 ```
 
 For `environment_selection`, Quint passed eleven scenarios and 5,000 samples.
@@ -480,16 +480,16 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 302 rows. The 251 cases beyond the original 51 cover the following checks.
+now has 322 rows. The 271 cases beyond the original 51 cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
-| 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter constructs the hook and exercises the process combiner. Before repair, 18 baseline cases lost the known termination. All now match. |
+| 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter checks command selection, admission and diagnostics as well as process evidence. Before repair, 18 baseline cases lost the known termination. All now match. |
 | 12 | Both paths cover an empty batch, success, write and flush errors, loss of the waiter and an unrelated acknowledgement. |
 | 6 | Inner and outer observations of a shared deferral contribute at most one reason. Two cases check a later observation after successful delivery-root removal. |
 | 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
 | 16 | Unix shell executions vary cancellation during reset, the report destination and the destroy and diagnostic outcomes. |
-| 60 | Combinations of primary status, archive settlement and secondary failures check the CLI status, library error and order of recovery details. |
+| 80 | Each combination of primary status, archive settlement and secondary failures checks the CLI status, library error and order of recovery details with and without a later machine observation. |
 | 48 | Final delivery cases vary the report failure point, archive selection, interrupt acceptance and destroy outcome. |
 
 Run the [formal checks](#formal-checks) above and, from the repository root,
@@ -637,7 +637,7 @@ It now records the policy after each accepted transition, before any
 of its effects can fail.
 
 Both Quint and Lean rejected the previous policy on this example. The
-15 Quint scenarios include 84 combinations of request ordering, delivery
+17 Quint scenarios include 84 combinations of request ordering, delivery
 and archive settlement, plus six pairs of cleanup observations. The
 separate two-worker simulation sampled 5,000 traces up to 24 steps with
 seed 1172. The broken observer still violated the invariant.
@@ -690,3 +690,45 @@ observation before reporting any other failure.
 
 These checks exclude service readiness and OS process scheduling. Missing
 fixtures or malformed observations are `infrastructure-error`.
+
+| Pass | Score | Remaining design work |
+| --- | --- | --- |
+| Initial | 6/8 | #2 exposed command selection and #3 required a specific observation order. |
+| After reservations | 7/8 | #3 still allowed a machine refresh to discard a close failure. |
+| After separating exit evidence | 7/8 | #3 now surfaced in preparation. Two aliases could hide conflicting reads of the same file. |
+| After input consistency checks | 8/8 | A review from the calling code found no further decision that a caller had to duplicate. |
+| Recheck from the operating guide | 8/8 | Changing the service, forcing reset failure and interrupting a run confirmed the same boundaries. |
+
+The two 7/8 results describe different counterexamples. No change reversed
+an earlier decision. The last two passes used the same scope from selection
+through final delivery. The investment score uses repeated design reviews,
+proofs and regression tests as evidence of ongoing work. The fraction of
+engineering time spent on design was not measured.
+
+**Interface review.** The configuration reader owns table selection and
+the bytes it parsed. The resolver owns normalized file identity. A pool
+reservation binds the command, ID and diagnostic. The process supervisor
+establishes quiescence. The shell combines the latest machine decision
+with its own independent observations. These contracts explain how to
+change a hook, a process backend or an output destination without moving
+policy into their callers. The interface comments and the
+[operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue)
+give the entry points for each decision.
+
+**Counterexamples.** The 108 hook cases now check distinct programs and
+phase codes. All 160 finalization observations agree with Lean. Before the
+change, 48 disagreed when the fixture repeated a machine observation.
+This is an internal ordering test. The public signal replay separately
+confirmed exit 130 in all 16 combinations. Eight of the 16 input histories
+were incorrectly accepted before repair. Two restored the parsed project
+after a conflicting read. Six changed a seed selected through aliases.
+All 16 now agree. Lean proves that a disagreement persists for arbitrary
+later reads. The guarded build took 7.02 s and peaked at 773,456 KiB.
+
+**Operational review.** SQLite and PostgreSQL 18.7 both produced one kill
+and one survivor in serial and parallel execution. Both rejected reset
+failure before running the mutant. Paired disposal diagnostics matched in
+ten SQLite cases and one PostgreSQL case. A project can change service
+provisioning while retaining the same command contract. This still relies
+on a faithful seed, isolated connection routing and project-side recovery
+after a crash.

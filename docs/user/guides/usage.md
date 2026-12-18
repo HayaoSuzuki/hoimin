@@ -794,6 +794,10 @@ in `inputs`. Use `inputs = []` if there are none. Hoimin fingerprints the
 selected name, the entire `pyproject.toml` and every declared file. It cannot
 infer dependencies from command arguments. Use `--fingerprint-env` for
 inherited variables and `--fingerprint-file` for additional files.
+If two declarations refer to the same path, Hoimin stores one fingerprint.
+If it reads different bytes for that path during preparation, it stops.
+Finish any updates to the files before retrying. This check cannot detect
+an edit that was undone between reads.
 Regenerate plans and start a fresh session when those inputs change.
 The separate `reduce` runner rejects plans with a worker environment.
 
