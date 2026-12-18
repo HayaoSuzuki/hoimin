@@ -20,7 +20,7 @@
 //! termination is not evidence of an accepted completion before expiry.
 //!
 //! [`hoimin_core::disk::DiskLifecycle`] governs dispatch, cleanup and finish
-//! admission. `CleanupProgress` records local attempts, including rejected
+//! admission. `ExecutionFinalization` records local attempts, including rejected
 //! requests, so outer finalization does not repeat them; it grants no removal
 //! permission. Execution-root removal requires process/output drain, monitor
 //! and final-measurement quiescence. On the successful path, execution cleanup
@@ -58,11 +58,9 @@ use std::time::Duration;
 use camino::{Utf8Path, Utf8PathBuf};
 #[cfg(test)]
 use hoimin_core::DiskObservation;
-use hoimin_core::disk::{
-    DiskCleanupOutcome, DiskComponentState, DiskLifecycle, DiskLifecycleEvent, DiskRootId,
-};
+use hoimin_core::disk::{DiskCleanupOutcome, DiskLifecycle, DiskLifecycleEvent, DiskRootId};
 use hoimin_core::{
-    CandidateLoaded, Diagnostic, DiskPolicy, DiskStopRequested, EffectFailed, EffectId, EmitOutput,
+    CandidateLoaded, DiskPolicy, DiskStopRequested, EffectFailed, EffectId, EmitOutput,
     FingerprintInput, ObserveRemainingBudget, OutputEvent, RemainingBudgetObserved, ReportVersions,
     ResourceMode, RunConfig, RunEffect, RunEvent, RunPhase, RunProcess, RunState, SourceHash,
     StartRequested, TargetSlice, fingerprint, transition,
@@ -2074,15 +2072,6 @@ async fn run_cleanup_thread_with_spawner<T: Send + 'static>(
         .map_err(|_| CleanupThreadFailure::Stopped)?
 }
 
-/// Local attempt progress, distinct from `DiskLifecycle`'s safety/admission state.
-/// Retain a request even if admission fails, so outer finalization does not retry it.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum CleanupProgress {
-    NotAttempted,
-    Attempted,
-    Cleaned,
-}
-
 /// Classification belongs to the workspace record; error is presentation only.
 #[derive(Debug)]
 struct ManagedCleanupOutcome {
@@ -3428,7 +3417,6 @@ async fn run_loop_context(
     let mut shutdown_budget = timing.shutdown();
     let mut shutdown_expiry_reported = false;
     let mut disk_monitor = None;
-    let mut delivery_cleanup = CleanupProgress::NotAttempted;
     let mut finalization_errors = Vec::new();
     let mut finalization = match ExecutionFinalization::new() {
         Ok(finalization) => finalization,
@@ -4075,123 +4063,13 @@ async fn run_loop_context(
                                 }
                             }
                         };
-                        let mut delivery_errors = Vec::new();
-                        let report_flushed = match flushed {
-                            Ok(()) => true,
-                            Err(error) => {
-                                delivery_errors.push(format!(
-                                    "report.finalization.failed: report flush before delivery cleanup failed: {error}"
-                                ));
-                                false
-                            }
-                        };
-                        let report_event = if emitted.is_ok() && report_flushed {
-                            DiskLifecycleEvent::ReportSucceeded
-                        } else {
-                            DiskLifecycleEvent::ReportFailed
-                        };
-                        if !finalization.apply(report_event) {
-                            return Err("disk lifecycle rejected report completion".to_owned());
-                        }
-                        context.spool_dir.release_delivery_spool();
-                        #[cfg(test)]
-                        control.before_delivery_cleanup(&context.spool_dir.delivery_root);
                         let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                             ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                         });
-                        #[cfg(test)]
-                        control.observe_finalization_event("delivery_cleanup_requested_once");
-                        delivery_cleanup = CleanupProgress::Attempted;
-                        if !finalization.apply(DiskLifecycleEvent::CleanupRequested {
-                            root: DiskRootId::Delivery,
-                        }) {
-                            return Err(
-                                "disk lifecycle rejected delivery cleanup request".to_owned(),
-                            );
-                        }
-                        if finalization.safety_proven() {
-                            let cleanup_result = cleanup_managed_root(
-                                Arc::clone(&context.spool_dir.delivery_root),
-                                &cleanup_budget,
-                            )
-                            .await;
-                            let disk_cleanup_outcome = cleanup_result.disk_outcome();
-                            let ManagedCleanupOutcome { record: cleanup, error } = cleanup_result;
-                            match cleanup.disposition {
-                            CleanupDisposition::Clean => {
-                                delivery_errors
-                                    .extend(delivery_cleanup_secondary_errors(&cleanup));
-                                if !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                                    root: DiskRootId::Delivery,
-                                    outcome: DiskCleanupOutcome::Clean,
-                                }) {
-                                    return Err(
-                                        "disk lifecycle rejected clean delivery cleanup".to_owned(),
-                                    );
-                                }
-                                delivery_cleanup = CleanupProgress::Cleaned;
-                                #[cfg(test)]
-                                {
-                                    control.observe_finalization_event("delivery_root_absent");
-                                    control
-                                        .observe_finalization_event("delivery_workspace_absent");
-                                }
-                            }
-                            CleanupDisposition::Failed
-                            | CleanupDisposition::Deferred(_) => {
-                                let outcome = disk_cleanup_outcome;
-                                if !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                                    root: DiskRootId::Delivery,
-                                    outcome,
-                                }) {
-                                    return Err(
-                                        "disk lifecycle rejected incomplete delivery cleanup"
-                                            .to_owned(),
-                                    );
-                                }
-                                context.spool_dir.delivery_root.abandon_for_janitor(
-                                    "delivery-root cleanup did not complete".to_owned(),
-                                );
-                                delivery_errors.push(error);
-                            }
-                            }
-                        } else {
-                            let detail = CLEANUP_QUIESCENCE_UNPROVEN.to_owned();
-                            context
-                                .spool_dir
-                                .delivery_root
-                                .abandon_for_janitor(detail.clone());
-                            if !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                                root: DiskRootId::Delivery,
-                                outcome: DiskCleanupOutcome::Deferred(detail.clone()),
-                            }) {
-                                return Err(
-                                    "disk lifecycle rejected deferred delivery cleanup".to_owned(),
-                                );
-                            }
-                            delivery_errors.extend(finalization.defer_for_quiescence());
-                        }
-                        let mut terminal_errors = finalization_errors.clone();
-                        let output = match emitted {
-                            Ok(value) => Some(value),
-                            Err(error) => {
-                                terminal_errors
-                                    .push(format!("report.finalization.failed: {error:?}"));
-                                None
-                            }
-                        };
-                        terminal_errors.extend(delivery_errors);
-                        if !terminal_errors.is_empty() {
-                            let error = terminal_errors.join("; ");
-                            finalization_errors.clear();
-                            return Err(error);
-                        }
-                        if !finalization.apply(DiskLifecycleEvent::FinishRequested) {
-                            return Err("disk lifecycle rejected run completion".to_owned());
-                        }
-                        let event = RunEvent::OutputEmitted(
-                            output.expect("successful finalization retains output acknowledgement"),
-                        );
+                        let event = RunEvent::OutputEmitted(finalization.finish_delivery(
+                            &context.spool_dir, &control, &cleanup_budget, emitted, flushed,
+                            &mut finalization_errors,
+                        ).await?);
                         serial_completion = Some(ShellCompletion::Serial(event));
                     }
                     Dispatch::Serial(effect) => {
@@ -4753,96 +4631,14 @@ async fn run_loop_context(
             {
                 finished.output_state = hoimin_core::ProcessOutputState::CloseTimedOut;
             }
-            if let RunEvent::CleanupFinished(value) = &event
-                && finalization.safety_proven()
-                && !finalization.cleaned()
-            {
-                let id = value.id;
-                context.analyzer.release_candidate_spool();
-                context.spool_dir.release_execution_spool();
+            if let RunEvent::CleanupFinished(value) = &event {
                 let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                     ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                 });
-                #[cfg(test)]
-                control.observe_finalization_event("workspace_cleanup_requested_once");
-                #[cfg(test)]
-                if control.take_duplicate_execution_cleanup_request()
-                    && !finalization.request_cleanup()
-                {
-                    return Err(
-                        "disk lifecycle rejected injected execution cleanup request".to_owned(),
-                    );
-                }
-                if !finalization.request_cleanup() {
-                    return Err(
-                        "disk lifecycle rejected execution cleanup request".to_owned(),
-                    );
-                }
-                #[cfg(test)]
-                let cleanup_result = if control.take_execution_cleanup_failed_without_record() {
-                    recordless_cleanup_outcome(
-                        &CleanupThreadFailure::Spawn("injected cleanup thread failure".to_owned()),
-                        Some(context.spool_dir.execution_root.path().to_owned()),
-                    )
-                } else if control.take_execution_cleanup_deferred() {
-                    recordless_cleanup_outcome(
-                        &CleanupThreadFailure::TimedOut,
-                        None,
-                    )
-                } else {
-                    cleanup_managed_root(
-                        Arc::clone(&context.spool_dir.execution_root),
-                        &cleanup_budget,
-                    )
-                    .await
-                };
-                #[cfg(not(test))]
-                let cleanup_result = cleanup_managed_root(
-                    Arc::clone(&context.spool_dir.execution_root),
-                    &cleanup_budget,
-                )
-                .await;
-                let ManagedCleanupOutcome { record: cleanup, error } = cleanup_result;
-                let disposition = cleanup.disposition;
-                let accepted = finalization.complete_cleanup(cleanup, &error);
-                match disposition {
-                    CleanupDisposition::Clean => {
-                        if !accepted {
-                            return Err(
-                                "disk lifecycle rejected clean execution cleanup".to_owned(),
-                            );
-                        }
-                        #[cfg(test)]
-                        control.observe_finalization_event("workspace_absent");
-                    }
-                    CleanupDisposition::Failed => {
-                        if !accepted {
-                            return Err(
-                                "disk lifecycle rejected failed execution cleanup".to_owned(),
-                            );
-                        }
-                        event = RunEvent::EffectFailed(EffectFailed::other(
-                            id,
-                            hoimin_core::WORKSPACE_CLEANUP_FAILED,
-                            error,
-                        ));
-                    }
-                    CleanupDisposition::Deferred(_) => {
-                        if !accepted {
-                            return Err(
-                                "disk lifecycle rejected deferred execution cleanup".to_owned(),
-                            );
-                        }
-                        context.spool_dir.execution_root.abandon_for_janitor(
-                            "execution-root cleanup did not complete".to_owned(),
-                        );
-                        finalization_errors.push(error.clone());
-                        event = RunEvent::EffectFailed(EffectFailed::other(
-                            id,
-                            hoimin_core::WORKSPACE_CLEANUP_DEFERRED,
-                            error,
-                        ));
-                    }
+                if let Some(failure) = finalization.execution_receipt(
+                    &mut context, &control, &cleanup_budget, value.id, &mut finalization_errors,
+                ).await? {
+                    event = failure;
                 }
             }
             let previous_phase = state.phase();
@@ -5172,20 +4968,9 @@ async fn run_loop_context(
             },
             &mut finalization_errors,
         );
-        let mut report_released = delivery_cleanup != CleanupProgress::NotAttempted;
-        if !report_released && tokio::time::Instant::now() < budget.deadline() {
-            match budget.wait(context.report.flush()).await {
-                Ok(result) => {
-                    report_released = context.report.is_quiescent();
-                    if let Err(error) = result {
-                        finalization_errors.push(format!(
-                            "report flush before delivery cleanup failed: {error}"
-                        ));
-                    }
-                }
-                Err(_) => finalization_errors.push(budget.expiry_error(0, 1)),
-            }
-        }
+        finalization
+            .release_report(&mut context, budget, &mut finalization_errors)
+            .await;
         let archive_failure = if context.archive_requested {
             let cutoff = if tokio::time::Instant::now() < deadline {
                 deadline.min(budget.deadline())
@@ -5204,24 +4989,11 @@ async fn run_loop_context(
             {
                 *control.archive_result.lock().unwrap() = Some(settled.clone());
             }
+            let mut diagnostics = context
+                .report
+                .final_diagnostics(&diagnostic_run_id, budget.deadline());
             for (code, message) in settled.diagnostics {
-                if !context.report.is_quiescent()
-                    || tokio::time::Instant::now() >= budget.deadline()
-                {
-                    break;
-                }
-                let _ = budget
-                    .wait(context.report.handle(EmitOutput {
-                        id: EffectId(u64::MAX),
-                        event: OutputEvent::Diagnostic(Diagnostic::new(
-                            &diagnostic_run_id,
-                            u64::MAX,
-                            "error",
-                            code,
-                            message,
-                        )),
-                    }))
-                    .await;
+                let _ = diagnostics.send("error", code, message).await;
             }
             settled.failure
         } else {
@@ -5241,8 +5013,6 @@ async fn run_loop_context(
             && context.workspace.is_some()
             && close.workspace.is_ok()
             && close.expiry.is_none();
-        let delivery_safe_to_remove =
-            execution_safe_to_remove && report_released && context.report.is_quiescent();
         if close.expiry.is_some() {
             shutdown_expiry_reported = true;
         }
@@ -5262,200 +5032,15 @@ async fn run_loop_context(
         for error in finalization_errors.drain(..) {
             outcome.fail(error);
         }
-        if execution_safe_to_remove {
-            if !finalization.cleanup_attempted() {
-                context.analyzer.release_candidate_spool();
-                context.spool_dir.release_execution_spool();
-                let requested = finalization.request_cleanup();
-                if requested {
-                    let cleanup_result =
-                        cleanup_managed_root(Arc::clone(&context.spool_dir.execution_root), budget)
-                            .await;
-                    let ManagedCleanupOutcome {
-                        record: cleanup,
-                        error,
-                    } = cleanup_result;
-                    let disposition = cleanup.disposition;
-                    let accepted = finalization.complete_cleanup(cleanup, &error);
-                    match disposition {
-                        CleanupDisposition::Clean => {
-                            // request_cleanup accepted this root; no other task can mutate
-                            // finalization during removal. The unchanged succeeded safety
-                            // evidence admits Clean (core disk::complete_cleanup).
-                            let rejected = !accepted;
-                            outcome.check_lifecycle(
-                                rejected,
-                                "disk lifecycle rejected outer clean execution cleanup",
-                            );
-                        }
-                        CleanupDisposition::Failed | CleanupDisposition::Deferred(_) => {
-                            // The accepted request stays Requested across removal; safety
-                            // evidence is unchanged. Failed requires that evidence; Deferred
-                            // is always admitted (core disk::complete_cleanup).
-                            let rejected = !accepted;
-                            outcome.check_lifecycle(
-                                rejected,
-                                "disk lifecycle rejected outer incomplete execution cleanup",
-                            );
-                            context.spool_dir.execution_root.abandon_for_janitor(
-                                "outer execution-root cleanup did not complete".to_owned(),
-                            );
-                            outcome.fail(error);
-                        }
-                    }
-                }
-                // NotAttempted means the known Execution root is NotRequested;
-                // execution_safe_to_remove proves settled successful safety and zero active
-                // work (core disk::request_cleanup).
-                let rejected = !requested;
-                outcome.check_lifecycle(
-                    rejected,
-                    "disk lifecycle rejected outer execution cleanup request",
-                );
-            }
-            if !finalization.cleaned() {
-                context
-                    .spool_dir
-                    .execution_root
-                    .abandon_for_janitor("execution-root cleanup was already attempted".to_owned());
-            }
-        } else {
-            if !finalization.cleanup_attempted() {
-                let completed =
-                    finalization.defer_cleanup(context.spool_dir.execution_root.path().to_owned());
-                // NotAttempted means Execution is unrequested; observe_outer_drains settled
-                // safety and active work. Request admits settled failure too, and Deferred
-                // completion always accepts (core disk::{request_cleanup, complete_cleanup}).
-                let rejected = !completed;
-                outcome.check_lifecycle(
-                    rejected,
-                    "disk lifecycle rejected deferred outer execution cleanup",
-                );
-            }
-            if !finalization.cleaned() {
-                context
-                    .spool_dir
-                    .execution_root
-                    .abandon_for_janitor(CLEANUP_QUIESCENCE_UNPROVEN.to_owned());
-            }
-        }
-        if delivery_safe_to_remove {
-            if delivery_cleanup == CleanupProgress::NotAttempted {
-                // Pending report cannot coexist with Finished; no await intervenes before
-                // ReportFailed. core disk::complete_component accepts Pending.
-                let rejected = finalization.snapshot().report == DiskComponentState::Pending
-                    && !finalization.apply(DiskLifecycleEvent::ReportFailed);
-                outcome.check_lifecycle(rejected, "disk lifecycle rejected outer report failure");
-                context.spool_dir.release_delivery_spool();
-                #[cfg(test)]
-                control.observe_finalization_event("delivery_cleanup_requested_once");
-                delivery_cleanup = CleanupProgress::Attempted;
-                let requested = finalization.apply(DiskLifecycleEvent::CleanupRequested {
-                    root: DiskRootId::Delivery,
-                });
-                if requested {
-                    let cleanup_result =
-                        cleanup_managed_root(Arc::clone(&context.spool_dir.delivery_root), budget)
-                            .await;
-                    let disk_cleanup_outcome = cleanup_result.disk_outcome();
-                    let ManagedCleanupOutcome {
-                        record: cleanup,
-                        error,
-                    } = cleanup_result;
-                    match cleanup.disposition {
-                        CleanupDisposition::Clean => {
-                            // The accepted Delivery request stays Requested across removal,
-                            // with unchanged successful safety. core disk::complete_cleanup
-                            // therefore admits Clean.
-                            let rejected =
-                                !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                                    root: DiskRootId::Delivery,
-                                    outcome: DiskCleanupOutcome::Clean,
-                                });
-                            outcome.check_lifecycle(
-                                rejected,
-                                "disk lifecycle rejected outer clean delivery cleanup",
-                            );
-                            delivery_cleanup = CleanupProgress::Cleaned;
-                            for error in delivery_cleanup_secondary_errors(&cleanup) {
-                                outcome.fail(error);
-                            }
-                            #[cfg(test)]
-                            control.observe_finalization_event("delivery_root_absent");
-                        }
-                        CleanupDisposition::Failed | CleanupDisposition::Deferred(_) => {
-                            // The accepted Delivery request stays Requested across removal.
-                            // Safety success is unchanged; Failed and Deferred are admitted
-                            // by core disk::complete_cleanup.
-                            let rejected =
-                                !finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                                    root: DiskRootId::Delivery,
-                                    outcome: disk_cleanup_outcome,
-                                });
-                            outcome.check_lifecycle(
-                                rejected,
-                                "disk lifecycle rejected outer incomplete delivery cleanup",
-                            );
-                            context.spool_dir.delivery_root.abandon_for_janitor(
-                                "outer delivery-root cleanup did not complete".to_owned(),
-                            );
-                            outcome.fail(error);
-                        }
-                    }
-                }
-                // NotAttempted means Delivery is unrequested; report is settled above and
-                // execution_safe_to_remove proves settled successful safety and zero active
-                // work (core disk::request_cleanup).
-                let rejected = !requested;
-                outcome.check_lifecycle(
-                    rejected,
-                    "disk lifecycle rejected outer delivery cleanup request",
-                );
-            }
-            if delivery_cleanup != CleanupProgress::Cleaned {
-                context
-                    .spool_dir
-                    .delivery_root
-                    .abandon_for_janitor("delivery-root cleanup was already attempted".to_owned());
-            }
-        } else {
-            if finalization.snapshot().report == DiskComponentState::Pending {
-                let _ = finalization.apply(DiskLifecycleEvent::ReportFailed);
-            }
-            if delivery_cleanup == CleanupProgress::NotAttempted {
-                #[cfg(test)]
-                control.observe_finalization_event("delivery_cleanup_requested_once");
-                delivery_cleanup = CleanupProgress::Attempted;
-                let requested = finalization.apply(DiskLifecycleEvent::CleanupRequested {
-                    root: DiskRootId::Delivery,
-                });
-                let completed = requested
-                    && finalization.apply(DiskLifecycleEvent::CleanupCompleted {
-                        root: DiskRootId::Delivery,
-                        outcome: DiskCleanupOutcome::Deferred(
-                            CLEANUP_QUIESCENCE_UNPROVEN.to_owned(),
-                        ),
-                    });
-                // NotAttempted means Delivery is unrequested; observe_outer_drains settled
-                // safety/active work and report is settled above. Request and Deferred
-                // completion accept these premises (core disk::{request_cleanup,
-                // complete_cleanup}).
-                let rejected = !completed;
-                outcome.check_lifecycle(
-                    rejected,
-                    "disk lifecycle rejected deferred outer delivery cleanup",
-                );
-            }
-            if delivery_cleanup != CleanupProgress::Cleaned {
-                context
-                    .spool_dir
-                    .delivery_root
-                    .abandon_for_janitor(CLEANUP_QUIESCENCE_UNPROVEN.to_owned());
-            }
-            if let Some(reason) = finalization.defer_for_quiescence() {
-                outcome.fail(reason);
-            }
-        }
+        finalization
+            .recover_roots(
+                &mut context,
+                &control,
+                budget,
+                execution_safe_to_remove,
+                &mut outcome,
+            )
+            .await;
         if metrics_requested {
             let path = match std::mem::take(&mut context.metrics_destination) {
                 MetricsDestination::Ready(path) => Some(path),

@@ -4,6 +4,7 @@
 mod diagnostics;
 #[cfg(test)]
 mod quint;
+mod roots;
 
 use std::collections::BTreeMap;
 use std::io;
@@ -218,12 +219,6 @@ impl FinalOutcome {
         self.errors.push(error);
     }
 
-    pub(super) fn check_lifecycle(&mut self, rejected: bool, error: &str) {
-        if rejected {
-            self.fail(error.to_owned());
-        }
-    }
-
     pub(super) fn close(&mut self, workspace: Result<(), String>, process: Result<(), String>) {
         if let Err(error) = workspace {
             self.fail(format!("workspace cleanup failed: {error}"));
@@ -345,6 +340,7 @@ pub(super) struct ExecutionFinalization {
     disk_primary: Option<DiskFailureReason>,
     measurement: FinalMeasurement,
     cleanup: ExecutionCleanup,
+    delivery: roots::DeliveryState,
     end_available: EndAvailable,
     quiescence_reported: bool,
 }
@@ -357,6 +353,7 @@ impl ExecutionFinalization {
                 disk_primary: None,
                 measurement: FinalMeasurement::Quiescent(None),
                 cleanup: ExecutionCleanup::NotAttempted(None),
+                delivery: roots::DeliveryState::default(),
                 end_available: EndAvailable::NotObserved,
                 quiescence_reported: false,
             }
@@ -365,7 +362,7 @@ impl ExecutionFinalization {
 
     /// Only a previous observation of this cause suppresses the message.
     /// Removing the delivery root cannot certify a later resource close.
-    pub(super) fn defer_for_quiescence(&mut self) -> Option<String> {
+    fn defer_for_quiescence(&mut self) -> Option<String> {
         if std::mem::replace(&mut self.quiescence_reported, true) {
             return None;
         }
@@ -517,7 +514,7 @@ impl ExecutionFinalization {
         !matches!(self.cleanup, ExecutionCleanup::NotAttempted(_))
     }
 
-    pub(super) fn cleaned(&self) -> bool {
+    fn cleaned(&self) -> bool {
         matches!(&self.cleanup, ExecutionCleanup::Completed(record) if matches!(record.disposition, CleanupDisposition::Clean))
     }
 
@@ -544,7 +541,7 @@ impl ExecutionFinalization {
     }
 
     /// Record deferred cleanup without granting permission to touch the root.
-    pub(super) fn defer_cleanup(&mut self, root: Utf8PathBuf) -> bool {
+    fn defer_cleanup(&mut self, root: Utf8PathBuf) -> bool {
         self.begin_cleanup_attempt()
             && self.apply(DiskLifecycleEvent::CleanupRequested {
                 root: DiskRootId::Execution,
@@ -552,7 +549,7 @@ impl ExecutionFinalization {
             && self.complete_cleanup(Self::deferred_record(root), CLEANUP_QUIESCENCE_UNPROVEN)
     }
 
-    pub(super) fn complete_cleanup(&mut self, record: CleanupRecord, error: &str) -> bool {
+    fn complete_cleanup(&mut self, record: CleanupRecord, error: &str) -> bool {
         let outcome = match record.disposition {
             CleanupDisposition::Clean => DiskCleanupOutcome::Clean,
             CleanupDisposition::Failed => DiskCleanupOutcome::Failed(error.to_owned()),

@@ -402,7 +402,9 @@ fn final_outcome_matches_lean() {
         outcome.observe_machine(policy);
         let archive: Option<i32> = serde_json::from_value(row["archive"].clone()).unwrap();
         outcome.archive(archive.map(super::ArchiveFailure::from_expected_exit));
-        outcome.check_lifecycle(row["close"] == true, "close");
+        if row["close"] == true {
+            outcome.fail("close".into());
+        }
         if row["lost"] == true {
             outcome.disposal(DisposalStatus::Unconfirmed("id".into()));
         }
