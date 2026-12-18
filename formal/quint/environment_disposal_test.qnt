@@ -50,4 +50,8 @@ module environment_disposal_test {
     .expect(status(resolve([Cleaning, DestroyError, Write, Ack, ArchiveCutoff])) == 2)
     .expect(status(resolve([Cleaning, DestroyError, Write, NoReply])) == 2)
     .expect(status(resolve([Cleaning, ArchiveError, CloseError])) == 2)
+  run independentObserversTest = init
+    .expect(projectionSafe(false, false))
+    .expect(not(projectionSafe(true, false)))
+    .expect(not(projectionSafe(false, true)))
 }

@@ -143,6 +143,13 @@ module environment_disposal {
           }
         })
       })))
+  pure def projectionSafe(erase: bool, suppress: bool): bool =
+    Set(true, false).forall(cleaned => Set(true, false).forall(outer => {
+      val x = resolve([Interrupt, Cleaning, DestroyError, Write, NoReply])
+      val deferred = outer and not(suppress and cleaned)
+      val error = x.batch.held and not(erase and status(x) == 130)
+      status(x) == 130 and error and deferred == outer
+    }))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,

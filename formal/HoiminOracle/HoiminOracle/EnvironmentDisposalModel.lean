@@ -393,4 +393,22 @@ theorem retains_id (c a f : Bool) (r : Response) :
     (scenario c a f r).details = ["id"] ↔ f ∧ r ≠ .success := by
   cases c <;> cases a <;> cases f <;> cases r <;> decide
 
+-- The process status and the library's error are separate observations.
+def library (s : Resolution) : Except (List String) Nat :=
+  if s.details.isEmpty then .ok (status s.cause) else .error s.details
+
+theorem independent_projections (msg : String) (ds : List String) :
+    let s : Resolution := ⟨.cancelled, msg :: ds⟩
+    status s.cause = 130 ∧ library s = .error (msg :: ds) := by
+  constructor <;> rfl
+
+-- A completed delivery root can coexist with an unpaid outer close.
+-- Only a previous report suppresses the reason.
+def observeClose (reported _removed outer : Bool) : Nat :=
+  deferrals reported outer
+
+theorem removal_independent (removed outer : Bool) :
+    observeClose false removed outer = outer.toNat := by
+  cases outer <;> rfl
+
 end HoiminOracle.EnvironmentDisposal

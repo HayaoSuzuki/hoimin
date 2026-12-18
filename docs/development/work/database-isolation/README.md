@@ -570,3 +570,11 @@ Fixture setup and synchronization failures are `infrastructure-error`.
 The claim covers execution after preparation. It excludes forced exit
 on a second interrupt, survival of external writers and successful
 delivery to a permanently unavailable sink.
+
+The shell has two observers. The CLI reads the selected exit code.
+The library returns a finalization error whenever details remain, including
+on cancellation. The existing worker scheduler compares that second
+projection. A successful delivery-root removal also does not establish
+that a later close finished within budget. The worker receipt replay
+checks the outer deferral after a delayed archive operation. Both use
+`internal-fixture` barriers.

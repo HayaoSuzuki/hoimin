@@ -134,9 +134,13 @@ def routeRow (p r : Bool) (d : Response) : Json :=
 
 def observations := [false, true].flatMap fun a => [false, true].map fun b => (a,b)
 
-def deferralRow (a b : Bool) : Json :=
+def closeCases := (observations.map fun (a,b) => (a,b,false)) ++
+  [(false,false,true), (false,true,true)]
+
+def deferralRow (a b cleaned : Bool) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
-    ("inner", toJson a), ("outer", toJson b), ("deferrals", toJson (deferrals a b))]
+    ("inner", toJson a), ("outer", toJson b), ("cleaned", toJson cleaned),
+    ("deferrals", toJson (observeClose a cleaned b))]
 
 def pipePair : Json :=
   let result := fun a => ((combine (purpose a .destroy) (.exit 75) .closeTimeout).map
@@ -151,6 +155,11 @@ def runCases : List (Bool × Bool × Bool × Response) :=
     [(false, Response.success), (true, .success), (true, .writeError), (true, .flushError)].map
       fun (f,r) => (c,a,f,r)
 
+def libraryError (s : Resolution) : Bool :=
+  match library s with
+  | .error _ => true
+  | .ok _ => false
+
 def runRow (c a f : Bool) (r : Response) : Json :=
   let result := scenario c a f r
   let writer := match r with
@@ -159,7 +168,7 @@ def runRow (c a f : Bool) (r : Response) : Json :=
     ("finalization", toJson "shell"), ("cancel", toJson c), ("archive", toJson a),
     ("destroy", toJson (if f then 75 else 0)), ("writer", toJson writer),
     ("writes", toJson f.toNat), ("retained", toJson (!result.details.isEmpty)),
-    ("exit", toJson (status result.cause))]
+    ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
 
 inductive Fault where
   | none | close | both
@@ -185,7 +194,7 @@ def compositionRow (c : Cause) (a : Save) (f : Fault) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("finalization", toJson "composition"), ("primary", toJson (status c)),
     ("archive", archive), ("close", toJson (f != .none)), ("lost", toJson (f == .both)),
-    ("details", toJson result.details), ("exit", toJson (status result.cause))]
+    ("details", toJson result.details), ("libraryError", toJson (libraryError result)), ("exit", toJson (status result.cause))]
 
 -- The former projection erased the interrupt when converting a lost
 -- receipt to an error. Only an explicit archive override restored it.
@@ -197,7 +206,7 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     pairs.map (fun (a,b) => publicRun a b) ++
     hookCases.map (fun (a,h,t,o) => hookRow a h t o) ++
     routeCases.map (fun (p,r,d) => routeRow p r d) ++
-    observations.map (fun (a,b) => deferralRow a b) ++ [pipePair] ++
+    closeCases.map (fun (a,b,d) => deferralRow a b d) ++ [pipePair] ++
     runCases.map (fun (c,a,f,r) => runRow c a f r) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
 
@@ -218,6 +227,8 @@ def sensitivity : Bool :=
   routeCases.any (fun (p,r,d) => r && route p r d != route p r .success) &&
   routeCases.any (fun (p,r,d) => route p r d != route p false d) &&
   routeCases.any (fun (p,r,d) => d == .unrelated && route p r d != route p r .success) &&
+  closeCases.any (fun (a,b,d) => observeClose a d b != deferrals a (b && !d)) &&
+  runCases.any (fun (c,a,f,r) => c && libraryError (scenario c a f r)) &&
   observations.any (fun (a,b) => deferrals a b != a.toNat + b.toNat) &&
   detects (fun s e => if e == .observe then .terminal pass else step s e) &&
   detects (fun s e => if e == .dropWaiter then .terminal timeout else step s e) &&
@@ -237,6 +248,6 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={observations.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
+    IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
     return 0
   | _ => return 2
