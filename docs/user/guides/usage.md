@@ -813,8 +813,8 @@ If stderr remains unavailable or the deadline expires, the CLI may be
 unable to display the IDs.
 These infrastructure failures normally exit 2 with an incomplete report.
 When the run accepts an interrupt during `reset`, hoimin attempts cleanup
-within the shutdown budget. If the run reaches its cancelled state, the
-CLI exits 130 even if `destroy` fails and stderr rejects its diagnostic.
+within the shutdown budget. The CLI exits 130 even if `destroy` fails,
+stderr rejects its diagnostic or stdout fails to flush `run_finished`.
 This holds with or without `--report-out`. Check any reported IDs for
 resources requiring manual recovery.
 
@@ -1286,7 +1286,10 @@ Exit codes are:
 | `4` | incomplete because of timeout, memory/process/candidate/mutant limits, or `not_run` |
 | `130` | user cancellation |
 
-Higher-priority conditions win in this order: cancellation, infrastructure error, baseline failure, incomplete result.
+Once the run accepts a cancellation, the CLI keeps exit 130 through
+final output and cleanup, including when a write or flush fails. Choosing
+`--report-out` does not change this rule. Without cancellation, infrastructure
+errors take precedence over baseline failure, then incomplete results.
 Survivors remain visible in mutant statuses, summary counts and scores; they do
 not change the exit code of a complete run.
 
@@ -1316,8 +1319,8 @@ deadline or the first cancellation request; changing stages does not restart it.
 Preparation rollback and diagnostics share it, including cleanup of multiple
 managed roots. A timeout whose cleanup
 completes inside that grace remains an incomplete run with exit code `4`. If
-cleanup cannot finish before the shutdown grace expires, the run is an
-infrastructure failure with exit code `2`. CLI report writes and flushes share
+cleanup after a timeout cannot finish before the shutdown grace expires,
+the run exits with infrastructure error `2`. CLI report writes and flushes share
 that shutdown deadline. Once the budget expires, the CLI can exit without a
 final stderr diagnostic; stdout can contain a partial report if its consumer
 stalls. Library run and verify entry points require owned `Write + Send + 'static`

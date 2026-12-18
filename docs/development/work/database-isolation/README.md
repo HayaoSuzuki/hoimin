@@ -479,7 +479,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 254 rows. The 203 cases beyond the original 51 cover the following checks.
+now has 302 rows. The 251 cases beyond the original 51 cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
@@ -489,6 +489,7 @@ now has 254 rows. The 203 cases beyond the original 51 cover the following check
 | 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
 | 16 | Unix shell executions vary cancellation during reset, the report destination and the destroy and diagnostic outcomes. |
 | 60 | Combinations of primary status, archive settlement and secondary failures check the CLI status, library error and order of recovery details. |
+| 48 | Final delivery cases vary the report failure point, archive selection, interrupt acceptance and destroy outcome. |
 
 Run the [formal checks](#formal-checks) above and, from the repository root,
 run the following commands to repeat the public comparison.
@@ -626,3 +627,37 @@ The comparison covers supervised execution and owned output writers.
 Setup failures, a missing injection and unexpected fixture timeouts are
 `infrastructure-error`. No claim covers a hard kill or the durability of
 bytes after a failed flush.
+
+At `93f6937b`, the smallest flush example was an interrupt during reset,
+successful destroy and a rejected flush of `run_finished`. The summary
+contained 130, but the CLI returned 2. Adding an archive restored 130.
+The shell used to copy the machine policy only on normal loop return.
+It now records the policy after each accepted transition, before any
+of its effects can fail.
+
+Both Quint and Lean rejected the previous policy on this example. The
+15 Quint scenarios include 84 combinations of request ordering, delivery
+and archive settlement, plus six pairs of cleanup observations. The
+separate two-worker simulation sampled 5,000 traces up to 24 steps with
+seed 1172. The broken observer still violated the invariant.
+
+Lean proves the handoff properties for arbitrary lists of later evidence
+and proves that the first cleanup visit determines whether removal can
+start. The proofs use induction without a search depth limit. With the
+20-second and 2 GiB guard on each command, the model build took 1.34 s
+and the generator build took 2.89 s. Peak sampled RSS was 788,400 KiB.
+Sensitivity, generation and corpus freshness checks all passed.
+
+Run the [formal checks](#formal-checks), then run this Unix replay.
+
+```sh
+cargo test --locked -p hoimin-cli --lib -- final_delivery_matches_lean
+```
+
+The generated cases found ten status mismatches before the change.
+All five injected failures returned 2 for both destroy outcomes when
+cancellation was accepted and no archive was requested. All 48 cases
+now match. A separate signal test used the public writer interface with
+`run` and `verify`, both archive choices, both destroy outcomes and
+successful or rejected record flush. All 16 runs exited 130. All eight
+rejections retained the error in `run.finalization.failed`.

@@ -75,6 +75,10 @@ The [finalization cases](../../docs/development/work/database-isolation/README.m
 check that accepted cancellation survives archive and diagnostic failures.
 They also check that library errors remain observable and that an earlier
 cleanup receipt cannot suppress a later deferral.
+The [final output replay](../../docs/development/work/database-isolation/README.md#final-output-and-cleanup)
+covers the interval between accepting a machine event and returning
+from the loop. Negative controls lose an interrupt on output failure
+or allow a second removal attempt during recovery.
 A deliberately broken observer forgets
 an earlier failure. The [disposal replay](../../docs/development/work/database-isolation/README.md#disposal-replay)
 checks the Lean observation contract against actual child processes.

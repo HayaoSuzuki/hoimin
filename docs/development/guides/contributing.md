@@ -2451,11 +2451,14 @@ See the [diagnostic cases](../work/database-isolation/README.md#diagnostic-ackno
 for the fault injection and the model boundary.
 
 `FinalDiagnostics` owns the remaining wait budget and final flush.
-`FinalOutcome` combines the machine's exit policy with archive settlement
-and cleanup errors. Keep the code and recovery details together in
+`FinalOutcome` observes the machine policy before dispatching each batch
+of effects. Early returns can add errors without erasing that decision.
+`ExecutionFinalization` owns both root requests and their receipts in
+normal execution and recovery. Keep the code and recovery details together in
 `RunCompletion` until the caller chooses its result. The CLI reads the
 code, while library callers receive an error if recovery details remain.
 See the [cancellation cases](../work/database-isolation/README.md#cancellation-and-finalization)
+and [final output replay](../work/database-isolation/README.md#final-output-and-cleanup)
 for checks of both observations.
 
 At the process mechanism boundary, `ProcessRequest` consumes the typed command
