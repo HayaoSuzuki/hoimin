@@ -661,3 +661,29 @@ now match. A separate signal test used the public writer interface with
 `run` and `verify`, both archive choices, both destroy outcomes and
 successful or rejected record flush. All 16 runs exited 130. All eight
 rejections retained the error in `run.finalization.failed`.
+
+### Repeated design review
+
+Use the same eight questions for each pass. Check each module's purpose,
+interface cost, change isolation, interface comments, review evidence,
+ownership of decisions, discoverability and continuing design investment.
+Compare the failed questions and the concrete counterexamples as well as
+the score. Stop if a recommendation reverses a previous one without new
+evidence. A stable assessment requires a second pass over the same scope
+and no remaining change with a demonstrated reduction in complexity.
+
+At `1a7ecefd`, six questions passed (7.5/10). The lease interface made
+the caller translate a boolean into a command and a diagnostic. Tests
+for all three phases classified receipts through the destroy projection.
+Exit evidence also depended on the caller finishing every machine
+observation before reporting any other failure.
+
+| Premise | Representation | Observation |
+| --- | --- | --- |
+| New or reusable lease with either origin | Phase selected by lease history | `internal-fixture` obtains a real reservation and checks command and diagnostic against distinct configured programs |
+| Complete, timed-out or failed output for any termination | Hook evidence and acceptance | `internal-fixture` observes setup admission or destroy classification after combining process and output evidence |
+| Arbitrary exit values | Integer and completion flag | `model-only` proves acceptance exactly on complete exit zero |
+| Subsequent machine observation around archive and close failures | Machine policy and independent evidence | `internal-fixture` checks retained details and both exit projections on either side of a repeated observation |
+
+These checks exclude service readiness and OS process scheduling. Missing
+fixtures or malformed observations are `infrastructure-error`.

@@ -59,4 +59,8 @@ module environment_disposal_test {
     .expect(handoffSafe(false) and not(handoffSafe(true)))
   run cleanupOwnershipTest = init
     .expect(visitsSafe(false) and not(visitsSafe(true)))
+  run admissionTest = init
+    .expect(admissionSafe(false, false))
+    .expect(not(admissionSafe(true, false)))
+    .expect(not(admissionSafe(false, true)))
 }

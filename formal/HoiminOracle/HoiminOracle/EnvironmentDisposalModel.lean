@@ -475,4 +475,40 @@ theorem first_visit_owns_removal (vs : List Visit) :
     · change 0 + claims true vs = 0
       rw [no_second_removal]
 
+def admitted (receipt : Option Outcome) : Bool :=
+  match receipt with
+  | some o => (observe (.terminal o)).isNone
+  | none => false
+
+-- Negative control for a setup path that accepts incomplete output.
+def exitOnly (t : Termination) : Bool := t == .exit 0
+
+example : exitOnly (.exit 0) ≠ admitted (some ⟨.exit 0, false⟩) := by decide
+
+theorem admission_exact (r : Option Outcome) :
+    admitted r = true ↔ r = some ⟨.exit 0, true⟩ := by
+  cases r with
+  | none => simp [admitted]
+  | some o => simp [admitted, clean_iff]
+
+theorem hook_acceptance (a : Origin) (h : Hook) (t : Termination) (o : Output) :
+    admitted (combine (purpose a h) t o) = true ↔ t = .exit 0 ∧ o = .complete := by
+  rw [admission_exact]
+  cases o <;> simp [combine, purpose]
+
+def preparation (reused : Bool) : Hook := if reused then .reset else .create
+
+def phaseName : Hook → String
+  | .create => "create"
+  | .reset => "reset"
+  | .destroy => "destroy"
+
+def diagnostic (h : Hook) (r : Option Outcome) : Option String :=
+  if admitted r then none else some ("environment." ++ phaseName h)
+
+theorem failed_preparation (reused : Bool) (r : Option Outcome) (h : admitted r = false) :
+    diagnostic (preparation reused) r =
+      some (if reused then "environment.reset" else "environment.create") := by
+  cases reused <;> simp [diagnostic, preparation, phaseName, h]
+
 end HoiminOracle.EnvironmentDisposal

@@ -68,6 +68,20 @@ module environment_disposal {
   pure def preserves(inherit: bool): bool =
     terminations.forall(t => Set(true, false).forall(c =>
       workers.forall(w => hookEvidence(w, t, c, inherit) == (t, c))))
+  // A resource is ready only on a complete, successful receipt. The same
+  // predicate certifies removal. A lost receipt cannot certify either.
+  pure def admissionSafe(ignoreOutput: bool, swap: bool): bool =
+    Set("create", "reset", "destroy").forall(phase =>
+      Set(Removed, Failed, TimedOut, Unknown).forall(t =>
+        Set(true, false).forall(complete => {
+          val accepted = t == Removed and (complete or ignoreOutput)
+          val selected = if (swap and phase == "reset") "create" else phase
+          val failure = if (accepted) "" else selected
+          all {
+            accepted iff (complete and t == Removed),
+            not(accepted) implies failure == phase
+          }
+        })))
   action incompleteHook(w: int, t: Phase): bool = {
     val e = hookEvidence(w, t, false, false)
     finish(w, if (e._1 == Unknown) Unknown else Incomplete)

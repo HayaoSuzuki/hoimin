@@ -109,7 +109,9 @@ def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
     | some receipt => report (.terminal receipt)
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("origin", toJson (if a == .baseline then "baseline" else "mutant")),
-    ("phase", toJson (match h with | .create => "create" | .reset => "reset" | .destroy => "destroy")),
+    ("phase", toJson (phaseName h)),
+    ("admitted", toJson (admitted (combine (purpose a h) t o))),
+    ("diagnostic", toJson (diagnostic h (combine (purpose a h) t o))),
     ("termination", toJson (termination t)),
     ("output", toJson (match o with
       | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
@@ -244,6 +246,10 @@ def sensitivity : Bool :=
     let s := beforeDelivery c f
     !a && (legacyHandoff s b).cause != (handoff s b).cause) &&
   claims false [.permitted, .permitted] != 2 &&
+  hookCases.any (fun (a,h,t,o) => exitOnly t != admitted (combine (purpose a h) t o)) &&
+  hookCases.any (fun (a,h,t,o) =>
+    let r := combine (purpose a h) t o
+    diagnostic (preparation true) r != diagnostic (preparation false) r) &&
   runCases.any (fun (c,a,f,r) => legacyExit c a f r != status (scenario c a f r).cause) &&
   runCases.any (fun (c,a,f,r) => (scenario c a f r).details != (scenario c a f .success).details) &&
   compositionCases.any (fun (c,a,f) => (compose c a f).cause != (compose c .unchanged f).cause) &&
