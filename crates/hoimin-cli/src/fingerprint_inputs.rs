@@ -27,6 +27,8 @@ pub enum FingerprintInputError {
     NotFound(String),
     #[error("fingerprint.file.unsupported_file: {0}")]
     ExactUnsupportedFile(String),
+    #[error("fingerprint.file.changed: {0} changed during preparation")]
+    Changed(Utf8PathBuf),
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -44,7 +46,8 @@ pub(crate) enum FingerprintInputRecheckError {
 /// # Errors
 ///
 /// Returns an error when a pattern is unsafe or invalid, matches no files, or selects a
-/// non-regular, non-UTF-8, unreadable, or outside-root path.
+/// non-regular, non-UTF-8, unreadable, or outside-root path. Repeated reads
+/// of one normalized path must agree, even if the original bytes return.
 pub fn resolve(
     root: &Utf8Path,
     patterns: &[String],
@@ -69,6 +72,13 @@ fn resolve_controlled(
                 FingerprintInputError::ExactUnsupportedFile(format!("{path}: {error}"))
             }
         })?;
+        // A glob selects a path without reading it. Only a previous exact
+        // read supplies a digest that this observation must agree with.
+        if let Some(Some(previous)) = selected.get(&path)
+            && *previous != digest
+        {
+            return Err(FingerprintInputError::Changed(path));
+        }
         selected.insert(path, Some(digest));
     }
 
@@ -133,9 +143,10 @@ pub(crate) fn resolve_config_controlled(
     if let Some(record) = definition {
         match records.binary_search_by(|entry| entry.path.cmp(&record.path)) {
             Ok(i) if records[i] != record => {
-                return Err(FingerprintInputError::Environment(
-                    "pyproject.toml changed during preparation".into(),
-                ));
+                return Err(FingerprintInputError::Environment(format!(
+                    "{} changed during preparation",
+                    record.path
+                )));
             }
             Ok(_) => {}
             Err(i) => records.insert(i, record),
@@ -541,6 +552,105 @@ mod tests {
             records.iter().map(|r| r.path.as_str()).collect::<Vec<_>>(),
             ["a.sql", "pyproject.toml", "seed", "z.sql"]
         );
+    }
+
+    #[test]
+    fn repeated_input_reads_match_lean() {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct History {
+            schema: u8,
+            mode: String,
+            path: String,
+            reads: [u8; 3],
+            accepted: bool,
+        }
+        let mut seen = BTreeSet::new();
+        let mut mismatches = Vec::new();
+        for row in
+            include_str!("../../../formal/HoiminOracle/corpus/environment-inputs.jsonl").lines()
+        {
+            let case: History = serde_json::from_str(row).unwrap();
+            assert_eq!(case.schema, 1);
+            assert_eq!(case.mode, "internal-fixture");
+            assert!(seen.insert((case.path.clone(), case.reads)));
+            let dir = tempfile::tempdir().unwrap();
+            let root = Utf8Path::from_path(dir.path()).unwrap();
+            let project = case.path == "pyproject.toml";
+            let inputs = match case.path.as_str() {
+                "pyproject.toml" => "'./pyproject.toml'",
+                "seed.sql" => "'./seed.sql','seed.sql'",
+                _ => panic!("{row}"),
+            };
+            let definition = format!(
+                "[tool.hoimin.environments.database]\ninputs=[{inputs}]\ncreate=['c']\nreset=['r']\ndestroy=['d']\n"
+            );
+            std::fs::write(root.join("pyproject.toml"), &definition).unwrap();
+            let bytes = |version| {
+                format!(
+                    "{}# version {version}\n",
+                    if project { &definition } else { "" }
+                )
+            };
+            let path = root.join(&case.path);
+            std::fs::write(&path, bytes(case.reads[0])).unwrap();
+            let config = hoimin_core::RunConfig::try_from(hoimin_core::RawRunConfig {
+                root: root.to_owned(),
+                files: vec!["calc.py".into()],
+                fingerprint_files: vec![case.path.clone()],
+                operators: vec!["binary_add_sub".into()],
+                test_argv: vec![hoimin_core::CommandArg::Unix(b"unused".to_vec())],
+                ..hoimin_core::RawRunConfig::default()
+            })
+            .unwrap();
+            let mut data = config.into_data();
+            data.worker_environment = Some("database".into());
+            let config = hoimin_core::RunConfig::try_from(data)
+                .unwrap()
+                .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+                .unwrap();
+            // With no globs the first two checkpoints precede parsing and pattern
+            // resolution. Each subsequent exact read has its own checkpoint.
+            let checkpoint = std::cell::Cell::new(0_usize);
+            let result = resolve_config_controlled(&config, &|| {
+                let i = checkpoint.get();
+                checkpoint.set(i + 1);
+                if let Some(index) = i.checked_sub(2)
+                    && let Some(version) = case.reads.get(index + usize::from(project))
+                {
+                    std::fs::write(&path, bytes(*version)).unwrap();
+                }
+                false
+            });
+            let accepted = match result {
+                Ok(records) => {
+                    assert!(checkpoint.get() >= 5 - usize::from(project));
+                    let matching: Vec<_> = records.iter().filter(|r| r.path == case.path).collect();
+                    assert_eq!(matching.len(), 1, "{row}");
+                    assert_eq!(
+                        matching[0].hash,
+                        blake3::hash(bytes(case.reads[2]).as_bytes())
+                            .to_hex()
+                            .as_str()
+                    );
+                    true
+                }
+                Err(error) => {
+                    assert!(
+                        error
+                            .to_string()
+                            .contains(&format!("{} changed during preparation", case.path)),
+                        "{row}: {error}"
+                    );
+                    false
+                }
+            };
+            if accepted != case.accepted {
+                mismatches.push(row);
+            }
+        }
+        assert_eq!(seen.len(), 16);
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
     }
 
     #[test]
