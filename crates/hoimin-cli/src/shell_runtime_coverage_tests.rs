@@ -556,9 +556,10 @@ mod runtime_coverage {
         #[case] process: Result<(), &str>,
         #[case] expected: Result<i32, &str>,
     ) {
-        let mut outcome = FinalOutcome::new(
-            run.map(|()| hoimin_core::ExitPolicy::default()).map_err(str::to_owned),
-        );
+        let mut outcome = FinalOutcome::default();
+        if let Err(error) = run {
+            outcome.fail(error.to_owned());
+        }
         outcome.close(
             workspace.map_err(str::to_owned),
             process.map_err(str::to_owned),

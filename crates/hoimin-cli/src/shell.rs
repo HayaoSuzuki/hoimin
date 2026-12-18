@@ -3457,6 +3457,7 @@ async fn run_loop_context(
             .flatten()
             .cloned(),
     ));
+    let mut outcome = FinalOutcome::default();
     let run_result = async {
         let mut state = Box::new(RunState::with_selection(
             initial_run_id.clone(),
@@ -3479,6 +3480,7 @@ async fn run_loop_context(
             }
         };
         *state = next;
+        outcome.observe_machine(state.exit_policy());
         crate::live_progress::observe(&state);
         track_diagnostic_run_id(&mut diagnostic_run_id, &state);
         let monitor = prepared_monitor;
@@ -4949,6 +4951,7 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            outcome.observe_machine(state.exit_policy());
             #[cfg(test)]
             queue_audit.advance(&state, completed_id, sweep, &produced);
             #[cfg(test)]
@@ -5124,7 +5127,7 @@ async fn run_loop_context(
         if let Some(metrics) = metrics.as_mut() {
             metrics.set_run_id(state.run_id());
         }
-        Ok(state.exit_policy())
+        Ok(())
     }
     .await;
     #[cfg(test)]
@@ -5243,7 +5246,9 @@ async fn run_loop_context(
         if close.expiry.is_some() {
             shutdown_expiry_reported = true;
         }
-        let mut outcome = FinalOutcome::new(run_result);
+        if let Err(error) = run_result {
+            outcome.fail(error);
+        }
         outcome.archive(archive_failure);
         if !monitor_joined {
             outcome.fail(

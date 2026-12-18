@@ -1,4 +1,7 @@
 //! Exercise the generated diagnostic cases through owned report writers.
+#[cfg(unix)]
+mod summary;
+
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -119,25 +122,24 @@ destroy = ["/bin/sh", "destroy.sh"]
 }
 
 #[cfg(unix)]
-async fn observe_run(row: &Value) -> i32 {
-    let dir = tempfile::tempdir().unwrap();
-    let config = project(dir.path(), row);
-    let control = crate::shell::RunControl::new();
-    let archive = (row["archive"] == true).then(|| dir.path().join("run.jsonl.zst"));
-    let writer = Writer {
-        response: row["writer"].as_str().unwrap().into(),
-        ..Writer::default()
-    };
-    let observed = Arc::clone(&writer.events);
+async fn execute(
+    row: &Value,
+    dir: &std::path::Path,
+    control: &crate::shell::RunControl,
+    stdout: impl Write + Send + 'static,
+    writer: Writer,
+) -> super::RunCompletion {
+    let config = project(dir, row);
+    let archive = (row["archive"] == true).then(|| dir.join("run.jsonl.zst"));
     let mut run = Box::pin(crate::shell::run_loop_with_report_control(
         config,
-        io::sink(),
+        stdout,
         writer,
         control.clone(),
-        archive.clone(),
+        archive,
     ));
     if row["cancel"] == true {
-        let ready = dir.path().join("resetting");
+        let ready = dir.join("resetting");
         tokio::select! {
             result = &mut run => panic!("run ended before reset: {result:?}"),
             () = async {
@@ -147,7 +149,20 @@ async fn observe_run(row: &Value) -> i32 {
             } => control.cancel(),
         }
     }
-    let completion = run.await;
+    run.await
+}
+
+#[cfg(unix)]
+async fn observe_run(row: &Value) -> i32 {
+    let dir = tempfile::tempdir().unwrap();
+    let control = crate::shell::RunControl::new();
+    let archive = (row["archive"] == true).then(|| dir.path().join("run.jsonl.zst"));
+    let writer = Writer {
+        response: row["writer"].as_str().unwrap().into(),
+        ..Writer::default()
+    };
+    let observed = Arc::clone(&writer.events);
+    let completion = execute(row, dir.path(), &control, io::sink(), writer).await;
     let code = completion.exit_code;
     let result = completion.into_result();
     assert_eq!(row["libraryError"], result.is_err(), "{row}");
@@ -328,7 +343,8 @@ async fn expired_budget_preserves_primary_and_unsent_ids() {
     let mut batch = EnvironmentReport::default();
     batch.snapshot(issues());
     let mut report = ReportDelivery::new(ReportHandler::new(io::sink(), io::sink()), Arc::new(()));
-    let mut outcome = FinalOutcome::new(Err("primary".into()));
+    let mut outcome = FinalOutcome::default();
+    outcome.fail("primary".into());
     let mut output = report.final_diagnostics("run", budget(Duration::ZERO).deadline());
     outcome.disposal(batch.finish(&mut output).await);
     output.finish().await;
@@ -382,7 +398,8 @@ fn final_outcome_matches_lean() {
             incomplete: row["primary"] == 4,
             baseline_failed: row["primary"] == 3,
         };
-        let mut outcome = FinalOutcome::new(Ok(policy));
+        let mut outcome = FinalOutcome::default();
+        outcome.observe_machine(policy);
         let archive: Option<i32> = serde_json::from_value(row["archive"].clone()).unwrap();
         outcome.archive(archive.map(super::ArchiveFailure::from_expected_exit));
         outcome.check_lifecycle(row["close"] == true, "close");

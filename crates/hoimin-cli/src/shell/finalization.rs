@@ -200,26 +200,17 @@ impl From<Result<i32, String>> for RunCompletion {
 /// Exit conditions and diagnostic details are independent. In particular,
 /// recording a failure never replaces an accepted machine interruption.
 /// A shutdown clock describes the wait budget, not an accepted interrupt.
+#[derive(Default)]
 pub(super) struct FinalOutcome {
     policy: ExitPolicy,
     errors: Vec<String>,
 }
 
 impl FinalOutcome {
-    pub(super) fn new(run: Result<ExitPolicy, String>) -> Self {
-        match run {
-            Ok(policy) => Self {
-                policy,
-                errors: Vec::new(),
-            },
-            Err(error) => Self {
-                policy: ExitPolicy {
-                    infrastructure_error: true,
-                    ..ExitPolicy::default()
-                },
-                errors: vec![error],
-            },
-        }
+    /// Capture each accepted transition before dispatching its effects.
+    /// A failure producing the next observation cannot erase this decision.
+    pub(super) fn observe_machine(&mut self, policy: ExitPolicy) {
+        self.policy = policy;
     }
 
     pub(super) fn fail(&mut self, error: String) {
