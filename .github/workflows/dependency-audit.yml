@@ -72,7 +72,7 @@ jobs:
         with:
           python-version: '3.14'
           activate-environment: true
-          version: '0.13.15'
+          version: '0.13.16'
           enable-cache: false
       - name: Audit all Python extras and dependency groups
         env:
