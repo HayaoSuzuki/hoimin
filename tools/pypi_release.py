@@ -20,7 +20,7 @@ from tools.directory_lock import directory_lock
 from tools.pypi_staging import copy_draft_file
 from tools.release_file import digest_release_file as sha256
 from tools.release_file import open_release_file
-from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_policy import matches_wheel_inventory, stable_wheel_version
 from tools.release_staging import (
     StageIdentity,
     claim_directory_stage,
@@ -43,16 +43,6 @@ LICENSE_READ_CHUNK = 64 * 1024
 MANIFEST_READ_CHUNK = 64 * 1024
 _MANIFEST_LINE_BREAK = re.compile(r"\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]")
 _MANIFEST_ROW = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)")
-
-
-def release_wheel_names(tag: str) -> set[str]:
-    if re.fullmatch("v" + SEMVER, tag) is None:
-        msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
-        raise ValueError(msg)
-    return {
-        f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
-        for platform in RELEASE_PLATFORMS
-    }
 
 
 def license_matches(stream: IO[bytes], reference: bytes) -> bool:
@@ -270,7 +260,7 @@ def prepare_wheels(
     expected_manifest_sha256: str | None = None,
 ) -> dict[str, str]:
     """Stage the verified wheels and return their digests from SHA256SUMS."""
-    expected_wheels = release_wheel_names(tag)
+    version = stable_wheel_version(tag)
     with open_release_file(release_json) as source, TextIOWrapper(source) as document:
         state = json.load(document)
     if (
@@ -280,9 +270,9 @@ def prepare_wheels(
     ):
         msg = "expected a matching published, non-prerelease GitHub Release"
         raise ValueError(msg)
-    version = tag[1:]
     wheels = sorted(assets.glob("*.whl"))
-    if {wheel.name for wheel in wheels} != expected_wheels:
+    expected_wheels = {wheel.name for wheel in wheels}
+    if not matches_wheel_inventory(version, expected_wheels):
         msg = "expected exactly one Windows, manylinux and macOS wheel for the tag"
         raise ValueError(msg)
     with open_release_file(assets / "SHA256SUMS") as manifest:

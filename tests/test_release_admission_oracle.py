@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import TypedDict
 
@@ -11,7 +12,13 @@ from pytest_mock import MockerFixture
 
 from tools import sbom
 from tools.pypi_release import prepare_wheels
-from tools.release import checksums
+from tools.release import (
+    RELEASE_PLATFORMS,
+    assemble_platform_artifacts,
+    attestation_inputs,
+    checksums,
+    release_package_names,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Assembly(TypedDict, total=False):
     kind: str
     platform: str
+    publishable: bool
     wheels: list[str]
 
 
@@ -77,12 +85,14 @@ def check_assembly(tmp_path: Path, fixture: Fixture, mocker: MockerFixture) -> N
         kind: str,
         _version: str,
         _commit: str,
+        *,
+        directory_fd: int | None = None,
     ) -> sbom.ValidatedPair:
         if kind == "wheel":
             selected_wheels.append(asset.name)
         return sbom.ValidatedPair(
-            report_digest=sbom.digest(report),
-            asset_digest=sbom.digest(asset),
+            report_digest=sbom.digest(report, directory_fd=directory_fd),
+            asset_digest=sbom.digest(asset, directory_fd=directory_fd),
             lock_digest="0" * 64,
         )
 
@@ -96,6 +106,7 @@ def check_assembly(tmp_path: Path, fixture: Fixture, mocker: MockerFixture) -> N
         assert {
             line.split("  ", 1)[1] for line in manifest.read_text().splitlines()
         } == set(fixture["names"]) - {"SHA256SUMS"}
+        check_publication(tmp_path, directory, fixture, manifest.read_bytes())
     else:
         platform = expected.get("platform", "")
         diagnostics = {
@@ -154,3 +165,37 @@ def test_release_and_pypi_admission_match_lean(
     assert fixture["mode"] == "internal-fixture"
     check_assembly(tmp_path, fixture, mocker)
     check_pypi(tmp_path, fixture)
+
+
+def check_publication(
+    tmp_path: Path, directory: Path, fixture: Fixture, manifest: bytes
+) -> None:
+    version = fixture["version"]
+    expected = fixture["assembly"]
+    source = tmp_path / "platforms"
+    output = tmp_path / "assembled"
+    for platform in RELEASE_PLATFORMS:
+        target = source / platform.name
+        target.mkdir(parents=True)
+        packages = release_package_names(version, platform, set(fixture["names"]))
+        for kind, filename in packages.items():
+            report = sbom.filename(version, platform.name, kind)
+            shutil.copyfile(directory / filename, target / filename)
+            shutil.copyfile(directory / report, target / report)
+
+    if not expected["publishable"]:
+        with pytest.raises(ValueError, match="wheel inventory"):
+            assemble_platform_artifacts(source, output, version, "a" * 40)
+        assert not output.exists()
+        if "-dev." not in version:
+            with pytest.raises(ValueError, match="wheel inventory"):
+                attestation_inputs(manifest, version)
+        return
+
+    assert assemble_platform_artifacts(source, output, version, "a" * 40) == manifest
+    assert (output / "SHA256SUMS").read_bytes() == manifest
+    if "-dev." not in version:
+        subjects = attestation_inputs(manifest, version).splitlines()
+        assert {line.split("=", 1)[1] for line in subjects if "-name=" in line} == set(
+            expected["wheels"]
+        )

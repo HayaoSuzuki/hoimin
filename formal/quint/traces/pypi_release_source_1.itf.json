@@ -1477,7 +1477,7 @@
             }
           },
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -1651,7 +1651,7 @@
             }
           ],
           "manifest": {
-            "tag": "PublishedManifest",
+            "tag": "ReorderedManifest",
             "value": {
               "#tup": []
             }
@@ -1660,13 +1660,13 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "PublishedWheel",
+            "tag": "ReorderedWheel",
             "value": {
               "#tup": []
             }
@@ -1831,7 +1831,7 @@
             }
           ],
           "manifest": {
-            "tag": "PublishedManifest",
+            "tag": "ReorderedManifest",
             "value": {
               "#tup": []
             }
@@ -1840,13 +1840,13 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "PublishedWheel",
+            "tag": "ReorderedWheel",
             "value": {
               "#tup": []
             }
@@ -2011,7 +2011,7 @@
             }
           ],
           "manifest": {
-            "tag": "PublishedManifest",
+            "tag": "ReorderedManifest",
             "value": {
               "#tup": []
             }
@@ -2020,13 +2020,13 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "PublishedWheel",
+            "tag": "ReorderedWheel",
             "value": {
               "#tup": []
             }
@@ -2191,7 +2191,7 @@
             }
           ],
           "manifest": {
-            "tag": "PublishedManifest",
+            "tag": "ReorderedManifest",
             "value": {
               "#tup": []
             }
@@ -2200,13 +2200,13 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "PublishedWheel",
+            "tag": "ReorderedWheel",
             "value": {
               "#tup": []
             }
@@ -2380,7 +2380,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2560,7 +2560,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2740,7 +2740,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2876,7 +2876,7 @@
           }
         },
         "manifestBytes": {
-          "tag": "NoManifest",
+          "tag": "ReplacementManifest",
           "value": {
             "#tup": []
           }
@@ -2920,7 +2920,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3056,7 +3056,7 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -3100,7 +3100,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3236,7 +3236,7 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -3280,7 +3280,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3361,7 +3361,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3416,13 +3416,13 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "Prepared",
           "value": {
             "#tup": []
           }
@@ -3460,7 +3460,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3522,7 +3522,7 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -3541,7 +3541,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3596,13 +3596,13 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "FindingAttestation",
           "value": {
             "#tup": []
           }
@@ -3640,7 +3640,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3659,7 +3659,7 @@
           }
         },
         "requestedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3702,7 +3702,7 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -3721,7 +3721,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3776,19 +3776,19 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "FindingAttestation",
           "value": {
             "#tup": []
           }
         },
         "preparedWheel": {
-          "tag": "PublishedWheel",
+          "tag": "ReplacementWheel",
           "value": {
             "#tup": []
           }
@@ -3820,7 +3820,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3839,7 +3839,7 @@
           }
         },
         "requestedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3882,7 +3882,7 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -3901,7 +3901,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -3956,19 +3956,19 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "FindingAttestation",
           "value": {
             "#tup": []
           }
         },
         "preparedWheel": {
-          "tag": "PublishedWheel",
+          "tag": "ReplacementWheel",
           "value": {
             "#tup": []
           }
@@ -4000,7 +4000,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -4019,7 +4019,7 @@
           }
         },
         "requestedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -4062,7 +4062,7 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -4081,7 +4081,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -4136,19 +4136,19 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Failed",
+          "tag": "FindingAttestation",
           "value": {
             "#tup": []
           }
         },
         "preparedWheel": {
-          "tag": "PublishedWheel",
+          "tag": "ReorderedWheel",
           "value": {
             "#tup": []
           }
@@ -4180,7 +4180,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -4199,7 +4199,7 @@
           }
         },
         "requestedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -4242,7 +4242,7 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -4261,7 +4261,7 @@
       },
       "s": {
         "approvedWheel": {
-          "tag": "ReplacementWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -4316,7 +4316,7 @@
           }
         },
         "manifestBytes": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
@@ -4328,7 +4328,7 @@
           }
         },
         "preparedWheel": {
-          "tag": "PublishedWheel",
+          "tag": "ReorderedWheel",
           "value": {
             "#tup": []
           }
@@ -4360,7 +4360,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -4379,7 +4379,7 @@
           }
         },
         "requestedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }
@@ -4422,13 +4422,13 @@
           }
         },
         "usedManifest": {
-          "tag": "ReplacementManifest",
+          "tag": "PublishedManifest",
           "value": {
             "#tup": []
           }
         },
         "verifiedSubject": {
-          "tag": "NoWheel",
+          "tag": "PublishedWheel",
           "value": {
             "#tup": []
           }

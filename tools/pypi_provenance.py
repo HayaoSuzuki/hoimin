@@ -27,7 +27,12 @@ from tools.pypi_release import new_staging_output, prepare_wheels, sha256
 from tools.pypi_release_source import download_release_source
 from tools.pypi_staging import draft_entries, open_draft_file, reclaim_staging_output
 from tools.release_file import digest_release_file, open_release_file
-from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_policy import (
+    RELEASE_PLATFORMS,
+    SEMVER,
+    matches_wheel_inventory,
+    stable_wheel_version,
+)
 
 REPOSITORY = "HayaoSuzuki/hoimin"
 WORKFLOW = "release.yml"
@@ -439,14 +444,13 @@ def verify_with_propagation(
 
 
 def check_upload_layout(tag: str, directory: Path) -> list[Path]:
-    wheels = {
-        f"hoimin-{tag[1:]}-py3-none-{target.published_wheel_tag}.whl"
-        for target in RELEASE_PLATFORMS
-    }
-    expected = wheels | {name + ".slsa.attestation" for name in wheels}
     paths = list(directory.iterdir())
-    if {path.name for path in paths} != expected or any(
-        path.is_symlink() or not path.is_file() for path in paths
+    wheels = {path.name for path in paths if path.name.endswith(".whl")}
+    expected = wheels | {name + ".slsa.attestation" for name in wheels}
+    if (
+        not matches_wheel_inventory(stable_wheel_version(tag), wheels)
+        or {path.name for path in paths} != expected
+        or any(path.is_symlink() or not path.is_file() for path in paths)
     ):
         msg = "Invalid wheel and attestation inventory"
         raise ValueError(msg)

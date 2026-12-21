@@ -1130,14 +1130,19 @@ names must use the stable workflow's exact interpreter, ABI, and platform tags.
 [Release naming policy](../../tools/release_policy.py), [PyPI admission](../../tools/pypi_release.py).
 
 The [Lean model](../HoiminOracle/HoiminOracle/ReleaseAdmissionModel.lean)
-proves the release inventory and per-platform count requirements, and proves
-that an admitted PyPI input passed the metadata and wheel inventory gates.
+proves the inventory and per-platform count requirements. For valid stable
+metadata and unchanged wheel names, a build that passes the publication
+check also passes PyPI admission.
 The Quint model preserves the order of those checks and the first platform
 whose count fails in assembly. Its negative control accepts a false-like
 value as a published-release flag.
 
-The 29 generated cases replay the actual Python checks on local inventories.
-They include compatibility aliases, preview versions, multiple failures,
+The 36 generated cases replay the actual Python checks on local inventories.
+Preview and stable builds must match the PyPI platform inventory before
+installing the assembly. Stable signing checks the inventory again. A single
+Linux wheel can list `manylinux2014_x86_64` and `manylinux_2_17_x86_64` in
+either order. Supplying both filenames or repeating a tag fails admission.
+The cases include compatibility aliases, preview versions, multiple failures,
 and uppercase `.WHL` discovery through the platform's normal glob rules.
 The Lean metadata model takes a decoded object. Raw duplicate-key fixtures
 also exercise the Python parser's use of the final value. The replay records
@@ -2210,7 +2215,7 @@ bundle conversion with signature services substituted locally.
 The [release source model](pypi_release_source.qnt) pins the release found
 by tag and downloads its required assets by ID. Staging requires a fresh
 response for that same release with the expected tag, full-release status,
-and unchanged asset IDs. A separate Git reference read must resolve the
+and unchanged asset names and IDs. A separate Git reference read must resolve the
 current tag to the checkout's commit. When the dispatch supplied a manifest
 SHA-256, the exact bytes used to validate the wheels must match it. Lean proves
 that the download evidence agrees with both asset snapshots and that the
@@ -2218,8 +2223,9 @@ staging gate requires the tag commit and the dispatched manifest. Manifest and
 signature checks still apply when a GitHub digest is absent. The local workflow
 replay includes replacement assets at the same commit, a manifest changed after
 download, an annotated tag, and a release becoming a prerelease. The Quint
-model also follows the manifest's wheel digest through preparation, attestation
-lookup and final copying. Lean proves each authorized wheel, attestation
+model follows the manifest's wheel name and digest through preparation,
+attestation lookup and final copying. Changing the order of the Linux tags
+after selection fails even when the asset ID stays the same. Lean proves each authorized wheel, attestation
 subject and copied wheel use the manifest digest. The workflow replay changes
 a prepared wheel before or during attestation lookup. The release and Git
 tag reads can observe different points in time.

@@ -1,11 +1,11 @@
-// The assembly and PyPI jobs interpret the same names with different policies.
+// Candidate selection precedes the shared preview and publication inventory check.
 // Lean and the Python replay cover the string and JSON boundaries directly.
 module ReleaseAdmission {
   type Platform = Windows | Linux | MacOS
   type Version = Stable | Preview | InvalidVersion
   type Tag = StableTag | PreviewTag | InvalidTag
   type Release = Published | Draft | Prerelease | WrongTag | FalseLikeValue | MalformedJson | NonObject
-  type Kind = Exact | CompatibleOnly | UppercaseExtension | Unrecognized
+  type Kind = Exact | ReorderedLinux | CompatibleOnly | UppercaseExtension | Unrecognized
   type Wheel = { platform: Platform, version: Version, kind: Kind }
   type Input = { version: Version, tag: Tag, release: Release, wheels: List[Wheel],
     supportingAssetsOK: bool, caseSensitive: bool }
@@ -24,6 +24,7 @@ module ReleaseAdmission {
   pure val normal: Input = { version: Stable, tag: StableTag, release: Published,
     wheels: goodWheels, supportingAssetsOK: true, caseSensitive: true }
 
+  pure val reordered = { platform: Linux, version: Stable, kind: ReorderedLinux }
   pure val alias = { ...normal, wheels: goodWheels.replaceAt(1,
     { platform: Linux, version: Stable, kind: CompatibleOnly }) }
   pure val falseLike = { ...normal, release: FalseLikeValue }
@@ -42,8 +43,13 @@ module ReleaseAdmission {
     s' = { ...s, input: input, assembly: Starting, preparation: Starting },
   }
 
+  // Either order of exactly the two supported Linux tags identifies one
+  // Linux wheel. The release source model pins the selected filename.
+  pure def published(wheel: Wheel): bool =
+    wheel.kind == Exact or (wheel.platform == Linux and wheel.kind == ReorderedLinux)
+
   pure def compatible(wheel: Wheel, version: Version, platform: Platform): bool =
-    wheel.version == version and wheel.platform == platform and wheel.kind.in(Set(Exact, CompatibleOnly))
+    wheel.version == version and wheel.platform == platform and (published(wheel) or wheel.kind == CompatibleOnly)
 
   pure def candidateCount(input: Input, platform: Platform): int = input.wheels.foldl(0,
     (count, wheel) => if (compatible(wheel, input.version, platform)) count + 1 else count)
@@ -75,12 +81,12 @@ module ReleaseAdmission {
     | _ => WrongRelease
   }
 
-  pure def validPyPIWheels(input: Input): bool = {
+  pure def validWheels(input: Input, version: Version): bool = {
     val seen = input.wheels.foldl([], (wheels, wheel) =>
       if (input.caseSensitive and wheel.kind == UppercaseExtension) wheels else wheels.append(wheel))
     seen.length() == platforms.length() and platforms.indices().forall(index =>
       seen.foldl(0, (count, wheel) =>
-        if (wheel.version == Stable and wheel.kind == Exact and wheel.platform == platforms.nth(index)) count + 1 else count) == 1)
+        if (wheel.version == version and published(wheel) and wheel.platform == platforms.nth(index)) count + 1 else count) == 1)
   }
 
   action prepareWith(acceptFalseLike: bool): bool = all {
@@ -95,7 +101,7 @@ module ReleaseAdmission {
         else { ...s, preparation: Finished, preparationResult: result }
       }
       | WheelCounts => { ...s, preparation: Finished,
-        preparationResult: if (validPyPIWheels(s.input)) Admitted else WrongWheelInventory }
+        preparationResult: if (validWheels(s.input, Stable)) Admitted else WrongWheelInventory }
       | _ => s
     },
   }
@@ -110,12 +116,19 @@ module ReleaseAdmission {
     else if (validAssemblyAssets(input)) Admitted else UnexpectedAssets
   }
 
+  pure def publishable(input: Input): bool =
+    assemblyRule(input) == Admitted and validWheels(input, input.version)
+
   pure def preparationRule(input: Input): Result =
     if (input.tag != StableTag) InvalidReleaseTag
     else if (metadataResult(input.release) != Pending) metadataResult(input.release)
-    else if (validPyPIWheels(input)) Admitted else WrongWheelInventory
+    else if (validWheels(input, Stable)) Admitted else WrongWheelInventory
 
   pure val examples = Set(normal, alias, falseLike, repeated, uppercaseExtra, preview,
+    { ...normal, wheels: goodWheels.replaceAt(1, reordered) },
+    { ...normal, wheels: goodWheels.replaceAt(2, reordered) },
+    { ...preview, wheels: preview.wheels.replaceAt(1, { ...reordered, version: Preview }) },
+    { ...preview, wheels: preview.wheels.replaceAt(1, { platform: Linux, kind: CompatibleOnly, version: Preview }) },
     { ...uppercaseExtra, caseSensitive: false }, { ...normal, version: InvalidVersion },
     { ...normal, tag: InvalidTag, release: MalformedJson }, { ...normal, release: MalformedJson },
     { ...normal, release: NonObject }, { ...normal, release: WrongTag },
@@ -144,6 +157,8 @@ module ReleaseAdmission {
   val Safety = all {
     (s.assembly == Finished) implies s.assemblyResult == assemblyRule(s.input),
     (s.preparation == Finished) implies s.preparationResult == preparationRule(s.input),
+    (publishable(s.input) and s.input.version == Stable and s.input.tag == StableTag
+      and s.input.release == Published) implies preparationRule(s.input) == Admitted,
     (s.preparationResult == Admitted) implies s.input.tag == StableTag and s.input.release == Published,
   }
 }

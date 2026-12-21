@@ -44,7 +44,13 @@ from test_pypi_release import (
     write_wheel,
 )
 
-from tools import pypi_provenance, pypi_release, pypi_staging, release_staging
+from tools import (
+    pypi_provenance,
+    pypi_release,
+    pypi_release_source,
+    pypi_staging,
+    release_staging,
+)
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -2138,3 +2144,72 @@ def test_index_rejects_malformed_provenance_containers(
     with pytest.raises((TypeError, ValueError), match=r"bundle|Missing attestations"):
         pypi_provenance.verify_index("testpypi", "v1.2.3", "a" * 40, tmp_path)
     assert verified_index == []
+
+
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+def test_published_linux_name_survives_download_and_upload_verification(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    mocker: MockerFixture,
+) -> None:
+    assets, release_json, statements = stage_environment
+    original = next(assets.glob("*manylinux*.whl"))
+    changed = original.rename(
+        original.with_name(
+            "hoimin-1.2.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        )
+    )
+    # The old spelling in SHA256SUMS must not authorize the new name.
+    with pytest.raises(ValueError, match="SHA256SUMS wheel entries"):
+        pypi_release.prepare_wheels(
+            "v1.2.3", release_json, assets, tmp_path / "mismatch"
+        )
+    write_checksums(assets)
+    rows = [
+        {
+            "name": path.name,
+            "state": "uploaded",
+            "id": index,
+            "digest": f"sha256:{pypi_release.sha256(path)}",
+        }
+        for index, path in enumerate(sorted(assets.iterdir()), 1)
+    ]
+    snapshot = {
+        "tag_name": "v1.2.3",
+        "draft": False,
+        "prerelease": False,
+        "id": 42,
+        "assets": rows,
+    }
+
+    def download(_gh: str, _endpoint: str, destination: Path) -> str:
+        destination.write_bytes((assets / destination.name).read_bytes())
+        return f"sha256:{pypi_release.sha256(destination)}"
+
+    mocker.patch.object(pypi_release_source.shutil, "which", return_value="gh")
+    mocker.patch.object(pypi_release_source, "download_asset", side_effect=download)
+    mocker.patch.object(pypi_release_source, "check_tag_commit")
+    listing = mocker.patch.object(
+        pypi_release_source, "read_github_object", return_value=snapshot
+    )
+    output = tmp_path / "dist"
+    pin = pypi_release.sha256(assets / "SHA256SUMS")
+    pypi_provenance.stage_release(
+        "v1.2.3", "a" * 40, output, expected_manifest_sha256=pin
+    )
+    pypi_provenance.verify_upload_artifact("v1.2.3", "a" * 40, output)
+    assert changed.name in statements
+    assert (output / changed.name).read_bytes() == changed.read_bytes()
+
+    # The other spelling is valid in a different release, never mid-download.
+    renamed = [
+        {**row, "name": original.name} if row["name"] == changed.name else row
+        for row in rows
+    ]
+    listing.side_effect = [snapshot, {**snapshot, "assets": renamed}]
+    retry = tmp_path / "retry"
+    with pytest.raises(ValueError, match="asset"):
+        pypi_provenance.stage_release(
+            "v1.2.3", "a" * 40, retry, expected_manifest_sha256=pin
+        )
+    assert not retry.exists()

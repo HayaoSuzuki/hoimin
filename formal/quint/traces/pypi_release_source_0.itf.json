@@ -395,31 +395,24 @@
         },
         "received": [],
         "remote": {
-          "assetIds": [
-            {
-              "#bigint": "201"
-            },
-            {
-              "#bigint": "202"
-            }
-          ],
+          "assetIds": [],
           "manifest": {
-            "tag": "ReplacementManifest",
+            "tag": "NoManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "42"
+            "#bigint": "0"
           },
           "status": {
-            "tag": "FullRelease",
+            "tag": "Unavailable",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "ReplacementWheel",
+            "tag": "NoWheel",
             "value": {
               "#tup": []
             }

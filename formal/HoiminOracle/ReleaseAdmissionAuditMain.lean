@@ -29,6 +29,16 @@ private def compatibleLinux := "hoimin-1.2.3-py3-none-manylinux2014_x86_64.whl"
 
 private def fixtures : List Fixture := [
   canonical,
+  { preview with id := "preview_reordered_linux", names := preview.names.map (fun name =>
+      if name == stableWheel "1.2.3.dev0" .linux then alternateLinuxWheel "1.2.3.dev0" else name) },
+  { preview with id := "preview_single_linux_tag", names := preview.names.map (fun name =>
+      if name == stableWheel "1.2.3.dev0" .linux then "hoimin-1.2.3.dev0-py3-none-manylinux2014_x86_64.whl" else name) },
+  { canonical with id := "reordered_linux_tags", names := withLinux (alternateLinuxWheel "1.2.3") },
+  { canonical with id := "both_linux_orders", names := canonical.names ++ [alternateLinuxWheel "1.2.3"] },
+  { canonical with id := "two_linux_orders_missing_windows", names :=
+      canonical.names.filter (· != stableWheel "1.2.3" .windows) ++ [alternateLinuxWheel "1.2.3"] },
+  { canonical with id := "repeated_linux_tag", names := withLinux "hoimin-1.2.3-py3-none-manylinux2014_x86_64.manylinux2014_x86_64.whl" },
+  { canonical with id := "third_linux_tag", names := withLinux "hoimin-1.2.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl" },
   { canonical with id := "missing_linux_wheel", names := canonical.names.filter (· != stableWheel "1.2.3" .linux) },
   { canonical with id := "checksum_name_is_exempt", names := canonical.names ++ ["SHA256SUMS"] },
   { canonical with id := "missing_support_asset", names := canonical.names.drop 1 },
@@ -72,11 +82,12 @@ private def descriptionJson : Description → String
   | .undecodable => "{malformed"
   | .decoded state => state.compress
 
-private def assemblyJson : Assembly → Lean.Json
+private def assemblyJson (version : String) : Assembly → Lean.Json
   | .invalidVersion => Lean.Json.mkObj [("kind", .str "invalid_version")]
   | .wrongWheelCount platform => Lean.Json.mkObj [("kind", .str "wheel_count"), ("platform", .str (platformName platform))]
   | .unexpectedAssets => Lean.Json.mkObj [("kind", .str "unexpected_assets")]
-  | .admitted wheels => Lean.Json.mkObj [("kind", .str "admitted"), ("wheels", Lean.toJson wheels)]
+  | .admitted wheels => Lean.Json.mkObj [("kind", .str "admitted"),
+      ("wheels", Lean.toJson wheels), ("publishable", .bool (publishable version wheels))]
 
 private def preparationJson : Preparation → Lean.Json
   | .invalidTag => Lean.Json.mkObj [("kind", .str "invalid_tag")]
@@ -91,7 +102,7 @@ private def Fixture.json (fixture : Fixture) : Lean.Json := Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("version", .str fixture.version), ("tag", .str fixture.tag),
   ("metadata", .str (fixture.metadataText.getD (descriptionJson fixture.description))), ("names", Lean.toJson fixture.names),
-  ("assembly", assemblyJson (assemble fixture.version fixture.names)),
+  ("assembly", assemblyJson fixture.version (assemble fixture.version fixture.names)),
   ("pypi_posix", preparationJson (prepare fixture.tag fixture.description fixture.names true)),
   ("pypi_insensitive", preparationJson (prepare fixture.tag fixture.description fixture.names false))]
 
@@ -106,6 +117,12 @@ private def truthiness (fixture : Fixture) : Preparation :=
       | .error _ => fixture.description
     | other => other
   prepare fixture.tag description fixture.names
+
+private def fixedOrder (fixture : Fixture) : Preparation :=
+  match prepare fixture.tag fixture.description fixture.names with
+  | .admitted version wheels =>
+    if wheels.contains (alternateLinuxWheel version) then .wrongWheelInventory else .admitted version wheels
+  | other => other
 
 private def relaxedWheelTags (fixture : Fixture) : Preparation :=
   match prepare fixture.tag fixture.description fixture.names with
@@ -130,7 +147,7 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale release admission corpus: {path}"
     return 1
   | ["--sensitivity"] =>
-    let variants := [("accept_false_like_flags", truthiness), ("use_assembly_wheel_tags_for_pypi", relaxedWheelTags)]
+    let variants := [("fixed_linux_tag_order", fixedOrder), ("accept_false_like_flags", truthiness), ("use_assembly_wheel_tags_for_pypi", relaxedWheelTags)]
     for (name, evaluate) in variants do
       if let some witness := fixtures.find? (fun fixture => evaluate fixture != prepare fixture.tag fixture.description fixture.names) then
         IO.println s!"{name}: {witness.id}"
