@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import json
 import sys
+from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 from github_release_gh_fixture import (
     READ_ANNOTATION,
     READ_TAG,
+    AssetState,
+    Reply,
+    TagObservation,
     emit_annotated_tag,
     emit_tag_ref,
+    encode_state,
+    parse_asset,
 )
 
 if TYPE_CHECKING:
@@ -38,17 +44,60 @@ PUBLISH = [
 ]
 
 
+class DraftObservation(Enum):
+    WRONG_ID = "wrong_id"
+    WRONG_TAG = "wrong_tag"
+    ALREADY_PUBLISHED = "already_published"
+    MALFORMED = "malformed"
+    PRERELEASE = "prerelease"
+    MISSING_PRERELEASE = "missing_prerelease"
+    MALFORMED_PRERELEASE = "malformed_prerelease"
+    EXPECTED = "expected"
+    UNAVAILABLE = "unavailable"
+
+
+class Replacement(Enum):
+    RENAMED = "renamed"
+    VERIFIED = "verified"
+    VERIFIED_NEW_ID = "verified_new_id"
+    DIFFERENT_ID = "different_id"
+    DUPLICATE_ID = "duplicate_id"
+    DUPLICATE_NAME = "duplicate_name"
+    MISSING = "missing"
+    UNCHANGED = "unchanged"
+
+
 class Scenario(TypedDict):
     plan: list[str]
-    observations: list[str]
-    replacement: NotRequired[str]
-    delete_reply: NotRequired[str]
-    recovery: NotRequired[str]
-    git_tags: NotRequired[list[str]]
+    observations: list[DraftObservation]
+    replacement: Replacement
+    delete_reply: Reply
+    recovery: Replacement
+    git_tags: list[TagObservation] | None
+
+
+def read_scenario() -> Scenario:
+    data = json.loads(Path("draft-guard-case.json").read_text())
+    return {
+        "plan": data["plan"],
+        "observations": [DraftObservation(value) for value in data["observations"]],
+        "replacement": Replacement(data["replacement"])
+        if "replacement" in data
+        else Replacement.UNCHANGED,
+        "recovery": Replacement(data["recovery"])
+        if "recovery" in data
+        else Replacement.UNCHANGED,
+        "delete_reply": Reply(data["delete_reply"])
+        if "delete_reply" in data
+        else Reply.ACKNOWLEDGED,
+        "git_tags": [TagObservation(tag) for tag in data["git_tags"]]
+        if "git_tags" in data
+        else None,
+    }
 
 
 def emit(document: object) -> None:
-    sys.stdout.write(json.dumps(document) + "\n")
+    sys.stdout.write(json.dumps(document, default=encode_state) + "\n")
 
 
 def upload(name: str) -> list[str]:
@@ -75,7 +124,7 @@ def delete(asset_id: int) -> list[str]:
     ]
 
 
-def emit_draft(observation: str, assets: list[AssetRow]) -> int:
+def emit_draft(observation: DraftObservation, assets: list[AssetRow]) -> int:
     row: dict[str, object] = {
         "id": 42,
         "tag_name": "v1.2.3",
@@ -84,31 +133,29 @@ def emit_draft(observation: str, assets: list[AssetRow]) -> int:
         "assets": assets,
     }
     match observation:
-        case "wrong_id":
+        case DraftObservation.WRONG_ID:
             row["id"] = 99
-        case "wrong_tag":
+        case DraftObservation.WRONG_TAG:
             row["tag_name"] = "v1.2.4"
-        case "already_published":
+        case DraftObservation.ALREADY_PUBLISHED:
             row["draft"] = False
-        case "malformed":
+        case DraftObservation.MALFORMED:
             row["draft"] = 1
-        case "prerelease":
+        case DraftObservation.PRERELEASE:
             row["prerelease"] = True
-        case "missing_prerelease":
+        case DraftObservation.MISSING_PRERELEASE:
             row.pop("prerelease")
-        case "malformed_prerelease":
+        case DraftObservation.MALFORMED_PRERELEASE:
             row["prerelease"] = 0
-        case "expected" | "unavailable":
+        case DraftObservation.EXPECTED | DraftObservation.UNAVAILABLE:
             pass
-        case _:
-            return 2
     emit(row)
-    return int(observation == "unavailable")
+    return int(observation is DraftObservation.UNAVAILABLE)
 
 
 def main() -> int:
     call = sys.argv[1:]
-    case = cast("Scenario", json.loads(Path("draft-guard-case.json").read_text()))
+    case = read_scenario()
     log = Path("calls.jsonl")
     prior = [json.loads(line) for line in log.read_text().splitlines()]
     with log.open("a") as stream:
@@ -116,9 +163,11 @@ def main() -> int:
     if call == INVENTORY:
         emit([[{"id": 42, "tag_name": "v1.2.3", "draft": True}]])
     elif call == READ_TAG:
-        observations = case.get("git_tags")
+        observations = case["git_tags"]
         observed = (
-            "current" if observations is None else observations[prior.count(READ_TAG)]
+            TagObservation.CURRENT
+            if observations is None
+            else observations[prior.count(READ_TAG)]
         )
         return int(not emit_tag_ref(observed))
     elif call == READ_ANNOTATION:
@@ -142,16 +191,13 @@ def main() -> int:
     elif call == ASSETS:
         emit([observed_assets(case, prior, after_inventory=READ_DRAFT in prior)])
     else:
-        return handle_write(call, case.get("delete_reply"))
+        return handle_write(call, case["delete_reply"])
     return 0
 
 
 def fixture_assets() -> list[AssetRow]:
-    (assets,) = cast(
-        "list[list[AssetRow]]",
-        json.loads(Path("fixture-asset-listing.json").read_text()),
-    )
-    return assets
+    (assets,) = json.loads(Path("fixture-asset-listing.json").read_text())
+    return [parse_asset(asset) for asset in assets]
 
 
 def stored_assets(plan: list[str], prior: list[list[str]]) -> list[AssetRow]:
@@ -166,7 +212,7 @@ def stored_assets(plan: list[str], prior: list[list[str]]) -> list[AssetRow]:
         if upload(row["name"]) in prior:
             current.append(row)
         elif replace and delete(row["id"]) not in prior:
-            current.append({**row, "state": "starter"})
+            current.append({**row, "state": AssetState.STARTER})
     return current
 
 
@@ -177,42 +223,42 @@ def observed_assets(
     asset_id = planned["id"]
     delete_call = delete(asset_id)
     if delete_call in prior:
-        change = case.get("recovery")
-        if case.get("delete_reply") == "rejected":
+        replacement = case["recovery"]
+        if case["delete_reply"] is Reply.REJECTED:
             prior = [call for call in prior if call != delete_call]
     else:
-        change = case.get("replacement") if after_inventory else None
+        replacement = case["replacement"] if after_inventory else Replacement.UNCHANGED
     rows = stored_assets(case["plan"], prior)
-    if change in (None, "unchanged"):
+    if replacement is Replacement.UNCHANGED:
         return rows
     remaining = [row for row in rows if row["id"] != asset_id]
-    remaining.extend(changed_replacement_rows(planned, change))
+    remaining.extend(changed_replacement_rows(planned, replacement))
     if upload(planned["name"]) in prior:
         remaining.append({**planned, "id": asset_id + 1000})
     return remaining
 
 
-def changed_replacement_rows(planned: AssetRow, change: str) -> list[AssetRow]:
-    starter: AssetRow = {**planned, "state": "starter"}
+def changed_replacement_rows(planned: AssetRow, change: Replacement) -> list[AssetRow]:
+    starter: AssetRow = {**planned, "state": AssetState.STARTER}
     new_id = planned["id"] + 1000
-    alternatives: dict[str, list[AssetRow]] = {
-        "renamed": [{**starter, "name": "retained-backup"}],
-        "verified": [planned],
-        "verified_new_id": [{**planned, "id": new_id}],
-        "different_id": [{**starter, "id": new_id}],
-        "duplicate_id": [starter, {**starter, "name": "duplicate"}],
-        "duplicate_name": [starter, {**starter, "id": new_id}],
-        "missing": [],
+    alternatives: dict[Replacement, list[AssetRow]] = {
+        Replacement.RENAMED: [{**starter, "name": "retained-backup"}],
+        Replacement.VERIFIED: [planned],
+        Replacement.VERIFIED_NEW_ID: [{**planned, "id": new_id}],
+        Replacement.DIFFERENT_ID: [{**starter, "id": new_id}],
+        Replacement.DUPLICATE_ID: [starter, {**starter, "name": "duplicate"}],
+        Replacement.DUPLICATE_NAME: [starter, {**starter, "id": new_id}],
+        Replacement.MISSING: [],
     }
     return alternatives[change]
 
 
-def handle_write(call: list[str], delete_reply: str | None) -> int:
+def handle_write(call: list[str], delete_reply: Reply) -> int:
     if call == PUBLISH:
         return 0
     for row in fixture_assets():
         if call == delete(row["id"]):
-            return int(delete_reply in ("applied_without_reply", "rejected"))
+            return int(delete_reply is not Reply.ACKNOWLEDGED)
         if call == upload(row["name"]):
             return 0
     return 2

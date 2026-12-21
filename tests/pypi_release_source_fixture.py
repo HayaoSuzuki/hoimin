@@ -6,10 +6,12 @@ import base64
 import json
 import sys
 import zipfile
+from enum import Enum
 from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
+from github_release_gh_fixture import AssetState, TagObservation
 from test_pypi_provenance import recorded_bundle
 
 from tools import pypi_provenance
@@ -20,6 +22,32 @@ RELEASES = "repos/HayaoSuzuki/hoimin/releases"
 FIRST_ASSET_ID = 101
 TAG_OBJECT = "a" * 40
 GIT = "repos/HayaoSuzuki/hoimin/git"
+
+
+class SourceSnapshot(Enum):
+    CURRENT = "current"
+    REPLACEMENT = "replacement"
+    DIFFERENT_ASSET = "different_asset"
+    MISSING_ASSET = "missing_asset"
+    DUPLICATE_ID = "duplicate_id"
+    DIFFERENT_DIGEST = "different_digest"
+    NO_DIGESTS = "no_digests"
+    PRERELEASE = "prerelease"
+    DRAFT = "draft"
+    WRONG_RELEASE = "wrong_release"
+    RETAGGED = "retagged"
+    UNAVAILABLE = "unavailable"
+
+
+class WheelChange(Enum):
+    NONE = "none"
+    AFTER_PREPARATION = "after_preparation"
+    WHILE_FETCHING_ATTESTATION = "while_fetching_attestation"
+
+
+class Transfer(Enum):
+    CURRENT = "current"
+    CORRUPT = "corrupt"
 
 
 def replace_wheel(wheel: Path) -> None:
@@ -67,13 +95,13 @@ def stage(arguments: list[str]) -> None:
     fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
     stage_wheels = pypi_provenance.stage
     prepare_wheels = pypi_provenance.prepare_wheels
-    change = fixture["prepared_wheel_change"]
+    change = WheelChange(fixture["prepared_wheel_change"])
 
     def change_prepared_wheel(
         tag: str, release_json: Path, assets: Path, output: Path, **kwargs: str | None
     ) -> dict[str, str]:
         checksums = prepare_wheels(tag, release_json, assets, output, **kwargs)
-        if change == "after_preparation":
+        if change is WheelChange.AFTER_PREPARATION:
             replace_wheel(min(output.glob("*.whl")))
         return checksums
 
@@ -101,7 +129,7 @@ def stage(arguments: list[str]) -> None:
             "run_gh",
             side_effect=partial(
                 signature_service,
-                replace_during_lookup=change == "while_fetching_attestation",
+                replace_during_lookup=change is WheelChange.WHILE_FETCHING_ATTESTATION,
             ),
         ),
         patch.object(pypi_provenance.Attestation, "verify"),
@@ -109,50 +137,51 @@ def stage(arguments: list[str]) -> None:
         pypi_provenance.main()
 
 
-def snapshot(scenario: str) -> dict[str, object]:
-    first_id = FIRST_ASSET_ID + 100 if scenario == "replacement" else FIRST_ASSET_ID
+def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
+    first_id = (
+        FIRST_ASSET_ID + 100
+        if scenario is SourceSnapshot.REPLACEMENT
+        else FIRST_ASSET_ID
+    )
     rows: list[dict[str, object]] = [
         {
             "id": index,
             "name": path.name,
-            "state": "uploaded",
+            "state": AssetState.UPLOADED.value,
             "digest": f"sha256:{sha256(path)}",
         }
         for index, path in enumerate(sorted(Path("fixture-assets").iterdir()), first_id)
     ]
     record: dict[str, object] = {
-        "id": 42,
-        "tag_name": "v1.2.3",
-        "draft": False,
-        "prerelease": False,
+        "id": 99 if scenario is SourceSnapshot.WRONG_RELEASE else 42,
+        "tag_name": "v1.2.4" if scenario is SourceSnapshot.RETAGGED else "v1.2.3",
+        "draft": scenario is SourceSnapshot.DRAFT,
+        "prerelease": scenario is SourceSnapshot.PRERELEASE,
         "assets": rows,
     }
-    status = {
-        "prerelease": {"prerelease": True},
-        "draft": {"draft": True},
-        "wrong_release": {"id": 99},
-        "retagged": {"tag_name": "v1.2.4"},
-    }
-    if scenario in status:
-        record.update(status[scenario])
-        return record
     match scenario:
-        case "different_asset":
+        case SourceSnapshot.DIFFERENT_ASSET:
             rows[0]["id"] = 1101
-        case "missing_asset":
+        case SourceSnapshot.MISSING_ASSET:
             rows.pop()
-        case "duplicate_id":
+        case SourceSnapshot.DUPLICATE_ID:
             rows[-1]["id"] = rows[0]["id"]
-        case "different_digest":
+        case SourceSnapshot.DIFFERENT_DIGEST:
             rows[0]["digest"] = "sha256:" + "0" * 64
-        case "no_digests":
+        case SourceSnapshot.NO_DIGESTS:
             for row in rows:
                 row["digest"] = None
-        case "current" | "replacement":
+        case (
+            SourceSnapshot.CURRENT
+            | SourceSnapshot.REPLACEMENT
+            | SourceSnapshot.PRERELEASE
+            | SourceSnapshot.DRAFT
+            | SourceSnapshot.WRONG_RELEASE
+            | SourceSnapshot.RETAGGED
+        ):
             pass
-        case _:
-            msg = f"Unexpected release scenario: {scenario}"
-            raise ValueError(msg)
+        case SourceSnapshot.UNAVAILABLE:
+            sys.exit(1)
     return record
 
 
@@ -160,29 +189,28 @@ def github(arguments: list[str]) -> None:
     with Path("github-calls.jsonl").open("a") as output:
         output.write(json.dumps(arguments) + "\n")
     fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
-    initial, final = str(fixture["initial"]), str(fixture["final"])
+    initial = SourceSnapshot(fixture["initial"])
+    final = SourceSnapshot(fixture["final"])
+    remote_tag = TagObservation(fixture["remote_tag"])
     match arguments:
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{RELEASES}/tags/v1.2.3"
         ):
             sys.stdout.write(json.dumps(snapshot(initial)))
         case ["api", "--method", "GET", endpoint] if endpoint == f"{RELEASES}/42":
-            if final == "unavailable":
-                sys.exit(1)
             sys.stdout.write(json.dumps(snapshot(final)))
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/ref/tags/v1.2.3"
         ):
-            remote_tag = fixture["remote_tag"]
-            if remote_tag == "unavailable":
+            if remote_tag is TagObservation.UNAVAILABLE:
                 sys.exit(1)
             commit = {
-                "current": fixture["checkout_commit"],
-                "moved": fixture["other_commit"],
-                "annotated": TAG_OBJECT,
-                "invalid": None,
-            }[str(remote_tag)]
-            kind = "tag" if remote_tag == "annotated" else "commit"
+                TagObservation.CURRENT: fixture["checkout_commit"],
+                TagObservation.MOVED: fixture["other_commit"],
+                TagObservation.ANNOTATED: TAG_OBJECT,
+                TagObservation.INVALID: None,
+            }[remote_tag]
+            kind = "tag" if remote_tag is TagObservation.ANNOTATED else "commit"
             sys.stdout.write(
                 json.dumps(
                     {
@@ -194,7 +222,7 @@ def github(arguments: list[str]) -> None:
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/tags/{TAG_OBJECT}"
         ):
-            assert fixture["remote_tag"] == "annotated"
+            assert remote_tag is TagObservation.ANNOTATED
             sys.stdout.write(
                 json.dumps(
                     {
@@ -215,13 +243,18 @@ def github(arguments: list[str]) -> None:
             asset_id = int(endpoint.removeprefix(f"{RELEASES}/assets/"))
             paths = sorted(Path("fixture-assets").iterdir())
             first_id = (
-                FIRST_ASSET_ID + 100 if initial == "replacement" else FIRST_ASSET_ID
+                FIRST_ASSET_ID + 100
+                if initial is SourceSnapshot.REPLACEMENT
+                else FIRST_ASSET_ID
             )
             offset = asset_id - first_id
             assert offset in range(len(paths))
             path = paths[offset]
             original = path.read_bytes()
-            if fixture["transfer"] == "corrupt" and asset_id == FIRST_ASSET_ID:
+            if (
+                Transfer(fixture["transfer"]) is Transfer.CORRUPT
+                and asset_id == FIRST_ASSET_ID
+            ):
                 original += b"unexpected bytes"
             sys.stdout.buffer.write(original)
         case _:

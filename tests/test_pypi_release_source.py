@@ -12,7 +12,14 @@ from unittest.mock import patch
 
 import pytest
 import yaml
-from pypi_release_source_fixture import GIT, TAG_OBJECT
+from github_release_gh_fixture import TagObservation, encode_state
+from pypi_release_source_fixture import (
+    GIT,
+    TAG_OBJECT,
+    SourceSnapshot,
+    Transfer,
+    WheelChange,
+)
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 from test_release import command
 from test_release_dispatch_oracle import init_history
@@ -24,13 +31,13 @@ RELEASES = "repos/HayaoSuzuki/hoimin/releases"
 
 
 class Scenario(TypedDict):
-    initial: str
-    final: str
-    transfer: str
-    remote_tag: str
+    initial: SourceSnapshot
+    final: SourceSnapshot
+    transfer: Transfer
+    remote_tag: TagObservation
     pin_manifest: bool
     replace_local_manifest: bool
-    prepared_wheel_change: str
+    prepared_wheel_change: WheelChange
     downloads: list[int]
     read_final: bool
     read_tag: bool
@@ -40,9 +47,16 @@ class Scenario(TypedDict):
 def cases() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    result: list[object] = [
-        pytest.param(row, id=row["id"]) for row in rows if row["mode"] == "pypi-source"
-    ]
+    result: list[object] = []
+    for row in rows:
+        if row["mode"] != "pypi-source":
+            continue
+        row["initial"] = SourceSnapshot(row["initial"])
+        row["final"] = SourceSnapshot(row["final"])
+        row["transfer"] = Transfer(row["transfer"])
+        row["remote_tag"] = TagObservation(row["remote_tag"])
+        row["prepared_wheel_change"] = WheelChange(row["prepared_wheel_change"])
+        result.append(pytest.param(row, id=row["id"]))
     assert result
     return result
 
@@ -54,7 +68,7 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
     manifest_pin = sha256(assets / "SHA256SUMS") if case["pin_manifest"] else ""
-    if case["initial"] == "replacement":
+    if case["initial"] is SourceSnapshot.REPLACEMENT:
         with zipfile.ZipFile(min(assets.glob("*.whl")), "a") as wheel:
             wheel.writestr("hoimin/rebuild_marker.py", "generation = 2\n")
         write_checksums(assets)
@@ -96,7 +110,8 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         history = init_history(tmp_path)
         (tmp_path / "release-case.json").write_text(
             json.dumps(
-                {**case, "checkout_commit": history[1], "other_commit": history[2]}
+                {**case, "checkout_commit": history[1], "other_commit": history[2]},
+                default=encode_state,
             )
         )
         return command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
@@ -128,7 +143,7 @@ def test_pypi_source_and_downloads_match_lean(
         expected.append(["api", "--method", "GET", f"{RELEASES}/42"])
     if scenario["read_tag"]:
         expected.append(["api", "--method", "GET", f"{GIT}/ref/tags/v1.2.3"])
-        if scenario["remote_tag"] == "annotated":
+        if scenario["remote_tag"] is TagObservation.ANNOTATED:
             expected.append(["api", "--method", "GET", f"{GIT}/tags/{TAG_OBJECT}"])
     assert calls == expected
     dist = tmp_path / "dist"
@@ -143,20 +158,21 @@ def test_pypi_source_and_downloads_match_lean(
     else:
         assert not dist.exists()
         assert not outputs.exists()
-        if scenario["final"] == "prerelease" and scenario["read_final"]:
+        if scenario["final"] is SourceSnapshot.PRERELEASE and scenario["read_final"]:
             assert "expected a matching published" in result.stderr
         if scenario["pin_manifest"] and (
-            scenario["initial"] == "replacement" or scenario["replace_local_manifest"]
+            scenario["initial"] is SourceSnapshot.REPLACEMENT
+            or scenario["replace_local_manifest"]
         ):
             assert (
                 "SHA256SUMS differs from the published release manifest"
                 in result.stderr
             )
             assert not (tmp_path / "signature-calls.jsonl").exists()
-        if scenario["prepared_wheel_change"] == "after_preparation":
+        if scenario["prepared_wheel_change"] is WheelChange.AFTER_PREPARATION:
             assert "prepared wheel differs from SHA256SUMS" in result.stderr
             assert not (tmp_path / "signature-calls.jsonl").exists()
-        if scenario["prepared_wheel_change"] == "while_fetching_attestation":
+        if scenario["prepared_wheel_change"] is WheelChange.WHILE_FETCHING_ATTESTATION:
             assert "Missing original single-wheel build attestation" in result.stderr
             signature_calls = [
                 json.loads(line)

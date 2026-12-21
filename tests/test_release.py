@@ -11,18 +11,30 @@ import tarfile
 import tomllib
 import zipfile
 from collections.abc import Callable
+from enum import Enum
 from pathlib import Path
-from typing import Any, Literal, NamedTuple, TypedDict
+from typing import Any, NamedTuple, TypedDict
 from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
-from github_release_gh_fixture import READ_ANNOTATION, READ_TAG, RELEASE_COMMIT
+from github_release_gh_fixture import (
+    READ_ANNOTATION,
+    READ_TAG,
+    RELEASE_COMMIT,
+    AssetState,
+    TagObservation,
+)
+from github_release_publication_fixture import Publication
 from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
 from tools import release as automation
-from tools.release_draft import release_matches_verified_assets, verified_digests
+from tools.release_draft import (
+    draft_uploads,
+    release_matches_verified_assets,
+    verified_digests,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/release.py"
@@ -330,9 +342,16 @@ def test_rejected_state_update_does_not_leave_a_version_tag(repository: Path) ->
     assert release_state == ({}, "")
 
 
+class TagOutcome(Enum):
+    RESERVED = "reserved"
+    REUSED = "reused"
+    SUPERSEDED = "superseded"
+    EXHAUSTED = "exhausted"
+
+
 class TagSnapshotExpectation(TypedDict):
     reads: int
-    outcome: Literal["reserved", "reused", "superseded", "exhausted"]
+    outcome: TagOutcome
     tag: str | None
 
 
@@ -348,9 +367,12 @@ class TagSnapshot(TypedDict):
 
 def tag_snapshot_cases() -> list[TagSnapshot]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-snapshot.jsonl"
-    return [
-        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
-    ]
+    cases: list[TagSnapshot] = []
+    for line in corpus.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        row["expected"]["outcome"] = TagOutcome(row["expected"]["outcome"])
+        cases.append(row)
+    return cases
 
 
 @pytest.mark.parametrize("case", tag_snapshot_cases(), ids=lambda case: case["id"])
@@ -393,7 +415,8 @@ def test_reservation_matches_lean_for_partial_ref_listings(
     mocker.patch.object(automation, "git", side_effect=read_remote)
 
     expected = case["expected"]
-    if expected["outcome"] == "exhausted":
+    outcome = expected["outcome"]
+    if outcome is TagOutcome.EXHAUSTED:
         with pytest.raises(RuntimeError, match="could not reserve a release tag"):
             automation.reserve_tag(repository, target)
     else:
@@ -401,7 +424,7 @@ def test_reservation_matches_lean_for_partial_ref_listings(
     assert remote_reads == expected["reads"]
     assert pushes == (
         [f"{target}:refs/tags/{expected['tag']}"]
-        if expected["outcome"] == "reserved"
+        if outcome is TagOutcome.RESERVED
         else []
     )
 
@@ -539,6 +562,12 @@ def test_shallow_origin_cannot_turn_unknown_ancestry_into_skip(
     assert automation.remote_release_state(checkout) == ({"v0.1.0": released}, "")
 
 
+class AncestryVerdict(Enum):
+    ELIGIBLE = "eligible"
+    SKIPPED = "skipped"
+    INCOMPLETE = "incomplete"
+
+
 class AncestryCase(TypedDict):
     schema: int
     mode: str
@@ -550,14 +579,17 @@ class AncestryCase(TypedDict):
     full_ancestor: bool
     visible_ancestor: bool
     reachable_cuts: list[int]
-    verdict: Literal["eligible", "skipped", "incomplete"]
+    verdict: AncestryVerdict
 
 
 def release_ancestry_cases() -> list[AncestryCase]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-ancestry.jsonl"
-    return [
-        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
-    ]
+    cases: list[AncestryCase] = []
+    for line in corpus.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        row["verdict"] = AncestryVerdict(row["verdict"])
+        cases.append(row)
+    return cases
 
 
 @pytest.mark.parametrize("case", release_ancestry_cases(), ids=lambda case: case["id"])
@@ -587,12 +619,13 @@ def test_release_ancestry_matches_lean_on_git_histories(
     checkout = tmp_path / "candidate"
     git(tmp_path, "clone", origin.as_uri(), str(checkout))
 
-    if case["verdict"] == "incomplete":
+    verdict = case["verdict"]
+    if verdict is AncestryVerdict.INCOMPLETE:
         with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
             automation.follows_commit(checkout, candidate, released)
     else:
         assert automation.follows_commit(checkout, candidate, released) == (
-            case["verdict"] == "eligible"
+            verdict is AncestryVerdict.ELIGIBLE
         )
 
     visible = command(*comparison, cwd=checkout)
@@ -600,6 +633,24 @@ def test_release_ancestry_matches_lean_on_git_histories(
     roots = git(checkout, "rev-list", "--max-parents=0", candidate, "--").splitlines()
     reachable_cuts = [cut for cut in case["cuts"] if commits[cut] in roots]
     assert reachable_cuts == case["reachable_cuts"]
+
+
+class ReservationMode(Enum):
+    ERROR = "error"
+    SKIP = "skip"
+    RELEASE = "release"
+    PREVIEW = "preview"
+
+
+def stage_reservation(tmp_path: Path, mode: ReservationMode) -> None:
+    match mode:
+        case ReservationMode.ERROR:
+            script = "raise SystemExit(23)"
+        case ReservationMode.RELEASE:
+            script = "print('v1.2.3')"
+        case ReservationMode.SKIP | ReservationMode.PREVIEW:
+            script = "pass"
+    (tmp_path / "tools/release.py").write_text(script)
 
 
 @pytest.fixture
@@ -615,12 +666,6 @@ def prepare_workflow(tmp_path: Path, mocker: MockerFixture) -> dict[str, Any]:
     )
     uv.chmod(0o755)
     (tmp_path / "tools").mkdir()
-    (tmp_path / "tools/release.py").write_text(
-        "import os, sys\n"
-        "mode = os.environ['RELEASE_TEST_MODE']\n"
-        "if mode == 'release': print('v1.2.3')\n"
-        "if mode == 'error': sys.exit(23)\n"
-    )
     (tmp_path / "Cargo.toml").write_text('[workspace.package]\nversion = "0.1.0"\n')
     mocker.patch.dict(
         os.environ, {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"]}
@@ -659,7 +704,7 @@ def prepare_script(prepare_workflow: dict[str, Any]) -> str:
 def test_reservation_error_stops_before_preparation(
     tmp_path: Path, mocker: MockerFixture, reserve_script: str
 ) -> None:
-    mocker.patch.dict(os.environ, {"RELEASE_TEST_MODE": "error"})
+    stage_reservation(tmp_path, ReservationMode.ERROR)
     reserve_output = tmp_path / "reserve-output"
     mocker.patch.dict(os.environ, {"GITHUB_OUTPUT": str(reserve_output)})
 
@@ -677,7 +722,7 @@ def test_skipped_reservation_prevents_preparation(
     prepare_workflow: dict[str, Any],
     reserve_script: str,
 ) -> None:
-    mocker.patch.dict(os.environ, {"RELEASE_TEST_MODE": "skip"})
+    stage_reservation(tmp_path, ReservationMode.SKIP)
     reserve_output = tmp_path / "reserve-output"
     mocker.patch.dict(os.environ, {"GITHUB_OUTPUT": str(reserve_output)})
 
@@ -702,7 +747,7 @@ def test_release_preparation_uses_reserved_tag(
     reserve_script: str,
     prepare_script: str,
 ) -> None:
-    mocker.patch.dict(os.environ, {"RELEASE_TEST_MODE": "release"})
+    stage_reservation(tmp_path, ReservationMode.RELEASE)
     reserve_output = tmp_path / "reserve-output"
     mocker.patch.dict(os.environ, {"GITHUB_OUTPUT": str(reserve_output)})
 
@@ -734,7 +779,7 @@ def test_release_preparation_uses_reserved_tag(
 def test_preview_preparation_uses_run_version(
     tmp_path: Path, mocker: MockerFixture, prepare_script: str
 ) -> None:
-    mocker.patch.dict(os.environ, {"RELEASE_TEST_MODE": "preview"})
+    stage_reservation(tmp_path, ReservationMode.PREVIEW)
     mocker.patch.dict(os.environ, {"PUBLISH": "false"})
     mocker.patch.dict(os.environ, {"RESERVED_TAG": ""})
     output = tmp_path / "output"
@@ -779,8 +824,14 @@ def test_tag_push_with_lost_response_is_recovered(
     assert tags == {"v0.1.0": commit}
 
 
+class TimeoutResult(Enum):
+    RESERVED = "reserved"
+    EXHAUSTED = "exhausted"
+    READ_FAILED = "read_failed"
+
+
 class TimeoutExpectation(TypedDict):
-    result: Literal["reserved", "exhausted", "read_failed"]
+    result: TimeoutResult
     commands: list[str]
     installed: bool
 
@@ -797,9 +848,12 @@ class TagPushTimeout(TypedDict):
 
 def tag_push_timeout_cases() -> list[TagPushTimeout]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-timeout.jsonl"
-    return [
-        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
-    ]
+    cases: list[TagPushTimeout] = []
+    for line in corpus.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        row["expected"]["result"] = TimeoutResult(row["expected"]["result"])
+        cases.append(row)
+    return cases
 
 
 @pytest.mark.parametrize("case", tag_push_timeout_cases(), ids=lambda case: case["id"])
@@ -832,10 +886,11 @@ def test_tag_push_timeout_reconciles_remote_state_from_lean(
     mocker.patch.object(automation, "git", side_effect=timeout_command)
 
     expected = case["expected"]
-    if expected["result"] == "exhausted":
+    result = expected["result"]
+    if result is TimeoutResult.EXHAUSTED:
         with pytest.raises(RuntimeError, match="could not reserve a release tag"):
             automation.reserve_tag(repository, commit)
-    elif expected["result"] == "read_failed":
+    elif result is TimeoutResult.READ_FAILED:
         with pytest.raises(subprocess.TimeoutExpired) as error:
             automation.reserve_tag(repository, commit)
         assert error.value.cmd[0] == "ls-remote"
@@ -1157,7 +1212,12 @@ def stage_publish_script_inputs(directory: Path) -> None:
     (directory / "verified-release.SHA256SUMS").write_bytes(manifest.encode())
     listing = [
         [
-            {"id": asset_id, "name": name, "state": "uploaded", "digest": digest}
+            {
+                "id": asset_id,
+                "name": name,
+                "state": AssetState.UPLOADED.value,
+                "digest": digest,
+            }
             for asset_id, (name, digest) in enumerate(
                 verified_digests(manifest.encode()).items(), 100
             )
@@ -1182,106 +1242,32 @@ def assert_manifest_receipt(directory: Path, *, succeeded: bool) -> None:
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
 ) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
-    assert isinstance(request.param, (str, dict))
-    if isinstance(request.param, str):
-        state, tag_status, identity = request.param, "current", {}
+    assert isinstance(request.param, (Publication, dict))
+    if isinstance(request.param, Publication):
+        state, tag_status, identity = request.param, TagObservation.CURRENT, {}
     elif request.param["mode"] == "publication-tag":
-        state, tag_status, identity = (
-            request.param["phase"],
-            request.param["git_tag"],
-            {},
-        )
+        state = Publication(request.param["phase"])
+        tag_status = TagObservation(request.param["git_tag"])
+        identity = {}
     else:
-        state, tag_status, identity = "upload-identity", "current", request.param
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
-    (fake_bin / "python").symlink_to(sys.executable)
-    gh = fake_bin / "gh"
-    sleep = fake_bin / "sleep"
+        state, tag_status, identity = (
+            Publication.UPLOAD_IDENTITY,
+            TagObservation.CURRENT,
+            request.param,
+        )
+    environment = stage_publication_gh(
+        tmp_path, "github_release_publication_fixture.py"
+    )
+    sleep = tmp_path / "bin" / "sleep"
     sleep.write_text('#!/bin/sh\necho "$1" >> delays\n')
     sleep.chmod(0o755)
-    gh.write_text(
-        f"#!{sys.executable}\n"
-        "import json, os, pathlib, sys\n"
-        "args = sys.argv[1:]\n"
-        "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
-        "    stream.write(json.dumps(args) + '\\n')\n"
-        "state = os.environ['RELEASE_TEST_STATE']\n"
-        "already_published = state.startswith('published')\n"
-        "identity = json.loads(os.environ['RELEASE_TEST_IDENTITY'])\n"
-        f"if args == {READ_TAG!r}:\n"
-        "    tag_status = os.environ['RELEASE_TEST_GIT_TAG']\n"
-        "    if tag_status == 'unavailable': sys.exit(1)\n"
-        "    commit = os.environ['COMMIT'] if tag_status == 'current' else 'c' * 40\n"
-        "    target = {'type': 'commit', 'sha': commit}\n"
-        "    print(json.dumps({'ref': 'refs/tags/v1.2.3', 'object': target}))\n"
-        "    sys.exit(0)\n"
-        "def store_upload(destination):\n"
-        "    if identity and destination not in identity['live']: sys.exit(1)\n"
-        "    with pathlib.Path('upload-targets.jsonl').open('a') as out:\n"
-        "        out.write(json.dumps(destination) + '\\n')\n"
-        "    if destination == 42: pathlib.Path('uploaded').touch()\n"
-        "if args[-1].endswith('/releases?per_page=100'):\n"
-        "    row = {'id': 42, 'tag_name': 'v1.2.3'}\n"
-        "    if state != 'missing-status': row['draft'] = not already_published\n"
-        "    if state == 'inventory-unavailable':\n"
-        "        print('[[]]')\n"
-        "        sys.exit(1)\n"
-        "    if state == 'no-pages': print('[]')\n"
-        "    elif state == 'never-visible' or (state == 'delayed' "
-        "and not pathlib.Path('delays').exists()):\n"
-        "        print('[[]]')\n"
-        "    elif state == 'missing' and not pathlib.Path('created').exists():\n"
-        "        print('[[]]')\n"
-        "    else: print(json.dumps([[row]]))\n"
-        "elif args[:2] == ['release', 'create']:\n"
-        "    pathlib.Path('created').touch()\n"
-        "if args[:2] == ['release', 'upload']:\n"
-        "    if state == 'upload-fails': sys.exit(1)\n"
-        "    store_upload(identity.get('tag_target', 42))\n"
-        "if args[:3] == ['api', '--method', 'POST']:\n"
-        "    if state == 'upload-fails': sys.exit(1)\n"
-        "    destination = int(args[3].split('/releases/')[1].split('/')[0])\n"
-        "    store_upload(destination)\n"
-        "if args[:3] == ['api', '--method', 'PATCH']:\n"
-        "    pathlib.Path('patched').touch()\n"
-        "if args == ['api', 'repos/owner/project/releases/42']:\n"
-        "    draft = not already_published and not pathlib.Path('patched').exists()\n"
-        "    retagged = state in ('retagged-before-patch', 'published-retagged')\n"
-        "    tag = 'v1.2.4' if retagged else 'v1.2.3'\n"
-        "    prerelease = state in ('draft-prerelease', 'published-prerelease')\n"
-        "    listing = pathlib.Path('fixture-asset-listing.json').read_text()\n"
-        "    assets, = json.loads(listing)\n"
-        "    if state == 'changed-before-patch' or (not draft and "
-        "state in ('published-stale-inventory', 'ack-stale-inventory')):\n"
-        "        assets[0]['digest'] = 'sha256:' + '0' * 64\n"
-        "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft, "
-        "'prerelease': prerelease, 'assets': assets}))\n"
-        "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
-        "    if state == 'ack-post-listing-fails' "
-        "and pathlib.Path('patched').exists():\n"
-        "        sys.exit(1)\n"
-        "    if (already_published "
-        "or state in ('retagged-before-patch', 'draft-prerelease') "
-        "or state == 'changed-before-patch' "
-        "or pathlib.Path('uploaded').exists()):\n"
-        "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
-        "    else: print('[[]]')\n"
-    )
-    gh.chmod(0o755)
-    mocker.patch.dict(
-        os.environ, {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"]}
-    )
     mocker.patch.dict(
         os.environ,
         {
-            "RELEASE_TEST_STATE": state,
+            **environment,
+            "RELEASE_TEST_STATE": state.value,
             "RELEASE_TEST_IDENTITY": json.dumps(identity),
-            "RELEASE_TEST_GIT_TAG": tag_status,
-            "TAG": "v1.2.3",
-            "GH_REPO": "owner/project",
-            "COMMIT": RELEASE_COMMIT,
-            "GITHUB_OUTPUT": str(tmp_path / "release-outputs"),
+            "RELEASE_TEST_GIT_TAG": tag_status.value,
         },
     )
     stage_publish_script_inputs(tmp_path)
@@ -1302,7 +1288,7 @@ def publication(
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize(
     ("publication", "visible"),
-    [("delayed", True), ("never-visible", False)],
+    [(Publication.DELAYED, True), (Publication.NEVER_VISIBLE, False)],
     indirect=["publication"],
 )
 def test_draft_visibility_retries_only_the_read(
@@ -1325,7 +1311,7 @@ def test_draft_visibility_retries_only_the_read(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["published"], indirect=True)
+@pytest.mark.parametrize("publication", [Publication.PUBLISHED], indirect=True)
 def test_published_release_preserves_assets(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1341,7 +1327,7 @@ def test_published_release_preserves_assets(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["published-retagged"], indirect=True)
+@pytest.mark.parametrize("publication", [Publication.PUBLISHED_RETAGGED], indirect=True)
 def test_retagged_published_release_fails_on_rerun(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1356,7 +1342,9 @@ def test_retagged_published_release_fails_on_rerun(
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize(
-    "publication", ["published-stale-inventory", "ack-stale-inventory"], indirect=True
+    "publication",
+    [Publication.PUBLISHED_STALE_INVENTORY, Publication.ACK_STALE_INVENTORY],
+    indirect=True,
 )
 def test_published_response_must_match_the_verified_manifest(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
@@ -1371,7 +1359,9 @@ def test_published_response_must_match_the_verified_manifest(
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize(
-    "publication", ["draft-prerelease", "published-prerelease"], indirect=True
+    "publication",
+    [Publication.DRAFT_PRERELEASE, Publication.PUBLISHED_PRERELEASE],
+    indirect=True,
 )
 def test_stable_release_workflow_rejects_prerelease(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
@@ -1384,7 +1374,7 @@ def test_stable_release_workflow_rejects_prerelease(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["missing-status"], indirect=True)
+@pytest.mark.parametrize("publication", [Publication.MISSING_STATUS], indirect=True)
 def test_unrecognized_release_status_stops_before_upload(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1395,7 +1385,9 @@ def test_unrecognized_release_status_stops_before_upload(
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize(
-    "publication", ["inventory-unavailable", "no-pages"], indirect=True
+    "publication",
+    [Publication.INVENTORY_UNAVAILABLE, Publication.NO_PAGES],
+    indirect=True,
 )
 def test_invalid_release_inventory_stops_before_create(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
@@ -1406,7 +1398,7 @@ def test_invalid_release_inventory_stops_before_create(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["upload-fails"], indirect=True)
+@pytest.mark.parametrize("publication", [Publication.UPLOAD_FAILS], indirect=True)
 def test_failed_upload_leaves_release_unpublished(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1427,7 +1419,9 @@ def test_failed_upload_leaves_release_unpublished(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["ack-post-listing-fails"], indirect=True)
+@pytest.mark.parametrize(
+    "publication", [Publication.ACK_POST_LISTING_FAILS], indirect=True
+)
 def test_acknowledged_patch_still_requires_published_asset_listing(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1441,7 +1435,9 @@ def test_acknowledged_patch_still_requires_published_asset_listing(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["retagged-before-patch"], indirect=True)
+@pytest.mark.parametrize(
+    "publication", [Publication.RETAGGED_BEFORE_PATCH], indirect=True
+)
 def test_retagged_draft_cannot_be_published(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1451,7 +1447,9 @@ def test_retagged_draft_cannot_be_published(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
-@pytest.mark.parametrize("publication", ["changed-before-patch"], indirect=True)
+@pytest.mark.parametrize(
+    "publication", [Publication.CHANGED_BEFORE_PATCH], indirect=True
+)
 def test_draft_asset_change_visible_in_final_read_blocks_publish(
     publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
 ) -> None:
@@ -1651,14 +1649,15 @@ def publication_steps() -> tuple[list[str], str]:
     [
         pytest.param([], id="missing-asset"),
         pytest.param(
-            [{"id": 1, "name": "archive.zip", "state": "uploaded"}], id="missing-digest"
+            [{"id": 1, "name": "archive.zip", "state": AssetState.UPLOADED.value}],
+            id="missing-digest",
         ),
         pytest.param(
             [
                 {
                     "id": 1,
                     "name": "archive.zip",
-                    "state": "starter",
+                    "state": AssetState.STARTER.value,
                     "digest": "sha256:fixture",
                 }
             ],
@@ -1690,7 +1689,7 @@ def test_release_asset_verification_requires_a_positive_integer_id(
     expected = {"archive.zip": "sha256:fixture"}
     asset = {
         "name": "archive.zip",
-        "state": "uploaded",
+        "state": AssetState.UPLOADED.value,
         "digest": expected["archive.zip"],
     }
 
@@ -1698,15 +1697,29 @@ def test_release_asset_verification_requires_a_positive_integer_id(
     assert not release_matches_verified_assets(expected, [[{**asset, **identity}]])
 
 
+@pytest.mark.parametrize("state", ["unknown", "UPLOADED", None, 1, ["uploaded"]])
+def test_unknown_asset_state_blocks_publication_and_replacement(state: object) -> None:
+    expected = {"archive.zip": "sha256:fixture"}
+    asset = {
+        "id": 1,
+        "name": "archive.zip",
+        "state": state,
+        "digest": expected["archive.zip"],
+    }
+
+    assert not release_matches_verified_assets(expected, [[asset]])
+    assert draft_uploads(expected, [[asset]]) is None
+
+
 def test_release_asset_verification_checks_ids_of_unrelated_rows() -> None:
     expected = {"archive.zip": "sha256:fixture"}
     asset = {
         "id": 1,
         "name": "archive.zip",
-        "state": "uploaded",
+        "state": AssetState.UPLOADED.value,
         "digest": expected["archive.zip"],
     }
-    unrelated = {"id": 2, "name": "older-file.zip", "state": "uploaded"}
+    unrelated = {"id": 2, "name": "older-file.zip", "state": AssetState.UPLOADED.value}
 
     assert release_matches_verified_assets(expected, [[asset], [unrelated]])
     assert not release_matches_verified_assets(
@@ -1790,7 +1803,7 @@ def test_publish_script_matches_draft_publication_model(
     ("publication", "expected_operations", "expected_create_flags"),
     [
         (
-            "missing",
+            Publication.MISSING,
             [
                 "api",
                 "verify-tag",
@@ -1814,7 +1827,7 @@ def test_publish_script_matches_draft_publication_model(
             [(True, True)],
         ),
         (
-            "draft",
+            Publication.DRAFT,
             [
                 "api",
                 "api",
