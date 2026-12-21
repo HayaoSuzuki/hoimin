@@ -171,7 +171,9 @@ fn replay(value: &Value) {
         prepare_claim(parent, &current, &deleting, input, &run_id);
     let root_identity = directory_identity(&pin).unwrap();
     let lease_identity = file_identity(&original_lease).unwrap();
-    let mut lease = Some(original_lease);
+    let lease = Some(original_lease);
+    #[cfg(windows)]
+    let mut lease = lease;
     let interruption = tag(&input["interruption"]);
     #[cfg(windows)]
     let blocker = Rc::new(RefCell::new(None));
@@ -201,7 +203,10 @@ fn replay(value: &Value) {
         &pin,
         #[cfg(windows)]
         &pin,
+        #[cfg(windows)]
         &mut lease,
+        #[cfg(unix)]
+        lease.as_ref(),
         &|| {
             notifications.set(notifications.get() + 1);
             #[cfg(windows)]

@@ -7803,8 +7803,6 @@ mod tests {
         let managed_parent = Utf8Path::from_path(control.managed_parent.path()).unwrap();
         let coordinator = ManagedRootCoordinator::open(managed_parent).unwrap();
         let preserved = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
-        // A concurrent fork can retain the lease after the owner's handle closes.
-        preserved.unlock_fixture_lease();
         drop(preserved);
         drop(coordinator);
         control.inject_execution_cleanup_deferred();
@@ -8526,7 +8524,6 @@ mod tests {
         let reclaimed = coordinator.create_empty_deleting_fixture(uuid::Uuid::from_u128(2));
         let preserved = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let preserved_path = preserved.path().to_owned();
-        preserved.unlock_fixture_lease();
         [behind_cursor, reclaimed, preserved_path]
     }
 

@@ -4066,9 +4066,6 @@ async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(
         crate::workspace::cleanup_marker_authorized(remaining),
         expected["marker"]
     );
-    // Parallel Unix tests can fork while the runner owns its lease.
-    #[cfg(unix)]
-    root_owner.unlock_fixture_lease();
     drop(root_owner);
     let coordinator = crate::workspace::ManagedRootCoordinator::open(
         camino::Utf8Path::from_path(parent.path()).unwrap(),

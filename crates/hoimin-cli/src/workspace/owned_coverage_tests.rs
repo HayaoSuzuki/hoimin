@@ -851,7 +851,7 @@ fn claim_distinguishes_missing_lease_absent_names_and_non_directory_names(
     let coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     coordinator.dir.write("file", b"preserved").unwrap();
-    let mut lease = lease(&root);
+    let lease = lease(&root);
 
     let result = claim_managed_child(
         &coordinator.dir,
@@ -860,7 +860,7 @@ fn claim_distinguishes_missing_lease_absent_names_and_non_directory_names(
         &root.run_id,
         root.owner,
         &root.dir,
-        &mut lease,
+        lease.as_ref(),
         &std::thread::yield_now,
         &|| Ok(()),
     );
@@ -1439,7 +1439,6 @@ fn janitor_retains_ready_and_empty_roots_when_coordinator_state_is_poisoned(
     let mut coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
     let name = candidate(&coordinator, &root);
     drop(root);
     coordinator.local_lock = Arc::new(Mutex::new(()));
@@ -1504,7 +1503,7 @@ fn janitor_requeues_progressing_slices_until_the_root_is_fully_removed() {
             .unwrap();
     }
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let _cap = CleanupEntryCap::new(8);
 
     let report = reclaim_selected(&coordinator, &[root.path.file_name().unwrap().to_owned()]);
@@ -1522,7 +1521,7 @@ fn janitor_stops_a_queue_round_when_every_slice_makes_no_progress() {
     let coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let _cap = CleanupEntryCap::new(2);
 
     let report = reclaim_selected(&coordinator, &[root.path.file_name().unwrap().to_owned()]);
@@ -1654,7 +1653,7 @@ fn namespace_replacement_between_janitor_slices_retains_prior_deletion_evidence(
             .unwrap();
     }
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let (_cap, first_payload) = one_payload_slice(&root);
     let deleting_name = format!("{DELETING_PREFIX}{}", root.run_id);
     let replaced = std::cell::Cell::new(false);
@@ -1702,7 +1701,7 @@ fn janitor_deadline_between_queue_admission_and_dispatch_preserves_partial_progr
             .unwrap();
     }
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let (_cap, first_payload) = one_payload_slice(&root);
     let queue_checks = std::cell::Cell::new(0);
     let elapsed = |_| {
@@ -2486,15 +2485,7 @@ fn ready_abandoned_candidate(coordinator: &ManagedRootCoordinator) -> String {
     release_candidate_lease(root)
 }
 
-// Dropping the owner alone can leave a lock held through an inherited descriptor.
 fn release_candidate_lease(root: ManagedRunRoot) -> String {
-    root.lease
-        .lock()
-        .unwrap()
-        .as_ref()
-        .unwrap()
-        .unlock()
-        .unwrap();
     let name = root.path.file_name().unwrap().to_owned();
     drop(root);
     name
@@ -2575,14 +2566,7 @@ fn selected_janitor_candidate_rejects_mismatched_lease_schema_or_identity(
     let mut marker = read_marker_file(root.lease.lock().unwrap().as_deref().unwrap()).unwrap();
     // A parallel fork can retain this open file description until exec.
     #[cfg(unix)]
-    let _inherited_lease = root
-        .lease
-        .lock()
-        .unwrap()
-        .as_deref()
-        .unwrap()
-        .try_clone()
-        .unwrap();
+    let _inherited_lease = root.inherited_lease();
     let name = release_candidate_lease(root);
     change(&mut marker);
     let dir = coordinator.dir.open_dir(&name).unwrap();
@@ -2619,14 +2603,7 @@ fn selected_janitor_candidate_observes_external_absence_before_claim() {
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
     // A child can hold the same open file description until exec.
-    let inherited_lease = root
-        .lease
-        .lock()
-        .unwrap()
-        .as_ref()
-        .unwrap()
-        .try_clone()
-        .unwrap();
+    let inherited_lease = root.inherited_lease();
     let name = release_candidate_lease(root);
     let path = coordinator.path.join(&name);
 
@@ -3400,7 +3377,7 @@ fn claim_cancellation_at_each_checkpoint_preserves_active_identity_and_lease(
     let deleting_name = format!("{DELETING_PREFIX}{}", root.run_id);
     let identity = directory_identity(&root.dir).unwrap();
     let lease_bytes = root.dir.read(LEASE_FILE).unwrap();
-    let mut lease = Some(
+    let lease = Some(
         root.lease
             .lock()
             .unwrap()
@@ -3426,7 +3403,7 @@ fn claim_cancellation_at_each_checkpoint_preserves_active_identity_and_lease(
         &root.run_id,
         root.owner,
         &root.dir,
-        &mut lease,
+        lease.as_ref(),
         &on_deleting,
         &before,
     )
@@ -3447,7 +3424,7 @@ fn claim_cancellation_at_each_checkpoint_preserves_active_identity_and_lease(
         &root.run_id,
         root.owner,
         &root.dir,
-        &mut lease,
+        lease.as_ref(),
         &on_deleting,
         &|| Ok(()),
     )

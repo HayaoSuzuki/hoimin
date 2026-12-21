@@ -311,6 +311,8 @@ fn quint_deferred_cleanup_progress_reaches_the_report() {
     let deep_deleting = coordinator
         .path
         .join(format!("{DELETING_PREFIX}{}", deep.run_id));
+    #[cfg(unix)]
+    let _inherited = [small.inherited_lease(), deep.inherited_lease()];
     drop(small);
     drop(deep);
     let now = SystemTime::now() + STALE_AFTER;
@@ -325,7 +327,8 @@ fn quint_deferred_cleanup_progress_reaches_the_report() {
     assert_eq!(terminal["command"]["tag"], "Remove");
     assert_eq!(
         actual_counts(&report),
-        expected_counts(&terminal["summary"])
+        expected_counts(&terminal["summary"]),
+        "{report:?}"
     );
     assert_eq!(
         report
