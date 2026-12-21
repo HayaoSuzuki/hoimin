@@ -1676,7 +1676,7 @@ jobs:
         env:
           HOIMIN_BOUNDARY_CASE: result_killed_exit_zero_complete
         run: cargo test -p hoimin-cli --test lean_progress_input_oracle shared_reader_progress_formats_follow_lean -- --exact --nocapture
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: boundary-contracts
@@ -1777,10 +1777,10 @@ jobs:
       - run: uv run --frozen pytest
       - name: Reset wheel artifact directory
         run: python -c "import shutil; shutil.rmtree('target/wheels', ignore_errors=True)"
-      - run: uvx maturin build --release
+      - run: uvx maturin==1.16.0 build --release --locked
       - run: uv sync --frozen --no-install-project
       - run: uv run --frozen --no-sync python tests/wheel_smoke.py
-      - run: uv run --no-project --python 3.15 --with packaging==26.0 python tests/wheel_smoke.py
+      - run: uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py
 
   linux-best-effort:
     name: Linux best effort

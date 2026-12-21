@@ -2,7 +2,7 @@
 
 `deny.toml` and the **Rust dependency policy** jobs in
 [dependency-audit.yml](../../../.github/workflows/dependency-audit.yml) check licenses
-and sources with cargo-deny 0.20.2. Run the same commands locally:
+and sources with cargo-deny 0.22.3. Run the same commands locally:
 
 ```console
 cargo deny --manifest-path Cargo.toml --workspace --all-features --locked --config deny.toml check --deny warnings licenses sources
@@ -22,17 +22,21 @@ outside this Rust license policy.
 Cargo requirements such as `"1.8"` already permit minor and patch updates
 through the 1.x series. General 0.x dependencies use explicit ranges such as
 `">=0.4, <1"` to permit minor updates as well. Exact versions remain recorded
-in the root and fuzz `Cargo.lock` files. Update both workspaces with:
+in each workspace's `Cargo.lock`. Preview candidates in all three workspaces:
 
 ```console
-cargo update
-cargo update --manifest-path fuzz/Cargo.toml
+cargo update --dry-run
+cargo update --manifest-path fuzz/Cargo.toml --dry-run
+cargo update --manifest-path formal/quint/connect/Cargo.toml --dry-run
 ```
 
 Renovate uses the same three-day minimum release age for routine updates to
 production and development dependencies. Set `minimumReleaseAge` once at the
 top level of `renovate.json`. Keep manager settings
-and package rules free of overrides.
+and package rules free of overrides. Apply the same 72-hour wait to manual
+updates, including indirect dependencies and CI tools. Check publication
+times for the versions in the final diff. Only security fixes can bypass
+the wait. Document the advisory and the affected versions in the PR.
 
 Renovate groups routine updates in one PR and schedules them on Mondays from
 00:00 to 06:00 Japan time. Standalone lockfile maintenance runs in that window on

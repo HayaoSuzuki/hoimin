@@ -390,10 +390,10 @@ cargo test --workspace
 cargo test -p hoimin-core --features contracts
 cargo test -p hoimin-cli --features contracts
 uv run --frozen pytest
-uvx maturin build --release
+uvx maturin==1.16.0 build --release --locked
 uv sync --frozen --no-install-project
 uv run --frozen --no-sync python tests/wheel_smoke.py
-uv run --no-project --python 3.15 --with packaging==26.0 python tests/wheel_smoke.py
+uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py
 ```
 
 ## Measuring test execution costs
@@ -438,11 +438,11 @@ merge queues, pushes to `main`, and daily at 02:23 UTC. It can also be started
 manually. Python and Rust audits run independently, and a detected vulnerability
 or a failed advisory lookup fails the corresponding job.
 
-Python auditing uses uv 0.13.1 with the `audit-command` preview feature. It audits
+Python auditing uses uv 0.14.0 with the `audit-command` preview feature. It audits
 all extras and dependency groups, including development and fuzz dependencies,
 for Linux, macOS and Windows using separate target-platform selections on a
 Linux runner. These are dependency checks, not execution tests on those systems.
-`--frozen` preserves the committed `uv.lock`. Rust auditing uses cargo-audit 0.22.2
+`--frozen` preserves the committed `uv.lock`. Rust auditing uses cargo-audit 0.23.0
 and checks both the root workspace and the independent fuzz workspace against
 the current RustSec database. Known vulnerabilities fail the audit; cargo-audit's
 informational warnings retain their default severity.
@@ -453,7 +453,7 @@ Run the same checks locally:
 uv audit --frozen --preview-features audit-command --python-platform linux
 uv audit --frozen --preview-features audit-command --python-platform macos
 uv audit --frozen --preview-features audit-command --python-platform windows
-cargo install cargo-audit --version 0.22.2 --locked
+cargo install cargo-audit --version 0.23.0 --locked
 cargo audit --file Cargo.lock
 cargo audit --file fuzz/Cargo.lock
 ```
@@ -471,7 +471,7 @@ workflow interpreters together when the supported Python range changes.
 A separate rule disables major/minor Python updates so Renovate cannot replace
 the 3.14 lane with 3.15. Patch updates remain eligible; supported minor lines
 change through an explicit support review.
-Python 3.15 lazy imports and unpacking in comprehensions use the Ruff parser crate 0.0.21
+Python 3.15 lazy imports and unpacking in comprehensions use the Ruff 0.0.25
 parser and aligned crates.io AST dependencies. Explicit lazy aliases do not
 establish trusted imports. A module mentioning `__lazy_modules__` or the lazy
 import configuration API disables import identity proofs for callable, enum,
@@ -481,9 +481,10 @@ interpreter used to run hoimin; execute 3.15-only source with Python 3.15.
 Python dependency ranges control which updates are allowed. For example,
 `>=4.26.0,<5` permits minor and patch updates in the 4.x series, while
 `>=0.29.0,<1` permits updates throughout the 0.x series. Hypothesis uses the
-same range in the `dev` and `fuzz` groups. Run
-`uv sync -U --all-groups` to update and install all groups within their declared
-ranges. Exact versions remain recorded in `uv.lock`; CI uses the committed
+same range in the `dev` and `fuzz` groups. Preview eligible upgrades with
+`uv lock --upgrade --exclude-newer 3d --dry-run`. Check publication times
+against the [dependency update policy](../dependencies/policy.md#dependency-updates)
+before committing updates. Exact versions remain recorded in `uv.lock`; CI uses the committed
 lockfile with `--frozen`.
 
 ## Property-based boundary tests
@@ -1006,7 +1007,7 @@ then use `uv run --frozen --no-sync` to run it. This avoids rebuilding hoimin or
 replacing the wheel being tested.
 
 Before running the standalone wheel smoke script, you must build a release wheel
-first with `uvx maturin build --release`. Alternatively, set `HOIMIN_WHEEL`
+first with `uvx maturin==1.16.0 build --release --locked`. Alternatively, set `HOIMIN_WHEEL`
 to the exact path of an existing wheel to test. The script only selects and
 tests an existing artifact; it does not build one.
 
@@ -1391,9 +1392,9 @@ mapped by both analyzer callers to `analyzer.depth` with the target path.
 Cancellation remains a separate error. Plan creation fails without a manifest;
 run reports incomplete analysis after its normal baseline stage.
 
-The vendored parser is a source snapshot of Ruff parser crate 0.0.21,
-commit `05cdc36a45a29e078c2af9358969d0f576408bef`. Its aligned Ruff dependencies
-use crates.io version `0.0.21`; direct dependencies are pinned exactly.
+The vendored parser is a source snapshot of Ruff parser crate 0.0.25,
+commit `9c57bfb5156c57d704518ceee4fbbc39545a5ace`. Its aligned Ruff dependencies
+use crates.io version `0.0.25`; direct dependencies are pinned exactly.
 The parser standalone manifest and local safety adaptations are documented in
 [`README.hoimin.md`](../../../vendor/ruff_python_parser/README.hoimin.md).
 Recursive checkpoints use `stacker` (locked to 0.1.25): each checks a 128 KiB

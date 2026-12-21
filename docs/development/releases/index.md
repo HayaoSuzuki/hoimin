@@ -13,7 +13,7 @@ The package is a native binary wheel, not a Python extension module. Build and s
 uv run maturin build --release
 uv sync --frozen --no-install-project
 uv run --frozen --no-sync python tests/wheel_smoke.py
-uv run --no-project --python 3.15 --with packaging==26.0 python tests/wheel_smoke.py
+uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py
 ```
 
 The same wheel is checked with Python 3.14 and 3.15 before publication.
@@ -28,7 +28,7 @@ cargo test --workspace
 uv run maturin build --release
 uv sync --frozen --no-install-project
 uv run --frozen --no-sync python tests/wheel_smoke.py
-uv run --no-project --python 3.15 --with packaging==26.0 python tests/wheel_smoke.py
+uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py
 ```
 
 Windows Job Object tests run on Windows and Linux hard-limit tests require a delegated cgroup v2 runner. The ordinary Linux CI job verifies the explicit best-effort path separately.
@@ -431,19 +431,19 @@ their two distribution forms. The capture runs after version adjustment,
 using the same target and Cargo feature flags as the build.
 
 The vendored Ruff parser is identified through a commit-qualified Cargo
-package URL. Its pedigree, upstream package version (`0.0.21`), Ruff parser crate 0.0.21
-VCS revision, and commit-pinned `README.hoimin.md` link identify the source
+package URL. Its pedigree, upstream package version (`0.0.25`), Ruff VCS
+revision, and commit-pinned `README.hoimin.md` link identify the source
 snapshot and the parser safety adaptations.
 The README hash identifies the local-change description; the release commit
 identifies the complete vendored parser source tree. Aligned external Ruff
 crates retain their captured crates.io package identities and metadata;
 the lockfile records their versions and checksums.
 
-Generation uses `cargo-cyclonedx 0.5.7`; JSON validation uses
-`jsonschema 4.25.1` and checked-in official schemas, without network schema
-retrieval. Because this generator does not expose `--locked`, capture first
-runs locked Cargo metadata, then compares lockfile bytes after generation.
-Any change is restored and rejected, including on generator failure.
+Generation uses `cargo-cyclonedx 0.5.10`. Capture restores explicit empty
+`dependsOn` arrays for leaf nodes. JSON validation uses `jsonschema 4.26.0`
+and checked-in official schemas, without network schema retrieval.
+Capture runs locked Cargo metadata in a private workspace, then compares
+lockfile bytes after generation. A changed lockfile invalidates the result.
 CI rejects missing, empty, malformed, mismatched, or internally inconsistent
 SBOMs before producing checksums or publishing. It also checks that all six
 documents name the same lockfile digest. Already published releases retain

@@ -57,7 +57,7 @@ def environment(platform: str, kind: str) -> str:
         return (
             "ubuntu-22.04"
             if kind == "standalone"
-            else "ghcr.io/pyo3/maturin:v1.15.0 (manylinux2014)"
+            else "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)"
         )
     return "windows-latest" if platform == "windows-x86_64" else "macos-26"
 
@@ -215,7 +215,7 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
         require(isinstance(data["metadata"]["tools"], list), "wrong generator format")
         require(
             any(
-                t.get("name") == "cargo-cyclonedx" and t.get("version") == "0.5.7"
+                t.get("name") == "cargo-cyclonedx" and t.get("version") == "0.5.10"
                 for t in data["metadata"]["tools"]
             ),
             "wrong generator",

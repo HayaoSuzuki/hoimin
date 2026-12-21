@@ -17,7 +17,7 @@ def raw_bom() -> dict[str, Any]:
         "specVersion": "1.5",
         "version": 1,
         "metadata": {
-            "tools": [{"name": "cargo-cyclonedx", "version": "0.5.7"}],
+            "tools": [{"name": "cargo-cyclonedx", "version": "0.5.10"}],
             "component": {
                 "type": "application",
                 "name": "hoimin-cli",
