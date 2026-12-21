@@ -195,23 +195,24 @@ class ManifestWriter:
 
 def decode_manifest_case(row: dict[str, Any]) -> None:
     row["before"]["kind"] = ManifestKind(row["before"]["kind"])
-    if "cut" in row:
-        row["cut"] = RecoveryCut(row["cut"])
-        for key in ("after_exit", "after_verify", "after_retry"):
-            state = row[key]
-            state["stage"] = Stage(state["stage"])
-            state["file"]["kind"] = ManifestKind(state["file"]["kind"])
-        return
-
-    attempt = row["attempt"]
-    attempt["operation"] = Operation(attempt["operation"])
-    attempt["fault"] = Fault(attempt["fault"])
-    for key in ("atomic_expected", "atomic_retry", "atomic_verify_after"):
-        if key in row:
-            observed = row[key]
-            observed["result"] = AttemptResult(observed["result"])
-            observed["access"] = Access(observed["access"])
-            observed["file"]["kind"] = ManifestKind(observed["file"]["kind"])
+    match row:
+        case {"cut": cut}:
+            row["cut"] = RecoveryCut(cut)
+            for key in ("after_exit", "after_verify", "after_retry"):
+                state = row[key]
+                state["stage"] = Stage(state["stage"])
+                state["file"]["kind"] = ManifestKind(state["file"]["kind"])
+        case {"attempt": attempt}:
+            attempt["operation"] = Operation(attempt["operation"])
+            attempt["fault"] = Fault(attempt["fault"])
+            for key in ("atomic_expected", "atomic_retry", "atomic_verify_after"):
+                if key in row:
+                    observed = row[key]
+                    observed["result"] = AttemptResult(observed["result"])
+                    observed["access"] = Access(observed["access"])
+                    observed["file"]["kind"] = ManifestKind(observed["file"]["kind"])
+        case _:
+            raise AssertionError(row)
 
 
 def cases(
@@ -221,13 +222,16 @@ def cases(
     params = []
     for line in corpus.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
-        if (row.get("mode") == "readback") != readback:
-            continue
-        if readback:
-            row["file"]["kind"] = ProbeFileKind(row["file"]["kind"])
-            row["result"] = ReadbackResult(row["result"])
-        else:
-            decode_manifest_case(row)
+        match row.get("mode"), readback:
+            case "readback", True:
+                row["file"]["kind"] = ProbeFileKind(row["file"]["kind"])
+                row["result"] = ReadbackResult(row["result"])
+            case "readback", False:
+                continue
+            case _, False:
+                decode_manifest_case(row)
+            case _, True:
+                continue
         params.append(pytest.param(row, id=row["id"]))
     return params
 
@@ -301,23 +305,49 @@ def write_with_fault(
     attempt: Attempt,
     open_file: Callable[[Path, Literal["wb"]], BinaryIO],
 ) -> Generator[ManifestWriter]:
-    fault = attempt["fault"]
-    stop_after = attempt["count"] if fault in {Fault.TRANSFER, Fault.SHORT} else None
-    with open_file(manifest, "wb") as stream:
-        yield ManifestWriter(
-            stream, canonical, stop_after, raise_on_short=fault is Fault.TRANSFER
-        )
-    if fault is Fault.CLOSE:
-        raise ManifestCloseError
+    match attempt["fault"]:
+        case Fault.CLOSE:
+            with open_file(manifest, "wb") as stream:
+                yield ManifestWriter(stream, canonical, None, raise_on_short=False)
+            raise ManifestCloseError
+        case Fault.TRANSFER | Fault.SHORT as fault:
+            with open_file(manifest, "wb") as stream:
+                yield ManifestWriter(
+                    stream,
+                    canonical,
+                    attempt["count"],
+                    raise_on_short=fault is Fault.TRANSFER,
+                )
+        case _:
+            raise AssertionError(attempt)
+
+
+def injected_write(
+    file: Path,
+    canonical: bytes,
+    attempt: Attempt,
+    open_file: Callable[[Path, Literal["wb"]], BinaryIO],
+) -> AbstractContextManager[ManifestWriter] | None:
+    match attempt["fault"]:
+        case Fault.OPEN:
+            raise ManifestOpenError
+        case Fault.TRANSFER | Fault.CLOSE | Fault.SHORT:
+            return write_with_fault(file, canonical, attempt, open_file)
+        case Fault.NONE | Fault.READ:
+            return None
 
 
 def attempt_result(path: Path, operation: Operation) -> AttemptResult:
-    verify = operation is Operation.VERIFY
     try:
-        release.checksums(path.parent, VERSION, COMMIT, verify=verify)
+        match operation:
+            case Operation.VERIFY:
+                release.checksums(path.parent, VERSION, COMMIT, verify=True)
+                return AttemptResult.VERIFIED
+            case Operation.WRITE:
+                release.checksums(path.parent, VERSION, COMMIT, verify=False)
+                return AttemptResult.WRITTEN
     except (OSError, ValueError) as error:
         return classify(error, path)
-    return AttemptResult.VERIFIED if verify else AttemptResult.WRITTEN
 
 
 def run_attempt(
@@ -342,10 +372,9 @@ def run_attempt(
     ) -> IO[Any] | AbstractContextManager[ManifestWriter]:
         if file.name == path.name and mode == "wb":
             accesses.append(Access.WRITE)
-            if fault is Fault.OPEN:
-                raise ManifestOpenError
-            if fault in {Fault.TRANSFER, Fault.CLOSE, Fault.SHORT}:
-                return write_with_fault(file, canonical, attempt, original_open)
+            injected = injected_write(file, canonical, attempt, original_open)
+            if injected is not None:
+                return injected
         return original_open(file, mode, buffering, encoding, errors, newline)
 
     original_checksum_open = release.open_release_file
@@ -353,8 +382,11 @@ def run_attempt(
     def tracked_checksum_open(file: Path) -> AbstractContextManager[BinaryIO]:
         if file == path:
             accesses.append(Access.READ)
-            if fault is Fault.READ:
-                raise ManifestReadError
+            match fault:
+                case Fault.READ:
+                    raise ManifestReadError
+                case _:
+                    pass
         return original_checksum_open(file)
 
     def tracked_replace(candidate: Path, target: Path) -> Path:
@@ -426,17 +458,19 @@ def observe_recovery(manifest: Path, canonical: bytes) -> RecoveryState:
         "file": observe_manifest(manifest, canonical),
         "stage": Stage.ABSENT,
     }
-    if stage.exists():
-        candidate = stage / manifest.name
-        marker = stage / release.CHECKSUM_STAGE_MARKER
-        assert marker.read_bytes() == b""
-        if candidate.exists():
+    candidate = stage / manifest.name
+    marker = stage / release.CHECKSUM_STAGE_MARKER
+    match stage.exists(), candidate.exists():
+        case False, _:
+            return state
+        case True, True:
             assert candidate.read_bytes() == canonical
             assert set(stage.iterdir()) == {marker, candidate}
             state["stage"] = Stage.DRAFT
-        else:
+        case True, False:
             assert set(stage.iterdir()) == {marker}
             state["stage"] = Stage.MARKED
+    assert marker.read_bytes() == b""
     return state
 
 
@@ -450,7 +484,13 @@ def test_checksum_process_exit_matches_lean(
     manifest = directory / release.CHECKSUM_NAME
     materialize_manifest(manifest, fixture["before"], canonical)
 
-    cut = fixture["cut"]
+    match fixture["cut"]:
+        case RecoveryCut.AFTER_MARKER:
+            method, fault = "write_bytes", "exit_before_write"
+        case RecoveryCut.BEFORE_REPLACE:
+            method, fault = "replace", "exit_before_replace"
+        case RecoveryCut.AFTER_REPLACE:
+            method, fault = "replace", "exit_after_replace"
     crashed = command(
         sys.executable,
         "-c",
@@ -470,17 +510,16 @@ def exit_before_write(draft, _data):
     assert draft == candidate
     os._exit(74)
 
-def replace_or_exit(draft, target):
+def exit_before_replace(draft, target):
     assert draft == candidate
-    if {cut is RecoveryCut.AFTER_REPLACE}:
-        replace(draft, target)
     os._exit(74)
 
-if {cut is RecoveryCut.AFTER_MARKER}:
-    method, fault = "write_bytes", exit_before_write
-else:
-    method, fault = "replace", replace_or_exit
-with patch.object(Path, method, autospec=True, side_effect=fault):
+def exit_after_replace(draft, target):
+    assert draft == candidate
+    replace(draft, target)
+    os._exit(74)
+
+with patch.object(Path, {method!r}, autospec=True, side_effect={fault}):
     release.checksums(Path(directory), version, commit)
 """,
         str(directory),
@@ -491,11 +530,14 @@ with patch.object(Path, method, autospec=True, side_effect=fault):
 
     assert crashed.returncode == 74, crashed.stderr
     assert observe_recovery(manifest, canonical) == fixture["after_exit"]
-    if fixture["verified"]:
-        assert release.checksums(directory, VERSION, COMMIT, verify=True) == canonical
-    else:
-        with pytest.raises(ValueError, match="SHA256SUMS does not match"):
-            release.checksums(directory, VERSION, COMMIT, verify=True)
+    match fixture["verified"]:
+        case True:
+            assert (
+                release.checksums(directory, VERSION, COMMIT, verify=True) == canonical
+            )
+        case False:
+            with pytest.raises(ValueError, match="SHA256SUMS does not match"):
+                release.checksums(directory, VERSION, COMMIT, verify=True)
     assert observe_recovery(manifest, canonical) == fixture["after_verify"]
     assert release.checksums(directory, VERSION, COMMIT) == canonical
     assert observe_recovery(manifest, canonical) == fixture["after_retry"]
@@ -586,13 +628,14 @@ def test_manifest_verification_readback_matches_lean(
             path.mkdir()
     expected = bytes(fixture["input"])
     requests = track_checksum_read_requests(path, monkeypatch, len(expected) + 1)
-    if fixture["result"] is ReadbackResult.EQUAL:
-        release.verify_checksum_file(path, expected)
-    else:
-        with pytest.raises(
-            ValueError, match="does not match the validated release assets"
-        ):
+    match fixture["result"]:
+        case ReadbackResult.EQUAL:
             release.verify_checksum_file(path, expected)
+        case ReadbackResult.MISMATCH:
+            with pytest.raises(
+                ValueError, match="does not match the validated release assets"
+            ):
+                release.verify_checksum_file(path, expected)
     requested = fixture["requested"]
     assert requests == ([] if requested is None else [requested])
 
