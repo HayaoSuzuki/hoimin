@@ -5,19 +5,22 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+from enum import Enum
 from pathlib import Path
-from typing import Literal, TypedDict, cast
+from typing import TypedDict, cast
 
-type AssetSnapshot = Literal[
-    "current",
-    "mismatching",
-    "incomplete",
-    "missing",
-    "malformed",
-    "duplicate",
-    "starter",
-    "duplicate_id",
-]
+
+class AssetSnapshot(Enum):
+    """Asset observations emitted by the publication model."""
+
+    CURRENT = "current"
+    MISMATCHING = "mismatching"
+    INCOMPLETE = "incomplete"
+    MISSING = "missing"
+    MALFORMED = "malformed"
+    DUPLICATE = "duplicate"
+    STARTER = "starter"
+    DUPLICATE_ID = "duplicate_id"
 
 
 class Release(TypedDict):
@@ -38,8 +41,8 @@ class Job(TypedDict):
     publish_status_available: bool
     published_status: str
     published_listing: str
-    published_assets: AssetSnapshot
-    final_draft_assets: AssetSnapshot
+    published_assets: str
+    final_draft_assets: str
 
 
 class AssetRow(TypedDict):
@@ -239,24 +242,26 @@ def emit_release_snapshot(
     rows = list(stored_assets(release).values())
     if rows:
         match snapshot:
-            case "current" | "missing" | "malformed":
+            case (
+                AssetSnapshot.CURRENT | AssetSnapshot.MISSING | AssetSnapshot.MALFORMED
+            ):
                 pass
-            case "mismatching":
+            case AssetSnapshot.MISMATCHING:
                 rows[0] = {**rows[0], "digest": "sha256:" + "0" * 64}
-            case "incomplete":
+            case AssetSnapshot.INCOMPLETE:
                 rows.pop(0)
-            case "duplicate":
+            case AssetSnapshot.DUPLICATE:
                 rows.append(rows[0])
-            case "duplicate_id":
+            case AssetSnapshot.DUPLICATE_ID:
                 rows[1] = {**rows[1], "id": rows[0]["id"]}
-            case "starter":
+            case AssetSnapshot.STARTER:
                 rows[0] = {**rows[0], "state": "starter"}
     if release["extra_asset"]:
         rows.append(
             {"id": 99, "name": "older-extra-file", "state": "uploaded", "digest": ""}
         )
-    if snapshot != "missing":
-        record["assets"] = {} if snapshot == "malformed" else rows
+    if snapshot is not AssetSnapshot.MISSING:
+        record["assets"] = {} if snapshot is AssetSnapshot.MALFORMED else rows
     sys.stdout.write(json.dumps(record) + "\n")
 
 
@@ -352,10 +357,10 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
                 and json.dumps("publish")
                 not in Path("calls.jsonl").read_text().splitlines()
             ):
-                emit_draft_status(release, job["final_draft_assets"])
+                emit_draft_status(release, AssetSnapshot(job["final_draft_assets"]))
                 return "observe_draft", True
             emit_published_status(
-                release, job["published_status"], job["published_assets"]
+                release, job["published_status"], AssetSnapshot(job["published_assets"])
             )
             return "confirm_publication", job["publish_status_available"]
         case ["api", *parameters]:

@@ -8,6 +8,7 @@ import subprocess
 import sys
 from collections.abc import Buffer, Callable, Generator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
+from enum import Enum
 from pathlib import Path
 from typing import IO, Any, BinaryIO, Literal, NotRequired, TypedDict, cast
 from unittest.mock import patch
@@ -69,8 +70,17 @@ class RecoveryFixture(TypedDict):
     after_retry: RecoveryState
 
 
+class ProbeFileKind(Enum):
+    """File forms used by the manifest readback model."""
+
+    REGULAR = "regular"
+    LINKED_REGULAR = "linked_regular"
+    ABSENT = "absent"
+    DIRECTORY = "directory"
+
+
 class ProbeFile(TypedDict):
-    kind: Literal["regular", "linked_regular", "absent", "directory"]
+    kind: str
     data: NotRequired[list[int]]
 
 
@@ -479,18 +489,18 @@ def test_manifest_verification_readback_matches_lean(
     assert fixture["schema"] == 1
     path = tmp_path / release.CHECKSUM_NAME
     file = fixture["file"]
-    match file["kind"]:
-        case "absent":
+    match ProbeFileKind(file["kind"]):
+        case ProbeFileKind.ABSENT:
             assert not path.exists()
-        case "regular":
+        case ProbeFileKind.REGULAR:
             path.write_bytes(bytes(file["data"]))
-        case "linked_regular":
+        case ProbeFileKind.LINKED_REGULAR:
             if os.name == "nt":
                 pytest.skip("creating symlinks on Windows requires extra privileges")
             target = tmp_path / "target"
             target.write_bytes(bytes(file["data"]))
             path.symlink_to(target)
-        case "directory":
+        case ProbeFileKind.DIRECTORY:
             path.mkdir()
     expected = bytes(fixture["input"])
     requests = track_checksum_read_requests(path, monkeypatch, len(expected) + 1)
