@@ -2,8 +2,8 @@
 module PyPIReleaseSource {
   type Status = FullRelease | Prerelease | Draft | Retagged | Unavailable
   type Commit = CheckoutCommit | DifferentCommit | NoCommit
-  type Manifest = PublishedManifest | ReplacementManifest | NoManifest
-  type Wheel = PublishedWheel | ReplacementWheel | NoWheel
+  type Manifest = PublishedManifest | ReorderedManifest | ReplacementManifest | NoManifest
+  type Wheel = PublishedWheel | ReorderedWheel | ReplacementWheel | NoWheel
   type Phase = Idle | Downloading | CheckingRelease | CheckingTag | Ready |
     Prepared | FindingAttestation | Copying | Staged | Failed
   type Snapshot = { releaseId: int, status: Status, assetIds: List[int], manifest: Manifest, wheel: Wheel }
@@ -15,6 +15,9 @@ module PyPIReleaseSource {
 
   pure val original: Snapshot = { releaseId: 42, status: FullRelease, assetIds: [101, 102],
     manifest: PublishedManifest, wheel: PublishedWheel }
+  // Equal platform coverage does not make the two filenames interchangeable
+  // after the GitHub inventory and manifest have been selected.
+  pure val reordered: Snapshot = { ...original, manifest: ReorderedManifest, wheel: ReorderedWheel }
   pure val unknown: Snapshot = { releaseId: 0, status: Unavailable, assetIds: [],
     manifest: NoManifest, wheel: NoWheel }
   pure val replaced: Snapshot = { ...original, assetIds: [201, 202],
@@ -81,6 +84,7 @@ module PyPIReleaseSource {
 
   pure def wheelFor(manifest: Manifest): Wheel = match manifest {
     | PublishedManifest => PublishedWheel
+    | ReorderedManifest => ReorderedWheel
     | ReplacementManifest => ReplacementWheel
     | NoManifest => NoWheel
   }
@@ -127,7 +131,7 @@ module PyPIReleaseSource {
 
   action step = any {
     {
-      nondet snapshot = Set(original, switched, replaced, assetChanged, prerelease, unknown,
+      nondet snapshot = Set(original, reordered, switched, replaced, assetChanged, prerelease, unknown,
         { ...original, status: Draft }, { ...original, status: Retagged }).oneOf()
       changeRemote(snapshot)
     },
@@ -142,21 +146,21 @@ module PyPIReleaseSource {
     },
     confirm(false), confirmTag(false),
     {
-      nondet manifest = Set(PublishedManifest, ReplacementManifest, NoManifest).oneOf()
+      nondet manifest = Set(PublishedManifest, ReorderedManifest, ReplacementManifest, NoManifest).oneOf()
       replaceLocalManifest(manifest)
     },
     prepareWheel(false),
     {
-      nondet wheel = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      nondet wheel = Set(PublishedWheel, ReorderedWheel, ReplacementWheel, NoWheel).oneOf()
       replacePreparedWheel(wheel)
     },
     beginAttestation(false),
     {
-      nondet subject = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      nondet subject = Set(PublishedWheel, ReorderedWheel, ReplacementWheel, NoWheel).oneOf()
       verifyAttestation(subject)
     },
     {
-      nondet copied = Set(PublishedWheel, ReplacementWheel, NoWheel).oneOf()
+      nondet copied = Set(PublishedWheel, ReorderedWheel, ReplacementWheel, NoWheel).oneOf()
       finishCopy(copied)
     },
     s' = s,

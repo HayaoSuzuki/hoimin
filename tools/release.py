@@ -37,6 +37,7 @@ if TYPE_CHECKING or bool(__package__):
         RELEASE_PLATFORMS,
         SEMVER,
         ReleasePlatform,
+        matches_wheel_inventory,
     )
     from .release_staging import (
         StageIdentity,
@@ -73,6 +74,7 @@ else:
         RELEASE_PLATFORMS,
         SEMVER,
         ReleasePlatform,
+        matches_wheel_inventory,
     )
     from release_staging import (
         StageIdentity,
@@ -366,8 +368,17 @@ def release_package_names(
     }
 
 
-def attestation_inputs(manifest: bytes, version: str) -> str:
+def publishable_digests(manifest: bytes, version: str) -> dict[str, str]:
     approved = verified_digests(manifest)
+    wheels = {name for name in approved if name.endswith(".whl")}
+    if not matches_wheel_inventory(version, wheels):
+        msg = f"Unsupported PyPI wheel inventory for {version}: {sorted(wheels)}"
+        raise ValueError(msg)
+    return approved
+
+
+def attestation_inputs(manifest: bytes, version: str) -> str:
+    approved = publishable_digests(manifest, version)
     outputs = [
         "subject-checksums<<SUBJECTS\n",
         *(
@@ -565,6 +576,8 @@ def write_assembly_manifest(
     with artifact_directory_lock(draft, purpose="checksum"):
         with open_draft_directory(draft, receipt, purpose="release assembly") as fd:
             content = checksum_contents(draft, version, commit, directory_fd=fd)
+        # PR previews exercise the signing policy before the assembly is installed.
+        publishable_digests(content, version)
         # The entire assembly directory is already private until installation.
         with open_draft_child(
             draft / CHECKSUM_NAME, receipt, purpose="release assembly", mode="x+b"

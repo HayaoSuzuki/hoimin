@@ -37,13 +37,16 @@ def timestamp(t: int) -> str:
 
 
 def release(
-    t: int | None = 1, *, asset_state: object = "uploaded"
+    t: int | None = 1,
+    *,
+    asset_state: object = "uploaded",
+    linux_tag: str = "manylinux_2_17_x86_64.manylinux2014_x86_64",
 ) -> dict[str, object]:
     names = [
         "SHA256SUMS",
         "hoimin-1.2.3-py3-none-macosx_11_0_arm64.whl",
         "hoimin-1.2.3-py3-none-win_amd64.whl",
-        "hoimin-1.2.3-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        f"hoimin-1.2.3-py3-none-{linux_tag}.whl",
     ]
     for platform in ("windows-x86_64", "linux-x86_64", "macos-aarch64"):
         base = f"hoimin-{TAG}-{platform}"
@@ -266,3 +269,23 @@ def test_only_trusted_schedule_can_delete_archives() -> None:
     assert "push) args=(--apply --caches-only)" in script
     assert "schedule) args=(--apply)" in script
     assert "workflow_dispatch) args=()" in script
+
+
+def test_archive_retention_accepts_one_linux_spelling_after_a_week() -> None:
+    first = "manylinux_2_17_x86_64.manylinux2014_x86_64"
+    second = "manylinux2014_x86_64.manylinux_2_17_x86_64"
+    published = release(linux_tag=second)
+    cutoff = datetime.fromtimestamp(1, UTC) + maintenance.WEEK
+    assert not maintenance.complete_release(
+        published, TAG, datetime.fromtimestamp(2, UTC)
+    )
+    assert maintenance.complete_release(published, TAG, cutoff)
+    assets = published["assets"]
+    assert isinstance(assets, list)
+    duplicate = {
+        "name": f"hoimin-1.2.3-py3-none-{first}.whl",
+        "state": "uploaded",
+        "digest": "sha256:" + "f" * 64,
+    }
+    published["assets"] = [*assets, duplicate]
+    assert not maintenance.complete_release(published, TAG, cutoff)

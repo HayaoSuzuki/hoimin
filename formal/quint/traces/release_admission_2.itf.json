@@ -183,7 +183,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -204,6 +204,26 @@
             {
               "kind": {
                 "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
                 "value": {
                   "#tup": []
                 }
@@ -301,7 +321,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -322,6 +342,26 @@
             {
               "kind": {
                 "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
                 "value": {
                   "#tup": []
                 }
@@ -364,7 +404,7 @@
       },
       "s": {
         "assembly": {
-          "tag": "WheelCounts",
+          "tag": "Starting",
           "value": {
             "#tup": []
           }
@@ -419,7 +459,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -456,11 +496,31 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
         "preparation": {
-          "tag": "MetadataOrAssets",
+          "tag": "WheelCounts",
           "value": {
             "#tup": []
           }
@@ -482,7 +542,7 @@
       },
       "s": {
         "assembly": {
-          "tag": "WheelCounts",
+          "tag": "Starting",
           "value": {
             "#tup": []
           }
@@ -537,7 +597,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -574,17 +634,37 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
         "preparation": {
-          "tag": "WheelCounts",
+          "tag": "Finished",
           "value": {
             "#tup": []
           }
         },
         "preparationResult": {
-          "tag": "Pending",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
@@ -655,7 +735,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -692,6 +772,26 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
@@ -702,7 +802,7 @@
           }
         },
         "preparationResult": {
-          "tag": "WrongWheelInventory",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
@@ -773,7 +873,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -810,6 +910,26 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
@@ -820,7 +940,7 @@
           }
         },
         "preparationResult": {
-          "tag": "WrongWheelInventory",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
@@ -891,7 +1011,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -928,6 +1048,26 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
@@ -938,7 +1078,7 @@
           }
         },
         "preparationResult": {
-          "tag": "WrongWheelInventory",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
@@ -1009,7 +1149,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -1046,6 +1186,26 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
@@ -1056,7 +1216,7 @@
           }
         },
         "preparationResult": {
-          "tag": "WrongWheelInventory",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
@@ -1078,7 +1238,7 @@
           }
         },
         "assemblyResult": {
-          "tag": "Admitted",
+          "tag": "UnexpectedAssets",
           "value": {
             "#tup": []
           }
@@ -1127,7 +1287,7 @@
             },
             {
               "kind": {
-                "tag": "CompatibleOnly",
+                "tag": "Exact",
                 "value": {
                   "#tup": []
                 }
@@ -1164,6 +1324,26 @@
                   "#tup": []
                 }
               }
+            },
+            {
+              "kind": {
+                "tag": "UppercaseExtension",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
             }
           ]
         },
@@ -1174,7 +1354,7 @@
           }
         },
         "preparationResult": {
-          "tag": "WrongWheelInventory",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
