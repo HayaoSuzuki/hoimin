@@ -15,9 +15,13 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from tools.ci_selection import object_mapping
-from tools.pypi_release import release_wheel_names
 from tools.release_draft import AssetState, parse_state
-from tools.release_policy import PLATFORM_NAMES, SEMVER
+from tools.release_policy import (
+    PLATFORM_NAMES,
+    SEMVER,
+    matches_wheel_inventory,
+    stable_wheel_version,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -83,7 +87,7 @@ def complete_release(row: Row, tag: str, now: datetime) -> bool:
         return False
     if datetime.fromisoformat(published) + WEEK > now:
         return False
-    expected = release_wheel_names(tag) | {"SHA256SUMS"}
+    expected = {"SHA256SUMS"}
     for platform in PLATFORM_NAMES:
         prefix = f"hoimin-{tag}-{platform}"
         expected.add(prefix + (".zip" if platform.startswith("windows") else ".tar.gz"))
@@ -100,7 +104,12 @@ def complete_release(row: Row, tag: str, now: datetime) -> bool:
         is AssetState.UPLOADED
         and re.fullmatch(r"sha256:[0-9a-f]{64}", str(asset.get("digest")))
     ]
-    return len(assets) == len(expected) and set(uploaded) == expected
+    names = set(uploaded)
+    return (
+        len(assets) == len(names)
+        and expected <= names
+        and matches_wheel_inventory(stable_wheel_version(tag), names - expected)
+    )
 
 
 def released_commits(

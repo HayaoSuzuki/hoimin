@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tools.github_release_tag import check_tag_commit, read_github_object
-from tools.pypi_release import release_wheel_names, sha256
+from tools.pypi_release import sha256
 from tools.release_draft import (
     MANIFEST,
     AssetState,
@@ -18,6 +18,7 @@ from tools.release_draft import (
     listing_rows,
     parse_state,
 )
+from tools.release_policy import matches_wheel_inventory, stable_wheel_version
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,7 +27,7 @@ class Asset:
     digest: str | None
 
 
-def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str, Asset]:
+def snapshot_assets(release: dict[str, object], version: str) -> dict[str, Asset]:
     assets: dict[str, Asset] = {}
     ids: set[int] = set()
     for row in listing_rows([release.get("assets")]):
@@ -43,8 +44,7 @@ def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str,
         if name != MANIFEST and not name.endswith(".whl"):
             continue
         if (
-            name not in expected
-            or name in assets
+            name in assets
             or parse_state(AssetState, row.get("state")) is not AssetState.UPLOADED
         ):
             msg = f"Unexpected, duplicate or incomplete GitHub release asset: {name}"
@@ -57,8 +57,10 @@ def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str,
             msg = f"Invalid GitHub release asset digest for {name}"
             raise ValueError(msg)
         assets[name] = Asset(asset_id, digest)
-    if assets.keys() != expected:
-        msg = "GitHub release is missing required wheels or the checksum manifest"
+    if MANIFEST not in assets or not matches_wheel_inventory(
+        version, assets.keys() - {MANIFEST}
+    ):
+        msg = f"Unexpected GitHub release asset inventory: {sorted(assets)}"
         raise ValueError(msg)
     return assets
 
@@ -96,7 +98,7 @@ def check_digest(name: str, asset: Asset, actual: str) -> None:
 def download_release_source(
     repository: str, tag: str, commit: str, directory: Path
 ) -> tuple[Path, Path]:
-    expected = release_wheel_names(tag) | {MANIFEST}
+    version = stable_wheel_version(tag)
     gh = shutil.which("gh")
     if gh is None:
         msg = "GitHub CLI is required"
@@ -109,7 +111,7 @@ def download_release_source(
         msg = "Invalid GitHub release ID"
         raise ValueError(msg)
     check_published_release(initial, release_id, tag)
-    selected = snapshot_assets(initial, expected)
+    selected = snapshot_assets(initial, version)
 
     assets = directory / "assets"
     assets.mkdir()
@@ -121,7 +123,10 @@ def download_release_source(
 
     final = read_github_object(gh, f"{endpoint}/{release_id}")
     check_published_release(final, release_id, tag)
-    current = snapshot_assets(final, expected)
+    current = snapshot_assets(final, version)
+    if current.keys() != selected.keys():
+        msg = "GitHub release asset names changed during download"
+        raise ValueError(msg)
     for name, asset in current.items():
         if asset.id != selected[name].id:
             msg = f"GitHub release asset ID changed for {name}"
