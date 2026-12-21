@@ -7,9 +7,9 @@ status: draft
 sources:
 - id: maintenance-policy
   resource: ../../../tools/release_maintenance.py
-  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
   working_tree: clean
-  sha256: d86f3e0965b239e32859c9c34ae429ef586fd4ff08c4afd5bac62970793f4cc7
+  sha256: 9a923834e3e56891ebdc1c7d6557bdf9b2ad50832d5dd537c6c3841ed9e63ffb
 - id: workflow
   resource: ../../../.github/workflows/release.yml
   revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
@@ -17,9 +17,9 @@ sources:
   sha256: c423e9c7ef1b0ec7dbfe813081b828610b2e574b8ef2edbc10abd21fd0b4eabb
 - id: validator
   resource: ../../../tools/release.py
-  revision: e9acbf4e5da6d749a789405522feab6b6ac8ecc0
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
   working_tree: clean
-  sha256: 2a5ff1d47bdb4f0147db9458d0bccc559d0f7b582d7f78f9542cf1d9d62fec82
+  sha256: d733f4cc8277614659d2930a188885874d08de95990874ef2a47971b66470f2b
 - id: guide
   resource: ../releases/index.md
   revision: 65b4e732f590226bbf713f60563b943d0316295c
@@ -47,6 +47,12 @@ sources:
 GitHub Release provenance covers 13 files: three archives, three wheels, six SBOMs, and one SHA256SUMS file.
 Attestation and publication jobs download the same immutable verified artifact by the ID emitted by validation.
 Both jobs revalidate the complete inventory, artifact digests and commits in SBOMs, and checksum-list bytes without repairing or regenerating inputs.[^workflow][^validator]
+
+Preview assembly, stable signing, PyPI preparation and the seven-day retention
+check share the [wheel inventory policy](pypi-publishing.md). Signing uses
+the original filenames from the verified manifest. Two Linux wheels with
+the same platform tags in different orders block signing and archive
+cleanup.[^validator][^maintenance-policy]
 
 The attestation job pins the official Action by full SHA and uses only contents read, id-token write, and attestations write permissions.
 PRs and manual previews do not sign or register attestations.

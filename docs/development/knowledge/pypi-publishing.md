@@ -5,16 +5,31 @@ description: Automatic publication via TestPyPI, Trusted Publishers, original bu
 status: draft
 catalog_revision: 36aa4cd696f4db28cd4811a0995d85df89b56eb5
 sources:
+- id: wheel-policy
+  resource: ../../../tools/release_policy.py
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
+  working_tree: clean
+  sha256: e382936a4529f5d6cccf8cf6f6cc51b2028b302e2b212ba0b3f97039143eca7e
+- id: release-source
+  resource: ../../../tools/pypi_release_source.py
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
+  working_tree: clean
+  sha256: 7f315a77f0be1e0dae8077aaa9fd9d7b3e36987f5444f30acd2142389a2aa832
+- id: admission-tests
+  resource: ../../../tests/test_release_admission_oracle.py
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
+  working_tree: clean
+  sha256: cd11c7e0fee5d803e875a63c5a7d44bf72524879757c69ea8c7db7fb7893bc1c
 - id: guide
   resource: ../releases/pypi-publishing.md
-  revision: b8e839798f0d644171433215b52eb612f884bc09
-  working_tree: modified
-  sha256: d93761f99a563b526688bc0379186d53aafee9336db2e7654857cec0f7e8a795
+  revision: 59894b2761fe5e284385297430d8a34ccf56fbdd
+  working_tree: clean
+  sha256: 04363969ec130074803a177410f168f5d9136701d016f67059ec626aa465359f
 - id: validator
   resource: ../../../tools/pypi_release.py
-  revision: 52e12a30bf40cb8b0040e21e776c8b75bc37ccc6
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
   working_tree: clean
-  sha256: 9b9000c2455426120e2be78994084014d26d2bc8eeaa840f08d6a6b01a05e895
+  sha256: 5759820fdf34c10a0a2996d5bb55481cc828ec7ed57dee953759de7244a92ad2
 - id: tests
   resource: ../../../tests/test_pypi_release.py
   working_tree: modified
@@ -42,14 +57,14 @@ sources:
   sha256: 909134c940b899fe7fea86b9186df2e07b94aa2c31fc5013ea774c60ee1548aa
 - id: provenance
   resource: ../../../tools/pypi_provenance.py
-  revision: afab14d952113004ee999ea279358f16f2a0c6c6
-  working_tree: modified
-  sha256: 7a79bea64db1a5c4d89c6236c3b8819a1d71ed956b8ea755c70c5ea2f748abe6
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
+  working_tree: clean
+  sha256: dd404ba773b1eea1ea6ec1ec5ad8da011b96f6672a0bda012c2f743f2aebba71
 - id: provenance-tests
   resource: ../../../tests/test_pypi_provenance.py
-  revision: afab14d952113004ee999ea279358f16f2a0c6c6
-  working_tree: modified
-  sha256: 4b0610342f0bc824f3d2c7b6852750eb3cd0969ff18d04cda3f83d08c2ccb8f5
+  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
+  working_tree: clean
+  sha256: c7e99bf2cb1f45148694df206ddc0ed7fcd096ed04fc94c44ceceac355380fcb
 - id: review
   resource: ../work/reviews/2026-10-10-issue-771-pypi-provenance.md
   revision: 52e12a30bf40cb8b0040e21e776c8b75bc37ccc6
@@ -80,6 +95,17 @@ successful GitHub publication dispatches a publication-only `release.yml` run.
 The same wheels reach PyPI only after TestPyPI publication and verification of
 all three wheels and both attestations. The [publication guide](../releases/pypi-publishing.md)
 is canonical for registration values and commands.[^guide][^ci]
+
+PR previews and stable builds require one `py3-none` wheel per platform
+before installing the assembled files. Both Linux platform tags must appear
+exactly once on the same wheel. Their order may vary across builds. The
+Lean-generated cases check the preview and stable inventories against the
+Python assembly and preparation paths.[^wheel-policy][^admission-tests]
+
+The first GitHub asset listing fixes the exact wheel names for that run.
+The second listing must preserve the names and IDs. The manifest, build
+attestations and upload directory must all use those names. A reordered
+name during recovery fails verification.[^release-source][^validator][^provenance][^provenance-tests]
 
 Preparation checks tag membership in main, published GitHub Release status, and all three wheel names, hashes, metadata, and license text. Only validated wheels reach publication jobs, which neither check out source nor build it. At the index-publication stage, only the TestPyPI and PyPI upload jobs receive `id-token: write`.[^release-workflow][^validator]
 
@@ -147,6 +173,9 @@ The initial failure, recovery, run IDs, and publication-certificate attributes a
 
 v0.3.7 also passed publication and retrieval verification on both indexes. PyPI's version API returned 404 immediately after publication, so only the failed verification job was rerun after propagation. This historical recovery used a manual rerun.[^bootstrap]
 
+[^wheel-policy]: [Wheel platform requirements](../../../tools/release_policy.py).
+[^release-source]: [GitHub release snapshots and download](../../../tools/pypi_release_source.py).
+[^admission-tests]: [Replay of the generated release inventories](../../../tests/test_release_admission_oracle.py).
 [^provenance]: [Attestation conversion and post-publication validation](../../../tools/pypi_provenance.py).
 [^provenance-tests]: [Attestation and publication-gate regressions](../../../tests/test_pypi_provenance.py).
 [^review]: [Issue #771 design and verification record](../work/reviews/2026-10-10-issue-771-pypi-provenance.md).
