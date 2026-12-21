@@ -6,7 +6,18 @@ import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
+
+type AssetSnapshot = Literal[
+    "current",
+    "mismatching",
+    "incomplete",
+    "missing",
+    "malformed",
+    "duplicate",
+    "starter",
+    "duplicate_id",
+]
 
 
 class Release(TypedDict):
@@ -27,8 +38,8 @@ class Job(TypedDict):
     publish_status_available: bool
     published_status: str
     published_listing: str
-    published_assets: str
-    final_draft_assets: str
+    published_assets: AssetSnapshot
+    final_draft_assets: AssetSnapshot
 
 
 class AssetRow(TypedDict):
@@ -193,7 +204,9 @@ def list_releases(release: Release, job: Job) -> tuple[str, bool]:
     ), listing != "unavailable"
 
 
-def emit_published_status(release: Release, status: str, snapshot: str) -> None:
+def emit_published_status(
+    release: Release, status: str, snapshot: AssetSnapshot
+) -> None:
     # A nonzero command may still have written an apparently usable response.
     observed: dict[str, object] = {
         "id": 99 if status == "wrong_id" else 42,
@@ -210,7 +223,7 @@ def emit_published_status(release: Release, status: str, snapshot: str) -> None:
     emit_release_snapshot(observed, release, snapshot)
 
 
-def emit_draft_status(release: Release, snapshot: str) -> None:
+def emit_draft_status(release: Release, snapshot: AssetSnapshot) -> None:
     record: dict[str, object] = {
         "id": 42,
         "tag_name": "v1.2.3",
@@ -221,11 +234,13 @@ def emit_draft_status(release: Release, snapshot: str) -> None:
 
 
 def emit_release_snapshot(
-    record: dict[str, object], release: Release, snapshot: str
+    record: dict[str, object], release: Release, snapshot: AssetSnapshot
 ) -> None:
     rows = list(stored_assets(release).values())
     if rows:
         match snapshot:
+            case "current" | "missing" | "malformed":
+                pass
             case "mismatching":
                 rows[0] = {**rows[0], "digest": "sha256:" + "0" * 64}
             case "incomplete":

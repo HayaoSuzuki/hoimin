@@ -480,6 +480,8 @@ def test_manifest_verification_readback_matches_lean(
     path = tmp_path / release.CHECKSUM_NAME
     file = fixture["file"]
     match file["kind"]:
+        case "absent":
+            assert not path.exists()
         case "regular":
             path.write_bytes(bytes(file["data"]))
         case "linked_regular":
