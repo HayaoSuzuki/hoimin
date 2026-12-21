@@ -23,7 +23,7 @@ else:
     from directory_lock import directory_lock, stage_lock
     from release_staging import owned_stage
 
-GENERATOR_VERSION = "0.5.7"
+GENERATOR_VERSION = "0.5.10"
 CAPTURE_MARKER = ".hoimin-sbom-capture"
 CAPTURE_DRAFT = "capture.json"
 MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python", "hoimin-budget-math")
@@ -148,6 +148,9 @@ def _generate(
         f"path+{workspace.as_uri()}/", f"path+{checkout.as_uri()}/"
     )
     bom = json.loads(raw)
+    # cargo-cyclonedx 0.5.10 omits empty edge lists. Keep the release graph explicit.
+    for row in bom.get("dependencies", []):
+        row.setdefault("dependsOn", [])
     rustc = run(workspace, "rustc", "-vV")
     if not _matching_lock(workspace / "Cargo.lock", lock_bytes):
         msg = "SBOM generation changed the isolated Cargo.lock; rejected output"

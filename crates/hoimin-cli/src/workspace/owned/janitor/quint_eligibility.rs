@@ -163,16 +163,7 @@ fn replay(value: &Value) {
     root.dir.write("payload", b"keep until admitted").unwrap();
     let lease = tag(&input["lease"]);
     #[cfg(unix)]
-    let inherited_lease = {
-        // A concurrently forked process can retain the open file description
-        // until exec. Release the fixture's lock explicitly and reproduce that
-        // lifetime with a duplicate descriptor held across the janitor scan.
-        let handle = root.lease.lock().unwrap();
-        let file = handle.as_ref().unwrap();
-        let inherited = file.try_clone().unwrap();
-        file.unlock().unwrap();
-        inherited
-    };
+    let inherited_lease = root.inherited_lease();
     drop(root);
     configure_lease(&path, lease);
     // Acquire the file lock independently of a live root's Windows mutation event.

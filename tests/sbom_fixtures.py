@@ -17,7 +17,7 @@ def raw_bom() -> dict[str, Any]:
         "specVersion": "1.5",
         "version": 1,
         "metadata": {
-            "tools": [{"name": "cargo-cyclonedx", "version": "0.5.7"}],
+            "tools": [{"name": "cargo-cyclonedx", "version": "0.5.10"}],
             "component": {
                 "type": "application",
                 "name": "hoimin-cli",
@@ -42,7 +42,7 @@ def raw_bom() -> dict[str, Any]:
             }
             for name, version in [
                 ("hoimin-core", "1.2.3"),
-                ("ruff_python_parser", "0.0.24"),
+                ("ruff_python_parser", "0.0.25"),
                 ("stacker", "0.1.25"),
                 ("hoimin-python", "1.2.3"),
                 ("hoimin-budget-math", "1.2.3"),

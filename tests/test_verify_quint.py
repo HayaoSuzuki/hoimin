@@ -64,6 +64,16 @@ def test_negative_control_accepts_actual_violation() -> None:
     assert result is None
 
 
+@pytest.mark.parametrize(
+    "main", ["GitHubReleasePublication", "PyPIPublication", "ReleaseTagReservation"]
+)
+def test_release_tlc_search_allows_for_tool_startup(main: str) -> None:
+    model = next(m for m in verify_quint.MODELS if m.main == main)
+
+    assert model.verification_timeout_seconds == 45
+    assert verify_quint.DEFAULT_TIMEOUT_SECONDS == 20
+
+
 def test_smoke_report_limits_both_jvms(tmp_path: Path, mocker: MockerFixture) -> None:
     model = next(m for m in verify_quint.MODELS if m.main == "SmokeReportWire")
     run = mocker.patch("tools.verify_quint.subprocess.run", autospec=True)

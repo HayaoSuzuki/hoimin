@@ -295,6 +295,7 @@ def test_renovate_uses_the_same_three_day_wait_for_all_dependency_types() -> Non
 
     assert renovate["minimumReleaseAge"] == "3 days"
     assert renovate["internalChecksFilter"] == "strict"
+    assert renovate["vulnerabilityAlerts"]["enabled"] is True
     # Neither manager settings nor nested package rules may override the default.
     for section in sections:
         if section is not renovate:
@@ -372,7 +373,7 @@ def test_same_wheel_is_smoked_on_315_in_every_supported_platform_job(
     filename: str, name: str
 ) -> None:
     command = (
-        "uv run --no-project --python 3.15 --with packaging==26.0 "
+        "uv run --no-project --python 3.15 --with packaging==26.4 "
         "python tests/wheel_smoke.py"
     )
     workflow = yaml.safe_load(

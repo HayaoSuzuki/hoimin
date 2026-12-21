@@ -6,7 +6,9 @@ use super::super::{
     selected_source_start, tuple_add_replacement, tuple_remove_replacement, visitor,
 };
 use ruff_python_ast::token::Tokens;
-use ruff_python_ast::{ExceptHandler, ExceptHandlerExceptHandler, StmtMatch, StmtRaise, StmtTry};
+use ruff_python_ast::{
+    ExceptHandler, ExceptHandlerExceptHandler, PatternOrKeyword, StmtMatch, StmtRaise, StmtTry,
+};
 use ruff_text_size::TextSize;
 
 impl<F: Fn() -> bool> AstCandidateCollector<'_, F> {
@@ -290,8 +292,11 @@ impl<F: Fn() -> bool> AstCandidateCollector<'_, F> {
             return;
         }
         let tokens = self.facts.tokens.expect("checked parse");
-        let positions = &class.arguments.patterns;
-        for (index, first) in positions.iter().enumerate() {
+        let mut positions = class.arguments.items.iter().map_while(|item| match item {
+            PatternOrKeyword::Pattern(pattern) => Some(pattern),
+            PatternOrKeyword::Keyword(_) => None,
+        });
+        while let Some(first) = positions.next() {
             let first_range = grouped_position(first.range(), class.end(), tokens);
             if self.check_cancelled() || !self.needs_validation(first_range.start(), operator) {
                 return;
@@ -299,7 +304,7 @@ impl<F: Fn() -> bool> AstCandidateCollector<'_, F> {
             if !selected_source_start(first_range, self.line_index, self.facts, self.selection) {
                 continue;
             }
-            for second in &positions[index + 1..] {
+            for second in positions.clone() {
                 if self.check_cancelled() || !self.needs_validation(first_range.start(), operator) {
                     break;
                 }

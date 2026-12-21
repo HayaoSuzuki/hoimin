@@ -1,6 +1,6 @@
-# Ruff parser crate 0.0.24 source snapshot for hoimin
+# Ruff parser crate 0.0.25 source snapshot for hoimin
 
-The parser is copied from [Ruff parser crate 0.0.24](https://github.com/astral-sh/ruff/tree/68ee7e86ace3143d849d0b76b1e62da668a8dc91), commit `68ee7e86ace3143d849d0b76b1e62da668a8dc91`. Its internal crate version is `0.0.24`. Only the parser is vendored because it retains the safety adaptations below. Its aligned AST, trivia, text-size and Unicode dependencies come from crates.io version `0.0.24`; direct Ruff dependencies use exact version requirements. Both the main and fuzz lockfiles record registry checksums. The published packages' VCS metadata identifies the same upstream commit.
+The parser is copied from [Ruff parser crate 0.0.25](https://github.com/astral-sh/ruff/tree/9c57bfb5156c57d704518ceee4fbbc39545a5ace), commit `9c57bfb5156c57d704518ceee4fbbc39545a5ace`. Its internal crate version is `0.0.25`. Only the parser is vendored because it retains the safety adaptations below. Its aligned AST, trivia, text-size and Unicode dependencies come from crates.io version `0.0.25`; direct Ruff dependencies use exact version requirements. The main, fuzz and Quint Connect lockfiles record registry checksums. The published packages' VCS metadata identifies the same upstream commit.
 
 The parser manifest expands upstream workspace inheritance, omits upstream test/benchmark dependencies, and explicitly lists build input patterns to exclude temporary files from sdists. It is excluded from hoimin workspace membership and has its own workspace boundary. Hoimin's integration tests exercise parsing and recovery; upstream's test harness is not packaged as a standalone suite.
 

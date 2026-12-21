@@ -30,7 +30,7 @@ jobs:
       matrix:
         manifest: [Cargo.toml, fuzz/Cargo.toml]
     env:
-      CARGO_DENY_VERSION: '0.20.2'
+      CARGO_DENY_VERSION: '0.22.3'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,7 +72,7 @@ jobs:
         with:
           python-version: '3.14'
           activate-environment: true
-          version: '0.13.17'
+          version: '0.14.0'
           enable-cache: false
       - name: Audit all Python extras and dependency groups
         env:
@@ -88,7 +88,7 @@ jobs:
       matrix:
         lockfile: [Cargo.lock, fuzz/Cargo.lock]
     env:
-      CARGO_AUDIT_VERSION: '0.22.2'
+      CARGO_AUDIT_VERSION: '0.23.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

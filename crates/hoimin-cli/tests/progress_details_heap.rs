@@ -1,4 +1,4 @@
-#![cfg_attr(coverage_nightly, feature(coverage_attribute))]
+#![cfg_attr(coverage_nightly, feature(coverage_attribute, stmt_expr_attributes))]
 #[path = "support/candidate_identity.rs"]
 mod candidate_identity;
 #[path = "support/jsonl_report.rs"]
@@ -6,47 +6,19 @@ mod jsonl_report;
 
 use hoimin_cli::{cli::ProgressArgs, progress};
 use serde_json::{Value, json};
-use std::{
-    alloc::{GlobalAlloc, Layout, System},
-    num::NonZeroUsize,
-    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
-};
+use std::num::NonZeroUsize;
 
-struct CountingAllocator;
-static ACTIVE: AtomicBool = AtomicBool::new(false);
-static ALLOCATED: AtomicUsize = AtomicUsize::new(0);
+#[path = "../../hoimin-core/tests/support/requested_heap.rs"]
+mod heap_tracking;
+
 #[global_allocator]
-static ALLOCATOR: CountingAllocator = CountingAllocator;
-
-// Serialized cases compare total allocations of identical public input reads
-// with details disabled/enabled, avoiding parser peak masking.
-unsafe impl GlobalAlloc for CountingAllocator {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let pointer = unsafe { System.alloc(layout) };
-        if !pointer.is_null() && ACTIVE.load(Ordering::Relaxed) {
-            ALLOCATED.fetch_add(layout.size(), Ordering::Relaxed);
-        }
-        pointer
-    }
-    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        unsafe { System.dealloc(pointer, layout) };
-    }
-    unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, size: usize) -> *mut u8 {
-        let pointer = unsafe { System.realloc(pointer, layout, size) };
-        if !pointer.is_null() && ACTIVE.load(Ordering::Relaxed) {
-            ALLOCATED.fetch_add(size, Ordering::Relaxed);
-        }
-        pointer
-    }
-}
-
-static MEASUREMENT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static ALLOCATOR: heap_tracking::TrackingAllocator = heap_tracking::TrackingAllocator;
 
 #[rstest::rstest]
 #[case::input_32_1(32)]
 #[case::input_256_1024_2(256 * 1024)]
 fn detail_allocations_do_not_scale_with_candidate_body_size(#[case] size: usize) {
-    let _measurement = MEASUREMENT.lock().unwrap();
+    heap_tracking::self_check();
 
     let fixture = tempfile::tempdir().unwrap();
     let paths = [
@@ -93,12 +65,9 @@ fn detail_allocations_do_not_scale_with_candidate_body_size(#[case] size: usize)
         };
         let mut out = Vec::new();
         let mut err = Vec::new();
-        ALLOCATED.store(0, Ordering::Relaxed);
-        ACTIVE.store(true, Ordering::Relaxed);
-
+        let window = heap_tracking::begin();
         let result = progress::run(args, &mut out, &mut err);
-        ACTIVE.store(false, Ordering::Relaxed);
-        let bytes = ALLOCATED.load(Ordering::Relaxed);
+        let bytes = heap_tracking::finish(window).allocated;
         result.unwrap();
         let doc: Value = serde_json::from_slice(&out).unwrap();
 

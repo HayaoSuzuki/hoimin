@@ -1,8 +1,6 @@
 //! Compare production retry order with model histories of injected slice results.
 #[cfg(unix)]
-use super::super::{
-    CleanupCapabilities, JanitorLease, open_owned_directory, open_regular_file_nofollow,
-};
+use super::super::{CleanupCapabilities, lease, open_owned_directory, open_regular_file_nofollow};
 use super::super::{
     DELETING_PREFIX, LEASE_FILE, LEASE_SCHEMA, LeaseMarker, ManagedRootCoordinator, OwnerKind,
     PendingCleanup, ReclaimRemoval, TEST_CLEANUP_SLICE_ENTRIES, create_owned_directory,
@@ -105,8 +103,7 @@ fn make_pending(coordinator: &ManagedRootCoordinator, index: usize) -> PendingCl
     #[cfg(unix)]
     let capabilities = {
         let lease = open_regular_file_nofollow(&root, LEASE_FILE).unwrap();
-        lease.try_lock().unwrap();
-        CleanupCapabilities::for_janitor(JanitorLease(Some(lease)))
+        CleanupCapabilities::with_lease(Some(lease::acquire(lease).unwrap()))
     };
     #[cfg(windows)]
     let capabilities = {

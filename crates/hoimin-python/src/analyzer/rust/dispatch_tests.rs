@@ -95,6 +95,11 @@ fn edits(source: &str, operator: &str) -> Vec<String> {
     "match value:\n case {'key': 1 | 2, **rest}: use(rest)\n",
     "match value:\n case {'key': _, **rest}: use(rest)\n"
 )]
+#[case::nested_mapping_capture(
+    "match_pattern_wildcard",
+    "match value:\n case C(x, data={'id': 1, **rest}): use(x, rest)\n",
+    "match value:\n case C(x, data={'id': _, **rest}): use(x, rest)\n"
+)]
 #[case::class_keyword(
     "match_pattern_wildcard",
     "match value:\n case C(x, point=(1, 2)): use(x)\n",
@@ -151,6 +156,14 @@ fn emits_valid_dispatch_mutation(
 #[case::terminal_capture(
     "match_case_swap",
     "match value:\n case 1: first()\n case otherwise: use(otherwise)\n"
+)]
+#[case::keyword_is_not_a_position(
+    "match_class_position_swap",
+    "match value:\n case C(x, data=y, flag=True): use(x, y)\n"
+)]
+#[case::rest_capture_preserved(
+    "match_pattern_wildcard",
+    "match value:\n case C(data={**rest}): use(rest)\n"
 )]
 #[case::capture_preserved("match_pattern_wildcard", "match value:\n case [C(x)]: use(x)\n")]
 #[case::global_order(

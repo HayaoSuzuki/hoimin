@@ -2283,6 +2283,8 @@ MODELS = (
             "repairsPartialDraftStep",
         ),
         scenario_steps=20,
+        # Apalache startup and TLC together exceeded 20 seconds on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="uploadsDirectoryStep",
         test_suite=(
             "github_release_publication_test.qnt",
@@ -3319,6 +3321,21 @@ MODELS = (
         simulation_only=True,
         simulation_mutant_step="forgetFailureStep",
         test_suite=("environment_disposal_test.qnt", "environment_disposal_test"),
+    ),
+    Model(
+        "managed_root_lease.qnt",
+        "ManagedRootLease",
+        "managed_root_lease",
+        "ManagedCloseOnly",
+        scenarios=("ownerFirstStep", "childFirstStep"),
+        scenario_steps=4,
+        simulation_mutant_step="earlyUnlockStep",
+    ),
+    Model(
+        "requested_heap.qnt",
+        "RequestedHeap",
+        "requested_heap",
+        simulation_mutant_step="processWideStep",
     ),
 )
 

@@ -174,3 +174,37 @@ theorem closing_abandoned_removal_alone_can_leave_a_lock (lease : Lease)
   simp [closeRemoval, removing, locked, inherited, canInspect]
 
 end HoiminOracle.JanitorInspectionLease
+
+namespace HoiminOracle.ManagedLease
+
+/-- The releasing reference is present in addition to these other managed
+    references. Inherited descriptors share the kernel lock but own no work. -/
+def lockedAfterDrop (others : Nat) (inherited explicitUnlock : Bool) : Bool :=
+  let last := others == 0
+  let unlocked := last && explicitUnlock
+  !unlocked && (!last || inherited)
+
+theorem final_drop_allows_inspection (inherited : Bool) :
+    lockedAfterDrop 0 inherited true = false := by
+  simp [lockedAfterDrop]
+
+theorem close_only_blocks_inspection : lockedAfterDrop 0 true false = true := by
+  rfl
+
+theorem surviving_borrower_is_protected (others : Nat) (inherited : Bool) :
+    lockedAfterDrop (others + 1) inherited true = true := by
+  simp [lockedAfterDrop]
+
+/-- A transfer moves the unique managed reference into removal without closing it. -/
+def transfer (children : Nat) (inherited : Bool) : Option JanitorInspectionLease.Lease :=
+  if children = 0 then some ⟨.removal, true, inherited⟩ else none
+
+theorem transfer_requires_exclusive_ownership (children : Nat) (inherited : Bool)
+    (lease : JanitorInspectionLease.Lease) (accepted : transfer children inherited = some lease) :
+    children = 0 ∧ lease.owner = .removal ∧ lease.locked = true ∧ lease.inherited = inherited := by
+  unfold transfer at accepted
+  split at accepted <;> simp_all
+  subst lease
+  exact ⟨rfl, rfl, rfl⟩
+
+end HoiminOracle.ManagedLease

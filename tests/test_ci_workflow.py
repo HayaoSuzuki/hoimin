@@ -546,7 +546,7 @@ def assert_wheel_build(job: dict[str, object], target: str, platform: str) -> st
             '\'export PATH="/opt/hoimin-python/bin:$PATH"\n'
             "maturin build --release --locked --compatibility manylinux2014 "
             f"--no-default-features --target {target} --out target/wheels\n"
-            "cargo install cargo-cyclonedx --version 0.5.7 --locked "
+            "cargo install cargo-cyclonedx --version 0.5.10 --locked "
             "--root /tmp/sbom-tools\n"
             'export PATH="/tmp/sbom-tools/bin:$PATH"\n'
             f"python3 tools/capture_sbom.py --target {target} "
@@ -2920,11 +2920,11 @@ def test_development_guide_updates_pin_and_minimum_version_together() -> None:
         "cargo test -p hoimin-core --features contracts",
         "cargo test -p hoimin-cli --features contracts",
         "uv run --frozen pytest",
-        "uvx maturin build --release",
+        "uvx maturin==1.16.0 build --release --locked",
         "uv sync --frozen --no-install-project",
         "uv run --frozen --no-sync python tests/wheel_smoke.py",
         (
-            "uv run --no-project --python 3.15 --with packaging==26.0 "
+            "uv run --no-project --python 3.15 --with packaging==26.4 "
             "python tests/wheel_smoke.py"
         ),
     ]
@@ -2969,7 +2969,7 @@ def test_wheel_smoke_build_starts_from_an_empty_artifact_directory() -> None:
         'python -c "import shutil; '
         "shutil.rmtree('target/wheels', ignore_errors=True)\""
     )
-    build = "uvx maturin build --release"
+    build = "uvx maturin==1.16.0 build --release --locked"
     smoke = "uv run --frozen --no-sync python tests/wheel_smoke.py"
 
     assert wheel_smoke.index(unit_tests) < wheel_smoke.index(reset)
@@ -3110,19 +3110,19 @@ def test_accepts_updated_matching_maturin_pins(version: str) -> None:
         "latest",
         "v1",
         "v1.15",
-        "v1.15.0",
-        "01.15.0",
+        "v1.16.0",
+        "01.16.0",
         "1.015.0",
-        "1.15.00",
-        "1.15.0rc1",
-        "1.15.0\n",
-        " 1.15.0",
+        "1.16.00",
+        "1.16.0rc1",
+        "1.16.0\n",
+        " 1.16.0",
         "${{ inputs.maturin }}",
         "",
         None,
         True,
         1,
-        ["v1.15.0"],
+        ["v1.16.0"],
     ],
 )
 def test_rejects_invalid_maturin_pins(version: object) -> None:
@@ -3145,12 +3145,12 @@ def test_rejects_invalid_maturin_pins(version: object) -> None:
     [
         None,
         "",
-        "ghcr.io/pyo3/maturin:v1.15.0",
+        "ghcr.io/pyo3/maturin:v1.16.0",
         "ghcr.io/pyo3/maturin:latest",
-        "ghcr.io/pyo3/maturin:v1.15.0@sha256:short",
+        "ghcr.io/pyo3/maturin:v1.16.0@sha256:short",
         "ghcr.io/pyo3/maturin:v9.99.0@sha256:" + "a" * 64,
-        "example.com/pyo3/maturin:v1.15.0@sha256:" + "a" * 64,
-        "ghcr.io/pyo3/maturin:v1.15.0@sha256:" + "G" * 64,
+        "example.com/pyo3/maturin:v1.16.0@sha256:" + "a" * 64,
+        "ghcr.io/pyo3/maturin:v1.16.0@sha256:" + "G" * 64,
     ],
 )
 def test_rejects_unpinned_or_mismatched_linux_maturin_image(image: object) -> None:
@@ -3198,7 +3198,7 @@ def test_rejects_mismatched_maturin_arguments() -> None:
 def test_rejects_mismatched_maturin_extra_input() -> None:
     document = workflow_document(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
     step = named_step(workflow_jobs(document)["windows-wheel"], "Build wheel")
-    mapping(step["env"])["UNEXPECTED_VERSION"] = "1.15.0"
+    mapping(step["env"])["UNEXPECTED_VERSION"] = "1.16.0"
 
     with pytest.raises(AssertionError):
         assert_github_release(yaml.safe_dump(document))

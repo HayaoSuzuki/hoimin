@@ -163,6 +163,10 @@ def test_sbom_preserves_transitive_graph_and_binds_artifact(tmp_path: Path) -> N
         ),
         pytest.param(lambda data: data["dependencies"].pop(), id="node"),
         pytest.param(
+            lambda data: data["dependencies"][3].pop("dependsOn"),
+            id="missing-leaf-edges-after-capture",
+        ),
+        pytest.param(
             lambda data: setitem(data["dependencies"][2], "dependsOn", []), id="orphan"
         ),
         pytest.param(
@@ -240,7 +244,11 @@ def cargo_capture(mocker: MockerFixture) -> Callable[[bytes], Mock]:
         def cyclonedx(root: Path, *_args: str) -> str:
             path = root / "crates/hoimin-cli/hoimin-release-sbom.json"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(raw_bom()))
+            bom = raw_bom()
+            for row in bom["dependencies"]:
+                if not row["dependsOn"]:
+                    del row["dependsOn"]
+            path.write_text(json.dumps(bom))
             for member in ("hoimin-budget-math", "hoimin-core", "hoimin-python"):
                 sidecar = root / "crates" / member / "hoimin-release-sbom.json"
                 sidecar.parent.mkdir(parents=True, exist_ok=True)
@@ -251,7 +259,7 @@ def cargo_capture(mocker: MockerFixture) -> Callable[[bytes], Mock]:
         def command(root: Path, *args: str) -> str:
             handlers = {
                 ("cargo", "cyclonedx", "--version"): lambda *_args: (
-                    "cargo-cyclonedx-cyclonedx 0.5.7"
+                    "cargo-cyclonedx-cyclonedx 0.5.10"
                 ),
                 (
                     "cargo",
@@ -299,7 +307,9 @@ def test_capture_matches_real_generator_version_and_preserves_lock(
 
     capture_sbom.capture(tmp_path, "x86_64-unknown-linux-gnu", output)
 
-    assert json.loads(output.read_text())["bom"]["components"][2]["name"] == "stacker"
+    bom = json.loads(output.read_text())["bom"]
+    assert bom["components"][2]["name"] == "stacker"
+    assert bom["dependencies"] == raw_bom()["dependencies"]
     assert (tmp_path / "Cargo.lock").read_bytes() == before
     workspace = runner.call_args_list[0].args[0]
     assert workspace != tmp_path.resolve()
@@ -452,9 +462,9 @@ def test_sbom_preserves_registry_ruff_identity(tmp_path: Path, crate_name: str) 
         {
             "type": "library",
             "name": crate_name,
-            "version": "0.0.24",
+            "version": "0.0.25",
             "bom-ref": "ast",
-            "purl": f"pkg:cargo/{crate_name}@0.0.24",
+            "purl": f"pkg:cargo/{crate_name}@0.0.25",
             "properties": [{"name": "captured:source", "value": "crates.io"}],
         }
     )
@@ -533,7 +543,7 @@ def test_macos_sbom_environment_matches_actual_build_runner(kind: str) -> None:
             "linux-x86_64",
             "x86_64-unknown-linux-gnu",
             "wheel",
-            "ghcr.io/pyo3/maturin:v1.15.0 (manylinux2014)",
+            "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)",
         ),
     ],
 )
@@ -569,7 +579,7 @@ def test_capture_does_not_reuse_stale_sidecar_when_generator_emits_nothing(
     runner = create_autospec(
         capture_sbom.run,
         side_effect=[
-            "cargo-cyclonedx-cyclonedx 0.5.7",
+            "cargo-cyclonedx-cyclonedx 0.5.10",
             "metadata fixture",
             "",
             "rustc fixture",

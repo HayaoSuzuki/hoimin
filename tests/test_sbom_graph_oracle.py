@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 from typing import TypedDict
 
@@ -119,6 +120,23 @@ def diagnostic(expected: str) -> str:
         "wrong_vendor_count": "missing or duplicate vendored parser",
         "bad_vendor": "missing Ruff provenance",
     }[result]
+
+
+@pytest.mark.parametrize(
+    "lockfile", ["Cargo.lock", "fuzz/Cargo.lock", "formal/quint/connect/Cargo.lock"]
+)
+def test_locked_ruff_crates_match_release_parser(lockfile: str) -> None:
+    with (ROOT / lockfile).open("rb") as stream:
+        packages = tomllib.load(stream)["package"]
+
+    ruff = [
+        (package["name"], package["version"])
+        for package in packages
+        if package["name"].startswith("ruff_")
+    ]
+
+    assert (sbom.PARSER, sbom.RUFF_VERSION) in ruff
+    assert {version for _, version in ruff} == {sbom.RUFF_VERSION}
 
 
 @pytest.mark.parametrize("fixture", graph_cases())

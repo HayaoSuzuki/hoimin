@@ -930,22 +930,6 @@ mod tests {
         let coordinator = ManagedRootCoordinator::open(parent).unwrap();
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
-        // Model the shared file description retained by a concurrently forked child.
-        // Closing the owner's descriptor alone must not establish this fixture's
-        // unlocked premise: the child can hold its copy until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
         let future = std::time::SystemTime::now() + std::time::Duration::from_hours(25);
 
@@ -2327,17 +2311,6 @@ mod tests {
 
         assert_eq!(slice.removed, 1);
         assert!(root.dir.symlink_metadata(super::LEASE_FILE).is_ok());
-        // Model the lease description a parallel fork retains until exec.
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an abandoned root even while the copied descriptor stays open.
-        root.unlock_fixture_lease();
         drop(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2366,6 +2339,10 @@ mod tests {
 
         assert_eq!(report.reclaimed_roots, 0, "{report:?}");
         assert_eq!(report.preserved_roots, 1, "{report:?}");
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(coordinator.dir.symlink_metadata(&deleting).is_ok());
     }
 
@@ -2385,21 +2362,6 @@ mod tests {
         );
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
         assert!(super::deleting_has_only_lease(&root.dir));
-        // Model a parallel test's fork retaining the lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an abandoned, unlocked fixture even while that copy stays open.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2425,21 +2387,6 @@ mod tests {
             super::ClaimResult::Claimed
         );
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
-        // Model a concurrent fork retaining the open file description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an unlocked abandoned root even while the copy remains open.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2476,6 +2423,10 @@ mod tests {
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2693,10 +2644,6 @@ mod tests {
             "cleanup authorization extended the workspace"
         );
         let paths = roots.each_ref().map(|root| root.path().to_owned());
-        for root in &roots {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(roots);
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
         assert_eq!(report.reclaimed_roots, u64::from(authorized), "{report:?}");
@@ -2715,21 +2662,6 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
         root.mark_cleanup_ready().unwrap();
-        // A concurrent fork can retain the shared lease description until exec.
-        // Establish the unlocked premise explicitly instead of relying on close.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2759,45 +2691,8 @@ mod tests {
         assert!(coordinator.dir.symlink_metadata(&deleting).is_err());
     }
 
-    #[tokio::test]
-    async fn live_managed_child_keeps_the_root_lease_after_the_owner_is_dropped() {
-        const COMPLETED: &str = "hoimin managed-child lease assertions completed";
-        const CHILD_MARKER: &str = "HOIMIN_ISOLATED_MANAGED_CHILD_LEASE_TEST";
-        // Other parallel tests can fork while this fixture owns its lease.
-        // Their inherited descriptor retains flock until exec, even after
-        // our last local Arc<File> is dropped. Create the fixture only in
-        // a dedicated process with no unrelated tests spawning children.
-        let output = tokio::process::Command::new(std::env::current_exe().unwrap())
-            .arg("--exact")
-            .arg("workspace::owned::tests::managed_child_lease_isolated_child")
-            .arg("--ignored")
-            .arg("--test-threads=1")
-            .arg("--nocapture")
-            .env(CHILD_MARKER, "1")
-            .kill_on_drop(true)
-            .output();
-        let output = tokio::time::timeout(std::time::Duration::from_secs(30), output)
-            .await
-            .expect("isolated managed-child lease test timed out")
-            .expect("isolated managed-child lease test failed to start");
-        assert!(
-            output.status.success(),
-            "isolated managed-child lease test failed: {}\nstdout:\n{}\nstderr:\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr),
-        );
-        assert!(
-            String::from_utf8_lossy(&output.stdout).contains(COMPLETED),
-            "isolated managed-child lease test did not complete its assertions: {output:?}",
-        );
-    }
-
-    #[tokio::test]
-    #[ignore = "subprocess fixture for managed child lease"]
-    async fn managed_child_lease_isolated_child() {
-        const COMPLETED: &str = "hoimin managed-child lease assertions completed";
-
+    #[test]
+    fn live_managed_child_keeps_the_root_lease_after_the_owner_is_dropped() {
         let parent = tempfile::tempdir().unwrap();
         let parent = Utf8Path::from_path(parent.path()).unwrap();
         let coordinator = ManagedRootCoordinator::open(parent).unwrap();
@@ -2805,6 +2700,8 @@ mod tests {
         let child = root.create_child("worker-").unwrap();
         let published = root.path().to_owned();
         root.mark_cleanup_ready().unwrap();
+        #[cfg(unix)]
+        let _inherited = root.inherited_lease();
         drop(root);
 
         let live = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2817,7 +2714,50 @@ mod tests {
         let settled = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
         assert_eq!(settled.reclaimed_roots, 1, "{settled:?}");
         assert!(!published.exists());
-        println!("{COMPLETED}");
+    }
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::owner_first(include_str!("../../../../formal/quint/traces/managed_root_lease_ownerFirstStep_0.itf.json"))]
+    #[case::child_first(include_str!("../../../../formal/quint/traces/managed_root_lease_childFirstStep_0.itf.json"))]
+    fn quint_managed_lease_release_order(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+
+        let parent = tempfile::tempdir().unwrap();
+        let coordinator =
+            ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
+        let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
+        let competitor = super::open_regular_file_nofollow(&root.dir, LEASE_FILE).unwrap();
+        let mut owner = Some(root);
+        let mut child = None;
+        let mut inherited = None;
+        for state in states(trace) {
+            let s = &state["s"];
+            if s["inherited"] == true && inherited.is_none() {
+                inherited = Some(owner.as_ref().unwrap().inherited_lease());
+            }
+            match number(&s["children"]) {
+                0 => drop(child.take()),
+                1 if child.is_none() => {
+                    child = Some(owner.as_ref().unwrap().create_child("worker-").unwrap());
+                }
+                1 => {}
+                count => panic!("unexpected child count {count}"),
+            }
+            if s["holder"]["tag"] == "Released" {
+                drop(owner.take());
+            }
+            let locked = match competitor.try_lock() {
+                Ok(()) => {
+                    competitor.unlock().unwrap();
+                    false
+                }
+                Err(std::fs::TryLockError::WouldBlock) => true,
+                Err(error) => panic!("probe lease: {error}"),
+            };
+            assert_eq!(locked, s["locked"], "{s}");
+        }
+        assert!(owner.is_none() && child.is_none() && inherited.is_some());
     }
 
     #[test]
@@ -2839,6 +2779,10 @@ mod tests {
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2857,6 +2801,10 @@ mod tests {
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::RetainMarker],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2882,6 +2830,10 @@ mod tests {
 
         assert_eq!(report.reclaimed_roots, 0, "{report:?}");
         assert_eq!(report.preserved_roots, 1, "{report:?}");
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::RetainMarker],
+            1
+        );
         assert!(coordinator.dir.symlink_metadata(&deleting).is_ok());
     }
 
@@ -2911,21 +2863,6 @@ mod tests {
         let run_id = root.run_id.clone();
         let active = format!("{}{}", super::ACTIVE_PREFIX, run_id);
         let staging = format!("{}{}", super::STAGING_PREFIX, run_id);
-        // Model a concurrent fork retaining the shared lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Closing the owner's handle alone does not establish an unlocked fixture.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
         coordinator
             .dir
@@ -3155,25 +3092,10 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let active = format!("{}{}", super::ACTIVE_PREFIX, root.run_id);
         let staging = format!("{}{}", super::STAGING_PREFIX, root.run_id);
-        // Model a parallel test's fork retaining the shared lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
         // A crash closes the process-owned heartbeat capability before the janitor observes
         // the lease-only staging state.
         drop(root.heartbeat.lock().unwrap().take());
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
-        // Establish the abandoned, unlocked fixture even while a fork retains its copy.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
         drop(root);
         coordinator
             .dir
@@ -3206,7 +3128,10 @@ use super::WorkspaceError;
 use hoimin_core::{DiskCleanupStatus, JanitorReason, JanitorScan};
 #[path = "owned/janitor.rs"]
 mod janitor;
+#[path = "owned/lease.rs"]
+mod lease;
 use janitor::{DeletionProgress, ReclaimLedger, retry_deferred};
+use lease::WorkspaceLease;
 
 #[cfg(test)]
 pub(super) use crate::io_faults;
@@ -3578,20 +3503,6 @@ impl Drop for CoordinatorLockGuard<'_> {
     fn drop(&mut self) {
         if self.locked {
             let _ = File::unlock(self.file);
-        }
-    }
-}
-
-#[derive(Default)]
-struct JanitorLease(Option<File>);
-
-impl Drop for JanitorLease {
-    fn drop(&mut self) {
-        #[cfg(unix)]
-        if let Some(lease) = &self.0 {
-            // A fork can leave a copy of this open file description in another
-            // process. Explicitly release the janitor's lock before closing.
-            let _ = File::unlock(lease);
         }
     }
 }
@@ -4696,7 +4607,7 @@ pub(crate) struct ManagedRunRoot {
     coordinator_local_lock: Arc<Mutex<()>>,
     run_id: String,
     owner: OwnerKind,
-    lease: Mutex<Option<Arc<File>>>,
+    lease: Mutex<Option<Arc<WorkspaceLease>>>,
     heartbeat: Mutex<Option<File>>,
     cleanup_slot: Option<(u64, u64)>,
     lifecycle: Arc<Mutex<RootLifecycle>>,
@@ -4779,7 +4690,7 @@ struct StagingPublication<'a> {
 }
 
 struct PreRenamePublication<'a> {
-    lease: File,
+    lease: WorkspaceLease,
     heartbeat: File,
     publish_guard: CoordinatorLockGuard<'a>,
     staging_identity: (u64, u64),
@@ -5083,9 +4994,9 @@ impl ManagedRunRoot {
                 .map_err(|error| WorkspaceError::io("write lease marker", &lease_path, error))?;
             owned_io!("lease.flush", lease.sync_all())
                 .map_err(|error| WorkspaceError::io("flush lease marker", &lease_path, error))?;
-            owned_io!(
+            let lease = owned_io!(
                 "lease.lock",
-                File::try_lock(&lease),
+                lease::acquire(lease),
                 std::fs::TryLockError::Error
             )
             .map_err(|error| WorkspaceError::io("lock lease marker", &lease_path, error))?;
@@ -5386,10 +5297,17 @@ impl ManagedRunRoot {
         &self.path
     }
 
-    #[cfg(test)]
-    pub(crate) fn unlock_fixture_lease(&self) {
+    /// Keep a fork-like duplicate alive without adding a managed child.
+    #[cfg(all(test, unix))]
+    fn inherited_lease(&self) -> File {
         let lease = self.lease.lock().unwrap();
-        File::unlock(lease.as_deref().unwrap()).unwrap();
+        lease.as_deref().unwrap().try_clone().unwrap()
+    }
+
+    /// Leave the directory handle open so fault-injection tests can watch removal.
+    #[cfg(all(test, unix))]
+    fn release_fixture_lease(&self) {
+        drop(self.lease.lock().unwrap().take().unwrap());
     }
 
     #[cfg(test)]
@@ -5504,7 +5422,7 @@ impl ManagedRunRoot {
         let mut child_identity = None;
         #[cfg(windows)]
         let mut shared_dir = None;
-        let construction = (|| -> Result<(Arc<File>, u64), WorkspaceError> {
+        let construction = (|| -> Result<(Arc<WorkspaceLease>, u64), WorkspaceError> {
             let identity = created_identity(&dir)
                 .map_err(|error| WorkspaceError::io("identify managed child", &path, error))?;
             child_identity = Some(identity);
@@ -5706,7 +5624,7 @@ impl ManagedRunRoot {
                 "managed root lease is unavailable",
             )
         })?;
-        let mut lease = match Arc::try_unwrap(lease) {
+        let lease = match Arc::try_unwrap(lease) {
             Ok(lease) => Some(lease),
             Err(shared) => {
                 *lease_slot = Some(shared);
@@ -5717,6 +5635,8 @@ impl ManagedRunRoot {
                 ));
             }
         };
+        #[cfg(windows)]
+        let mut lease = lease;
         #[cfg(windows)]
         let Ok(rename_slot) = self.rename_handle.lock() else {
             *lease_slot = lease.take().map(Arc::new);
@@ -5762,7 +5682,10 @@ impl ManagedRunRoot {
             &self.dir,
             #[cfg(windows)]
             rename_handle,
+            #[cfg(windows)]
             &mut lease,
+            #[cfg(unix)]
+            lease.as_deref(),
             &|| {
                 if records_deleting_state {
                     NamespaceLifecycle::Deleting.store(&self.namespace);
@@ -6605,27 +6528,24 @@ impl ManagedRunRoot {
                     continue;
                 }
             };
-            if let Err(error) = owned_io!(
+            let lease = match owned_io!(
                 "janitor.lease_lock",
-                File::try_lock(&lease),
+                lease::acquire(lease),
                 std::fs::TryLockError::Error
             ) {
-                let reason = if matches!(error, std::fs::TryLockError::WouldBlock) {
-                    JanitorReason::ActiveLease
-                } else {
-                    JanitorReason::LeaseLockFailed
-                };
-                report.hold(index, reason, format!("lease lock for {path}: {error}"));
-                continue;
-            }
-            let mut inspection_lease = JanitorLease(Some(lease));
-            let lease = inspection_lease
-                .0
-                .as_ref()
-                .expect("acquired inspection lease");
+                Ok(lease) => lease,
+                Err(error) => {
+                    let reason = match error {
+                        std::fs::TryLockError::WouldBlock => JanitorReason::ActiveLease,
+                        std::fs::TryLockError::Error(_) => JanitorReason::LeaseLockFailed,
+                    };
+                    report.hold(index, reason, format!("lease lock for {path}: {error}"));
+                    continue;
+                }
+            };
             let marker = match owned_io!(
                 "janitor.lease_read",
-                read_json_file_checked::<LeaseMarker>(lease)
+                read_json_file_checked::<LeaseMarker>(&lease)
             ) {
                 Ok(marker) => marker,
                 Err(error) => {
@@ -6683,7 +6603,7 @@ impl ManagedRunRoot {
             {
                 None
             } else {
-                candidate_is_reclaimable(&candidate, &marker, lease, now, &mut report, &path).err()
+                candidate_is_reclaimable(&candidate, &marker, &lease, now, &mut report, &path).err()
             };
             if let Some(failure) = hold {
                 report.hold(
@@ -6721,6 +6641,8 @@ impl ManagedRunRoot {
                 .take()
                 .expect("coordinator acquired before opening marker");
             let deleting_name = format!("{DELETING_PREFIX}{run_id}");
+            #[cfg(windows)]
+            let mut inspection_lease = Some(lease);
             let claim = claim_managed_child(
                 &coordinator.dir,
                 name,
@@ -6730,7 +6652,10 @@ impl ManagedRunRoot {
                 &candidate,
                 #[cfg(windows)]
                 &candidate,
-                &mut inspection_lease.0,
+                #[cfg(windows)]
+                &mut inspection_lease,
+                #[cfg(unix)]
+                Some(&lease),
                 &|| {},
                 &|| {
                     if elapsed(cleanup_started) < JANITOR_CLEANUP_BUDGET {
@@ -6774,15 +6699,12 @@ impl ManagedRunRoot {
             #[cfg(windows)]
             let capabilities = CleanupCapabilities::claimed(
                 candidate,
-                inspection_lease
-                    .0
-                    .take()
-                    .expect("a successful claim retains its lease capability"),
+                inspection_lease.expect("a successful claim retains its lease capability"),
             );
             #[cfg(unix)]
             let capabilities = {
                 drop(candidate);
-                CleanupCapabilities::for_janitor(inspection_lease)
+                CleanupCapabilities::with_lease(Some(lease))
             };
             record_or_queue_reclaim_removal(
                 &mut report,
@@ -7040,10 +6962,6 @@ fn rollback_published_root(
         let Ok(expected_root_identity) = directory_identity(expected_dir) else {
             return;
         };
-        let Ok(expected_lease) = expected_lease.try_clone() else {
-            return;
-        };
-        let mut expected_lease = Some(expected_lease);
         let Ok(guard) = CoordinatorLockGuard::acquire_until(
             coordinator,
             std::time::Instant::now() + JANITOR_SELECTION_BUDGET,
@@ -7057,7 +6975,7 @@ fn rollback_published_root(
             run_id,
             owner,
             expected_dir,
-            &mut expected_lease,
+            Some(expected_lease),
             &|| {},
             &|| Ok(()),
         );
@@ -7568,14 +7486,19 @@ fn claim_managed_child(
     owner: OwnerKind,
     expected_dir: &cap_std::fs::Dir,
     #[cfg(windows)] rename_handle: &cap_std::fs::Dir,
-    expected_lease: &mut Option<File>,
+    #[cfg(windows)] expected_lease: &mut Option<File>,
+    #[cfg(unix)] expected_lease: Option<&File>,
     on_deleting: &dyn Fn(),
     before_next_operation: &dyn Fn() -> Result<(), WorkspaceError>,
 ) -> Result<ClaimResult, WorkspaceError> {
     before_next_operation()?;
     let lease_path = Utf8PathBuf::from(current_name).join(LEASE_FILE);
+    #[cfg(windows)]
+    let lease = expected_lease.as_ref();
+    #[cfg(unix)]
+    let lease = expected_lease;
     let expected_lease_evidence = inspect_marker_evidence(
-        expected_lease.as_ref().ok_or_else(|| {
+        lease.ok_or_else(|| {
             WorkspaceError::io(
                 "inspect expected lease",
                 &lease_path,
@@ -8024,7 +7947,7 @@ fn reopen_locked_lease(
     {
         return Err(WorkspaceError::InvalidPath { path: lease_path });
     }
-    File::try_lock(&lease)
+    let lease = lease::acquire(lease)
         .map_err(|error| WorkspaceError::io("lock workspace lease", &lease_path, error))?;
     if read_marker_file(&lease).as_ref() != Some(&expected.marker) {
         return Err(WorkspaceError::InvalidPath { path: lease_path });
@@ -8273,9 +8196,7 @@ struct RemovalSlice {
 #[derive(Default)]
 struct CleanupCapabilities {
     progress: DeletionProgress,
-    lease_guard: Option<File>,
-    #[cfg(unix)]
-    janitor_lease: JanitorLease,
+    lease_guard: Option<WorkspaceLease>,
     #[cfg(windows)]
     root_authority: RootCleanupAuthority,
 }
@@ -8294,21 +8215,9 @@ enum RootCleanupAuthority {
 
 impl CleanupCapabilities {
     #[cfg(unix)]
-    fn with_lease(lease_guard: Option<File>) -> Self {
+    fn with_lease(lease_guard: Option<WorkspaceLease>) -> Self {
         Self {
             lease_guard,
-            ..Self::default()
-        }
-    }
-
-    #[cfg(unix)]
-    fn for_janitor(janitor_lease: JanitorLease) -> Self {
-        assert!(
-            janitor_lease.0.is_some(),
-            "a successful claim retains its lease capability"
-        );
-        Self {
-            janitor_lease,
             ..Self::default()
         }
     }
@@ -8324,8 +8233,6 @@ impl CleanupCapabilities {
 
     fn release_lease(&mut self) {
         drop(self.lease_guard.take());
-        #[cfg(unix)]
-        drop(std::mem::take(&mut self.janitor_lease));
     }
 }
 
@@ -9420,7 +9327,7 @@ pub(crate) struct ManagedChild {
     lifecycle: Arc<Mutex<RootLifecycle>>,
     // A detached blocking workspace task may outlive its owner future. Holding the original
     // locked file keeps startup janitors out until that task drops its managed child.
-    lease: Option<Arc<File>>,
+    lease: Option<Arc<WorkspaceLease>>,
     #[cfg(all(test, windows))]
     drop_gate: Option<Arc<ManagedChildDropGate>>,
 }
