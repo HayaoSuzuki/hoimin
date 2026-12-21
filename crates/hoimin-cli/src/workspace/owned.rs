@@ -923,6 +923,18 @@ mod tests {
         );
     }
 
+    // A concurrent fork can keep the lease's open file description alive until
+    // exec. Hold a copy through the scan so a missing unlock fails deterministically.
+    fn abandon_root(root: ManagedRunRoot) -> Option<std::fs::File> {
+        let inherited = cfg!(unix).then(|| {
+            let lease = root.lease.lock().unwrap();
+            lease.as_deref().unwrap().try_clone().unwrap()
+        });
+        root.unlock_fixture_lease();
+        drop(root);
+        inherited
+    }
+
     #[test]
     fn unlocked_lease_with_a_heartbeat_at_least_twenty_four_hours_old_is_reclaimed() {
         let parent = tempfile::tempdir().unwrap();
@@ -930,23 +942,7 @@ mod tests {
         let coordinator = ManagedRootCoordinator::open(parent).unwrap();
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
-        // Model the shared file description retained by a concurrently forked child.
-        // Closing the owner's descriptor alone must not establish this fixture's
-        // unlocked premise: the child can hold its copy until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
         let future = std::time::SystemTime::now() + std::time::Duration::from_hours(25);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
@@ -2327,18 +2323,7 @@ mod tests {
 
         assert_eq!(slice.removed, 1);
         assert!(root.dir.symlink_metadata(super::LEASE_FILE).is_ok());
-        // Model the lease description a parallel fork retains until exec.
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an abandoned root even while the copied descriptor stays open.
-        root.unlock_fixture_lease();
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
@@ -2360,12 +2345,16 @@ mod tests {
                 .unwrap(),
             super::ClaimResult::Claimed
         );
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
         assert_eq!(report.reclaimed_roots, 0, "{report:?}");
         assert_eq!(report.preserved_roots, 1, "{report:?}");
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(coordinator.dir.symlink_metadata(&deleting).is_ok());
     }
 
@@ -2385,22 +2374,7 @@ mod tests {
         );
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
         assert!(super::deleting_has_only_lease(&root.dir));
-        // Model a parallel test's fork retaining the lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an abandoned, unlocked fixture even while that copy stays open.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
@@ -2425,22 +2399,7 @@ mod tests {
             super::ClaimResult::Claimed
         );
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
-        // Model a concurrent fork retaining the open file description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Establish an unlocked abandoned root even while the copy remains open.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
@@ -2470,12 +2429,16 @@ mod tests {
         let coordinator = ManagedRootCoordinator::open(parent).unwrap();
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2487,7 +2450,7 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
         std::fs::write(published.join(super::HEARTBEAT_FILE), b"not json\n").unwrap();
-        drop(root);
+        let _inherited_lease = abandon_root(root);
         let future = std::time::SystemTime::now() + std::time::Duration::from_hours(25);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
@@ -2715,22 +2678,7 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
         root.mark_cleanup_ready().unwrap();
-        // A concurrent fork can retain the shared lease description until exec.
-        // Establish the unlocked premise explicitly instead of relying on close.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
@@ -2833,12 +2781,16 @@ mod tests {
             serde_json::from_slice(&std::fs::read(&ready).unwrap()).unwrap();
         marker["lease_inode"] = serde_json::json!(u64::MAX);
         std::fs::write(&ready, serde_json::to_vec(&marker).unwrap()).unwrap();
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::Young],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2850,13 +2802,17 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let published = root.path().to_owned();
         root.retain().unwrap();
-        drop(root);
+        let _inherited_lease = abandon_root(root);
         let future = std::time::SystemTime::now() + std::time::Duration::from_hours(25);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
 
         assert_eq!(report.reclaimed_roots, 0);
         assert_eq!(report.preserved_roots, 1);
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::RetainMarker],
+            1
+        );
         assert!(published.exists());
     }
 
@@ -2876,12 +2832,16 @@ mod tests {
                 .unwrap(),
             super::ClaimResult::Claimed
         );
-        drop(root);
+        let _inherited_lease = abandon_root(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
 
         assert_eq!(report.reclaimed_roots, 0, "{report:?}");
         assert_eq!(report.preserved_roots, 1, "{report:?}");
+        assert_eq!(
+            report.preserved_by_reason[&hoimin_core::JanitorReason::RetainMarker],
+            1
+        );
         assert!(coordinator.dir.symlink_metadata(&deleting).is_ok());
     }
 
@@ -2893,6 +2853,7 @@ mod tests {
         for _ in 0..257 {
             let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
             root.mark_cleanup_ready().unwrap();
+            root.unlock_fixture_lease();
         }
 
         let first = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
@@ -2911,22 +2872,7 @@ mod tests {
         let run_id = root.run_id.clone();
         let active = format!("{}{}", super::ACTIVE_PREFIX, run_id);
         let staging = format!("{}{}", super::STAGING_PREFIX, run_id);
-        // Model a concurrent fork retaining the shared lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
-        // Closing the owner's handle alone does not establish an unlocked fixture.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
         coordinator
             .dir
             .rename(&active, &coordinator.dir, &staging)
@@ -3155,26 +3101,11 @@ mod tests {
         let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
         let active = format!("{}{}", super::ACTIVE_PREFIX, root.run_id);
         let staging = format!("{}{}", super::STAGING_PREFIX, root.run_id);
-        // Model a parallel test's fork retaining the shared lease description until exec.
-        #[cfg(unix)]
-        let _inherited_lease = root
-            .lease
-            .lock()
-            .unwrap()
-            .as_deref()
-            .unwrap()
-            .try_clone()
-            .unwrap();
         // A crash closes the process-owned heartbeat capability before the janitor observes
         // the lease-only staging state.
         drop(root.heartbeat.lock().unwrap().take());
         root.dir.remove_file(super::HEARTBEAT_FILE).unwrap();
-        // Establish the abandoned, unlocked fixture even while a fork retains its copy.
-        {
-            let lease = root.lease.lock().unwrap();
-            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
-        }
-        drop(root);
+        let _inherited_lease = abandon_root(root);
         coordinator
             .dir
             .rename(&active, &coordinator.dir, &staging)
