@@ -223,7 +223,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -279,24 +279,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -382,7 +389,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -397,14 +404,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
-            "tag": "ReplacementManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
@@ -419,14 +426,14 @@
             }
           },
           "wheel": {
-            "tag": "ReplacementWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -438,24 +445,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -541,7 +555,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -556,14 +570,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
-            "tag": "ReplacementManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
@@ -578,14 +592,14 @@
             }
           },
           "wheel": {
-            "tag": "ReplacementWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -597,24 +611,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -700,7 +721,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -715,14 +736,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
-            "tag": "ReplacementManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
@@ -737,14 +758,14 @@
             }
           },
           "wheel": {
-            "tag": "ReplacementWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -756,24 +777,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -859,7 +887,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -874,14 +902,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
-            "tag": "ReplacementManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
@@ -896,14 +924,14 @@
             }
           },
           "wheel": {
-            "tag": "ReplacementWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -915,24 +943,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1018,7 +1053,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1049,7 +1084,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1062,7 +1097,7 @@
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -1074,24 +1109,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1177,7 +1219,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1208,7 +1250,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1221,7 +1263,7 @@
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -1233,24 +1275,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1336,7 +1385,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1367,7 +1416,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1380,7 +1429,7 @@
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -1392,24 +1441,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1495,7 +1551,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1526,7 +1582,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Draft",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1539,7 +1595,7 @@
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -1551,24 +1607,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1654,7 +1717,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1672,7 +1735,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
@@ -1698,7 +1761,7 @@
           }
         },
         "remoteCommit": {
-          "tag": "CheckoutCommit",
+          "tag": "DifferentCommit",
           "value": {
             "#tup": []
           }
@@ -1710,24 +1773,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1813,7 +1883,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1831,7 +1901,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
@@ -1869,24 +1939,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -1972,7 +2049,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1990,7 +2067,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "manifest": {
@@ -2028,24 +2105,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -2131,7 +2215,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -2162,7 +2246,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2187,24 +2271,31 @@
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "manifest": {
-            "tag": "NoManifest",
+            "tag": "PublishedManifest",
             "value": {
               "#tup": []
             }
           },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           },
           "wheel": {
-            "tag": "NoWheel",
+            "tag": "PublishedWheel",
             "value": {
               "#tup": []
             }
@@ -2321,7 +2412,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2364,7 +2455,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2487,7 +2578,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2530,7 +2621,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2653,7 +2744,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2696,7 +2787,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2819,7 +2910,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2862,7 +2953,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -2985,7 +3076,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3028,7 +3119,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3151,7 +3242,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3194,7 +3285,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3317,7 +3408,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3360,7 +3451,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3483,7 +3574,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3526,7 +3617,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3649,7 +3740,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3692,7 +3783,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3815,7 +3906,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3858,7 +3949,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -3981,7 +4072,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -4024,7 +4115,7 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }

@@ -8,6 +8,14 @@ module ReleaseAdmissionTest {
     .then(assemble).then(prepare).then(assemble).then(prepare).then(assemble).then(assemble)
     .expect(s.assemblyResult == Admitted and s.preparationResult == Admitted and Safety)
 
+  run bothAcceptReorderedTagsTest = init.then(begin({ ...normal, wheels: goodWheels.replaceAt(1, reordered) }))
+    .then(finishAssembly).then(finishPreparation)
+    .expect(s.assemblyResult == Admitted and s.preparationResult == Admitted and Safety)
+
+  run twoLinuxOrdersCannotFillThreeSlotsTest = init.then(begin({ ...normal, wheels: goodWheels.replaceAt(2, reordered) }))
+    .then(assemble).then(assemble).then(assemble).then(finishPreparation)
+    .expect(s.assemblyResult == BadPlatformCount(Linux) and s.preparationResult == WrongWheelInventory and Safety)
+
   run compatibleWheelIsNotTheExactPublishedWheelTest = init.then(begin(alias))
     .then(finishAssembly).then(finishPreparation)
     .expect(s.assemblyResult == Admitted and s.preparationResult == WrongWheelInventory and Safety)
@@ -21,6 +29,14 @@ module ReleaseAdmissionTest {
   run secondCompatibleWheelIsRejectedTest = init.then(begin(repeated))
     .then(assemble).then(assemble).then(assemble).then(finishPreparation)
     .expect(s.assemblyResult == BadPlatformCount(Linux) and s.preparationResult == WrongWheelInventory and Safety)
+
+  run previewAdmitsReorderedLinuxTagsTest = init.then(begin({ ...preview,
+    wheels: preview.wheels.replaceAt(1, { ...reordered, version: Preview }) }))
+    .then(finishAssembly).expect(publishable(s.input) and Safety)
+
+  run previewRejectsCompatibleOnlyBeforeManifestTest = init.then(begin({ ...preview,
+    wheels: preview.wheels.replaceAt(1, { platform: Linux, kind: CompatibleOnly, version: Preview }) }))
+    .then(finishAssembly).expect(s.assemblyResult == Admitted and not(publishable(s.input)) and Safety)
 
   run previewAssemblyDoesNotRequireStableTagTest = init.then(begin(preview)).then(finishAssembly)
     .then(prepare).expect(s.assemblyResult == Admitted and s.preparationResult == InvalidReleaseTag and Safety)

@@ -12,6 +12,25 @@ module PyPIReleaseSourceTest {
     .then(confirmTag(false)).then(stage)
     .expect(s.phase == Staged and Safety)
 
+  action reorderedDownload = all { s' = { ...initialState(ReorderedManifest), remote: reordered } }
+    .then(selectRelease).then(downloaded)
+
+  run reorderedLinuxTagsCanStageTest = reorderedDownload.then(confirm(false)).then(confirmTag(false))
+    .then(stage).expect(s.phase == Staged and s.verifiedSubject == ReorderedWheel and Safety)
+
+  run changedOrderWithSameAssetIdFailsTest = chosen.then(downloaded)
+    .then(changeRemote({ ...original, wheel: ReorderedWheel })).then(confirm(false))
+    .expect(s.phase == Failed and Safety)
+
+  run otherTagOrderInManifestFailsTest = initManual
+    .then(changeRemote({ ...original, wheel: ReorderedWheel })).then(selectRelease).then(downloaded)
+    .then(confirm(false)).then(confirmTag(false)).then(prepareWheel(false))
+    .expect(s.phase == Failed and Safety)
+
+  run otherTagOrderInSubjectFailsTest = reorderedDownload.then(confirm(false)).then(confirmTag(false))
+    .then(prepareWheel(false)).then(beginAttestation(false)).then(verifyAttestation(PublishedWheel))
+    .expect(s.phase == Failed and Safety)
+
   run prereleaseDuringDownloadBlocksStagingTest = chosen.then(changeRemote(prerelease))
     .then(downloaded).then(confirm(false))
     .expect(s.phase == Failed and Safety)

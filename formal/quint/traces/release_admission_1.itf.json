@@ -246,7 +246,125 @@
       },
       "s": {
         "assembly": {
+          "tag": "WheelCounts",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "assembly": {
+          "tag": "WheelCounts",
           "value": {
             "#tup": []
           }
@@ -360,133 +478,15 @@
     },
     {
       "#meta": {
-        "index": 3
+        "index": 4
       },
       "s": {
         "assembly": {
-          "tag": "Starting",
-          "value": {
-            "#tup": []
-          }
-        },
-        "assemblyResult": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "input": {
-          "caseSensitive": true,
-          "release": {
-            "tag": "Published",
-            "value": {
-              "#tup": []
-            }
-          },
-          "supportingAssetsOK": true,
-          "tag": {
-            "tag": "StableTag",
-            "value": {
-              "#tup": []
-            }
-          },
-          "version": {
-            "tag": "Stable",
-            "value": {
-              "#tup": []
-            }
-          },
-          "wheels": [
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "Linux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "MacOS",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          ]
-        },
-        "preparation": {
           "tag": "WheelCounts",
           "value": {
             "#tup": []
           }
         },
-        "preparationResult": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#bigint": "0"
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "assembly": {
-          "tag": "Starting",
-          "value": {
-            "#tup": []
-          }
-        },
         "assemblyResult": {
           "tag": "Pending",
           "value": {
@@ -578,19 +578,19 @@
           ]
         },
         "preparation": {
-          "tag": "Finished",
+          "tag": "MetadataOrAssets",
           "value": {
             "#tup": []
           }
         },
         "preparationResult": {
-          "tag": "Admitted",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "selected": {
-          "#bigint": "0"
+          "#bigint": "1"
         }
       }
     },
@@ -696,19 +696,19 @@
           ]
         },
         "preparation": {
-          "tag": "Finished",
+          "tag": "MetadataOrAssets",
           "value": {
             "#tup": []
           }
         },
         "preparationResult": {
-          "tag": "Admitted",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "selected": {
-          "#bigint": "0"
+          "#bigint": "2"
         }
       }
     },
@@ -814,131 +814,13 @@
           ]
         },
         "preparation": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "preparationResult": {
-          "tag": "Admitted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#bigint": "1"
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "assembly": {
           "tag": "WheelCounts",
           "value": {
             "#tup": []
           }
         },
-        "assemblyResult": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "input": {
-          "caseSensitive": true,
-          "release": {
-            "tag": "Published",
-            "value": {
-              "#tup": []
-            }
-          },
-          "supportingAssetsOK": true,
-          "tag": {
-            "tag": "StableTag",
-            "value": {
-              "#tup": []
-            }
-          },
-          "version": {
-            "tag": "Stable",
-            "value": {
-              "#tup": []
-            }
-          },
-          "wheels": [
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "Linux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "kind": {
-                "tag": "Exact",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "platform": {
-                "tag": "MacOS",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "version": {
-                "tag": "Stable",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          ]
-        },
-        "preparation": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
         "preparationResult": {
-          "tag": "Admitted",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -950,7 +832,7 @@
     },
     {
       "#meta": {
-        "index": 8
+        "index": 7
       },
       "s": {
         "assembly": {
@@ -1050,13 +932,131 @@
           ]
         },
         "preparation": {
-          "tag": "Finished",
+          "tag": "WheelCounts",
           "value": {
             "#tup": []
           }
         },
         "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "assembly": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
           "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "WheelCounts",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
           "value": {
             "#tup": []
           }

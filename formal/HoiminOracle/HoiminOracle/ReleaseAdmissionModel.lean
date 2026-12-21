@@ -128,9 +128,24 @@ def matchingRelease (tag : String) (state : Lean.Json) : Bool :=
 def discoveredWheels (names : List String) (caseSensitive : Bool) : List String :=
   (names.filter (fun name => (if caseSensitive then name else name.toLower).endsWith ".whl")).mergeSort (· ≤ ·)
 
+/-- Tag order may differ across builds. Admission preserves the observed name. -/
+def alternateLinuxWheel (version : String) : String :=
+  s!"hoimin-{version}-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+
+def publishedWheel (version : String) (platform : Platform) (name : String) : Bool :=
+  name == stableWheel version platform ||
+    (platform == .linux && name == alternateLinuxWheel version)
+
 def oneOfEachWheel (version : String) (wheels : List String) : Bool :=
   wheels.length == platforms.length &&
-    platforms.all (fun platform => (wheels.filter (· == stableWheel version platform)).length == 1)
+    platforms.all (fun platform => (wheels.filter (publishedWheel version platform)).length == 1)
+
+/-- Before installing a preview or stable manifest, require the same platform
+    inventory as publication, with the version produced by packaging. -/
+def publishable (version : String) (wheels : List String) : Bool :=
+  match packagingVersion version with
+  | some packaged => oneOfEachWheel packaged wheels
+  | none => false
 
 def prepare (tag : String) (description : Description) (names : List String)
     (caseSensitive := true) : Preparation :=
@@ -145,6 +160,18 @@ def prepare (tag : String) (description : Description) (names : List String)
         if oneOfEachWheel version wheels then .admitted version wheels else .wrongWheelInventory
       else .wrongRelease
     | .decoded _ => .invalidReleaseShape
+
+/-- With matching release metadata, publication of the same stable wheel names
+    cannot fail the inventory check after the assembly gate has passed. -/
+theorem publishable_stable_wheels_pass_preparation (tag version : String) (fields : Std.TreeMap.Raw String Lean.Json compare)
+    (names : List String) (sensitive : Bool) (valid : tagVersion tag = some version)
+    (packaged : packagingVersion version = some version)
+    (published : matchingRelease tag (.obj fields) = true)
+    (approved : publishable version (discoveredWheels names sensitive) = true) :
+    prepare tag (.decoded (.obj fields)) names sensitive =
+      .admitted version (discoveredWheels names sensitive) := by
+  simp [publishable, packaged] at approved
+  simp [prepare, valid, published, approved]
 
 theorem invalid_tag_precedes_metadata_read (tag : String) (description : Description) (names : List String)
     (sensitive : Bool) (invalid : tagVersion tag = none) :
@@ -171,7 +198,7 @@ theorem admitted_requires_release_and_inventory (tag : String) (state : Lean.Jso
 
 theorem admission_requires_one_wheel_for_each_platform (version : String) (wheels : List String)
     (admitted : oneOfEachWheel version wheels = true) :
-    wheels.length = platforms.length ∧ ∀ p ∈ platforms, (wheels.filter (· == stableWheel version p)).length = 1 := by
+    wheels.length = platforms.length ∧ ∀ p ∈ platforms, (wheels.filter (publishedWheel version p)).length = 1 := by
   simpa [oneOfEachWheel, List.all_eq_true] using admitted
 
 theorem exact_false_requires_a_json_boolean (state : Lean.Json) (key : String)
@@ -180,6 +207,18 @@ theorem exact_false_requires_a_json_boolean (state : Lean.Json) (key : String)
   split at accepted
   · assumption
   · contradiction
+
+theorem admitted_linux_name_is_unique (version : String) (wheels : List String)
+    (admitted : oneOfEachWheel version wheels = true) (a b : String)
+    (ha : a ∈ wheels) (hb : b ∈ wheels)
+    (pa : publishedWheel version .linux a = true) (pb : publishedWheel version .linux b = true) :
+    a = b := by
+  obtain ⟨only, h⟩ := List.length_eq_one_iff.mp
+    ((admission_requires_one_wheel_for_each_platform version wheels admitted).2 .linux (by decide))
+  have ma := List.mem_filter.mpr ⟨ha, pa⟩
+  have mb := List.mem_filter.mpr ⟨hb, pb⟩
+  rw [h] at ma mb
+  simp_all
 
 theorem published_platform_tag_is_compatible (platform : Platform) :
     compatiblePlatform platform (publishedTag platform) = true := by
