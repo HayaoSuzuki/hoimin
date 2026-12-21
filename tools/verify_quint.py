@@ -3331,6 +3331,12 @@ MODELS = (
         scenario_steps=4,
         simulation_mutant_step="earlyUnlockStep",
     ),
+    Model(
+        "requested_heap.qnt",
+        "RequestedHeap",
+        "requested_heap",
+        simulation_mutant_step="processWideStep",
+    ),
 )
 
 

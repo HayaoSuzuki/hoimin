@@ -3615,6 +3615,21 @@ regenerate its fixtures when reclaim eligibility or diagnostic precedence change
 cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibility
 ```
 
+## Synchronous heap measurement
+
+`requested_heap.qnt` interleaves one allocation and free on each of two
+threads. The measured thread's live bytes, peak and allocation count must
+match its own phase even when both allocations overlap. `processWideStep`
+demonstrates how a test runner's allocation can change the result.
+
+`HoiminOracle.RequestedHeap` proves that filtering out other threads before
+accounting gives the same result for any event sequence. It models successful
+requests and assumes the counters fit. The Rust probe in `selection_heap`
+overlaps a 4 KiB request with a 1 MiB request on another thread. It checks
+the exact local peak, requested bytes and call count. This probe applies to
+synchronous operations. Process-wide measurements include worker allocations.
+Update the model when changing which requests a measurement includes.
+
 ## Managed root lease
 
 `managed_root_lease.qnt` models one Unix root, up to two managed children,
