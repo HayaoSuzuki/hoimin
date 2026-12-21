@@ -1,6 +1,6 @@
 # Build script inventory
 
-Observed 2026-12-17 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-21 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
@@ -20,6 +20,8 @@ That update kept the same set of packages with build scripts.
 
 The December 17 refresh adds build scripts for `cpufeatures` and `get-size2`
 in both graphs. The main workspace also updates `libsqlite3-sys` to 0.41.0.
+
+The December 21 updates to `cc` and `toml_edit` leave both inventories unchanged.
 
 ## main workspace
 

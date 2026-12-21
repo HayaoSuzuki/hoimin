@@ -29,7 +29,12 @@ cargo update
 cargo update --manifest-path fuzz/Cargo.toml
 ```
 
-Renovate groups ordinary updates in one PR and schedules them on Mondays from
+Renovate uses the same three-day minimum release age for routine updates to
+production and development dependencies. Set `minimumReleaseAge` once at the
+top level of `renovate.json`. Keep manager settings
+and package rules free of overrides.
+
+Renovate groups routine updates in one PR and schedules them on Mondays from
 00:00 to 06:00 Japan time. Standalone lockfile maintenance runs in that window on
 the first Monday of each month. GitHub vulnerability alerts can open separate PRs
 at any time. Builds and CI use `--locked` to reproduce the committed dependency

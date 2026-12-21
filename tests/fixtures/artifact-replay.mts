@@ -1,13 +1,14 @@
 import { URL } from "node:url";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-import ts from "typescript";
+import { transformSync } from "oxc-transform";
 
 // Node cannot erase the enums in the pinned artifact actions.
 function compile(source: string): string {
-  return ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext },
-  }).outputText;
+  // oxlint-disable-next-line node/no-sync -- Node's synchronous load hook needs the transformed source immediately.
+  const { code, errors } = transformSync("artifact.ts", source);
+  assert.deepEqual(errors, []);
+  return code;
 }
 
 function load(url: string): { format: "module"; shortCircuit: true; source: string } {

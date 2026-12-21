@@ -5,16 +5,17 @@
     "#artifact-replay": "./tests/fixtures/artifact-replay.mts"
   },
   "scripts": {
-    "check:ts": "npm run lint:ts && npm run format:ts:check",
+    "check:ts": "tsc --noEmit && npm run lint:ts && npm run format:ts:check && node tests/fixtures/artifact-replay.test.mts",
     "format:ts": "oxfmt --write \"tests/fixtures/**/*.{ts,tsx,mts,cts}\"",
     "format:ts:check": "oxfmt --check \"tests/fixtures/**/*.{ts,tsx,mts,cts}\"",
     "lint:ts": "oxlint --deny-warnings tests/fixtures"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxc-transform": "0.163.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }

@@ -11,7 +11,13 @@ from pathlib import Path
 
 from tools.github_release_tag import check_tag_commit, read_github_object
 from tools.pypi_release import release_wheel_names, sha256
-from tools.release_draft import MANIFEST, is_expected_release, listing_rows
+from tools.release_draft import (
+    MANIFEST,
+    AssetState,
+    is_expected_release,
+    listing_rows,
+    parse_state,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +42,11 @@ def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str,
         ids.add(asset_id)
         if name != MANIFEST and not name.endswith(".whl"):
             continue
-        if name not in expected or name in assets or row.get("state") != "uploaded":
+        if (
+            name not in expected
+            or name in assets
+            or parse_state(AssetState, row.get("state")) is not AssetState.UPLOADED
+        ):
             msg = f"Unexpected, duplicate or incomplete GitHub release asset: {name}"
             raise ValueError(msg)
         digest = row.get("digest")

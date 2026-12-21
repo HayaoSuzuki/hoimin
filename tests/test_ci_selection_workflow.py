@@ -282,10 +282,23 @@ def test_fork_checks_use_read_permissions_without_secrets_or_oidc() -> None:
 
 
 def test_renovate_uses_the_same_three_day_wait_for_all_dependency_types() -> None:
-    renovate = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
+    sections: list[dict[str, object]] = []
+
+    def collect_section(section: dict[str, object]) -> dict[str, object]:
+        sections.append(section)
+        return section
+
+    renovate = json.loads(
+        (ROOT / "renovate.json").read_text(encoding="utf-8"),
+        object_hook=collect_section,
+    )
 
     assert renovate["minimumReleaseAge"] == "3 days"
-    assert all("minimumReleaseAge" not in rule for rule in renovate["packageRules"])
+    assert renovate["internalChecksFilter"] == "strict"
+    # Neither manager settings nor nested package rules may override the default.
+    for section in sections:
+        if section is not renovate:
+            assert "minimumReleaseAge" not in section
 
 
 @pytest.mark.parametrize("name", ["windows-wheel", "linux-wheel", "macos-wheel"])

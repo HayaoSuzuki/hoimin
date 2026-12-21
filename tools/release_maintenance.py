@@ -11,10 +11,12 @@ import sys
 import time
 from collections import Counter
 from datetime import UTC, datetime, timedelta
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from tools.ci_selection import object_mapping
 from tools.pypi_release import release_wheel_names
+from tools.release_draft import AssetState, parse_state
 from tools.release_policy import PLATFORM_NAMES, SEMVER
 
 if TYPE_CHECKING:
@@ -31,6 +33,23 @@ ARCHIVE = re.compile(
 MERGE_REF = re.compile(r"refs/pull/([1-9][0-9]*)/merge")
 MAX_DELETES = 60
 type Row = Mapping[str, object]
+
+
+class RunStatus(Enum):
+    COMPLETED = "completed"
+    QUEUED = "queued"
+    IN_PROGRESS = "in_progress"
+
+
+class RunConclusion(Enum):
+    SUCCESS = "success"
+    FAILURE = "failure"
+    CANCELLED = "cancelled"
+
+
+class PullRequestState(Enum):
+    OPEN = "open"
+    CLOSED = "closed"
 
 
 def identifier(value: object) -> int:
@@ -77,7 +96,8 @@ def complete_release(row: Row, tag: str, now: datetime) -> bool:
     uploaded = [
         str(asset["name"])
         for item in assets
-        if (asset := object_mapping(item))["state"] == "uploaded"
+        if parse_state(AssetState, (asset := object_mapping(item))["state"])
+        is AssetState.UPLOADED
         and re.fullmatch(r"sha256:[0-9a-f]{64}", str(asset.get("digest")))
     ]
     return len(assets) == len(expected) and set(uploaded) == expected
@@ -123,8 +143,8 @@ def archive_ids(
         if run["event"] == "push"
         and run["head_branch"] == "main"
         and run["path"] == ".github/workflows/release.yml"
-        and run["status"] == "completed"
-        and run["conclusion"] == "success"
+        and parse_state(RunStatus, run["status"]) is RunStatus.COMPLETED
+        and parse_state(RunConclusion, run["conclusion"]) is RunConclusion.SUCCESS
         and str(run["head_sha"]) in published
     }
     result = set()
@@ -171,7 +191,9 @@ def main() -> None:
     def merged(number: int) -> bool:
         pr = object_mapping(json.loads(api(f"pulls/{number}")))
         return (
-            pr["number"] == number and pr["merged"] is True and pr["state"] == "closed"
+            pr["number"] == number
+            and pr["merged"] is True
+            and parse_state(PullRequestState, pr["state"]) is PullRequestState.CLOSED
         )
 
     def retire(resource: str, ids: set[int]) -> None:

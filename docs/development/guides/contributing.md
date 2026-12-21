@@ -891,8 +891,8 @@ Prefer TypeScript for new Node-based test fixtures. Use `.mts` for standalone
 ES modules that Node 26 can execute with native type stripping.
 The artifact replay fixtures import `#artifact-replay` through the root
 `package.json` mapping to `tests/fixtures/artifact-replay.mts`. They use it to
-compile the pinned GitHub Actions sources because they contain TypeScript
-enums. Run the root `npm ci` command below before those replays.
+transform the pinned GitHub Actions sources with `oxc-transform` because they
+contain TypeScript enums. Run the root `npm ci` command below before those replays.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -900,8 +900,9 @@ npm run check:ts
 npm run format:ts
 ```
 
-`check:ts` runs Oxlint with type-aware rules and strict TypeScript compiler
-diagnostics, then runs Oxfmt in read-only mode. The TypeScript fixtures use
+`check:ts` runs TypeScript with `--noEmit`, Oxlint with type-aware rules, and
+Oxfmt in read-only mode. It also checks that the replay helper executes an
+enum and rejects invalid TypeScript syntax. The TypeScript fixtures use
 the correctness, suspicious, pedantic, performance, style, restriction, and
 nursery rule groups, with the Node, import, and promise plugins enabled.
 The fixtures can import Node built-ins and use top-level `await`.

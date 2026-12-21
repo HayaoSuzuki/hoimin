@@ -6,10 +6,12 @@ import base64
 import json
 import sys
 import zipfile
+from enum import Enum
 from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
+from github_release_gh_fixture import AssetState, TagObservation
 from test_pypi_provenance import recorded_bundle
 
 from tools import pypi_provenance
@@ -20,6 +22,32 @@ RELEASES = "repos/HayaoSuzuki/hoimin/releases"
 FIRST_ASSET_ID = 101
 TAG_OBJECT = "a" * 40
 GIT = "repos/HayaoSuzuki/hoimin/git"
+
+
+class SourceSnapshot(Enum):
+    CURRENT = "current"
+    REPLACEMENT = "replacement"
+    DIFFERENT_ASSET = "different_asset"
+    MISSING_ASSET = "missing_asset"
+    DUPLICATE_ID = "duplicate_id"
+    DIFFERENT_DIGEST = "different_digest"
+    NO_DIGESTS = "no_digests"
+    PRERELEASE = "prerelease"
+    DRAFT = "draft"
+    WRONG_RELEASE = "wrong_release"
+    RETAGGED = "retagged"
+    UNAVAILABLE = "unavailable"
+
+
+class WheelChange(Enum):
+    NONE = "none"
+    AFTER_PREPARATION = "after_preparation"
+    WHILE_FETCHING_ATTESTATION = "while_fetching_attestation"
+
+
+class Transfer(Enum):
+    CURRENT = "current"
+    CORRUPT = "corrupt"
 
 
 def replace_wheel(wheel: Path) -> None:
@@ -67,14 +95,17 @@ def stage(arguments: list[str]) -> None:
     fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
     stage_wheels = pypi_provenance.stage
     prepare_wheels = pypi_provenance.prepare_wheels
-    change = fixture["prepared_wheel_change"]
+    change = WheelChange(fixture["prepared_wheel_change"])
 
     def change_prepared_wheel(
         tag: str, release_json: Path, assets: Path, output: Path, **kwargs: str | None
     ) -> dict[str, str]:
         checksums = prepare_wheels(tag, release_json, assets, output, **kwargs)
-        if change == "after_preparation":
-            replace_wheel(min(output.glob("*.whl")))
+        match change:
+            case WheelChange.AFTER_PREPARATION:
+                replace_wheel(min(output.glob("*.whl")))
+            case WheelChange.NONE | WheelChange.WHILE_FETCHING_ATTESTATION:
+                pass
         return checksums
 
     def stage_after_download(
@@ -101,7 +132,7 @@ def stage(arguments: list[str]) -> None:
             "run_gh",
             side_effect=partial(
                 signature_service,
-                replace_during_lookup=change == "while_fetching_attestation",
+                replace_during_lookup=change is WheelChange.WHILE_FETCHING_ATTESTATION,
             ),
         ),
         patch.object(pypi_provenance.Attestation, "verify"),
@@ -109,92 +140,106 @@ def stage(arguments: list[str]) -> None:
         pypi_provenance.main()
 
 
-def snapshot(scenario: str) -> dict[str, object]:
-    first_id = FIRST_ASSET_ID + 100 if scenario == "replacement" else FIRST_ASSET_ID
+def first_asset_id(scenario: SourceSnapshot) -> int:
+    match scenario:
+        case SourceSnapshot.REPLACEMENT:
+            return FIRST_ASSET_ID + 100
+        case _:
+            return FIRST_ASSET_ID
+
+
+def snapshot_assets(scenario: SourceSnapshot) -> list[dict[str, object]]:
+    first_id = first_asset_id(scenario)
     rows: list[dict[str, object]] = [
         {
             "id": index,
             "name": path.name,
-            "state": "uploaded",
+            "state": AssetState.UPLOADED.value,
             "digest": f"sha256:{sha256(path)}",
         }
         for index, path in enumerate(sorted(Path("fixture-assets").iterdir()), first_id)
     ]
+    match scenario:
+        case SourceSnapshot.DIFFERENT_ASSET:
+            rows[0]["id"] = 1101
+        case SourceSnapshot.MISSING_ASSET:
+            rows.pop()
+        case SourceSnapshot.DUPLICATE_ID:
+            rows[-1]["id"] = rows[0]["id"]
+        case SourceSnapshot.DIFFERENT_DIGEST:
+            rows[0]["digest"] = "sha256:" + "0" * 64
+        case SourceSnapshot.NO_DIGESTS:
+            for row in rows:
+                row["digest"] = None
+        case _:
+            pass
+    return rows
+
+
+def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
     record: dict[str, object] = {
         "id": 42,
         "tag_name": "v1.2.3",
-        "draft": False,
-        "prerelease": False,
-        "assets": rows,
+        "draft": scenario is SourceSnapshot.DRAFT,
+        "prerelease": scenario is SourceSnapshot.PRERELEASE,
+        "assets": snapshot_assets(scenario),
     }
-    status = {
-        "prerelease": {"prerelease": True},
-        "draft": {"draft": True},
-        "wrong_release": {"id": 99},
-        "retagged": {"tag_name": "v1.2.4"},
-    }
-    if scenario in status:
-        record.update(status[scenario])
-        return record
     match scenario:
-        case "different_asset":
-            rows[0]["id"] = 1101
-        case "missing_asset":
-            rows.pop()
-        case "duplicate_id":
-            rows[-1]["id"] = rows[0]["id"]
-        case "different_digest":
-            rows[0]["digest"] = "sha256:" + "0" * 64
-        case "no_digests":
-            for row in rows:
-                row["digest"] = None
-        case "current" | "replacement":
-            pass
+        case SourceSnapshot.WRONG_RELEASE:
+            record["id"] = 99
+        case SourceSnapshot.RETAGGED:
+            record["tag_name"] = "v1.2.4"
+        case SourceSnapshot.UNAVAILABLE:
+            sys.exit(1)
         case _:
-            msg = f"Unexpected release scenario: {scenario}"
-            raise ValueError(msg)
+            pass
     return record
+
+
+def emit_source_tag(remote_tag: TagObservation, fixture: dict[str, object]) -> None:
+    match remote_tag:
+        case TagObservation.UNAVAILABLE:
+            sys.exit(1)
+        case TagObservation.ANNOTATED:
+            kind, commit = "tag", TAG_OBJECT
+        case TagObservation.CURRENT:
+            kind, commit = "commit", fixture["checkout_commit"]
+        case TagObservation.MOVED:
+            kind, commit = "commit", fixture["other_commit"]
+        case TagObservation.INVALID:
+            kind, commit = "commit", None
+    sys.stdout.write(
+        json.dumps(
+            {
+                "ref": "refs/tags/v1.2.3",
+                "object": {"type": kind, "sha": commit},
+            }
+        )
+    )
 
 
 def github(arguments: list[str]) -> None:
     with Path("github-calls.jsonl").open("a") as output:
         output.write(json.dumps(arguments) + "\n")
     fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
-    initial, final = str(fixture["initial"]), str(fixture["final"])
+    initial = SourceSnapshot(fixture["initial"])
+    final = SourceSnapshot(fixture["final"])
+    remote_tag = TagObservation(fixture["remote_tag"])
     match arguments:
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{RELEASES}/tags/v1.2.3"
         ):
             sys.stdout.write(json.dumps(snapshot(initial)))
         case ["api", "--method", "GET", endpoint] if endpoint == f"{RELEASES}/42":
-            if final == "unavailable":
-                sys.exit(1)
             sys.stdout.write(json.dumps(snapshot(final)))
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/ref/tags/v1.2.3"
         ):
-            remote_tag = fixture["remote_tag"]
-            if remote_tag == "unavailable":
-                sys.exit(1)
-            commit = {
-                "current": fixture["checkout_commit"],
-                "moved": fixture["other_commit"],
-                "annotated": TAG_OBJECT,
-                "invalid": None,
-            }[str(remote_tag)]
-            kind = "tag" if remote_tag == "annotated" else "commit"
-            sys.stdout.write(
-                json.dumps(
-                    {
-                        "ref": "refs/tags/v1.2.3",
-                        "object": {"type": kind, "sha": commit},
-                    }
-                )
-            )
+            emit_source_tag(remote_tag, fixture)
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/tags/{TAG_OBJECT}"
         ):
-            assert fixture["remote_tag"] == "annotated"
+            assert remote_tag is TagObservation.ANNOTATED
             sys.stdout.write(
                 json.dumps(
                     {
@@ -214,15 +259,15 @@ def github(arguments: list[str]) -> None:
             assert endpoint.startswith(f"{RELEASES}/assets/"), arguments
             asset_id = int(endpoint.removeprefix(f"{RELEASES}/assets/"))
             paths = sorted(Path("fixture-assets").iterdir())
-            first_id = (
-                FIRST_ASSET_ID + 100 if initial == "replacement" else FIRST_ASSET_ID
-            )
-            offset = asset_id - first_id
+            offset = asset_id - first_asset_id(initial)
             assert offset in range(len(paths))
             path = paths[offset]
             original = path.read_bytes()
-            if fixture["transfer"] == "corrupt" and asset_id == FIRST_ASSET_ID:
-                original += b"unexpected bytes"
+            match Transfer(fixture["transfer"]):
+                case Transfer.CORRUPT if asset_id == FIRST_ASSET_ID:
+                    original += b"unexpected bytes"
+                case Transfer.CURRENT | Transfer.CORRUPT:
+                    pass
             sys.stdout.buffer.write(original)
         case _:
             msg = f"Unexpected GitHub request: {arguments}"
