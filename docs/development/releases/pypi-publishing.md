@@ -15,6 +15,12 @@ The previous `publish-pypi.yml` manual entry point is retired.
 1. On a `main` push, `release.yml` calls CI from the same commit. It verifies
    that the SHA is the merge commit of a merged PR, then builds, validates and
    publishes the GitHub Release.
+   Both PR previews and stable builds check the assembled wheels before
+   installing the manifest. Signing repeats the check. Each platform must
+   have exactly one `py3-none` wheel for the build version.
+   The Linux wheel must list `manylinux2014_x86_64` and
+   `manylinux_2_17_x86_64` once each, in either order. Two Linux filenames
+   for the same release fail this check.
    `release.yml` signs the existing complete asset inventory and separately signs
    each of the three wheels with a single-subject SLSA statement.
    Keeping `release.yml` as the top-level workflow gives the certificates the
@@ -30,7 +36,9 @@ The previous `publish-pypi.yml` manual entry point is retired.
    still points to the supplied commit before downloading any wheels or
    `SHA256SUMS`. It downloads them by GitHub asset ID and rereads the same release
    by ID and requires the expected tag, published full-release status, and the
-   same required asset IDs. It checks any digests GitHub supplies and resolves
+   same required filenames and asset IDs. The exact Linux filename must match
+   the manifest and the attestation subject throughout the run.
+   It checks any digests GitHub supplies and resolves
    the current Git tag, including any annotated tag objects, to the same commit
    that the workflow selected from its checkout. It checks the SHA-256 of the
    downloaded manifest before using its contents to verify the wheels. It then
@@ -172,7 +180,18 @@ A workflow/code fix requires a new manual dispatch on updated `main` because
 GitHub Re-run retains the original workflow revision. Manual recovery fetches
 original build bundles from GitHub's attestation service, so it does not depend
 on a seven-day Actions artifact. It neither rebuilds nor relabels wheels.
-Concurrent uploads are serialized per index and version; different release
+For recovery after a filename validation failure, use the tag, commit and
+manifest digest from the original dispatch. After confirming the intended
+production release, run the following with those values. This starts with
+TestPyPI and verifies it before uploading to PyPI.
+
+```sh
+gh workflow run release.yml --repo HayaoSuzuki/hoimin --ref main \
+  -f pypi_tag="${TAG:?}" -f pypi_commit="${COMMIT:?}" \
+  -f pypi_manifest_sha256="${MANIFEST_SHA256:?}" -f pypi_production=true
+```
+
+Concurrent uploads are serialized per index and version. Different release
 versions do not replace each other's pending uploads.
 
 ## Verify a downloaded release
