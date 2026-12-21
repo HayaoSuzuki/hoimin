@@ -12,7 +12,7 @@ use hoimin_core::{
     RunState, StartRequested, TargetSlice, TargetsResolved, WorkerCreated, WorkerReset, transition,
 };
 
-#[path = "support/worker_heap.rs"]
+#[path = "support/requested_heap.rs"]
 mod worker_heap;
 
 #[global_allocator]
@@ -376,9 +376,9 @@ fn heap_window_enforces_exclusive_allocation_and_peak_bounds(
     #[case] expected: bool,
 ) {
     let measured = worker_heap::Measurement {
-        retained_delta: 0,
         peak_delta,
         allocated,
+        ..worker_heap::Measurement::default()
     };
 
     let actual = check_window("boundary-probe", &measured);

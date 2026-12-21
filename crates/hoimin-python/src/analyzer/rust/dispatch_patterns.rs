@@ -4,7 +4,7 @@ use super::super::{
     TokenKind, Visitor, byte_range, selected_source_start, visitor,
 };
 use super::valid_bindings;
-use ruff_python_ast::MatchCase;
+use ruff_python_ast::{MatchCase, PatternOrKeyword};
 
 impl<F: Fn() -> bool> AstCandidateCollector<'_, F> {
     pub(super) fn collect_case_wildcards(&mut self, case: &MatchCase) {
@@ -134,27 +134,29 @@ struct WildcardSites<'c, 'case, 'source, F> {
 
 impl<'ast, F: Fn() -> bool> Visitor<'ast> for WildcardSites<'_, '_, '_, F> {
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
-        let children = match pattern {
-            Pattern::MatchSequence(node) => node.patterns.as_slice(),
-            Pattern::MatchMapping(node) => node.patterns.as_slice(),
-            Pattern::MatchClass(node) => {
-                for keyword in &node.arguments.keywords {
-                    if self.collector.check_cancelled() {
-                        return;
-                    }
-                    self.collector.weaken_pattern(&keyword.pattern, self.case);
-                }
-                node.arguments.patterns.as_slice()
-            }
-            _ => &[],
-        };
-        for child in children {
+        let mut weaken = |child: &Pattern| {
             if self.collector.check_cancelled() {
-                return;
+                return false;
             }
             self.collector.weaken_pattern(child, self.case);
-        }
-        if !self.collector.check_cancelled() {
+            true
+        };
+        let complete = match pattern {
+            Pattern::MatchSequence(node) => node.patterns.iter().all(weaken),
+            Pattern::MatchMapping(node) => node.key_pattern_pairs().all(|(_, child)| weaken(child)),
+            Pattern::MatchClass(node) => node
+                .arguments
+                .items
+                .iter()
+                .filter_map(|item| match item {
+                    PatternOrKeyword::Keyword(kw) => Some(&kw.pattern),
+                    PatternOrKeyword::Pattern(_) => None,
+                })
+                .chain(node.arguments.iter_positionals())
+                .all(weaken),
+            _ => true,
+        };
+        if complete && !self.collector.check_cancelled() {
             visitor::walk_pattern(self, pattern);
         }
     }

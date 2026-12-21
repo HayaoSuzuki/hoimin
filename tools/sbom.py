@@ -36,8 +36,8 @@ KINDS = ("standalone", "wheel")
 SCOPE = "Cargo normal and build dependencies; excludes dev/fuzz and OS libraries"
 REPOSITORY = "https://github.com/HayaoSuzuki/hoimin"
 PARSER = "ruff_python_parser"
-RUFF_VERSION = "0.0.24"
-UPSTREAM = "68ee7e86ace3143d849d0b76b1e62da668a8dc91"
+RUFF_VERSION = "0.0.25"
+UPSTREAM = "9c57bfb5156c57d704518ceee4fbbc39545a5ace"
 SBOM_STAGE_MARKER = ".hoimin-release-sbom"
 
 
@@ -57,7 +57,7 @@ def environment(platform: str, kind: str) -> str:
         return (
             "ubuntu-22.04"
             if kind == "standalone"
-            else "ghcr.io/pyo3/maturin:v1.15.0 (manylinux2014)"
+            else "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)"
         )
     return "windows-latest" if platform == "windows-x86_64" else "macos-26"
 
@@ -215,7 +215,7 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
         require(isinstance(data["metadata"]["tools"], list), "wrong generator format")
         require(
             any(
-                t.get("name") == "cargo-cyclonedx" and t.get("version") == "0.5.7"
+                t.get("name") == "cargo-cyclonedx" and t.get("version") == "0.5.10"
                 for t in data["metadata"]["tools"]
             ),
             "wrong generator",
@@ -283,7 +283,7 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             )
             component["pedigree"] = {
                 "notes": (
-                    "Ruff parser crate 0.0.24 with a standalone manifest; "
+                    f"Ruff parser crate {RUFF_VERSION} with a standalone manifest; "
                     "parser retains hoimin stack growth, interpolation recovery "
                     "and iterative cleanup changes. "
                     "See pinned README.hoimin.md."

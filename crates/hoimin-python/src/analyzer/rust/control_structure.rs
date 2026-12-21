@@ -4,7 +4,7 @@ use super::{
     AstCandidateCollector, HashSet, MutationOperator, Pattern, Ranged, TextRange, TokenKind,
     byte_range, selected_source_start,
 };
-use ruff_python_ast::{MatchCase, PatternMatchOr, StmtMatch, StmtTry};
+use ruff_python_ast::{MatchCase, PatternMatchOr, PatternOrKeyword, StmtMatch, StmtTry};
 use ruff_text_size::TextSize;
 
 #[path = "dispatch.rs"]
@@ -317,22 +317,22 @@ fn valid_bindings<'a>(
                     .all(|p| valid_bindings(p, names, cancelled))
         }
         Pattern::MatchMapping(p) => {
-            super::mapping_keys::distinct_literals(&p.keys, cancelled)
-                && p.rest.as_ref().is_none_or(|name| bind(names, name))
-                && p.patterns
-                    .iter()
-                    .all(|p| valid_bindings(p, names, cancelled))
+            super::mapping_keys::distinct_literals(
+                p.key_pattern_pairs().map(|(key, _)| key),
+                cancelled,
+            ) && p.find_rest().is_none_or(|name| bind(names, name))
+                && p.key_pattern_pairs()
+                    .all(|(_, child)| valid_bindings(child, names, cancelled))
         }
         Pattern::MatchClass(p) => {
             let mut keywords = HashSet::new();
-            p.arguments
-                .patterns
-                .iter()
-                .all(|p| valid_bindings(p, names, cancelled))
-                && p.arguments.keywords.iter().all(|kw| {
+            p.arguments.items.iter().all(|item| match item {
+                PatternOrKeyword::Pattern(child) => valid_bindings(child, names, cancelled),
+                PatternOrKeyword::Keyword(kw) => {
                     keywords.insert(kw.attr.as_str())
                         && valid_bindings(&kw.pattern, names, cancelled)
-                })
+                }
+            })
         }
         Pattern::MatchOr(p) => {
             let mut expected = None;

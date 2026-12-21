@@ -402,7 +402,7 @@ fn janitor_identity_inspection_failure_retains_ready_root_and_retry_reclaims_it(
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm("janitor.candidate_identity");
 
@@ -572,7 +572,7 @@ fn retain_marker_inspection_error_never_reclaims_a_retained_cleanup_ready_root()
         .unwrap();
     root.retain().unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm("janitor.retain_stat");
 
@@ -630,7 +630,7 @@ fn janitor_lease_and_claim_io_failures_hold_the_root_and_release_locks_for_retry
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.dir.write("payload", b"preserved").unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm(point);
 
@@ -666,7 +666,7 @@ fn invalid_ready_io_evidence_falls_back_to_young_heartbeat_without_deleting_the_
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm(point);
 
@@ -808,7 +808,10 @@ fn janitor_lease_retry_child() {
     } else {
         root.path.clone()
     };
-    root.unlock_fixture_lease();
+    // The first scan must acquire the lease even while another process
+    // holds the original owner's open file description.
+    let _inherited_owner = ForkedLease::start().unwrap();
+    root.release_fixture_lease();
     let future = SystemTime::now() + Duration::from_hours(25);
 
     let child = Rc::new(Cell::new(None));
@@ -921,7 +924,7 @@ fn cursor_read_failures_prevent_selection_without_mutating_any_root(#[case] poin
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let before = fs::read(coordinator.path.join(COORDINATOR_FILE)).unwrap();
 
     let fault = io_faults::arm(point);
@@ -960,7 +963,7 @@ fn cursor_persistence_failure_keeps_the_selected_root_cleanup_and_valid_slot_sta
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm(point);
 
@@ -1078,7 +1081,7 @@ fn retain_stat_error_reports_uncertainty_until_a_clean_absence_observation() {
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm("janitor.retain_stat");
 
@@ -1981,7 +1984,7 @@ fn deleting_probe_error_is_reported_before_preserving_the_unverified_root(
     let deleting_name = format!("{DELETING_PREFIX}{}", root.run_id);
     let deleting_path = coordinator.path.join(&deleting_name);
     fs::rename(&root.path, &deleting_path).unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
 
     let fault = io_faults::arm(point);
 
@@ -2618,7 +2621,7 @@ fn janitor_budget_expiration_during_claim_preserves_active_payload_and_lease_for
     root.dir.write("payload", b"keep-before-claim").unwrap();
     root.mark_cleanup_ready().unwrap();
     let lease_bytes = root.dir.read(LEASE_FILE).unwrap();
-    root.unlock_fixture_lease();
+    root.release_fixture_lease();
     let expired = std::rc::Rc::new(std::cell::Cell::new(false));
     let boundary_expired = std::rc::Rc::clone(&expired);
 

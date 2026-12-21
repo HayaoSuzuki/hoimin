@@ -22,7 +22,7 @@ LATE_LOCK = b"lock written by surviving Cargo process\n"
 FAKE_CARGO = """\
 #!/bin/sh
 case "$*" in
-  'cyclonedx --version') printf '%s\\n' 'cargo-cyclonedx-cyclonedx 0.5.7' ;;
+  'cyclonedx --version') printf '%s\\n' 'cargo-cyclonedx-cyclonedx 0.5.10' ;;
   'metadata '*) exit 0 ;;
   'cyclonedx '*)
     if [ "$SBOM_ROLE" = retry ]; then

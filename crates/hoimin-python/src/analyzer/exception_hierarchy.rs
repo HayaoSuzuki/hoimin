@@ -388,23 +388,8 @@ impl<'a> Visitor<'a> for Bindings {
         self.visit_body(&handler.body);
     }
     fn visit_pattern(&mut self, pattern: &'a Pattern) {
-        match pattern {
-            Pattern::MatchAs(p) => {
-                if let Some(name) = &p.name {
-                    self.names.insert(name.to_string());
-                }
-            }
-            Pattern::MatchStar(p) => {
-                if let Some(name) = &p.name {
-                    self.names.insert(name.to_string());
-                }
-            }
-            Pattern::MatchMapping(p) => {
-                if let Some(name) = &p.rest {
-                    self.names.insert(name.to_string());
-                }
-            }
-            _ => {}
+        if let Some(name) = pattern.capture_name() {
+            self.names.insert(name.to_string());
         }
         visitor::walk_pattern(self, pattern);
     }

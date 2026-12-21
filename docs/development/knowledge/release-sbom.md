@@ -6,24 +6,24 @@ status: draft
 sources:
 - id: ruff-parser-snapshot
   resource: ../../../vendor/ruff_python_parser/README.hoimin.md
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
-  working_tree: modified
-  sha256: 09e7b4903b08c4757a8a78149fc4b7c7ecf9ec19ff75541ff18491b1cd6ea399
+  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  working_tree: clean
+  sha256: 02dba192b975933f6a64c7f0fbaf1e258d5a2dc3c6acd5ac7aa9f119da0b191f
 - id: ruff-parser-sbom
   resource: ../../../tools/sbom.py
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
-  working_tree: modified
-  sha256: 712509cedb023e90ed8cb5823b277adddcc276566c0b947c04e770e66c2b17f7
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  working_tree: clean
+  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
 - id: current-macos-workflow
   resource: ../../../.github/workflows/release.yml
-  revision: 873f5296c41787be6c386733a6bdcdcfe1361fcf
-  working_tree: modified
-  sha256: 9a67af1739a1a0a8e1901260939fa7929ff8f76e90e49e21596996a704993c2c
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  working_tree: clean
+  sha256: 05bea3939ac90be9a6dc1e57ac691302b21d34ac3830c7b123d71120f05a768e
 - id: current-macos-validator
   resource: ../../../tools/sbom.py
-  revision: 873f5296c41787be6c386733a6bdcdcfe1361fcf
-  working_tree: modified
-  sha256: 265cc6db3c3ff186553221a54bc964b51f932e1c647f4f4bc4545c6ae78c9fea
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  working_tree: clean
+  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
 - id: issues-992-998-sdist-config
   resource: ../../../pyproject.toml
   revision: a8578a958702c8889dd8ad37ca813a09fe59b6a2
@@ -36,14 +36,14 @@ sources:
   sha256: 13c574d05fa0bf1f1922924a96a3f17a5131a508fb064723230932e88367bf6a
 - id: issues-992-998-sbom-validator
   resource: ../../../tools/sbom.py
-  revision: a8578a958702c8889dd8ad37ca813a09fe59b6a2
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: 212a2ce81a4a4c1ca0fac063b4155e2eb81ca9c45fe3e563741b89f3a0dac7dd
+  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
 - id: issues-992-998-sbom-capture
   resource: ../../../tools/capture_sbom.py
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: c6bd0663352ac0ccf8f5b5f718293c7d5fc4fa0f8f62148095337a328c2abf4f
+  sha256: 5a4e2d078282fbf2a930d4b77535b0ce6f8906dba2c26aff60a5d1675126f5bf
 - id: ci
   resource: ../ci/index.md
   revision: 46ef6b9ef240ce644a11a5ab03f82c69b79f2afd
@@ -51,9 +51,9 @@ sources:
   sha256: a17fa37454e672512a1ccb3a8649783a89c9edd99b63da4679fe77a29228d96d
 - id: release
   resource: ../releases/index.md
-  revision: a8578a958702c8889dd8ad37ca813a09fe59b6a2
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: 803b0d8486e5f2a32bd364cdfb04aadc3f79e1c8bf0c268e70bd71a69fa04e20
+  sha256: fac5d7ac6b138b8321c7ee00fe44679313382e95858ee0a454e106d223191890
 - id: design
   resource: ../work/designs/2026-10-10-issue-741-sbom-design.md
   working_tree: untracked
@@ -82,16 +82,17 @@ runner is not the environment that produced the artifact.[^current-macos-workflo
 
 The shipping graph contains exactly one `hoimin-budget-math`, one `hoimin-core` and one `hoimin-python`
 component, each matching the CLI root version. Missing, duplicate and mismatched
-internal components fail validation. Capture removes generator sidecars for all
-four shipping workspace members before generation and in final cleanup,
-including when generation changes the lockfile and output is rejected. The
-original lockfile is restored before that rejection.[^issues-992-998-sbom-validator][^issues-992-998-sbom-capture]
+internal components fail validation. Capture runs `cargo-cyclonedx 0.5.10`
+in a private workspace and rejects a changed lockfile. The generator omits
+empty dependency lists. Capture restores `dependsOn: []` on those rows before
+validation. Every component must still have a dependency row and be reachable
+from the root.[^issues-992-998-sbom-validator][^issues-992-998-sbom-capture]
 
 # Publication conditions and provenance
 
 Before generating SHA256SUMS, reject missing required SBOMs, schema violations, metadata mismatches, and inconsistent graph references. PRs changing distribution inputs and manual runs also validate the aggregate artifact.[^ci] Preserve existing protection of published releases and wheel-only PyPI uploads.[^design]
 
-For the vendored Ruff parser, record upstream version 0.0.24 and its VCS revision,
+For the vendored Ruff parser, record upstream version 0.0.25 and its VCS revision,
 plus the vendored path and README pinned to the hoimin release commit. The README
 describes the local parser safety changes. External Ruff crates retain their
 registry identities. The Cargo-derived graph records build dependencies as

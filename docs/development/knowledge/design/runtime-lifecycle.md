@@ -61,17 +61,25 @@ sources:
   resource: ../../../../formal/quint/README.md#reduce-candidate-preparation
   revision: 07de45d218781e0c68120eca1a589121a50f87e3
   working_tree: clean
+- id: managed-lease
+  resource: ../../../../crates/hoimin-cli/src/workspace/owned/lease.rs
+  revision: 8f7db5daee0b99dc12ab94b862a063cf564b4e64
+  working_tree: clean
+- id: managed-lease-model
+  resource: ../../../../formal/quint/README.md#managed-root-lease
+  revision: de6b85a2bcb485f1ecd6305a96334c0603cd87a4
+  working_tree: clean
 - id: janitor-removal-lease
   resource: ../../../../crates/hoimin-cli/src/workspace/owned.rs
-  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  revision: 8f7db5daee0b99dc12ab94b862a063cf564b4e64
   working_tree: clean
 - id: janitor-removal-lease-replay
   resource: ../../../../crates/hoimin-cli/src/workspace/owned_fault_tests.rs
-  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  revision: 8f7db5daee0b99dc12ab94b862a063cf564b4e64
   working_tree: clean
 - id: janitor-removal-lease-model
   resource: ../../../../formal/quint/README.md#startup-janitor-inspection-lease
-  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  revision: de6b85a2bcb485f1ecd6305a96334c0603cd87a4
   working_tree: clean
 - id: reduce-trial-preparation-wait
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
@@ -1390,6 +1398,14 @@ The implementation evidence does not establish native Linux/Windows behavior.
 
 ## Unix janitor lease ownership
 
+A running root and its managed children share one lease guard. Dropping the
+root leaves the lease locked while any managed child remains. Cleanup takes
+exclusive ownership of the guard by move. The last holder explicitly unlocks
+the lease because an unrelated process can inherit a copy of the open file
+description across `fork`. Such a copy carries no ownership of the workspace.
+If unlock fails or the process exits without running destructors, the lock
+can persist until the last descriptor closes.[^managed-lease][^managed-lease-model]
+
 Claiming a root transfers the locked lease from inspection to removal. Pending
 slices within the scan retain the lock while the lease marker exists. When the
 scan gives up and leaves that marker, it explicitly unlocks the lease. A later
@@ -1397,12 +1413,16 @@ scan can acquire the lease even if a child process still has a copy of the
 original file description.[^janitor-removal-lease]
 
 The Quint and Lean models assume the kernel unlock succeeds. Native replays
-fork at an inspection error, a removal error, and the removal deadline. They
-check that the next scan reclaims the preserved root before the child exits.
+keep the owner's inherited descriptor open through the first scan. A second
+child inherits the janitor's descriptor at an inspection error, a removal
+error, or the removal deadline. The next scan must reclaim the preserved
+root before either child exits.
 The deadline replay also checks that the in-process queue holds the lock.
 Namespace recovery covers a deleting root whose lease marker has already been
 removed.[^janitor-removal-lease-replay][^janitor-removal-lease-model]
 
+[^managed-lease]: [Workspace lease acquisition and release](../../../../crates/hoimin-cli/src/workspace/owned/lease.rs).
+[^managed-lease-model]: [Managed lease model and release order replays](../../../../formal/quint/README.md#managed-root-lease).
 [^janitor-removal-lease]: [Inspection and removal lease ownership](../../../../crates/hoimin-cli/src/workspace/owned.rs).
 [^janitor-removal-lease-replay]: [Native inherited lease replays](../../../../crates/hoimin-cli/src/workspace/owned_fault_tests.rs).
 [^janitor-removal-lease-model]: [Lease model and native replay scope](../../../../formal/quint/README.md#startup-janitor-inspection-lease).

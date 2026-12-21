@@ -2905,23 +2905,8 @@ impl<'ast> Visitor<'ast> for NameResolutionBuilder<'_> {
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
         visitor::walk_pattern(self, pattern);
-        match pattern {
-            Pattern::MatchMapping(mapping) => {
-                if let Some(rest) = &mapping.rest {
-                    self.record_binding(rest.as_str());
-                }
-            }
-            Pattern::MatchStar(star) => {
-                if let Some(name) = &star.name {
-                    self.record_binding(name.as_str());
-                }
-            }
-            Pattern::MatchAs(as_pattern) => {
-                if let Some(name) = &as_pattern.name {
-                    self.record_binding(name.as_str());
-                }
-            }
-            _ => {}
+        if let Some(name) = pattern.capture_name() {
+            self.record_binding(name.as_str());
         }
     }
 }
@@ -3317,7 +3302,9 @@ impl<'ast> Visitor<'ast> for AstFacts<'_> {
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
         if let Pattern::MatchMapping(mapping) = pattern {
-            for range in mapping_keys::colliding_edits(&mapping.keys) {
+            for range in
+                mapping_keys::colliding_edits(|| mapping.key_pattern_pairs().map(|(key, _)| key))
+            {
                 for token in self.tokens.expect("parser tokens are set").in_range(range) {
                     if matches!(
                         token.kind(),
@@ -7231,23 +7218,8 @@ impl<'ast> Visitor<'ast> for FunctionLocalCollector {
     }
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
-        match pattern {
-            Pattern::MatchMapping(mapping) => {
-                if let Some(rest) = &mapping.rest {
-                    self.locals.insert(rest.as_str().to_owned());
-                }
-            }
-            Pattern::MatchStar(star) => {
-                if let Some(name) = &star.name {
-                    self.locals.insert(name.as_str().to_owned());
-                }
-            }
-            Pattern::MatchAs(as_pattern) => {
-                if let Some(name) = &as_pattern.name {
-                    self.locals.insert(name.as_str().to_owned());
-                }
-            }
-            _ => {}
+        if let Some(name) = pattern.capture_name() {
+            self.locals.insert(name.as_str().to_owned());
         }
         visitor::walk_pattern(self, pattern);
     }
@@ -7389,13 +7361,7 @@ impl<'ast> Visitor<'ast> for ImplicitExceptionEntry<'_> {
 
     fn visit_pattern(&mut self, pattern: &'ast Pattern) {
         // A refutable pattern or its guard can fail after an earlier capture.
-        let captured = match pattern {
-            Pattern::MatchMapping(mapping) => mapping.rest.as_ref(),
-            Pattern::MatchStar(star) => star.name.as_ref(),
-            Pattern::MatchAs(as_pattern) => as_pattern.name.as_ref(),
-            _ => None,
-        };
-        if let Some(name) = captured {
+        if let Some(name) = pattern.capture_name() {
             self.invalidated
                 .get_or_insert_with(|| self.incoming.clone())
                 .invalidate(name.as_str());
@@ -7505,21 +7471,22 @@ fn pattern_binding_flow(imports: &KnownImports, pattern: &Pattern) -> PatternBin
         Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => refutable_pattern_test(imports),
         Pattern::MatchSequence(sequence) => sequence_pattern_bindings(imports, &sequence.patterns),
         Pattern::MatchMapping(mapping) => {
-            let flow = sequence_pattern_bindings(imports, &mapping.patterns);
-            match &mapping.rest {
+            let flow = sequence_pattern_bindings(
+                imports,
+                mapping.key_pattern_pairs().map(|(_, child)| child),
+            );
+            match mapping.find_rest() {
                 Some(rest) => flow.capture(rest.as_str()),
                 None => flow,
             }
         }
         Pattern::MatchClass(class) => sequence_pattern_bindings(
             imports,
-            class.arguments.patterns.iter().chain(
-                class
-                    .arguments
-                    .keywords
-                    .iter()
-                    .map(|keyword| &keyword.pattern),
-            ),
+            class
+                .arguments
+                .items
+                .iter()
+                .map(ruff_python_ast::PatternOrKeyword::pattern),
         ),
         Pattern::MatchStar(star) => {
             let flow = PatternBindingFlow {

@@ -413,7 +413,7 @@ class CaptureFixture:
             assert all(not path.exists() for path in self.paths)
             if body == "wrongVersion":
                 return "unexpected generator"
-            return "cargo-cyclonedx-cyclonedx 0.5.7"
+            return "cargo-cyclonedx-cyclonedx 0.5.10"
         if args[:2] == ("cargo", "metadata"):
             return "metadata fixture"
         if args[:2] == ("cargo", "cyclonedx"):

@@ -104,9 +104,9 @@ ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-cont
 ```
 
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
-commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` and
-`ReleaseTagReservation` TLC searches each have a 45-second limit to allow
-for tool startup and exploration of their three-job models on CI.
+commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication`,
+`ReleaseTagReservation` and `GitHubReleasePublication` TLC searches each
+have a 45-second limit covering Apalache startup and model checking on CI.
 TLC uses one worker and a 1 GiB heap by default. The 119,188-state
 `SmokeReportWire` search has a 45-second limit. Apalache stays resident
 while TLC runs, so this search limits each JVM's heap to 512 MiB within
@@ -3614,6 +3614,35 @@ regenerate its fixtures when reclaim eligibility or diagnostic precedence change
 ```sh
 cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibility
 ```
+
+## Synchronous heap measurement
+
+`requested_heap.qnt` interleaves one allocation and free on each of two
+threads. The measured thread's live bytes, peak and allocation count must
+match its own phase even when both allocations overlap. `processWideStep`
+demonstrates how a test runner's allocation can change the result.
+
+`HoiminOracle.RequestedHeap` proves that filtering out other threads before
+accounting gives the same result for any event sequence. It models successful
+requests and assumes the counters fit. The Rust probe in `selection_heap`
+overlaps a 4 KiB request with a 1 MiB request on another thread. It checks
+the exact local peak, requested bytes and call count. This probe applies to
+synchronous operations. Process-wide measurements include worker allocations.
+Update the model when changing which requests a measurement includes.
+
+## Managed root lease
+
+`managed_root_lease.qnt` models one Unix root, up to two managed children,
+and exclusive transfer to cleanup. An inherited descriptor can stay open
+after the last managed reference is dropped. The lease must protect every
+managed holder and become available when the last one leaves. This assumes
+normal destruction and successful unlock. `ManagedCloseOnly` leaves a stale
+lock, while `earlyUnlockStep` exposes a live child.
+
+`quint_managed_lease_release_order` replays both release orders with a
+duplicate descriptor and probes the lock independently at each step.
+`HoiminOracle.ManagedLease` proves the release rule for arbitrary reference
+counts. Update both models before changing ownership or cleanup handoff.
 
 ## Startup janitor inspection lease
 

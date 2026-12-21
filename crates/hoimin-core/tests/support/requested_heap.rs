@@ -1,29 +1,36 @@
 //! Requested-byte changes on the measured thread, excluding libtest activity.
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
+use std::marker::PhantomData;
 
 pub struct TrackingAllocator;
 
-#[derive(Clone, Copy)]
-struct Window {
-    live: i128,
-    peak: usize,
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Measurement {
+    pub retained_delta: i128,
+    pub peak_delta: usize,
+    /// Total requested bytes, including the full new size of each resize.
+    pub allocated: usize,
+    /// Successful allocation and resize calls, including shrinking resizes.
+    pub calls: usize,
 }
 
 thread_local! {
-    static WINDOW: Cell<Option<Window>> = const { Cell::new(None) };
+    static WINDOW: Cell<Option<Measurement>> = const { Cell::new(None) };
 }
 
-fn changed(bytes: i128) {
-    // The meter is synchronous. Other test threads and libtest may allocate or
-    // free their own objects while this thread observes the core transitions.
+fn changed(delta: i128, request: Option<usize>) {
     // A const Cell requires no allocator work and try_with tolerates TLS teardown.
     let _ = WINDOW.try_with(|slot| {
         if let Some(mut window) = slot.get() {
-            window.live += bytes;
-            window.peak = window
-                .peak
-                .max(usize::try_from(window.live).unwrap_or_default());
+            if let Some(bytes) = request {
+                window.calls = window.calls.saturating_add(1);
+                window.allocated = window.allocated.saturating_add(bytes);
+            }
+            window.retained_delta += delta;
+            window.peak_delta = window
+                .peak_delta
+                .max(usize::try_from(window.retained_delta).unwrap_or_default());
             slot.set(Some(window));
         }
     });
@@ -45,7 +52,7 @@ unsafe impl GlobalAlloc for TrackingAllocator {
                 return pointer;
             }
         }
-        changed(layout.size() as i128);
+        changed(layout.size() as i128, Some(layout.size()));
         pointer
     }
 
@@ -64,12 +71,12 @@ unsafe impl GlobalAlloc for TrackingAllocator {
                 return pointer;
             }
         }
-        changed(layout.size() as i128);
+        changed(layout.size() as i128, Some(layout.size()));
         pointer
     }
 
     unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        changed(-(layout.size() as i128));
+        changed(-(layout.size() as i128), None);
         unsafe { System.dealloc(pointer, layout) };
     }
 
@@ -88,33 +95,31 @@ unsafe impl GlobalAlloc for TrackingAllocator {
                 return replacement;
             }
         }
-        changed(new_size as i128 - old.size() as i128);
+        changed(new_size as i128 - old.size() as i128, Some(new_size));
         replacement
     }
 }
 
-#[derive(Debug)]
-pub struct Measurement {
-    pub retained_delta: i128,
-    pub peak_delta: usize,
-}
+/// A synchronous window must end on the thread that opened it.
+#[must_use]
+pub struct Baseline(PhantomData<*mut ()>);
 
-pub struct Baseline;
+impl Drop for Baseline {
+    fn drop(&mut self) {
+        WINDOW.set(None);
+    }
+}
 
 pub fn begin() -> Baseline {
     WINDOW.with(|slot| {
         assert!(slot.get().is_none());
-        slot.set(Some(Window { live: 0, peak: 0 }));
+        slot.set(Some(Measurement::default()));
     });
-    Baseline
+    Baseline(PhantomData)
 }
 
 pub fn finish(_baseline: Baseline) -> Measurement {
-    let window = WINDOW.with(|slot| slot.take().expect("measurement was started"));
-    Measurement {
-        retained_delta: window.live,
-        peak_delta: window.peak,
-    }
+    WINDOW.get().expect("measurement was started")
 }
 
 pub fn self_check() {
@@ -134,4 +139,6 @@ pub fn self_check() {
     let measured = finish(baseline);
     assert_eq!(measured.retained_delta, 0);
     assert_eq!(measured.peak_delta, 32);
+    assert_eq!(measured.allocated, 56);
+    assert_eq!(measured.calls, 3);
 }
