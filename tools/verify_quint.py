@@ -2283,6 +2283,8 @@ MODELS = (
             "repairsPartialDraftStep",
         ),
         scenario_steps=20,
+        # Apalache startup and TLC together exceeded 20 seconds on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="uploadsDirectoryStep",
         test_suite=(
             "github_release_publication_test.qnt",
