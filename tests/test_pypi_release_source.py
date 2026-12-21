@@ -68,10 +68,13 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
     manifest_pin = sha256(assets / "SHA256SUMS") if case["pin_manifest"] else ""
-    if case["initial"] is SourceSnapshot.REPLACEMENT:
-        with zipfile.ZipFile(min(assets.glob("*.whl")), "a") as wheel:
-            wheel.writestr("hoimin/rebuild_marker.py", "generation = 2\n")
-        write_checksums(assets)
+    match case["initial"]:
+        case SourceSnapshot.REPLACEMENT:
+            with zipfile.ZipFile(min(assets.glob("*.whl")), "a") as wheel:
+                wheel.writestr("hoimin/rebuild_marker.py", "generation = 2\n")
+            write_checksums(assets)
+        case _:
+            pass
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     for executable in ("gh", "uv"):
@@ -143,8 +146,11 @@ def test_pypi_source_and_downloads_match_lean(
         expected.append(["api", "--method", "GET", f"{RELEASES}/42"])
     if scenario["read_tag"]:
         expected.append(["api", "--method", "GET", f"{GIT}/ref/tags/v1.2.3"])
-        if scenario["remote_tag"] is TagObservation.ANNOTATED:
-            expected.append(["api", "--method", "GET", f"{GIT}/tags/{TAG_OBJECT}"])
+        match scenario["remote_tag"]:
+            case TagObservation.ANNOTATED:
+                expected.append(["api", "--method", "GET", f"{GIT}/tags/{TAG_OBJECT}"])
+            case _:
+                pass
     assert calls == expected
     dist = tmp_path / "dist"
     outputs = tmp_path / "job-outputs"
@@ -158,22 +164,32 @@ def test_pypi_source_and_downloads_match_lean(
     else:
         assert not dist.exists()
         assert not outputs.exists()
-        if scenario["final"] is SourceSnapshot.PRERELEASE and scenario["read_final"]:
-            assert "expected a matching published" in result.stderr
-        if scenario["pin_manifest"] and (
-            scenario["initial"] is SourceSnapshot.REPLACEMENT
-            or scenario["replace_local_manifest"]
-        ):
-            assert (
-                "SHA256SUMS differs from the published release manifest"
-                in result.stderr
-            )
+        assert_failed_preparation(scenario, tmp_path, result.stderr)
+
+
+def assert_failed_preparation(scenario: Scenario, tmp_path: Path, stderr: str) -> None:
+    match scenario:
+        case {"final": SourceSnapshot.PRERELEASE, "read_final": True}:
+            assert "expected a matching published" in stderr
+        case _:
+            pass
+    match scenario:
+        case {"pin_manifest": True, "initial": SourceSnapshot.REPLACEMENT} | {
+            "pin_manifest": True,
+            "replace_local_manifest": True,
+        }:
+            assert "SHA256SUMS differs from the published release manifest" in stderr
             assert not (tmp_path / "signature-calls.jsonl").exists()
-        if scenario["prepared_wheel_change"] is WheelChange.AFTER_PREPARATION:
-            assert "prepared wheel differs from SHA256SUMS" in result.stderr
+        case _:
+            pass
+    match scenario["prepared_wheel_change"]:
+        case WheelChange.NONE:
+            pass
+        case WheelChange.AFTER_PREPARATION:
+            assert "prepared wheel differs from SHA256SUMS" in stderr
             assert not (tmp_path / "signature-calls.jsonl").exists()
-        if scenario["prepared_wheel_change"] is WheelChange.WHILE_FETCHING_ATTESTATION:
-            assert "Missing original single-wheel build attestation" in result.stderr
+        case WheelChange.WHILE_FETCHING_ATTESTATION:
+            assert "Missing original single-wheel build attestation" in stderr
             signature_calls = [
                 json.loads(line)
                 for line in (tmp_path / "signature-calls.jsonl")

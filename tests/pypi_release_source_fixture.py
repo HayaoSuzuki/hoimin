@@ -101,8 +101,11 @@ def stage(arguments: list[str]) -> None:
         tag: str, release_json: Path, assets: Path, output: Path, **kwargs: str | None
     ) -> dict[str, str]:
         checksums = prepare_wheels(tag, release_json, assets, output, **kwargs)
-        if change is WheelChange.AFTER_PREPARATION:
-            replace_wheel(min(output.glob("*.whl")))
+        match change:
+            case WheelChange.AFTER_PREPARATION:
+                replace_wheel(min(output.glob("*.whl")))
+            case WheelChange.NONE | WheelChange.WHILE_FETCHING_ATTESTATION:
+                pass
         return checksums
 
     def stage_after_download(
@@ -137,12 +140,16 @@ def stage(arguments: list[str]) -> None:
         pypi_provenance.main()
 
 
-def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
-    first_id = (
-        FIRST_ASSET_ID + 100
-        if scenario is SourceSnapshot.REPLACEMENT
-        else FIRST_ASSET_ID
-    )
+def first_asset_id(scenario: SourceSnapshot) -> int:
+    match scenario:
+        case SourceSnapshot.REPLACEMENT:
+            return FIRST_ASSET_ID + 100
+        case _:
+            return FIRST_ASSET_ID
+
+
+def snapshot_assets(scenario: SourceSnapshot) -> list[dict[str, object]]:
+    first_id = first_asset_id(scenario)
     rows: list[dict[str, object]] = [
         {
             "id": index,
@@ -152,13 +159,6 @@ def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
         }
         for index, path in enumerate(sorted(Path("fixture-assets").iterdir()), first_id)
     ]
-    record: dict[str, object] = {
-        "id": 99 if scenario is SourceSnapshot.WRONG_RELEASE else 42,
-        "tag_name": "v1.2.4" if scenario is SourceSnapshot.RETAGGED else "v1.2.3",
-        "draft": scenario is SourceSnapshot.DRAFT,
-        "prerelease": scenario is SourceSnapshot.PRERELEASE,
-        "assets": rows,
-    }
     match scenario:
         case SourceSnapshot.DIFFERENT_ASSET:
             rows[0]["id"] = 1101
@@ -171,18 +171,51 @@ def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
         case SourceSnapshot.NO_DIGESTS:
             for row in rows:
                 row["digest"] = None
-        case (
-            SourceSnapshot.CURRENT
-            | SourceSnapshot.REPLACEMENT
-            | SourceSnapshot.PRERELEASE
-            | SourceSnapshot.DRAFT
-            | SourceSnapshot.WRONG_RELEASE
-            | SourceSnapshot.RETAGGED
-        ):
+        case _:
             pass
+    return rows
+
+
+def snapshot(scenario: SourceSnapshot) -> dict[str, object]:
+    record: dict[str, object] = {
+        "id": 42,
+        "tag_name": "v1.2.3",
+        "draft": scenario is SourceSnapshot.DRAFT,
+        "prerelease": scenario is SourceSnapshot.PRERELEASE,
+        "assets": snapshot_assets(scenario),
+    }
+    match scenario:
+        case SourceSnapshot.WRONG_RELEASE:
+            record["id"] = 99
+        case SourceSnapshot.RETAGGED:
+            record["tag_name"] = "v1.2.4"
         case SourceSnapshot.UNAVAILABLE:
             sys.exit(1)
+        case _:
+            pass
     return record
+
+
+def emit_source_tag(remote_tag: TagObservation, fixture: dict[str, object]) -> None:
+    match remote_tag:
+        case TagObservation.UNAVAILABLE:
+            sys.exit(1)
+        case TagObservation.ANNOTATED:
+            kind, commit = "tag", TAG_OBJECT
+        case TagObservation.CURRENT:
+            kind, commit = "commit", fixture["checkout_commit"]
+        case TagObservation.MOVED:
+            kind, commit = "commit", fixture["other_commit"]
+        case TagObservation.INVALID:
+            kind, commit = "commit", None
+    sys.stdout.write(
+        json.dumps(
+            {
+                "ref": "refs/tags/v1.2.3",
+                "object": {"type": kind, "sha": commit},
+            }
+        )
+    )
 
 
 def github(arguments: list[str]) -> None:
@@ -202,23 +235,7 @@ def github(arguments: list[str]) -> None:
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/ref/tags/v1.2.3"
         ):
-            if remote_tag is TagObservation.UNAVAILABLE:
-                sys.exit(1)
-            commit = {
-                TagObservation.CURRENT: fixture["checkout_commit"],
-                TagObservation.MOVED: fixture["other_commit"],
-                TagObservation.ANNOTATED: TAG_OBJECT,
-                TagObservation.INVALID: None,
-            }[remote_tag]
-            kind = "tag" if remote_tag is TagObservation.ANNOTATED else "commit"
-            sys.stdout.write(
-                json.dumps(
-                    {
-                        "ref": "refs/tags/v1.2.3",
-                        "object": {"type": kind, "sha": commit},
-                    }
-                )
-            )
+            emit_source_tag(remote_tag, fixture)
         case ["api", "--method", "GET", endpoint] if (
             endpoint == f"{GIT}/tags/{TAG_OBJECT}"
         ):
@@ -242,20 +259,15 @@ def github(arguments: list[str]) -> None:
             assert endpoint.startswith(f"{RELEASES}/assets/"), arguments
             asset_id = int(endpoint.removeprefix(f"{RELEASES}/assets/"))
             paths = sorted(Path("fixture-assets").iterdir())
-            first_id = (
-                FIRST_ASSET_ID + 100
-                if initial is SourceSnapshot.REPLACEMENT
-                else FIRST_ASSET_ID
-            )
-            offset = asset_id - first_id
+            offset = asset_id - first_asset_id(initial)
             assert offset in range(len(paths))
             path = paths[offset]
             original = path.read_bytes()
-            if (
-                Transfer(fixture["transfer"]) is Transfer.CORRUPT
-                and asset_id == FIRST_ASSET_ID
-            ):
-                original += b"unexpected bytes"
+            match Transfer(fixture["transfer"]):
+                case Transfer.CORRUPT if asset_id == FIRST_ASSET_ID:
+                    original += b"unexpected bytes"
+                case Transfer.CURRENT | Transfer.CORRUPT:
+                    pass
             sys.stdout.buffer.write(original)
         case _:
             msg = f"Unexpected GitHub request: {arguments}"
