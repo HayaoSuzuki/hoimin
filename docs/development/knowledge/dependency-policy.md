@@ -22,9 +22,9 @@ sources:
   sha256: 1c38fe451c4cbf3b5454fcd90e80e3266f63b136aa7d3add50cca4296db7d5aa
 - id: policy
   resource: ../dependencies/policy.md
-  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: beced49b9b4c12d1322bb1c9ca2b3d33096eb468e5417d94faf7db1a3615c2ed
+  sha256: 72acc78974e6e0ac8e973cf48c4961d987f0b6501e65d0a10a2ddcb09e5fcebc
 - id: config
   resource: ../../../deny.toml
   revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
@@ -32,14 +32,14 @@ sources:
   sha256: 2760ce59a174f361a9f407ec887e38265fb7bc3a1d265b43402fea3a916689b5
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
-  revision: 118d61c2a1ac9bb2913ca407b04957b4fcca4d49
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: c5debb172f98745bbb2af7ea596421cf5d0342bc06b79ec3b3e23e1b41ac5dc4
+  sha256: 01a0570da10f6738567bb902d7c7b65615c2d960712af296c38e27c16594c94b
 - id: development
   resource: ../guides/contributing.md
-  revision: 581654c2dc676986b2d28ff7c46b8db6082d7338
+  revision: bb7a738f812e362387a6253b960d80b1797f91fa
   working_tree: clean
-  sha256: d90674be1b0bccac630a78fb8d50f887c4b66cd46c475dbaa3ee1fd0ea912717
+  sha256: 15e483f6532eb5e14be1c6079398ba8aef66456dae4514b31b6a101a9a6518f4
 ---
 
 # Check scope
@@ -93,7 +93,8 @@ both Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
 Renovate applies a three-day minimum release age to routine updates for both
-production and development dependencies. It groups routine updates in the
+production and development dependencies. Apply the same wait to manual
+updates. Security fixes can bypass it.[^policy] Renovate groups routine updates in the
 Monday 00:00–06:00 window in Japan time.
 Standalone lockfile maintenance uses that window on the first Monday of each
 month. GitHub vulnerability alerts can open separate PRs at any time.
