@@ -18,11 +18,17 @@ from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
+from github_release_draft_guard_fixture import (
+    DraftObservation,
+    Replacement,
+    read_scenario,
+)
 from github_release_gh_fixture import (
     READ_ANNOTATION,
     READ_TAG,
     RELEASE_COMMIT,
     AssetState,
+    Reply,
     TagObservation,
 )
 from github_release_publication_fixture import Publication
@@ -415,18 +421,18 @@ def test_reservation_matches_lean_for_partial_ref_listings(
     mocker.patch.object(automation, "git", side_effect=read_remote)
 
     expected = case["expected"]
-    outcome = expected["outcome"]
-    if outcome is TagOutcome.EXHAUSTED:
-        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
-            automation.reserve_tag(repository, target)
-    else:
-        assert automation.reserve_tag(repository, target) == expected["tag"]
+    match expected["outcome"]:
+        case TagOutcome.EXHAUSTED:
+            with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+                automation.reserve_tag(repository, target)
+            assert not pushes
+        case TagOutcome.RESERVED:
+            assert automation.reserve_tag(repository, target) == expected["tag"]
+            assert pushes == [f"{target}:refs/tags/{expected['tag']}"]
+        case TagOutcome.REUSED | TagOutcome.SUPERSEDED:
+            assert automation.reserve_tag(repository, target) == expected["tag"]
+            assert not pushes
     assert remote_reads == expected["reads"]
-    assert pushes == (
-        [f"{target}:refs/tags/{expected['tag']}"]
-        if outcome is TagOutcome.RESERVED
-        else []
-    )
 
 
 def test_divergent_history_cannot_get_newer_stable_tag(repository: Path) -> None:
@@ -619,14 +625,14 @@ def test_release_ancestry_matches_lean_on_git_histories(
     checkout = tmp_path / "candidate"
     git(tmp_path, "clone", origin.as_uri(), str(checkout))
 
-    verdict = case["verdict"]
-    if verdict is AncestryVerdict.INCOMPLETE:
-        with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
-            automation.follows_commit(checkout, candidate, released)
-    else:
-        assert automation.follows_commit(checkout, candidate, released) == (
-            verdict is AncestryVerdict.ELIGIBLE
-        )
+    match case["verdict"]:
+        case AncestryVerdict.INCOMPLETE:
+            with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
+                automation.follows_commit(checkout, candidate, released)
+        case AncestryVerdict.ELIGIBLE:
+            assert automation.follows_commit(checkout, candidate, released)
+        case AncestryVerdict.SKIPPED:
+            assert not automation.follows_commit(checkout, candidate, released)
 
     visible = command(*comparison, cwd=checkout)
     assert visible.returncode == int(not case["visible_ancestor"])
@@ -886,16 +892,16 @@ def test_tag_push_timeout_reconciles_remote_state_from_lean(
     mocker.patch.object(automation, "git", side_effect=timeout_command)
 
     expected = case["expected"]
-    result = expected["result"]
-    if result is TimeoutResult.EXHAUSTED:
-        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
-            automation.reserve_tag(repository, commit)
-    elif result is TimeoutResult.READ_FAILED:
-        with pytest.raises(subprocess.TimeoutExpired) as error:
-            automation.reserve_tag(repository, commit)
-        assert error.value.cmd[0] == "ls-remote"
-    else:
-        assert automation.reserve_tag(repository, commit) == "v0.1.0"
+    match expected["result"]:
+        case TimeoutResult.EXHAUSTED:
+            with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+                automation.reserve_tag(repository, commit)
+        case TimeoutResult.READ_FAILED:
+            with pytest.raises(subprocess.TimeoutExpired) as error:
+                automation.reserve_tag(repository, commit)
+            assert error.value.cmd[0] == "ls-remote"
+        case TimeoutResult.RESERVED:
+            assert automation.reserve_tag(repository, commit) == "v0.1.0"
 
     assert [name for name in commands if name in {"ls-remote", "push"}] == expected[
         "commands"
@@ -1242,19 +1248,15 @@ def assert_manifest_receipt(directory: Path, *, succeeded: bool) -> None:
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
 ) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
-    assert isinstance(request.param, (Publication, dict))
-    if isinstance(request.param, Publication):
-        state, tag_status, identity = request.param, TagObservation.CURRENT, {}
-    elif request.param["mode"] == "publication-tag":
-        state = Publication(request.param["phase"])
-        tag_status = TagObservation(request.param["git_tag"])
-        identity = {}
-    else:
-        state, tag_status, identity = (
-            Publication.UPLOAD_IDENTITY,
-            TagObservation.CURRENT,
-            request.param,
-        )
+    match request.param:
+        case Publication() as state:
+            tag_status, identity = TagObservation.CURRENT, {}
+        case {"mode": "publication-tag", "phase": phase, "git_tag": tag}:
+            state, tag_status, identity = Publication(phase), TagObservation(tag), {}
+        case {"mode": "upload-identity"} as identity:
+            state, tag_status = Publication.UPLOAD_IDENTITY, TagObservation.CURRENT
+        case _:
+            raise AssertionError(request.param)
     environment = stage_publication_gh(
         tmp_path, "github_release_publication_fixture.py"
     )
@@ -1525,6 +1527,32 @@ def test_release_draft_guard_matches_lean(tmp_path: Path, case: dict[str, Any]) 
         origin = [draft_read, *tag_read]
         assert calls[index - len(origin) : index] == origin
     assert calls.count(draft_read) == len(writes) + 1
+
+
+def test_draft_guard_defaults_apply_only_to_missing_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "draft-guard-case.json"
+    data = {"plan": ["POST"], "observations": ["expected"]}
+    source.write_text(json.dumps(data))
+    assert read_scenario() == {
+        "plan": ["POST"],
+        "observations": [DraftObservation.EXPECTED],
+        "replacement": Replacement.UNCHANGED,
+        "recovery": Replacement.UNCHANGED,
+        "delete_reply": Reply.ACKNOWLEDGED,
+        "git_tags": None,
+    }
+    source.write_text(json.dumps({**data, "git_tags": []}))
+    assert read_scenario()["git_tags"] == []
+    for field in ("replacement", "recovery", "delete_reply"):
+        source.write_text(json.dumps({**data, field: None}))
+        with pytest.raises(ValueError, match="is not a valid"):
+            read_scenario()
+    source.write_text(json.dumps({**data, "git_tags": None}))
+    with pytest.raises(TypeError):
+        read_scenario()
 
 
 def run_draft_guard_replay(

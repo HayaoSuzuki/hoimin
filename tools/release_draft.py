@@ -232,17 +232,22 @@ def replacement_action(
 ) -> ReplacementAction:
     if name not in expected:
         sys.exit(f"Unknown release asset {name}")
-    plan = draft_uploads({name: expected[name]}, pages)
-    if plan is None:
-        sys.exit("Malformed draft response asset listing")
-    if name not in plan:
-        return ReplacementAction.KEEP
-    observed_id = plan[name]
-    if observed_id is None:
-        return ReplacementAction.UPLOAD
-    if str(observed_id) == planned_id:
-        return ReplacementAction.REPLACE
-    sys.exit(f"Release asset {name} now uses ID {observed_id}, expected {planned_id}")
+    match draft_uploads({name: expected[name]}, pages):
+        case None:
+            sys.exit("Malformed draft response asset listing")
+        case plan if name not in plan:
+            return ReplacementAction.KEEP
+        case plan:
+            observed_id = plan[name]
+    match observed_id:
+        case None:
+            return ReplacementAction.UPLOAD
+        case _ if str(observed_id) == planned_id:
+            return ReplacementAction.REPLACE
+        case _:
+            sys.exit(
+                f"Release asset {name} now uses ID {observed_id}, expected {planned_id}"
+            )
 
 
 def verify_response_assets(

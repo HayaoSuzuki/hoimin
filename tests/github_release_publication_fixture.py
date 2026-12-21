@@ -45,18 +45,21 @@ class Publication(Enum):
 
 def inventory(state: Publication) -> int:
     row: dict[str, object] = {"id": RELEASE_ID, "tag_name": "v1.2.3"}
-    if state is not Publication.MISSING_STATUS:
-        row["draft"] = not state.published
-    if state is Publication.NO_PAGES:
-        sys.stdout.write("[]\n")
-    elif (
-        state in {Publication.INVENTORY_UNAVAILABLE, Publication.NEVER_VISIBLE}
-        or (state is Publication.DELAYED and not Path("delays").exists())
-        or (state is Publication.MISSING and not Path("created").exists())
-    ):
-        sys.stdout.write("[[]]\n")
-    else:
-        sys.stdout.write(json.dumps([[row]]) + "\n")
+    match state:
+        case Publication.NO_PAGES:
+            pages = []
+        case Publication.INVENTORY_UNAVAILABLE | Publication.NEVER_VISIBLE:
+            pages = [[]]
+        case Publication.DELAYED if not Path("delays").exists():
+            pages = [[]]
+        case Publication.MISSING if not Path("created").exists():
+            pages = [[]]
+        case Publication.MISSING_STATUS:
+            pages = [[row]]
+        case _:
+            row["draft"] = not state.published
+            pages = [[row]]
+    sys.stdout.write(json.dumps(pages) + "\n")
     return int(state is Publication.INVENTORY_UNAVAILABLE)
 
 
@@ -72,76 +75,89 @@ def store_upload(destination: int, live: list[int] | None) -> int:
 
 def emit_release(state: Publication) -> None:
     draft = not state.published and not Path("patched").exists()
-    retagged = state in {
-        Publication.RETAGGED_BEFORE_PATCH,
-        Publication.PUBLISHED_RETAGGED,
-    }
-    prerelease = state in {
-        Publication.DRAFT_PRERELEASE,
-        Publication.PUBLISHED_PRERELEASE,
-    }
     (assets,) = json.loads(Path("fixture-asset-listing.json").read_text())
-    if state is Publication.CHANGED_BEFORE_PATCH or (
-        not draft
-        and state
-        in {Publication.PUBLISHED_STALE_INVENTORY, Publication.ACK_STALE_INVENTORY}
-    ):
-        assets[0]["digest"] = "sha256:" + "0" * 64
     row = {
         "id": RELEASE_ID,
-        "tag_name": "v1.2.4" if retagged else "v1.2.3",
+        "tag_name": "v1.2.3",
         "draft": draft,
-        "prerelease": prerelease,
+        "prerelease": False,
         "assets": assets,
     }
+    match state:
+        case Publication.RETAGGED_BEFORE_PATCH | Publication.PUBLISHED_RETAGGED:
+            row["tag_name"] = "v1.2.4"
+        case Publication.DRAFT_PRERELEASE | Publication.PUBLISHED_PRERELEASE:
+            row["prerelease"] = True
+        case Publication.CHANGED_BEFORE_PATCH:
+            assets[0]["digest"] = "sha256:" + "0" * 64
+        case (
+            Publication.PUBLISHED_STALE_INVENTORY | Publication.ACK_STALE_INVENTORY
+        ) if not draft:
+            assets[0]["digest"] = "sha256:" + "0" * 64
+        case _:
+            pass
     sys.stdout.write(json.dumps(row) + "\n")
 
 
 def list_assets(state: Publication) -> int:
-    if state is Publication.ACK_POST_LISTING_FAILS and Path("patched").exists():
-        return 1
-    if (
-        state.published
-        or state
-        in {
-            Publication.RETAGGED_BEFORE_PATCH,
-            Publication.DRAFT_PRERELEASE,
-            Publication.CHANGED_BEFORE_PATCH,
-        }
-        or Path("uploaded").exists()
-    ):
-        sys.stdout.write(Path("fixture-asset-listing.json").read_text() + "\n")
-    else:
-        sys.stdout.write("[[]]\n")
+    match state:
+        case Publication.ACK_POST_LISTING_FAILS if Path("patched").exists():
+            return 1
+        case (
+            Publication.RETAGGED_BEFORE_PATCH
+            | Publication.DRAFT_PRERELEASE
+            | Publication.CHANGED_BEFORE_PATCH
+        ):
+            listing = Path("fixture-asset-listing.json").read_text()
+        case _ if state.published or Path("uploaded").exists():
+            listing = Path("fixture-asset-listing.json").read_text()
+        case _:
+            listing = "[[]]"
+    sys.stdout.write(listing + "\n")
     return 0
+
+
+def upload(state: Publication, args: list[str]) -> int:
+    match state:
+        case Publication.UPLOAD_FAILS:
+            return 1
+        case _:
+            identity = json.loads(os.environ["RELEASE_TEST_IDENTITY"])
+    match args:
+        case ["release", "upload", *_]:
+            destination = identity.get("tag_target", RELEASE_ID)
+        case ["api", "--method", "POST", url, *_]:
+            destination = int(url.split("/releases/")[1].split("/")[0])
+        case _:
+            raise AssertionError(args)
+    return store_upload(destination, identity.get("live"))
 
 
 def main(args: list[str]) -> int:
     with Path("calls.jsonl").open("a") as stream:
         stream.write(json.dumps(args) + "\n")
     state = Publication(os.environ["RELEASE_TEST_STATE"])
-    if args == READ_TAG:
-        return int(not emit_tag_ref(TagObservation(os.environ["RELEASE_TEST_GIT_TAG"])))
-    if args[-1].endswith("/releases?per_page=100"):
-        return inventory(state)
-    if args[:2] == ["release", "create"]:
-        Path("created").touch()
-    elif args[:2] == ["release", "upload"] or args[:3] == ["api", "--method", "POST"]:
-        if state is Publication.UPLOAD_FAILS:
-            return 1
-        identity = json.loads(os.environ["RELEASE_TEST_IDENTITY"])
-        destination = (
-            identity.get("tag_target", RELEASE_ID)
-            if args[0] == "release"
-            else int(args[3].split("/releases/")[1].split("/")[0])
-        )
-        return store_upload(destination, identity.get("live"))
-    elif args[:3] == ["api", "--method", "PATCH"]:
-        Path("patched").touch()
-    elif args == ["api", f"repos/owner/project/releases/{RELEASE_ID}"]:
-        emit_release(state)
-    elif args[:2] == ["api", "--paginate"] and args[-1].endswith("/assets"):
-        return list_assets(state)
+    match args:
+        case _ if args == READ_TAG:
+            return int(
+                not emit_tag_ref(TagObservation(os.environ["RELEASE_TEST_GIT_TAG"]))
+            )
+        case [*_, endpoint] if endpoint.endswith("/releases?per_page=100"):
+            return inventory(state)
+        case ["release", "create", *_]:
+            Path("created").touch()
+        case ["release", "upload", *_] | ["api", "--method", "POST", *_]:
+            return upload(state, args)
+        case ["api", "--method", "PATCH", *_]:
+            Path("patched").touch()
+        case ["api", endpoint] if (
+            endpoint == f"repos/owner/project/releases/{RELEASE_ID}"
+        ):
+            emit_release(state)
+        case ["api", "--paginate", *_, endpoint] if endpoint.endswith("/assets"):
+            return list_assets(state)
+        case _:
+            pass
     return 0
 
 
