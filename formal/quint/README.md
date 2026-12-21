@@ -3615,6 +3615,20 @@ regenerate its fixtures when reclaim eligibility or diagnostic precedence change
 cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibility
 ```
 
+## Managed root lease
+
+`managed_root_lease.qnt` models one Unix root, up to two managed children,
+and exclusive transfer to cleanup. An inherited descriptor can stay open
+after the last managed reference is dropped. The lease must protect every
+managed holder and become available when the last one leaves. This assumes
+normal destruction and successful unlock. `ManagedCloseOnly` leaves a stale
+lock, while `earlyUnlockStep` exposes a live child.
+
+`quint_managed_lease_release_order` replays both release orders with a
+duplicate descriptor and probes the lock independently at each step.
+`HoiminOracle.ManagedLease` proves the release rule for arbitrary reference
+counts. Update both models before changing ownership or cleanup handoff.
+
 ## Startup janitor inspection lease
 
 `janitor_inspection_lease.qnt` follows a Unix inspection lease when a child

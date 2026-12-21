@@ -1,0 +1,461 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Root",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": false,
+        "locked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Root",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": false,
+        "locked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Cleanup",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": false,
+        "locked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Cleanup",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "ManagedRootLease::ManagedLeaseModel::s": {
+        "children": {
+          "#bigint": "0"
+        },
+        "holder": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inherited": true,
+        "locked": false
+      }
+    }
+  ],
+  "vars": [
+    "ManagedRootLease::ManagedLeaseModel::s"
+  ]
+}

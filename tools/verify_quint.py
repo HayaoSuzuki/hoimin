@@ -3322,6 +3322,15 @@ MODELS = (
         simulation_mutant_step="forgetFailureStep",
         test_suite=("environment_disposal_test.qnt", "environment_disposal_test"),
     ),
+    Model(
+        "managed_root_lease.qnt",
+        "ManagedRootLease",
+        "managed_root_lease",
+        "ManagedCloseOnly",
+        scenarios=("ownerFirstStep", "childFirstStep"),
+        scenario_steps=4,
+        simulation_mutant_step="earlyUnlockStep",
+    ),
 )
 
 
