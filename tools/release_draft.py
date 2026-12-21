@@ -8,11 +8,42 @@ import json
 import re
 import sys
 from collections.abc import Iterator
+from enum import Enum
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 
 MANIFEST = "SHA256SUMS"
 ROW = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)")
+
+
+class AssetState(Enum):
+    STARTER = "starter"
+    UPLOADED = "uploaded"
+
+
+def parse_state[T: Enum](kind: type[T], value: object) -> T | None:
+    """Treat unknown GitHub states as insufficient evidence for a release action."""
+    if not isinstance(value, str):
+        return None
+    try:
+        return kind(value)
+    except ValueError:
+        return None
+
+
+class ReleaseAsset(NamedTuple):
+    id: int
+    state: AssetState
+    digest: object
+
+    def matches(self, digest: str) -> bool:
+        return self.state is AssetState.UPLOADED and self.digest == digest
+
+
+class ReplacementAction(Enum):
+    KEEP = "keep"
+    UPLOAD = "upload"
+    REPLACE = "replace"
 
 
 def verified_digests(content: bytes) -> dict[str, str]:
@@ -88,8 +119,8 @@ def is_expected_release(
 
 def required_asset_rows(
     expected: dict[str, str], pages: object
-) -> dict[str, dict[str, object]] | None:
-    required: dict[str, dict[str, object]] = {}
+) -> dict[str, ReleaseAsset] | None:
+    required: dict[str, ReleaseAsset] = {}
     ids: set[int] = set()
     try:
         for asset in listing_rows(pages):
@@ -105,26 +136,20 @@ def required_asset_rows(
             ids.add(asset_id)
             if name not in expected:
                 continue
-            state = asset.get("state")
-            if name in required or state not in ("uploaded", "starter"):
+            state = parse_state(AssetState, asset.get("state"))
+            if name in required or state is None:
                 return None
-            required[name] = asset
+            required[name] = ReleaseAsset(asset_id, state, asset.get("digest"))
     except TypeError:
         return None
     return required
-
-
-def asset_matches(asset: dict[str, object], digest: str) -> bool:
-    return asset.get("state") == "uploaded" and asset.get("digest") == digest
 
 
 def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
     required = required_asset_rows(expected, pages)
     if required is None:
         return None
-    return {
-        name for name, asset in required.items() if asset_matches(asset, expected[name])
-    }
+    return {name for name, asset in required.items() if asset.matches(expected[name])}
 
 
 def draft_uploads(
@@ -136,9 +161,9 @@ def draft_uploads(
     if required is None:
         return None
     return {
-        name: cast("int", required[name]["id"]) if name in required else None
+        name: required[name].id if name in required else None
         for name, digest in expected.items()
-        if name not in required or not asset_matches(required[name], digest)
+        if name not in required or not required[name].matches(digest)
     }
 
 
@@ -204,19 +229,19 @@ def verify_release_identity(
 
 def replacement_action(
     expected: dict[str, str], pages: object, name: str, planned_id: str
-) -> str:
+) -> ReplacementAction:
     if name not in expected:
         sys.exit(f"Unknown release asset {name}")
     plan = draft_uploads({name: expected[name]}, pages)
     if plan is None:
         sys.exit("Malformed draft response asset listing")
     if name not in plan:
-        return "keep"
+        return ReplacementAction.KEEP
     observed_id = plan[name]
     if observed_id is None:
-        return "upload"
+        return ReplacementAction.UPLOAD
     if str(observed_id) == planned_id:
-        return "replace"
+        return ReplacementAction.REPLACE
     sys.exit(f"Release asset {name} now uses ID {observed_id}, expected {planned_id}")
 
 
@@ -227,7 +252,9 @@ def verify_response_assets(
     pages = [release.get("assets")]
     if replacement is not None:
         name, planned_id = replacement
-        sys.stdout.write(replacement_action(expected, pages, name, planned_id) + "\n")
+        sys.stdout.write(
+            replacement_action(expected, pages, name, planned_id).value + "\n"
+        )
     elif not release_matches_verified_assets(expected, pages):
         sys.exit("Release response assets differ from the verified release files")
 

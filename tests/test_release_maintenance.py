@@ -36,7 +36,9 @@ def timestamp(t: int) -> str:
     return datetime.fromtimestamp(t, UTC).isoformat()
 
 
-def release(t: int | None = 1) -> dict[str, object]:
+def release(
+    t: int | None = 1, *, asset_state: object = "uploaded"
+) -> dict[str, object]:
     names = [
         "SHA256SUMS",
         "hoimin-1.2.3-py3-none-macosx_11_0_arm64.whl",
@@ -58,7 +60,7 @@ def release(t: int | None = 1) -> dict[str, object]:
         "prerelease": False,
         "published_at": timestamp(t) if t is not None else None,
         "assets": [
-            {"name": name, "state": "uploaded", "digest": "sha256:" + "f" * 64}
+            {"name": name, "state": asset_state, "digest": "sha256:" + "f" * 64}
             for name in names
         ],
     }
@@ -95,6 +97,10 @@ def test_maintenance_matches_lean() -> None:
 
 def test_only_complete_public_main_releases_authorize_deletion() -> None:
     now = datetime.fromtimestamp(900000, UTC)
+    for state in ("starter", "unknown", None, ["uploaded"]):
+        assert not maintenance.archive_ids(
+            TAGS, [release(asset_state=state)], [RUN], [ARTIFACT], now
+        )
     for extra in (
         {"prerelease": True},
         {"draft": True},
@@ -108,6 +114,9 @@ def test_only_complete_public_main_releases_authorize_deletion() -> None:
         {"head_branch": "other"},
         {"event": "pull_request"},
         {"status": "queued"},
+        {"status": "unknown"},
+        {"conclusion": "unknown"},
+        {"conclusion": None},
         {"path": "different.yml"},
         {"id": 20},
         {"head_sha": "c" * 40},
