@@ -6,14 +6,14 @@ status: draft
 sources:
 - id: ruff-parser-snapshot
   resource: ../../../vendor/ruff_python_parser/README.hoimin.md
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
-  working_tree: modified
-  sha256: 09e7b4903b08c4757a8a78149fc4b7c7ecf9ec19ff75541ff18491b1cd6ea399
+  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  working_tree: clean
+  sha256: 02dba192b975933f6a64c7f0fbaf1e258d5a2dc3c6acd5ac7aa9f119da0b191f
 - id: ruff-parser-sbom
   resource: ../../../tools/sbom.py
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
-  working_tree: modified
-  sha256: 712509cedb023e90ed8cb5823b277adddcc276566c0b947c04e770e66c2b17f7
+  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  working_tree: clean
+  sha256: 28eb901a5023a95a2eb60ba96dcabbd3967bcb3e6da94a5f6dee46ee402f03f7
 - id: current-macos-workflow
   resource: ../../../.github/workflows/release.yml
   revision: 873f5296c41787be6c386733a6bdcdcfe1361fcf
@@ -91,7 +91,7 @@ original lockfile is restored before that rejection.[^issues-992-998-sbom-valida
 
 Before generating SHA256SUMS, reject missing required SBOMs, schema violations, metadata mismatches, and inconsistent graph references. PRs changing distribution inputs and manual runs also validate the aggregate artifact.[^ci] Preserve existing protection of published releases and wheel-only PyPI uploads.[^design]
 
-For the vendored Ruff parser, record upstream version 0.0.24 and its VCS revision,
+For the vendored Ruff parser, record upstream version 0.0.25 and its VCS revision,
 plus the vendored path and README pinned to the hoimin release commit. The README
 describes the local parser safety changes. External Ruff crates retain their
 registry identities. The Cargo-derived graph records build dependencies as

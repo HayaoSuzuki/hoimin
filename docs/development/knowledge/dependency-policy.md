@@ -17,14 +17,14 @@ sources:
   sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: 581654c2dc676986b2d28ff7c46b8db6082d7338
+  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
   working_tree: clean
-  sha256: 5045e739e72bcff76365c2c75492b83ab0b887677a9f75c63f4936e53eb96f58
+  sha256: 1c38fe451c4cbf3b5454fcd90e80e3266f63b136aa7d3add50cca4296db7d5aa
 - id: policy
   resource: ../dependencies/policy.md
-  revision: 581654c2dc676986b2d28ff7c46b8db6082d7338
-  working_tree: modified
-  sha256: 13ffb633e6a503359c7f3c0b01e5f8cdfd47ea34ecc44199c8bc851daeff970a
+  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  working_tree: clean
+  sha256: beced49b9b4c12d1322bb1c9ca2b3d33096eb468e5417d94faf7db1a3615c2ed
 - id: config
   resource: ../../../deny.toml
   revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
@@ -32,9 +32,9 @@ sources:
   sha256: 2760ce59a174f361a9f407ec887e38265fb7bc3a1d265b43402fea3a916689b5
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
-  revision: 581654c2dc676986b2d28ff7c46b8db6082d7338
+  revision: 118d61c2a1ac9bb2913ca407b04957b4fcca4d49
   working_tree: clean
-  sha256: c27d1b094abd1670bec760f79e6bb42e89d85c492d9e1a67618f380b106ffa41
+  sha256: c5debb172f98745bbb2af7ea596421cf5d0342bc06b79ec3b3e23e1b41ac5dc4
 - id: development
   resource: ../guides/contributing.md
   revision: 581654c2dc676986b2d28ff7c46b8db6082d7338
@@ -102,9 +102,14 @@ determine the versions used by frozen Python syncs and locked Cargo builds.
 Version ranges define the versions available to
 future updates. Dependency audits remain separate checks.[^update-rules][^policy][^development]
 
+The vendored parser, its companion crates and release SBOMs share a Ruff
+version. Check the main, fuzz and Quint Connect lockfiles together when
+updating Ruff.[^policy]
+
 The December 21 inventory records 183 main-workspace packages and 99 fuzz packages
 from locked, all-feature metadata. The updates to `cc` and `toml_edit` leave
-both build-script lists unchanged.[^inventory]
+both build-script lists unchanged. The Ruff refresh updates the version of
+`ruff_unicode_names2` to 0.0.25 in both inventories.[^inventory]
 
 [^update-rules]: [Renovate rules](../../../renovate.json).
 [^python-requirements]: [Python package and development requirements](../../../pyproject.toml).
