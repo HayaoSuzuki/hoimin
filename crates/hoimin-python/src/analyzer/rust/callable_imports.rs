@@ -1161,13 +1161,7 @@ impl<'ast, F: Fn() -> bool> Visitor<'ast> for ImportScan<'_, F> {
         if self.stop() {
             return;
         }
-        let name = match pattern {
-            Pattern::MatchMapping(pattern) => pattern.rest.as_ref(),
-            Pattern::MatchStar(pattern) => pattern.name.as_ref(),
-            Pattern::MatchAs(pattern) => pattern.name.as_ref(),
-            _ => None,
-        };
-        if let Some(name) = name {
+        if let Some(name) = pattern.capture_name() {
             self.bind(name.as_str());
         }
         visitor::walk_pattern(self, pattern);

@@ -155,13 +155,7 @@ impl<'a> Visitor<'a> for Declarations {
         visitor::walk_except_handler(self, handler);
     }
     fn visit_pattern(&mut self, pattern: &'a Pattern) {
-        let name = match pattern {
-            Pattern::MatchAs(p) => p.name.as_ref(),
-            Pattern::MatchStar(p) => p.name.as_ref(),
-            Pattern::MatchMapping(p) => p.rest.as_ref(),
-            _ => None,
-        };
-        if let Some(name) = name {
+        if let Some(name) = pattern.capture_name() {
             self.add(name.as_str());
         }
         visitor::walk_pattern(self, pattern);

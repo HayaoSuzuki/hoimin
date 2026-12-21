@@ -43,7 +43,11 @@ graph.
 Update the vendored Ruff parser and its exactly pinned companion crates
 together so that the parser and analyzer share the same AST types. Retain the
 local parser safety changes and update the source revision used in release
-SBOMs. `creusot-std` stays pinned to the verifier
+SBOMs. Refresh `Cargo.lock`, `fuzz/Cargo.lock` and
+`formal/quint/connect/Cargo.lock` together. Run `pytest tests/test_sbom_graph_oracle.py`
+to check that all three resolve the Ruff version recorded in release SBOMs.
+
+`creusot-std` stays pinned to the verifier
 in `formal/creusot/toolchain.json`; update the proof environment and artifacts
 together when changing that version.
 

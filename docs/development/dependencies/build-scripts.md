@@ -22,6 +22,8 @@ The December 17 refresh adds build scripts for `cpufeatures` and `get-size2`
 in both graphs. The main workspace also updates `libsqlite3-sys` to 0.41.0.
 
 The December 21 updates to `cc` and `toml_edit` leave both inventories unchanged.
+The Ruff parser refresh moves `ruff_unicode_names2` to 0.0.25 in both graphs.
+Its build script, Unicode data and generator source are unchanged from 0.0.24.
 
 ## main workspace
 
@@ -53,7 +55,7 @@ Graph packages: 183. Normal, build and dev dependencies included.
 | psm | 0.1.32 |
 | quote | 1.0.47 |
 | rstest_macros | 0.29.1 |
-| ruff_unicode_names2 | 0.0.24 |
+| ruff_unicode_names2 | 0.0.25 |
 | rustix | 1.1.6 |
 | rustversion | 1.0.23 |
 | serde | 1.0.230 |
@@ -87,7 +89,7 @@ Graph packages: 99. Normal, build and dev dependencies included.
 | proc-macro2 | 1.0.107 |
 | psm | 0.1.32 |
 | quote | 1.0.47 |
-| ruff_unicode_names2 | 0.0.24 |
+| ruff_unicode_names2 | 0.0.25 |
 | rustversion | 1.0.23 |
 | serde | 1.0.230 |
 | serde_core | 1.0.230 |

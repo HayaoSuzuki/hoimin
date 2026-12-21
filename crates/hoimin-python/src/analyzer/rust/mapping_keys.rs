@@ -197,13 +197,16 @@ fn literal_key(key: &Expr) -> Option<LiteralKey<'_>> {
     })
 }
 
-pub(super) fn distinct_literals(keys: &[Expr], cancelled: &impl Fn() -> bool) -> bool {
+pub(super) fn distinct_literals<'a>(
+    mut keys: impl Iterator<Item = &'a Expr>,
+    cancelled: &impl Fn() -> bool,
+) -> bool {
     #[expect(
         clippy::mutable_key_type,
         reason = "Ruff's comparable literal hash ignores node indices and the checked tree is immutable"
     )]
     let mut seen = HashSet::new();
-    keys.iter().all(|key| {
+    keys.all(|key| {
         !cancelled()
             && (key.is_attribute_expr() || literal_key(key).is_some_and(|k| seen.insert(k)))
     })
@@ -211,9 +214,11 @@ pub(super) fn distinct_literals(keys: &[Expr], cancelled: &impl Fn() -> bool) ->
 
 /// Normalize each key at most twice and use one hash lookup per editable key.
 /// Each returned range contains exactly the bool token or complex separator.
-pub(super) fn colliding_edits(keys: &[Expr]) -> Vec<TextRange> {
-    let identities: HashSet<_> = keys.iter().filter_map(key_identity).collect();
-    keys.iter()
+pub(super) fn colliding_edits<'a, I: Iterator<Item = &'a Expr>>(
+    keys: impl Fn() -> I,
+) -> Vec<TextRange> {
+    let identities: HashSet<_> = keys().filter_map(key_identity).collect();
+    keys()
         .filter_map(|key| {
             let (replacement, range) = match key {
                 Expr::BooleanLiteral(value) => (Identity::Boolean(!value.value), key.range()),
@@ -294,7 +299,7 @@ mod coverage_tests {
         let source = "(0 - 1j, 1j)";
         let parsed = ruff_python_parser::parse_expression(source).unwrap();
         let keys = &parsed.syntax().body.as_tuple_expr().unwrap().elts;
-        let collisions = colliding_edits(keys);
+        let collisions = colliding_edits(|| keys.iter());
 
         let actual = collisions.len();
         let actual_2 =
@@ -320,7 +325,7 @@ mod coverage_tests {
         let parsed = ruff_python_parser::parse_expression(source).unwrap();
         let keys = &parsed.syntax().body.as_tuple_expr().unwrap().elts;
 
-        let actual = colliding_edits(keys);
+        let actual = colliding_edits(|| keys.iter());
 
         assert_eq!(actual, Vec::<TextRange>::new());
     }

@@ -13,7 +13,7 @@ private def vendorMember := "ruff_python_parser"
 
 private def regular : Graph := {
   root := { component "hoimin-cli" with ref := "root" }
-  components := [component coreMember, component vendorMember "0.0.24",
+  components := [component coreMember, component vendorMember "0.0.25",
     component "stacker" "0.1.25", component pythonMember, component mathMember]
   rows := [⟨"root", [coreMember, pythonMember]⟩, ⟨coreMember, [mathMember]⟩,
     ⟨vendorMember, ["stacker"]⟩, ⟨"stacker", []⟩,
