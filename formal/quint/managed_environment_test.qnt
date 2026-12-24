@@ -30,4 +30,25 @@ module managed_environment_test {
     .then(stop).then(reap(0)).then(drain).then(destroy(0)).expect(Safety)
   run stopBothTest = init.then(pair).then(stop).then(reap(0)).expect(cancelling)
     .then(reap(1)).then(drain).then(destroy(0)).then(destroy(1)).expect(Safety)
+
+  action failedReset = base.then(begin(1)).then(reserve(0)).then(prepared(0, false, false))
+  run peerDrainTest = init.then(failedReset).expect(failureWithPeer and outstanding == 2 and Safety)
+    .then(drain.fail())
+  run earlyDestroyTest = init.then(failedReset).then(destroy(0).fail())
+  run readyAtStopTest = init.then(base).then(reserve(1)).then(prepared(1, true, false))
+    .then(stop).expect(peerBlocked and Safety).then(launch(1).fail())
+  run duplicateDestroyTest = init.then(failedReset).then(reap(1)).then(drain)
+    .then(destroy(0)).then(disposed(0, false)).then(destroy(0).fail())
+  run peerFailureTest = init.then(9.reps(_ => peerFailureStep))
+    .expect(failureWithPeer and Safety).then(6.reps(_ => peerFailureStep))
+    .expect(settled and released and leaked and s.errors == 2 and Safety)
+  run peerResetTest = init.then(base).then(begin(1)).then(finish(1, Pass))
+    .then(reserve(1)).then(reserve(0)).then(prepared(0, false, false))
+    .expect(failureWithPeer and active == 1 and outstanding == 2 and Safety)
+    .then(reap(1)).then(drain).then(destroy(0)).then(destroy(1))
+    .then(disposed(0, true)).then(disposed(1, false)).expect(settled and Safety)
+
+  // Negative control: a local-only drain ignores the running peer.
+  run localDrainTest = init.then(failedReset)
+    .then(s' = s.with("phase", Drained)).expect(not(Safety))
 }

@@ -3302,6 +3302,8 @@ MODELS = (
         "managed_environment.qnt",
         "managed_environment",
         "managed_environment",
+        scenarios=("peerFailureStep",),
+        scenario_steps=15,
         simulation_only=True,
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("managed_environment_test.qnt", "managed_environment_test"),

@@ -220,6 +220,47 @@ test. Reset failure closed the announced candidate as `not_run`. Cancellation
 closed both selected IDs as `not_run`. Destroy failure retained both verdicts and exited 2. SIGINT during
 reset exited 130 after destruction. Windows CI skips the Unix signal case.
 
+## Worker shutdown
+
+All managed reservations must settle before the first destroy. A failed
+create or reset still leaves a handle to destroy. The
+[Lean pool](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentPool.lean)
+tracks reservations independently of the slot map. For any fixed worker
+count and any finite accepted history from the empty pool, `reachable`
+proves the counter equals the number of workers creating, resetting,
+ready or running. `drain_iff` requires a closed gate, no such workers and
+both process and output evidence. `no_new_work` excludes later creates,
+resets and launches. `projection` recovers the local history of each
+worker. After drain, `destroy_iff_owed` permits destruction exactly when
+that worker has more creates than destroys. Each count is at most one.
+
+| Premise or observation | Model and evidence | Mode |
+| --- | --- | --- |
+| Arbitrary interleavings | `Pool.run` projects each worker through `ManagedEnvironment.step`. Process and output evidence are inputs. | model-only |
+| Two-worker shutdown | The [ITF checker](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentITF.lean) requires exactly one of 26 commands to produce each complete Quint snapshot. A Quint drain supplies both certificates. | model-only |
+| Failure during a peer reset | The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs) seeds two dirty leases, holds reset 1 before spawn and fails reset 0. The first funded observation must defer both IDs. | internal-fixture |
+| Hook calls, results and diagnostics | The [managed replay](#managed-replay) checks eight CLI runs and ten paired diagnostic cases on macOS with SQLite. | strict |
+
+The fixture's first observation found zero destroy starts. After releasing
+the barrier, reset 1 also failed. Both commands then started once. The
+next report retained worker 1's exit 75 and worker 0's success. The
+[generator](../../../../formal/HoiminOracle/EnvironmentDisposalAuditMain.lean)
+uses the pool's decision before and after the barrier to drive the
+disposal model. Quint represents the peer's interrupted reservation by
+reaping it. Both paths retire the handle. The comparison covers admission
+and destroy receipts. It excludes the second reset's diagnostic.
+
+The earliest conflict with an idle allocated handle follows a successful
+baseline on worker 0. Reserve worker 1 and stop before its create finishes.
+A check of worker 0 alone would authorize premature drain. The paired
+control fails reset 0 with worker 1 running, leaving one active reservation
+and two outstanding handles. Forcing the counter to zero authorizes drain
+and violates the count invariant. The replay controls also reject early
+drain, a repeated state and a missing error. These are deliberately
+broken models. The [formal checks](#formal-checks) found no mismatch.
+The pool abstracts away time, unmanaged work and actual OS counters.
+The separate disposal model handles budget expiry and retries.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -305,10 +346,11 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 51 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 30 child schedules and 12 receipt classifications. The schedules preserve the
+The first 52 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 31 child schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
-drop a waiter during paired cleanup and expire just one registration.
+drop a waiter during paired cleanup, expire just one registration and
+hold a peer reset through the first drain.
 The adapter compares IDs, typed causes, actual starts at the first
 snapshot when present, and final counts after two funded observations.
 The two commands in the partial cutoff are identical. The first child
@@ -348,7 +390,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled
   "$q" typecheck database_isolation.qnt
   "$q" test database_isolation_test.qnt --backend=typescript
   "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
@@ -370,6 +412,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_environment_disposal -- --check corpus/environment-disposal.jsonl
   check_isolation lake build generate_managed_environment
   check_isolation lake exe generate_managed_environment -- --sensitivity
+  check_isolation lake exe generate_managed_environment -- --check-quint ../quint/traces
   check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
   check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
   check_isolation lake build generate_database_isolation
@@ -388,19 +431,17 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed twelve scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 19 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 59 overlapping schedules,
-112 timeouts and 99 detections. The negative control bypassed the seed
-after the baseline and violated Safety. The four recorded ITF traces
-were regenerated and checked. Lean proves that admission requires a ready
-handle and an open gate, only a running test can produce a kill, quarantine
-prevents later admission and destruction requires a drain certificate.
-For arbitrary accepted local histories, creation and destruction counts
-agree with the final phase and are each at most one. Gate observations are
-premises in this projection. Quint exercises their composition across two
-workers. The Lean sensitivity check rejects premature, stale and duplicate
-operations. Neither check proves scheduler fairness, UUID uniqueness,
-the drain certificate itself or recovery after process death.
+112 timeouts and 99 detections. In 643 traces a worker awaited destruction
+while a peer was still active during shutdown. Of these, 256 involved
+preparation failure. Both handles reached terminal disposal in 730 traces.
+Skipping the baseline reset violated Safety. The [worker shutdown](#worker-shutdown)
+checker replayed 76 transitions across four sampled histories and one
+15-step failure schedule. The guarded incremental build took 6.14 s
+with peak sampled RSS of 754,336 KiB. Replay took 0.23 s. Each command
+had a 20 s and 2 GiB limit. These checks assume accurate evidence and
+distinct IDs. They establish neither scheduler fairness nor crash recovery.
 
 For the original `database_isolation` model, Quint passed 10 scenarios and sampled 5,000 traces through at most 24 steps.
 The seven observations above occurred in 1,255, 43, 24, 260, 704, 5,000
@@ -480,7 +521,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 322 rows. The 271 cases beyond the original 51 cover the following checks.
+now has 323 rows. The 271 cases beyond the 52 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |

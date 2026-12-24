@@ -1,0 +1,217 @@
+import HoiminOracle.ManagedEnvironmentModel
+
+namespace HoiminOracle.ManagedEnvironment.Pool
+
+-- Count managed reservations from reserve through test completion or reap.
+-- Process and output evidence also covers work outside this projection.
+structure State where
+  gate : Gate := .accepting
+  slots : Nat → Slot := fun _ => .unused
+  active : Nat := 0
+
+inductive Command where
+  | worker (id : Nat) (event : Event)
+  | stop
+  | drain (reaped output : Bool)
+  deriving DecidableEq, Repr
+
+def busy : Slot → Bool
+  | .creating | .resetting | .ready | .running => true
+  | _ => false
+
+def activity (count : Nat) : Event → Nat
+  | .create | .reset => count + 1
+  | .pass | .kill | .timeout | .failed | .reaped => count - 1
+  | _ => count
+
+def update (p : State) (w : Nat) (e : Event) (d : Slot) : State :=
+  { gate := if e = .failed then closeGate p.gate else p.gate
+    slots := fun i => if i = w then d else p.slots i
+    active := activity p.active e }
+
+-- Only changes of state are recorded. A refused certificate leaves the
+-- closed pool available for another observation. A failed hook seals it.
+def next (n : Nat) (p : State) : Command → Option State
+  | .worker w e =>
+    if w < n then (step p.gate (p.slots w) e).map (update p w e) else none
+  | .stop =>
+    if p.gate = .accepting then some { p with gate := .closed } else none
+  | .drain r o =>
+    if p.gate = .closed ∧ certify p.gate p.active r o = .drained then
+      some { p with gate := .drained }
+    else none
+
+def run (n : Nat) (p : State) : List Command → Option State
+  | [] => some p
+  | c :: cs => (next n p c).bind fun q => run n q cs
+
+def count (n : Nat) (slots : Nat → Slot) : Nat :=
+  (List.range n).countP fun i => busy (slots i)
+
+def Valid (n : Nat) (p : State) : Prop :=
+  count n p.slots = p.active ∧ (p.gate = .drained → p.active = 0)
+
+variable {n w : Nat} {p q : State} {c : Command} {e : Event} {d : Slot}
+
+-- Replacing one slot changes exactly its contribution to the count.
+private theorem replace_count (ids : List Nat) (unique : ids.Nodup) (hw : w ∈ ids)
+    (slots : Nat → Slot) (d : Slot) :
+    ids.countP (fun i => busy (if i = w then d else slots i)) +
+        (if busy (slots w) then 1 else 0) =
+    ids.countP (fun i => busy (slots i)) + (if busy d then 1 else 0) := by
+  induction ids with
+  | nil => simp at hw
+  | cons i ids ih =>
+    obtain ⟨fresh, distinct⟩ := List.nodup_cons.mp unique
+    rw [List.countP_cons, List.countP_cons]
+    by_cases h : i = w
+    · subst i
+      have same : ids.countP (fun j => busy (if j = w then d else slots j)) =
+          ids.countP (fun j => busy (slots j)) := by
+        apply List.countP_congr
+        intro j hj
+        simp [show j ≠ w from fun eq => fresh (eq ▸ hj)]
+      simp only [same, if_true]
+      omega
+    · have rest := ih distinct ((List.mem_cons.mp hw).resolve_left (Ne.symm h))
+      simp only [if_neg h]
+      omega
+
+private theorem update_valid (h : Valid n p) (hw : w < n)
+    (localStep : step p.gate (p.slots w) e = some d) :
+    Valid n (update p w e d) := by
+  obtain ⟨balance, quiet⟩ := h
+  have change := replace_count (List.range n) List.nodup_range (List.mem_range.mpr hw) p.slots d
+  change count n (update p w e d).slots + (if busy (p.slots w) then 1 else 0) =
+    count n p.slots + (if busy d then 1 else 0) at change
+  rw [balance] at change
+  unfold step at localStep
+  split at localStep <;> simp at localStep <;> subst d <;>
+    simp [Valid, busy, update, activity, closeGate] at change ⊢ <;> grind
+
+theorem preserves (h : Valid n p) (accepted : next n p c = some q) : Valid n q := by
+  cases c with
+  | worker w e =>
+    simp only [next] at accepted
+    split at accepted
+    · obtain ⟨d, localStep, rfl⟩ := Option.map_eq_some_iff.mp accepted
+      exact update_valid h (by assumption) localStep
+    · contradiction
+  | stop =>
+    simp [next] at accepted
+    obtain ⟨_, rfl⟩ := accepted
+    exact ⟨h.1, by simp⟩
+  | drain r o =>
+    simp [next] at accepted
+    obtain ⟨⟨closed, cert⟩, rfl⟩ := accepted
+    rw [closed, certificate] at cert
+    exact ⟨h.1, fun _ => cert.1⟩
+
+variable {cs : List Command}
+
+theorem run_valid (h : Valid n p) (accepted : run n p cs = some q) : Valid n q := by
+  induction cs generalizing p with
+  | nil => simp [run] at accepted; exact accepted ▸ h
+  | cons c cs ih =>
+    obtain ⟨r, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    exact ih (preserves h first) rest
+
+theorem reachable (accepted : run n {} cs = some p) : Valid n p :=
+  run_valid (by simp [Valid, count, busy]) accepted
+
+def Quiet (n : Nat) (p : State) : Prop := ∀ i, i < n → busy (p.slots i) = false
+
+theorem zero_iff_quiet (h : Valid n p) : p.active = 0 ↔ Quiet n p := by
+  rw [← h.1]
+  simp [count, Quiet, List.countP_eq_zero]
+
+theorem drain_iff (accepted : run n {} cs = some p) (r o : Bool) :
+    (next n p (.drain r o)).isSome ↔ p.gate = .closed ∧ Quiet n p ∧ r ∧ o := by
+  by_cases closed : p.gate = .closed
+  · simp [next, closed, certificate, zero_iff_quiet (reachable accepted)]
+  · simp [next, closed]
+
+theorem destroy_requires_quiet_peers (accepted : run n {} cs = some p)
+    (destroy : next n p (.worker w .destroy) = some q) :
+    p.gate = .drained ∧ Quiet n p := by
+  have valid := reachable accepted
+  simp only [next] at destroy
+  split at destroy
+  · obtain ⟨d, localStep, _⟩ := Option.map_eq_some_iff.mp destroy
+    have drained := (destroy_after_drain p.gate (p.slots w) (by simp [localStep])).1
+    exact ⟨drained, (zero_iff_quiet valid).mp (valid.2 drained)⟩
+  · contradiction
+
+-- Seal and drain cannot reopen a pool, even after further worker events.
+theorem stays_closed (closed : p.gate ≠ .accepting) (accepted : run n p cs = some q) :
+    q.gate ≠ .accepting := by
+  induction cs generalizing p with
+  | nil => simp [run] at accepted; exact accepted ▸ closed
+  | cons c cs ih =>
+    obtain ⟨r, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    apply ih _ rest
+    cases c <;> simp [next, closed] at first
+    · obtain ⟨_, d, _, rfl⟩ := first
+      simp only [update, closeGate]
+      grind
+    · obtain ⟨_, rfl⟩ := first
+      simp
+
+theorem no_new_work (closed : p.gate ≠ .accepting) (accepted : run n p cs = some q)
+    (i : Nat) :
+    next n q (.worker i .create) = none ∧ next n q (.worker i .reset) = none ∧
+    next n q (.worker i .launch) = none := by
+  have sealed := stays_closed closed accepted
+  cases hg : q.gate <;> simp_all [next, step]
+
+-- Every accepted global history induces a local Trace. Sealing, drain
+-- and peer events are invisible to the handle.
+def project (i : Nat) : List Command → List Event
+  | [] => []
+  | .worker w e :: cs => if i = w then e :: project i cs else project i cs
+  | _ :: cs => project i cs
+
+theorem projection (accepted : run n p cs = some q) (i : Nat) :
+    Trace (p.slots i) (project i cs) (q.slots i) := by
+  induction cs generalizing p with
+  | nil =>
+    simp [run] at accepted
+    subst q
+    exact .nil _
+  | cons c cs ih =>
+    obtain ⟨r, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    have tail := ih rest
+    cases c with
+    | worker w e =>
+      simp [next] at first
+      obtain ⟨_, d, localStep, rfl⟩ := first
+      by_cases h : i = w
+      · subst i
+        simp [update] at tail
+        simpa [project] using Trace.cons localStep tail
+      · simpa [project, h, update] using tail
+    | stop | drain =>
+      simp [next] at first
+      obtain ⟨_, rfl⟩ := first
+      exact tail
+
+theorem per_worker_bounds (accepted : run n {} cs = some p) (i : Nat) :
+    (project i cs).count .destroy ≤ (project i cs).count .create ∧
+    (project i cs).count .create ≤ 1 :=
+  bounds (projection accepted i)
+
+-- Every allocated handle missing its destroy is eligible after drain,
+-- including failed creates and interrupted resets. No other handle is.
+theorem destroy_iff_owed (accepted : run n {} cs = some p) (drained : p.gate = .drained)
+    (hw : w < n) :
+    (next n p (.worker w .destroy)).isSome ↔
+      (project w cs).count .destroy < (project w cs).count .create := by
+  have valid := reachable accepted
+  have idle := (zero_iff_quiet valid).mp (valid.2 drained) w hw
+  have balance := accounting (projection accepted w)
+  change allocated .unused + _ = _ ∧ destroyed .unused + _ = _ at balance
+  cases slot : p.slots w <;>
+    simp [slot, busy, allocated, destroyed, next, hw, drained, step] at idle balance ⊢ <;>
+    omega
+
+end HoiminOracle.ManagedEnvironment.Pool

@@ -162,6 +162,39 @@ async fn at_registration(
     concurrent
 }
 
+fn worker_request(request: &ProcessRequest, worker: u32) -> ProcessRequest {
+    let mut test = request.clone();
+    test.process.cwd.push(format!("worker-{worker}"));
+    test.process.context = ExecutionContext::Baseline(BaselineContext {
+        worker,
+        run_id: "run".into(),
+    });
+    test.process.id = EffectId(u64::from(worker) + 1);
+    test
+}
+
+async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> ProcessDrainReport {
+    // Start with two dirty leases. Both resets use setup's missing executable.
+    let pool = handler.environments.as_ref().unwrap();
+    for lease in pool.registry.lock().unwrap().leases.values_mut() {
+        lease.state = LeaseState::NeedsReset;
+    }
+    let mut peer = handler.clone();
+    let pause = peer.pause_entry_for_tests();
+    let mut reset = Box::pin(peer.run(worker_request(request, 1)));
+    tokio::select! {
+        () = pause.entered.notified() => (),
+        result = &mut reset => panic!("missed reset barrier: {result:?}"),
+    }
+    let failure = handler.run(worker_request(request, 0)).await.unwrap_err();
+    assert_eq!(failure.failure.code(), "environment.reset");
+    // A zero budget would also defer cleanup on an idle pool.
+    let report = handler.drain_for_shutdown(Duration::from_millis(200)).await;
+    pause.release.notify_one();
+    assert_eq!(reset.await.unwrap_err().failure.code(), "environment.reset");
+    report
+}
+
 async fn replay(case: &Case) {
     let (temp, mut handler, request) = setup();
     let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
@@ -178,19 +211,16 @@ async fn replay(case: &Case) {
     pool.hooks.timeout = Duration::from_secs(3);
     let mut names = Vec::new();
     for (index, worker) in case.workers.iter().enumerate() {
-        let mut test = request.clone();
-        let folder = format!("worker-{index}");
-        test.process.cwd.push(&folder);
         let index = u32::try_from(index).unwrap();
-        test.process.context = ExecutionContext::Baseline(BaselineContext {
-            worker: index,
-            run_id: "run".into(),
-        });
-        test.process.id = EffectId(u64::from(index) + 1);
+        let test = worker_request(&request, index);
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
         let name = pool.reserve(index, &test).unwrap().name;
-        std::fs::write(temp.path().join(&name), folder).unwrap();
+        std::fs::write(
+            temp.path().join(&name),
+            test.process.cwd.file_name().unwrap(),
+        )
+        .unwrap();
         names.push(name);
     }
     let first = match case.schedule.as_str() {
@@ -211,6 +241,7 @@ async fn replay(case: &Case) {
             None
         }
         "idle_cutoff" => Some(handler.drain_for_shutdown(Duration::ZERO).await),
+        "peer_reset" => Some(at_peer_reset(&handler, &request).await),
         "busy" => {
             let pending = handler.register_run(request);
             let report = handler.drain_for_shutdown(Duration::ZERO).await;
@@ -436,5 +467,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (30, 12, 10));
+    assert_eq!(counts, (31, 12, 10));
 }

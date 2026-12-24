@@ -1,4 +1,4 @@
-import HoiminOracle.ManagedEnvironmentModel
+import HoiminOracle.ManagedEnvironmentITF
 import Lean.Data.Json
 
 open Lean HoiminOracle.ManagedEnvironment
@@ -78,11 +78,31 @@ def inputCorpus : String := Id.run do
           rows := (row.compress ++ "\n") :: rows
   return String.join rows.reverse
 
+-- The baseline handle is idle, but another worker has a live reservation.
+-- Losing that reservation from the counter would allow premature disposal.
+def poolSensitivity : Bool := Id.run do
+  let start := base.map (Pool.Command.worker 0)
+  let peer := [.create, .seeded, .launch].map (Pool.Command.worker 1)
+  let some blocked := Pool.run 2 {} (start ++ peer ++ [.worker 0 .reset, .worker 0 .failed])
+    | return false
+  let drain := Pool.Command.drain true true
+  let destroy := Pool.Command.worker 0 .destroy
+  let early := { blocked with active := 0 }
+  let some quiet := Pool.next 2 blocked (.worker 1 .reaped) | return false
+  let some released := Pool.run 2 quiet [drain, destroy, .worker 0 .removed] | return false
+  return blocked.active == 1 && blocked.gate == .closed &&
+    (Pool.next 2 blocked drain).isNone && (Pool.next 2 blocked destroy).isNone &&
+    (Pool.next 2 early drain).isSome && Pool.count 2 early.slots != early.active &&
+    (Pool.next 2 quiet (.drain true false)).isNone &&
+    (Pool.next 2 quiet (.drain false true)).isNone &&
+    (Pool.next 2 released destroy).isNone &&
+    (Pool.next 2 released (.worker 1 .destroy)).isSome
+
 def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
   let hook := commandView "project" "worker" (some "mutant") true
   let lastOnly := fun (first : Nat) (later : List Nat) => later.getLast? == some first
-  consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
+  poolSensitivity && consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
   decide (hook ≠ {hook with root := hook.cwd}) &&
   decide (hook ≠ {hook with mutant := some "mutant"}) &&
   verifyEnvironment read .plain &&
@@ -104,9 +124,10 @@ def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
   match args with
+  | ["--check-quint", dir] => Pool.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
   | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
-  | ["--sensitivity"] => return 0
+  | ["--sensitivity"] => return if Pool.ITF.sensitivity then 0 else 1
   | _ => return 2

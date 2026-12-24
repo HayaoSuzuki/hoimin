@@ -53,8 +53,13 @@ The companion `managed_environment` simulation separates reservation,
 hook completion, admission, child exit, global drain and per-handle
 destruction. It covers lazy allocation, shared shutdown after partial
 setup, quarantine and destruction failure. Its negative control admits
-an unseeded handle after the baseline. Keep the models and CLI observations
-aligned when changing this contract.
+an unseeded handle after the baseline. The `peerFailureStep` schedule
+fails a reset while another worker is running. Lean checks all five
+ITF histories against the shared pool, including every intermediate
+snapshot. See [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
+for the proof boundary and the paired reset fixture. Keep these checks
+aligned with reservation, shutdown and cleanup authorization in
+`crates/hoimin-cli/src/process/{environment,mod}.rs`.
 
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown

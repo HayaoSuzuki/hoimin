@@ -1,4 +1,5 @@
 import HoiminOracle.EnvironmentDisposalModel
+import HoiminOracle.ManagedEnvironmentPool
 import Lean.Data.Json
 
 open Lean HoiminOracle.EnvironmentDisposal
@@ -59,28 +60,49 @@ def receipts : List Outcome :=
   [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap
     fun t => [⟨t, true⟩, ⟨t, false⟩]
 
+private def workerRow (o : Outcome) (first : Option (List Input)) (es repeated : List Input) : Json :=
+  Json.mkObj [("hook", toJson (termination o.termination)),
+    ("first", toJson (first.map fun xs => report (run .owed xs))),
+    ("firstStarts", toJson (first.map (launches .owed))),
+    ("result", toJson (report (run .owed es))), ("again", toJson (report (run .owed repeated))),
+    ("starts", toJson (launches .owed repeated))]
+
 def worker (s : Schedule) (o : Outcome) (completedFirst := false) : Json :=
   let es := events s o
   let repeated := if s == .lostReap || s == .lostOutput then es ++ es else es ++ events .normal o
-  let first := if completedFirst then toJson (report (run .owed es)) else
+  let first := if completedFirst then some es else
     match s with
-    | .normal | .dropped | .running => Json.null
-    | _ => toJson (report (run .owed (prefixEvents s)))
-  Json.mkObj [("hook", toJson (termination o.termination)), ("first", first),
-    ("firstStarts", if first == Json.null then Json.null else
-      toJson (launches .owed (if completedFirst then es else prefixEvents s))),
-    ("result", toJson (report (run .owed es))), ("again", toJson (report (run .owed repeated))),
-    ("starts", toJson (launches .owed repeated))]
+    | .normal | .dropped | .running => none
+    | _ => some (prefixEvents s)
+  workerRow o first es repeated
 
 def row (name : String) (workers : List Json) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("schedule", toJson name), ("workers", toJson workers)]
 
+-- The fixture seeds two dirty leases, pauses reset 1 and fails reset 0.
+-- The first observation has time to start cleanup but still lacks drain.
+open HoiminOracle.ManagedEnvironment in
+private def peerReset : Option Json := do
+  let dirty := fun w => [.create, .seeded, .launch, .pass].map (Pool.Command.worker w)
+  let blocked ← Pool.run 2 {}
+    (dirty 0 ++ dirty 1 ++ [.worker 1 .reset, .worker 0 .reset, .worker 0 .failed])
+  let quiet ← Pool.next 2 blocked (.worker 1 .failed)
+  let receipt := fun (w : Nat) (o : Outcome) =>
+    let attempt := fun p =>
+      let allowed := (Pool.run 2 p [.drain true true, .worker w .destroy]).isSome
+      [Input.admit allowed true, .spawn, .finish o, .observe]
+    let first := attempt blocked
+    let es := first ++ attempt quiet
+    workerRow o (some first) es (es ++ attempt quiet)
+  return row "peer_reset" [receipt 0 pass, receipt 1 fail]
+
 def schedules : List Json :=
   (singles.map fun (s, o) => row (label s) [worker s o]) ++
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
-   row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]]
+   row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
+  peerReset.toList
 
 def projection (o : Outcome) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
@@ -244,6 +266,7 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  peerReset.isSome &&
   boundaryCases.any (fun (c,a,f,b) =>
     let s := beforeDelivery c f
     !a && (legacyHandoff s b).cause != (handoff s b).cause) &&
