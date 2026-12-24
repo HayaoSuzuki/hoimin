@@ -275,10 +275,10 @@ preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
-leases. In 5,000 traces of 24 steps, 915 registered worker zero again
-after a cutoff, 3,677 lost a waiter with active work and 212
-reached mixed outcomes. In 11 traces worker zero failed and worker one
-timed out. In 103 traces the first release succeeded and only the second
+leases. In 5,000 traces of 24 steps, 872 registered worker zero again
+after a cutoff, 4,222 lost a waiter with active work and 198
+reached mixed outcomes. In 17 traces worker zero failed and worker one
+timed out. In 84 traces the first release succeeded and only the second
 remained deferred. The observer that erased a failure violated Safety.
 These are simulation results. They do not prove scheduler fairness.
 
@@ -328,15 +328,15 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 823 traces where a submitted batch settled with a deferred command before the owner left. All 33 tests passed. | model-only |
-| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 141 transitions across four sampled traces and three 15-step schedules. It checks all fields against 23 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 38 tests passed. | model-only |
+| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 156 transitions across four sampled traces and four 15-step schedules. It checks all fields against 24 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers eight managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
 
 The [formal checks](#formal-checks) reject a renewed grant, resubmission
 of a failed peer, lost detachment evidence and an erased cutoff. The
-guarded incremental build took 9.14 s at 699,760 KiB peak sampled RSS.
-Replay took 0.24 s, within the 20 s and 2 GiB limits. The model treats
+guarded incremental build took 6.88 s at 761,200 KiB peak sampled RSS.
+Replay took 0.23 s, within the 20 s and 2 GiB limits. The model treats
 deadline decisions and process evidence as inputs. It makes no claim
 about elapsed wall time or the cause of a missing receipt.
 
@@ -365,8 +365,8 @@ For an initially pending pool with no work still in flight at the end,
 ID has zero launches and one more registration than pre-spawn cutoffs.
 `rejected_suffix` proves that every accepted continuation preserves the
 failure and adds zero registrations for that ID. These are model proofs.
-In the Quint samples, 390 traces reached a rejected worker zero alongside
-a re-registered peer and 441 reached a rejection after a retry. In
+In the Quint samples, 407 traces reached a rejected worker zero alongside
+a re-registered peer and 430 reached a rejection after a retry. In
 `rejectionStep` the workers finish with one and three registrations.
 The Lean replay rejects fabricated launches, renewed registrations and
 an erased failure.
@@ -419,11 +419,48 @@ the owner's remaining grant. The replay rejects a false missing receipt,
 a renewed grant, swapped IDs, an omitted ID, a stale result and a skipped
 read. The proof assumes the lock remains held through the snapshot.
 
-In the 24-step simulation, 3,055 traces sampled a pending receipt and
-113 of those also saw a failed peer. No random trace reached
-`retryWithDetach` at this depth. The fixed `partialRetryStep` schedule
-did, as did seven of 5,000 traces at 32 steps. Both simulations passed
-`Safety`.
+In the 24-step simulation, 3,789 traces returned a pending receipt on a
+lock or owner timeout and 151 of those also reported a failed peer.
+One trace reached `retryWithDetach` at this depth and five reached it at
+32 steps. Both simulations passed `Safety`.
+
+### Successive owner deadlines
+
+A shutdown owner can exhaust its budget in [finish_shutdown](../../../../crates/hoimin-cli/src/process/mod.rs)
+after submitting destruction. The next owner can acquire the lock while
+the earlier task remains active. Its own budget may then expire inside
+`authorize_cleanup`. Both calls can return the same pending receipt.
+Only the supervised task can publish a result or return its command.
+
+The earlier model could drop a waiter or read the registry while another
+caller held the lock. Neither action alone represented a timeout report
+from the lock owner. The new `ownerTimeout` transition records the
+snapshot and releases the lock with the task still outstanding.
+`handoffStep` holds one failed worker and one registration across two
+such reports. A delayed pre-spawn cutoff then lets a third owner submit
+only the deferred command.
+
+| Premise | Evidence | Mode |
+| --- | --- | --- |
+| A sealed registry has an outstanding receipt | `timeout_handoff` proves a fresh acquisition is possible, immediate submission is blocked and another timeout can preserve the entire registry. | model-only |
+| An accepted history reaches a new submission | `publication_before_submit` requires a publication for every previously outstanding ID. A launch alone leaves its receipt pending. | model-only |
+| First submission after an owner timeout | `handoff_retry_iff` proves that an ID awaiting a receipt at timeout registers again exactly when its own cutoff occurred in the intervening history. | model-only |
+| Task paused before the deadline check | `handoff_entry` completes one identical hook, holds its peer through both deadlines, then observes `deferred` and one retry for the held ID. | internal-fixture |
+| Task paused after reap | `handoff_join` retains a rejected peer and awaits output join. The held ID publishes its original exit with no retry. | internal-fixture |
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs)
+uses a paused Tokio clock and gives the second owner a positive budget.
+It checks lock acquisition and release, the two reports, child counts,
+the settled snapshot with zero budget and the identity of any retry.
+Both schedules matched for exits 0 and 75. These barriers are private.
+The model covers timeouts that still see an outstanding receipt and
+abstracts away the interval between reading the registry and unlocking.
+It does not infer from a timeout whether a child has started.
+
+Quint reached at least two owner timeouts in 1,164 of 5,000 traces at
+24 steps and 1,534 at 32 steps. The Lean replay rejected an early return
+to pending, a retained lock, a retroactively changed snapshot and an
+erased cutoff. The [formal checks](#formal-checks) reproduce these tests.
 
 ## Per-environment disposal evidence
 
@@ -469,13 +506,13 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 58 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 37 shutdown schedules and 12 receipt classifications. The schedules preserve the
+The first 62 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 41 shutdown schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup, expire just one registration
 with and without the original waiter, hold a peer reset through the
-first drain, exercise both pre-spawn rejection cases and sample competing
-calls during execution and before output join.
+first drain, exercise both pre-spawn rejection cases, sample competing
+calls and follow tasks across successive owner deadlines.
 The adapter compares IDs, typed causes, actual starts at the first
 snapshot when present, and final counts after two funded observations.
 The two commands in the partial cutoff are identical. The first child
@@ -508,7 +545,7 @@ repository root. Use the same resource guard as CI for Lean.
       --max-steps="$steps" --max-samples=5000 --invariant=Safety --verbosity=2 \
       --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete \
         awaitingNextOwner retainedPeer retryWithDetach rejectedPeer rejectedAfterRetry \
-        polledBusy polledMixed sincePublished
+        reportedBusy reportedMixed sincePublished repeatedTimeout
   done
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
@@ -651,7 +688,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 329 rows. The 271 cases beyond the 58 per-ID rows cover the following checks.
+now has 333 rows. The 271 cases beyond the 62 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |

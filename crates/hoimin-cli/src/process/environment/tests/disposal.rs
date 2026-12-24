@@ -10,6 +10,7 @@ use std::path::Path;
 #[serde(deny_unknown_fields)]
 struct Case {
     schedule: String,
+    settled: Option<Vec<String>>,
     workers: Vec<Worker>,
 }
 
@@ -349,6 +350,85 @@ async fn concurrent_drain(
     completed
 }
 
+// Two successive owners run out of time on the same task. Neither can
+// release its registration. Check the delayed publication with zero
+// budget before a funded call can change the registry again.
+async fn timeout_handoff(
+    case: &Case,
+    handler: &ProcessHandler,
+    root: &Path,
+    names: &mut [String],
+) -> ProcessDrainReport {
+    let before_spawn = case.schedule == "handoff_entry";
+    let mut owner = handler.clone();
+    let pause = if before_spawn {
+        owner.pause_entry_for_tests()
+    } else {
+        let pause = Arc::new(ProcessPause::default());
+        owner.pause_before_output_join_for_tests(Arc::clone(&pause));
+        pause
+    };
+    let first = owner.drain_for_shutdown(BUDGET);
+    tokio::pin!(first);
+    tokio::select! {
+        () = pause.entered.notified() => (),
+        report = &mut first => panic!("missed handoff barrier: {report:?}"),
+    }
+    if before_spawn {
+        // Identical hooks. Release one and identify it by the child receipt.
+        pause.release.notify_one();
+    }
+    while handler.active_lifecycles_for_tests() > 1 {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    if before_spawn {
+        names.sort_by_key(|name| std::cmp::Reverse(starts(root, name)));
+    }
+    let pool = handler.environments.as_ref().unwrap();
+    let check_timeout = |report: ProcessDrainReport| {
+        assert!(pool.shutdown_owner.try_lock().is_ok());
+        assert!(
+            !report.all_reaped && !report.output_drains_joined,
+            "{report:?}"
+        );
+        assert!(report.secondary_errors.is_empty(), "{report:?}");
+        assert_eq!(handler.active_lifecycles_for_tests(), 1, "{case:?}");
+        check_first(case, root, names, Some(&report));
+    };
+    tokio::time::pause();
+    assert!(pool.shutdown_owner.try_lock().is_err());
+    tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
+    check_timeout(first.await);
+
+    // Poll the next owner with a positive budget. It acquires the lock
+    // and waits for the earlier task before it can authorize cleanup.
+    let second = handler.drain_for_shutdown(Duration::from_millis(100));
+    tokio::pin!(second);
+    tokio::select! {
+        biased;
+        report = &mut second => panic!("premature handoff: {report:?}"),
+        () = tokio::task::yield_now() => (),
+    }
+    assert!(pool.shutdown_owner.try_lock().is_err());
+    tokio::time::advance(Duration::from_secs(1)).await;
+    check_timeout(second.await);
+
+    pause.release.notify_one();
+    let start = std::time::Instant::now();
+    while handler.active_lifecycles_for_tests() > 0 {
+        assert!(start.elapsed() < BUDGET, "late publication did not settle");
+        tokio::task::yield_now().await;
+    }
+    tokio::time::resume();
+    let settled = handler.drain_for_shutdown(Duration::ZERO).await;
+    assert_eq!(
+        snapshot(&settled, names),
+        *case.settled.as_ref().unwrap(),
+        "{case:?}"
+    );
+    check_retry(handler, before_spawn.then_some(names[1].as_str())).await
+}
+
 async fn run_schedule(
     case: &Case,
     handler: &mut ProcessHandler,
@@ -358,6 +438,9 @@ async fn run_schedule(
 ) -> ProcessDrainReport {
     let first = match case.schedule.as_str() {
         "normal" => None,
+        "handoff_entry" | "handoff_join" => {
+            return timeout_handoff(case, handler, root, names).await;
+        }
         "concurrent" | "concurrent_running" | "concurrent_join" => {
             return concurrent_drain(case, handler, root, names).await;
         }
@@ -611,5 +694,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (37, 12, 10));
+    assert_eq!(counts, (41, 12, 10));
 }

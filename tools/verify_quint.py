@@ -3320,7 +3320,7 @@ MODELS = (
         "environment_disposal.qnt",
         "environment_disposal",
         "environment_disposal",
-        scenarios=("partialRetryStep", "rejectionStep", "pollStep"),
+        scenarios=("partialRetryStep", "rejectionStep", "pollStep", "handoffStep"),
         scenario_steps=15,
         simulation_only=True,
         simulation_mutant_step="forgetFailureStep",

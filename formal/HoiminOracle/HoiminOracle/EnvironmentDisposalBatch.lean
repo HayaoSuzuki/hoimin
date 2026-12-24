@@ -17,7 +17,7 @@ structure Registry (n : Nat) where
 
 inductive Command (n : Nat) where
   | acquire | reap | drain | leave | observe | submit (funded : Bool)
-  | poll
+  | poll | ownerTimeout
   | cutoff (id : Fin n) | reject (id : Fin n) | launch (id : Fin n)
   | finish (id : Fin n) (result : Outcome) | loseReceipt (id : Fin n)
   deriving DecidableEq, Repr
@@ -37,6 +37,7 @@ def enabled (s : Registry n) : Command n → Bool
   | .reap => s.sealed && !s.reaped
   | .drain => s.sealed && !s.drained
   | .leave | .poll => s.owner != .absent
+  | .ownerTimeout => s.owner != .absent && busy s
   | .observe => s.owner != .absent && !busy s
   | .submit funded => s.owner == .ready && quiet s && funded && !busy s && pending s
   | .cutoff i | .reject i | .launch i => s.slots i == .registered
@@ -56,7 +57,7 @@ def project (i : Fin n) : Command n → Input
 
 private def ownerAfter (owner : Owner) : Command n → Owner
   | .acquire => .ready
-  | .leave | .observe => .absent
+  | .leave | .observe | .ownerTimeout => .absent
   | .submit _ => .spent
   | _ => owner
 
@@ -307,11 +308,12 @@ theorem busy_iff_awaiting (s : Registry n) :
     busy s ↔ ∃ i, snapshot s i = some .awaitingReceipt := by
   simp [busy, List.mem_finRange, awaiting_iff]
 
+private theorem observe_slots (f : Fin n → State) : (fun i => step (f i) .observe) = f := by
+  funext i
+  cases f i <;> rfl
+
 private theorem poll_identity (s : Registry n) : advance s .poll = s := by
-  have slots : (fun i => step (s.slots i) .observe) = s.slots := by
-    funext i
-    cases s.slots i <;> rfl
-  simp [advance, ownerAfter, project, slots,
+  simp [advance, ownerAfter, project, observe_slots,
     show (@Command.poll n == .acquire) = false from rfl,
     show (@Command.poll n == .reap) = false from rfl,
     show (@Command.poll n == .drain) = false from rfl]
@@ -343,5 +345,94 @@ theorem published_persists (accepted : execute s cs = some t) (i : Fin n)
   rw [projection accepted]
   cases h : s.slots i <;>
     simp [h, observe, rejected_stable, lost_stable, stable] at submitted published ⊢
+
+-- The waiting deadline expires while a command still awaits publication.
+-- This returns a snapshot and releases the lock, without a child cutoff.
+theorem owner_timeout_iff : next s .ownerTimeout = some t ↔
+    s.owner ≠ .absent ∧ busy s ∧ { s with owner := .absent } = t := by
+  simp [next, enabled, advance, project, ownerAfter, observe_slots, and_assoc,
+    show (@Command.ownerTimeout n == .acquire) = false from rfl,
+    show (@Command.ownerTimeout n == .reap) = false from rfl,
+    show (@Command.ownerTimeout n == .drain) = false from rfl]
+
+theorem timeout_handoff (sealed : s.sealed) (expired : next s .ownerTimeout = some t) :
+    snapshot t = snapshot s ∧ (next t .acquire).isSome ∧
+    execute t [.acquire, .submit true] = none ∧
+    execute t [.acquire, .ownerTimeout] = some t := by
+  obtain ⟨_, active, rfl⟩ := owner_timeout_iff.mp expired
+  let ready := { s with owner := Owner.ready }
+  have acquire : next { s with owner := .absent } .acquire = some ready := by
+    simp [next, enabled, advance, ownerAfter, project, observe_slots, ready, sealed,
+      show (@Command.acquire n == .reap) = false from rfl,
+      show (@Command.acquire n == .drain) = false from rfl]
+  have held : busy ready := active
+  have blocked : next ready (.submit true) = none := by simp [next, enabled, held]
+  have again : next ready .ownerTimeout = some { s with owner := .absent } :=
+    owner_timeout_iff.mpr ⟨by simp [ready], held, rfl⟩
+  exact ⟨rfl, by simp [acquire], by simp [execute, acquire, blocked], by simp [execute, acquire, again]⟩
+
+-- Only a child publication can settle an outstanding registration.
+-- Launch itself still leaves an awaiting receipt.
+def publishes (i : Fin n) : Command n → Prop
+  | .cutoff j | .reject j | .finish j _ | .loseReceipt j => i = j
+  | _ => False
+
+private theorem awaiting_or_published (accepted : execute s cs = some t) (i : Fin n)
+    (waiting : snapshot s i = some .awaitingReceipt) :
+    snapshot t i = some .awaitingReceipt ∨ ∃ c ∈ cs, publishes i c := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    exact .inl waiting
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    by_cases done : publishes i c
+    · exact .inr ⟨c, List.mem_cons_self, done⟩
+    have still : snapshot u i = some .awaitingReceipt := by
+      simp [next] at first
+      obtain ⟨_, rfl⟩ := first
+      rw [awaiting_iff] at waiting ⊢
+      rcases waiting with h | h <;> cases c <;> simp [publishes] at done <;>
+        simp [advance, project, h, done, step] <;> grind [step]
+    rcases ih rest still with waiting | ⟨event, mem, pub⟩
+    · exact .inl waiting
+    · exact .inr ⟨event, List.mem_cons_of_mem _ mem, pub⟩
+
+theorem publication_before_submit {u : Registry n} (accepted : execute s cs = some t)
+    (submit : next t (.submit true) = some u) (i : Fin n)
+    (waiting : snapshot s i = some .awaitingReceipt) :
+    ∃ c ∈ cs, publishes i c := by
+  rcases awaiting_or_published accepted i waiting with still | settled
+  · have idle := ((submit_iff (s := t) true).mp (by simp [submit])).2.2.2.1
+    have active := (busy_iff_awaiting t).mpr ⟨i, still⟩
+    simp [idle] at active
+  · exact settled
+
+private theorem no_registrations (s : Registry n) (i : Fin n)
+    (none : Command.submit true ∉ cs) : registrations i s cs = 0 := by
+  induction cs generalizing s with
+  | nil => rfl
+  | cons c cs ih =>
+    simp at none
+    simp [registrations, Ne.symm none.1, ih _ none.2]
+
+-- At the first new batch, an ID still awaiting a receipt at the timeout
+-- is re-registered exactly when its own pre-spawn cutoff intervened.
+theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = some t)
+    (accepted : execute t cs = some u) (first : Command.submit true ∉ cs)
+    (submit : next u (.submit true) = some v) (i : Fin n)
+    (waiting : snapshot s i = some .awaitingReceipt) :
+    v.slots i = .registered ↔ .cutoff i ∈ cs := by
+  obtain ⟨_, _, rfl⟩ := owner_timeout_iff.mp expired
+  have balance := registration_balance accepted i
+  rw [no_registrations _ _ first] at balance
+  have prior : held (s.slots i) = 1 := by
+    rcases (awaiting_iff s i).mp waiting with h | h <;> simp [h, held]
+  change held (s.slots i) + 0 = _ at balance
+  rw [prior] at balance
+  rw [registers_iff_owed submit, ← List.count_pos_iff]
+  cases h : u.slots i <;> simp only [h, held] at balance <;>
+    simp only [reduceCtorEq, false_iff, true_iff] <;> omega
 
 end HoiminOracle.EnvironmentDisposal.Batch

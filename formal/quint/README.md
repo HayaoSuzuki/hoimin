@@ -82,9 +82,12 @@ with zero launches and only the expired command is resubmitted.
 The `pollStep` schedule samples the registry while a competing shutdown
 call waits for the lock. `Awaiting` covers registration through publication.
 `Unknown` records a lost receipt after launch. A poll updates only the
-observation count and the last snapshot. Lean replays all seven ITF
-histories and proves that erasing all such reads preserves the final
-registry for arbitrary finite pools. Keep these checks aligned
+observation count and the last snapshot. In `handoffStep` two successive
+lock owners time out on the same registration. Only the task's own
+pre-spawn cutoff returns that command to the next batch. Lean replays
+all eight ITF histories. For arbitrary finite pools it proves that
+competing reads preserve the registry and that every pending receipt
+must settle before the next submission. Keep these checks aligned
 with `Pool.shutdown` and `Pool.submit_pending` in
 `crates/hoimin-cli/src/process/environment.rs`.
 The snapshot associates each outstanding

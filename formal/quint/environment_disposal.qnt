@@ -9,11 +9,11 @@ module environment_disposal {
   // the individual command without renewing that owner's grant.
   var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, batches: int, detached: bool,
           slots: int -> Slot, unsafe: bool, expired: bool, observed: bool,
-          polls: int, last: int -> Phase}
+          polls: int, timeouts: int, last: int -> Phase}
   action init = s' = {
     sealed: false, reaped: false, drained: false, owner: false, batches: 0, detached: false,
     slots: workers.mapBy(_ => {phase: Owed, registrations: 0, launches: 0, failed: false}),
-    unsafe: false, expired: false, observed: false, polls: 0, last: workers.mapBy(_ => Owed)
+    unsafe: false, expired: false, observed: false, polls: 0, timeouts: 0, last: workers.mapBy(_ => Owed)
   }
   val quiet = s.sealed and s.reaped and s.drained
   val busy = workers.exists(w => Set(Registered, Running).contains(s.slots.get(w).phase))
@@ -73,19 +73,29 @@ module environment_disposal {
       val p = slots.get(w).phase
       (w, if (p == Registered or p == Running) Awaiting else p)
     })
-  // A second caller exhausts its lock budget. Only the observation
-  // history changes. Removed represents the absence of an issue.
+  // The last budget-limited snapshot may come from a competing caller
+  // or the owner itself. Removed represents the absence of an issue.
+  val snapshot = workers.mapBy(w => issue(s.slots.get(w).phase))
   action capture(conflate: bool): bool = all {
     s.owner,
-    s' = s.with("polls", s.polls + 1).with("last", workers.mapBy(w => {
-      val p = issue(s.slots.get(w).phase)
-      if (conflate and p == Awaiting) Unknown else p
-    }))
+    s' = s.with("polls", s.polls + 1).with("last",
+      if (conflate) workers.mapBy(w => {
+        val p = snapshot.get(w)
+        if (p == Awaiting) Unknown else p
+      }) else snapshot)
   }
   action poll = capture(false)
-  val polledBusy = s.polls > 0 and workers.exists(w => s.last.get(w) == Awaiting)
-  val polledMixed = polledBusy and workers.exists(w => s.last.get(w) == Failed)
-  val sincePublished = polledBusy and workers.exists(w =>
+  // A timed-out owner returns a report and releases the lock. It cannot
+  // return a registered command to Owed on behalf of the supervised task.
+  action ownerTimeout = all {
+    s.owner, busy,
+    s' = s.with("timeouts", s.timeouts + 1).with("last", snapshot)
+      .with("owner", false).with("batches", 0).with("detached", true)
+  }
+  val repeatedTimeout = s.timeouts > 1
+  val reportedBusy = workers.exists(w => s.last.get(w) == Awaiting)
+  val reportedMixed = reportedBusy and workers.exists(w => s.last.get(w) == Failed)
+  val sincePublished = reportedBusy and workers.exists(w =>
     s.last.get(w) == Awaiting and s.slots.get(w).failed)
   val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
   val partialCutoff = issues == Set((1, Owed)) and s.expired
@@ -239,6 +249,7 @@ module environment_disposal {
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
+    s.timeouts > 0 implies (s.detached and quiet and (s.polls > 0 or reportedBusy)),
     s.batches == 0 or (s.batches == 1 and s.owner and quiet),
     workers.forall(w => {
       val x = s.slots.get(w)
@@ -312,9 +323,26 @@ module environment_disposal {
     else if (s.slots.get(1).phase == Running) finish(1, Unknown)
     else if (s.polls < 6) poll
     else observe(false)
+  // Two owners time out on the same registration. Only the supervised
+  // task's cutoff lets a third owner submit that worker again.
+  action handoffStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (repeatedTimeout and not(s.expired)) cutoff(1)
+    else if (not(s.owner)) begin
+    else if (pending) register(false)
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.slots.get(0).phase == Running) finish(0, Failed)
+    else if (not(repeatedTimeout)) ownerTimeout
+    else if (s.slots.get(1).phase == Registered) launch(1)
+    else if (s.slots.get(1).phase == Running) finish(1, Removed)
+    else observe(false)
   action advance(w: int): bool = any {
     cutoff(w), rejectBeforeSpawn(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
     finish(w, TimedOut), incompleteHook(w, Failed)
   }
-  action step = any {begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false), poll}
+  action step = any {
+    begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false), poll, ownerTimeout
+  }
 }
