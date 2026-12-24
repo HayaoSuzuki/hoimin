@@ -1,5 +1,45 @@
 module environment_disposal_test {
   import environment_disposal.* from "./environment_disposal"
+  import managed_environment as Pool from "./managed_environment"
+
+  // Feed the two owed workers from an actual stopped pool into disposal.
+  // Cutoffs leave the abstract destroy available. Rejection consumes
+  // it without a child launch. Only a complete success certifies removal.
+  var pool: Pool::State
+  action transfer = all {
+    Pool::Safety, workers.forall(w => Pool::canDestroy(Pool::s, w)), pool' = Pool::s, init
+  }
+  val aligned = Safety and workers.forall(w => {
+    val phase = s.slots.get(w).phase
+    val slot = pool.slot.get(w)
+    all {
+      Set(Owed, Registered).contains(phase) iff Pool::canDestroy(pool, w),
+      pool.destroys.get(w) == (if (phase == Rejected) 1 else s.slots.get(w).launches),
+      (phase == Running) iff (slot == Pool::Destroying),
+      (phase == Removed) iff (slot == Pool::Done),
+      s.slots.get(w).failed iff (slot == Pool::Leaked)
+    }
+  })
+  action keepPool = pool' = pool
+  action spend(w: int): bool = all { Pool::canDestroy(pool, w), pool' = Pool::destroying(pool, w) }
+  action expireFirst = all { cutoff(0), keepPool }
+  action pairInit = all { Pool::init, pool' = Pool::initial }
+  action peer = all { Pool::lateExitStep, keepPool }
+  action fromPeers = pairInit.then(10.reps(_ => peer)).then(all { Pool::drain, keepPool })
+    .then(transfer).then(all { begin, keepPool }).then(all { drain, keepPool })
+    .then(all { reap, keepPool }).then(all { register(false), keepPool })
+  run transferTest = fromPeers.expect(aligned).then(expireFirst).expect(aligned)
+    .then(all { rejectBeforeSpawn(1), Pool::canDestroy(pool, 1),
+      pool' = Pool::receipt(Pool::destroying(pool, 1), 1, false) }).expect(aligned)
+    .then(all { leave, keepPool })
+    .then(all { begin, keepPool }).then(all { register(false), keepPool }).expect(aligned)
+    .then(all { launch(0), spend(0) }).expect(aligned)
+    .then(all { finish(0, Removed), pool' = Pool::receipt(pool, 0, true) }).expect(aligned)
+  run prematureTransferTest = pairInit.then(9.reps(_ => peer)).then(transfer.fail())
+  run unusedPeerTest = pairInit.then(5.reps(_ => all { Pool::baselineTimeoutStep, keepPool }))
+    .then(transfer.fail())
+  run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
+
   action start = begin.then(drain).then(reap).then(register(false))
   run pendingIsNotLostTest = init.then(start).then(launch(0)).then(finish(0, Unknown))
     .expect(issues == Set((0, Unknown), (1, Awaiting)) and Safety)

@@ -295,6 +295,39 @@ broken models. The [formal checks](#formal-checks) found no mismatch.
 The pool abstracts away time, unmanaged work and actual OS counters.
 The separate disposal model handles budget expiry and retries.
 
+### From reservations to disposal
+
+The [Lean handoff](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
+builds a list of eligible worker numbers at the first drained snapshot.
+`coverage` and `unique` give each outstanding worker exactly one batch
+index. An empty list admits no submission. With a funded owner and
+the two certificates, `funded_iff` and `registers_all` cover the first
+submission. The batch retains its indices across retries.
+
+For every accepted batch prefix, `refinement` projects the commands
+for each index onto the drained worker's transition relation. A cutoff
+leaves the destroy available. Launch commits the destroy. A permanent
+rejection commits it and records failure with zero launches. A missing
+receipt also records failure. Once there are no pending, registered or
+running commands, `settlement` proves exactly one abstract destroy per
+index, one more registration than cutoffs and a successful final state
+exactly when the issue is absent. This is a conditional result. A caller
+can keep running out of time before spawn.
+
+Quint's `transferTest` starts with one late test exit and a failed reset.
+It follows both workers through cutoff, rejection and successful retry.
+The controls reject a busy pool, a second unallocated ID in a two-ID
+batch and premature consumption of the deferred destroy. These checks
+and the Lean results are model-only. The guarded handoff build took
+3.73 s with peak sampled RSS of 709,440 KiB.
+
+The internal `peer_reset` schedules use workers 0 and 1, then 1 and 7.
+The sparse pair reverses the two child outcomes. Both runs check the
+registry keys, hook IDs, worker directories, deferred observations,
+child starts and repeated reports. The Lean generator rejects swapped
+or duplicated worker numbers. The fixture seeds dirty leases directly.
+The scheduler's choice of workers is outside this comparison.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -362,7 +395,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 38 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 42 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 156 transitions across four sampled traces and four 15-step schedules. It checks all fields against 24 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -540,8 +573,8 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 62 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 41 shutdown schedules and 12 receipt classifications. The schedules preserve the
+The first 63 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 42 shutdown schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup, expire just one registration
 with and without the original waiter, hold a peer reset through the
@@ -723,7 +756,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 333 rows. The 271 cases beyond the 62 per-ID rows cover the following checks.
+now has 334 rows. The 271 cases beyond the 63 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |

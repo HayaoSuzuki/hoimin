@@ -1226,6 +1226,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentDisposalBatch
+            HoiminOracle.EnvironmentHandoff
             HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain

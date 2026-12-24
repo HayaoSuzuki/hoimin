@@ -11,10 +11,11 @@ module managed_environment {
   pure val workers = Set(0, 1)
   var s: State
 
-  action init = s' = {phase: Baseline, slot: workers.mapBy(_ => Unused),
+  pure val initial = {phase: Baseline, slot: workers.mapBy(_ => Unused),
     seeded: workers.mapBy(_ => false), creates: workers.mapBy(_ => 0),
     destroys: workers.mapBy(_ => 0), errors: 0, kills: 0,
     nonzero: 0, unscored: 0, late: 0, stale: false, passed: false}
+  action init = s' = initial
 
   pure def busy(t: Slot): bool = Set(Creating, Resetting, Ready, Running).contains(t)
   val quiet = workers.forall(w => not(busy(s.slot.get(w))))
@@ -62,13 +63,16 @@ module managed_environment {
   action drain = all { s.phase == Stopping, quiet, s' = s.with("phase", Drained) }
   pure def canDestroy(p: State, w: int): bool =
     p.phase == Drained and Set(Quarantined, Dirty, Expired).contains(p.slot.get(w))
+  pure def destroying(p: State, w: int): State =
+    p.with("slot", p.slot.set(w, Destroying)).with("destroys", p.destroys.set(w, p.destroys.get(w)+1))
+  pure def receipt(p: State, w: int, ok: bool): State =
+    if (ok) p.with("slot", p.slot.set(w, Done))
+    else p.with("slot", p.slot.set(w, Leaked)).with("errors", p.errors+1)
   action destroy(w: int): bool = all {
-    canDestroy(s, w),
-    s' = at(w, Destroying).with("destroys", s.destroys.set(w, s.destroys.get(w)+1))
+    canDestroy(s, w), s' = destroying(s, w)
   }
   action disposed(w: int, ok: bool): bool = all {
-    s.slot.get(w) == Destroying,
-    s' = if (ok) at(w, Done) else at(w, Leaked).with("errors", s.errors+1)
+    s.slot.get(w) == Destroying, s' = receipt(s, w, ok)
   }
 
   // -1 denotes the original project. Worker identity survives a cwd change.

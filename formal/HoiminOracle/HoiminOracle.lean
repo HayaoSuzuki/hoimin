@@ -403,3 +403,4 @@ import HoiminOracle.ManagedEnvironmentPool
 import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel
 import HoiminOracle.EnvironmentDisposalBatch
+import HoiminOracle.EnvironmentHandoff

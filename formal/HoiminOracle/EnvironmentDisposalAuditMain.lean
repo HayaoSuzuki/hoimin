@@ -1,5 +1,5 @@
 import HoiminOracle.EnvironmentDisposalITF
-import HoiminOracle.ManagedEnvironmentPool
+import HoiminOracle.EnvironmentHandoff
 import Lean.Data.Json
 
 open Lean HoiminOracle.EnvironmentDisposal
@@ -79,27 +79,41 @@ def worker (s : Schedule) (o : Outcome) (completedFirst := false) : Json :=
     | _ => some (prefixEvents s)
   workerRow (termination o.termination) first es repeated
 
-def row (name : String) (workers : List Json) (settled : Option (List String) := none) : Json :=
+def row (name : String) (workers : List Json) (settled : Option (List String) := none)
+    (ids : Option (List Nat) := none) : Json :=
   Json.mkObj ([("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("schedule", toJson name), ("workers", toJson workers)] ++
-    settled.toList.map fun results => ("settled", toJson results))
+    (settled.toList.map fun results => ("settled", toJson results)) ++
+    ids.toList.map fun ws => ("worker_ids", toJson ws))
 
--- The fixture seeds two dirty leases, pauses reset 1 and fails reset 0.
+-- The fixture seeds two dirty leases, pauses the peer and fails the first.
 -- The first observation has time to start cleanup but still lacks drain.
-open HoiminOracle.ManagedEnvironment in
-private def peerReset : Option Json := do
+open HoiminOracle.ManagedEnvironment HoiminOracle.EnvironmentHandoff in
+private def resetPair (n a b : Nat) (left right : Outcome) : Option Json := do
   let dirty := fun w => [.create, .seeded, .launch, .pass].map (Pool.Command.worker w)
-  let blocked ← Pool.run 2 {}
-    (dirty 0 ++ dirty 1 ++ [.worker 1 .reset, .worker 0 .reset, .worker 0 .failed])
-  let quiet ← Pool.next 2 blocked (.worker 1 .failed)
-  let receipt := fun (w : Nat) (o : Outcome) =>
-    let attempt := fun p =>
-      let allowed := (Pool.run 2 p [.drain true true, .worker w .destroy]).isSome
-      [Input.admit allowed true, .spawn, .finish o, .observe]
-    let first := attempt blocked
-    let es := first ++ attempt quiet
-    workerRow (termination o.termination) (some first) es (es ++ attempt quiet)
-  return row "peer_reset" [receipt 0 pass, receipt 1 fail]
+  let blocked ← Pool.run n {}
+    (dirty a ++ dirty b ++ [.worker b .reset, .worker a .reset, .worker a .failed])
+  guard ((Pool.next n blocked (.drain true true)).isNone && (ids n blocked).isEmpty)
+  let drained ← Pool.run n blocked [.worker b .failed, .drain true true]
+  let workers := ids n drained
+  guard (workers == [a, b])
+  let commands : List (Batch.Command 2) :=
+    [.submit true, .launch 1, .launch 0, .finish 1 right, .finish 0 left, .observe]
+  let again := commands ++ [.acquire, .observe]
+  let final ← Batch.execute (start 2) again
+  let receipts ← (List.finRange 2).mapM fun i => do
+    let w ← workers[i.val]?
+    let old := drained.slots w
+    let localResult ← replay old (again.flatMap (events i))
+    guard (localResult == view old (final.slots i))
+    let first := [Input.admit false true]
+    let hook := if i == 0 then left else right
+    return workerRow (termination hook.termination) (some first)
+      (commands.map (Batch.project i)) (again.map (Batch.project i))
+  return row "peer_reset" receipts (ids := some workers)
+
+private def peerReset := resetPair 2 0 1 pass fail
+private def sparseReset := resetPair 8 1 7 fail pass
 
 -- Two identical commands. Index zero settles while the original waiter
 -- is held. Only index one expires and can be submitted on the next call.
@@ -180,7 +194,8 @@ def schedules : List Json :=
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
+  peerReset.toList ++ sparseReset.toList ++
+  failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
   (contendedCases ++ handoffCases).filterMap id
 
 def projection (o : Outcome) : Json :=
@@ -368,7 +383,9 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  peerReset.isSome && failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&
+  peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
+  (resetPair 8 1 1 pass fail).isNone &&
+  failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&
   (contendedCases ++ handoffCases).all Option.isSome && batchSensitivity &&
   boundaryCases.any (fun (c,a,f,b) =>
     let s := beforeDelivery c f

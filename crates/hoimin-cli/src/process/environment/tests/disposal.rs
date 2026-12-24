@@ -10,6 +10,7 @@ use std::path::Path;
 #[serde(deny_unknown_fields)]
 struct Case {
     schedule: String,
+    worker_ids: Option<[u32; 2]>,
     settled: Option<Vec<String>>,
     workers: Vec<Worker>,
 }
@@ -179,7 +180,11 @@ fn worker_request(request: &ProcessRequest, worker: u32) -> ProcessRequest {
     test
 }
 
-async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> ProcessDrainReport {
+async fn at_peer_reset(
+    handler: &ProcessHandler,
+    request: &ProcessRequest,
+    [first, second]: [u32; 2],
+) -> ProcessDrainReport {
     // Start with two dirty leases. Both resets use setup's missing executable.
     let pool = handler.environments.as_ref().unwrap();
     for lease in pool.registry.lock().unwrap().leases.values_mut() {
@@ -187,12 +192,15 @@ async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> Pr
     }
     let mut peer = handler.clone();
     let pause = peer.pause_entry_for_tests();
-    let mut reset = Box::pin(peer.run(worker_request(request, 1)));
+    let mut reset = Box::pin(peer.run(worker_request(request, second)));
     tokio::select! {
         () = pause.entered.notified() => (),
         result = &mut reset => panic!("missed reset barrier: {result:?}"),
     }
-    let failure = handler.run(worker_request(request, 0)).await.unwrap_err();
+    let failure = handler
+        .run(worker_request(request, first))
+        .await
+        .unwrap_err();
     assert_eq!(failure.failure.code(), "environment.reset");
     // A zero budget would also defer cleanup on an idle pool.
     let report = handler.drain_for_shutdown(Duration::from_millis(200)).await;
@@ -200,7 +208,11 @@ async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> Pr
     let late = reset.await.unwrap_err();
     let registry = pool.registry.lock().unwrap();
     assert!(registry.sealed);
-    for (worker, error) in [(0, failure), (1, late)] {
+    assert_eq!(
+        registry.leases.keys().copied().collect::<Vec<_>>(),
+        [first, second]
+    );
+    for (worker, error) in [(first, failure), (second, late)] {
         let lease = &registry.leases[&worker];
         assert_eq!(lease.state, LeaseState::Quarantined);
         assert_eq!(error.failure.code(), "environment.reset");
@@ -238,7 +250,7 @@ fn reserve_workers(
     pool: &mut Pool,
     request: &ProcessRequest,
     root: &Path,
-    workers: &[Worker],
+    case: &Case,
 ) -> Vec<String> {
     let exe = std::env::current_exe().unwrap().into_os_string();
     let destroy: Vec<_> = [
@@ -252,8 +264,10 @@ fn reserve_workers(
     .collect();
     pool.hooks.timeout = Duration::from_secs(3);
     let mut names = Vec::new();
-    for (index, worker) in workers.iter().enumerate() {
-        let index = u32::try_from(index).unwrap();
+    for (index, worker) in case.workers.iter().enumerate() {
+        let index = case
+            .worker_ids
+            .map_or_else(|| u32::try_from(index).unwrap(), |ids| ids[index]);
         let test = worker_request(request, index);
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
@@ -468,7 +482,7 @@ async fn run_schedule(
             None
         }
         "idle_cutoff" => Some(handler.drain_for_shutdown(Duration::ZERO).await),
-        "peer_reset" => Some(at_peer_reset(handler, &request).await),
+        "peer_reset" => Some(at_peer_reset(handler, &request, case.worker_ids.unwrap()).await),
         "busy" => {
             let pending = handler.register_run(request);
             let report = handler.drain_for_shutdown(Duration::ZERO).await;
@@ -517,7 +531,7 @@ async fn run_schedule(
 async fn replay(case: &Case) {
     let (temp, mut handler, request) = setup();
     let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
-    let mut names = reserve_workers(pool, &request, temp.path(), &case.workers);
+    let mut names = reserve_workers(pool, &request, temp.path(), case);
     let result = run_schedule(case, &mut handler, request, temp.path(), &mut names).await;
     let result = snapshot(&result, &names);
     let again = snapshot(&check_retry(&handler, None).await, &names);
@@ -673,6 +687,7 @@ fn binding_an_environment_sets_the_worker_root_used_by_hooks() {
 #[tokio::test]
 async fn shutdown_matches_lean() {
     let mut counts = (0, 0, 0);
+    let mut pairs = Vec::new();
     for line in CORPUS.lines() {
         let mut row: serde_json::Value = serde_json::from_str(line).unwrap();
         let fields = row.as_object_mut().unwrap();
@@ -697,10 +712,15 @@ async fn shutdown_matches_lean() {
             continue;
         }
         let case: Case = serde_json::from_value(row).unwrap();
+        if let Some(ids) = case.worker_ids {
+            assert_eq!(case.schedule, "peer_reset");
+            pairs.push(ids);
+        }
         tokio::time::timeout(Duration::from_secs(35), replay(&case))
             .await
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (41, 12, 10));
+    assert_eq!(pairs, [[0, 1], [1, 7]]);
+    assert_eq!(counts, (42, 12, 10));
 }

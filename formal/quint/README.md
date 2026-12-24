@@ -82,6 +82,12 @@ while another caller submits the deferred command and leaves before
 launch. In `rejectionStep` one command fails before spawn and the other
 hits two deadlines before failing the same way. Both commands finish
 with zero launches and only the expired command is resubmitted.
+The joint `transferTest` takes a drained `managed_environment` state
+through a cutoff, a rejected peer and a successful retry. Its controls
+reject premature transfer, an unused second worker in the two-ID batch
+and a cutoff that consumes the abstract destroy. The
+[Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
+also covers empty batches and gaps in the worker numbering.
 The `pollStep` schedule samples the registry while a competing shutdown
 call waits for the lock. `Awaiting` covers registration through publication.
 `Unknown` records a lost receipt after launch. A poll updates only the
