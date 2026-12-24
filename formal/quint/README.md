@@ -64,6 +64,13 @@ for the proof boundary and the paired reset fixture. Keep these checks
 aligned with reservation, shutdown and cleanup authorization in
 `crates/hoimin-cli/src/process/{environment,mod}.rs`.
 
+The managed tests separate registry sealing from process admission.
+`sealedOwnerTest` keeps an already reserved worker alive after its
+waiter leaves. Three tests withdraw permission between the hook and
+test. The [admission proof](../HoiminOracle/HoiminOracle/ManagedEnvironmentAdmission.lean)
+uses the two sets of lock and clock observations. An internal Rust
+fixture checks the [22 cases](../HoiminOracle/corpus/environment-admission.jsonl).
+
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown
 with either order of process and output completion. Its negative control

@@ -1,4 +1,5 @@
 import HoiminOracle.ManagedEnvironmentITF
+import HoiminOracle.ManagedEnvironmentAdmission
 import Lean.Data.Json
 
 open Lean HoiminOracle.ManagedEnvironment
@@ -142,14 +143,93 @@ def sensitivity : Bool :=
   (step .closed .ready .launch).isNone && (step .closed .dirty .destroy).isNone &&
   (step .drained .running .destroy).isNone
 
+namespace Reservation
+
+open Admission HoiminOracle.DispatchRegistration
+
+-- Seal the registry at the indicated barrier. The hook and the test
+-- have separate entry reads. Each successful fixture child exits zero.
+inductive Barrier where
+  | unpolled | before | hook | test
+  deriving DecidableEq, Repr
+
+inductive Signal where
+  | live | token | gate | deadline
+  deriving DecidableEq, Repr
+
+def casesToRun : List (Barrier × Signal × Bool) :=
+  [(.unpolled, .live, false), (.before, .live, false), (.test, .live, true)] ++
+  [Barrier.hook, .test].flatMap fun b =>
+    [Signal.live, .token, .gate, .deadline].map fun signal => (b, signal, false)
+
+def sample (signal : Signal) : Sample :=
+  { requests := ⟨if signal == .gate then 1 else 0, if signal == .token then 1 else 0⟩
+    clock := fun _ => if signal == .deadline then 1 else 0 }
+
+def policy (prior : Slot) (barrier : Barrier) (signal : Signal) (detach : Bool) : Option Outcome := do
+  let first ← next .submitted (if barrier == .unpolled then .drop else .poll)
+  let ticket ← if detach then next first .drop else some first
+  let hook := sample (if barrier == .hook then signal else .live)
+  return decideRun ticket prior (barrier == .before) hook (sample signal) 1 true
+
+def reason : HoiminOracle.AdmissionReads.Point → String
+  | .entryClock | .finalClock => "process.deadline.before_spawn"
+  | _ => "process.cancelled.before_spawn"
+
+def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option Json := do
+  let prior := if reset then Slot.dirty else .unused
+  let outcome ← policy prior b signal detach
+  let phase := if reset then "environment.reset" else "environment.create"
+  let (hook, code, detail) := match outcome with
+    | .discarded => (false, "discarded", none)
+    | .unavailable => (false, "environment.unavailable", none)
+    | .deniedHook p => (false, phase, some (reason p))
+    | .failedHook => (true, phase, none)
+    | .deniedTest p => (true, reason p, none)
+    | .attempted => (true, if detach then "detached" else "exit:0", none)
+  let lease ← match after prior true outcome with
+    | .unused => some "unused"
+    | .dirty => some "needs_reset"
+    | .retired => some "quarantined"
+    | _ => none
+  let barrier := match b with
+    | .unpolled => "unpolled" | .before => "before" | .hook => "hook" | .test => "test"
+  let input := match signal with
+    | .live => "live" | .token => "token" | .gate => "gate" | .deadline => "deadline"
+  let expected := Json.mkObj [("hook", toJson hook), ("test", toJson (outcome == .attempted)),
+    ("code", toJson code), ("detail", toJson detail), ("lease", toJson lease)]
+  return Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+    ("reset", toJson reset), ("barrier", toJson barrier), ("signal", toJson input),
+    ("detach", toJson detach), ("expected", expected)]
+
+def rows := [false, true].flatMap fun reset =>
+  casesToRun.filterMap fun (b, signal, detach) => row reset b signal detach
+
+def corpus := String.join (rows.map fun r => r.compress ++ "\n")
+
+def sensitivity : Bool :=
+  rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
+    let live := policy prior .test .live false
+    live == some .attempted && policy prior .hook .live false == live &&
+    policy prior .test .live true == live && policy prior .before .live false != live &&
+    (decideRun (.owned true .queued) prior false (sample .live) (sample .live) 1 false == .failedHook) &&
+    [Signal.token, .gate, .deadline].all fun signal =>
+      let late := policy prior .test signal false
+      late != live && late != policy prior .hook signal false
+
+end Reservation
+
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
   match args with
   | ["--check-quint", dir] => Pool.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
+  | ["--output-admission", path] => IO.FS.writeFile path Reservation.corpus *> pure 0
+  | ["--check-admission", path] =>
+    if (← IO.FS.readFile path) == Reservation.corpus then return 0 else return 1
   | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
-  | ["--sensitivity"] => return if Pool.ITF.sensitivity then 0 else 1
+  | ["--sensitivity"] => return if Pool.ITF.sensitivity && Reservation.sensitivity then 0 else 1
   | _ => return 2

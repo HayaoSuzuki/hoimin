@@ -399,6 +399,7 @@ import HoiminOracle.StageMetricsModel
 import HoiminOracle.MetricsValidationModel
 import HoiminOracle.DatabaseIsolationModel
 import HoiminOracle.ManagedEnvironmentModel
+import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentPool
 import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel

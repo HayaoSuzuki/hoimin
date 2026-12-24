@@ -295,6 +295,44 @@ broken models. The [formal checks](#formal-checks) found no mismatch.
 The pool abstracts away time, unmanaged work and actual OS counters.
 The separate disposal model handles budget expiry and retries.
 
+### Sealing during preparation
+
+The registry closes under a lock shared by all handler clones. A
+registered task that has yet to reserve its worker can still be refused.
+An existing reservation can finish its hook and launch the test after
+seal if both admission checks pass. Closing the process gate, cancelling
+the token or reaching the run deadline before the second check can
+prevent that launch.
+
+The [admission proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentAdmission.lean)
+uses `DispatchRegistration` and `AdmissionReads`. With monotone clock
+samples for each call, `attempt_iff` characterizes a test attempt by
+reservation availability, a confirmed hook, two live sets of spawn
+checks and one shared deadline. `reusable_iff` also requires a confirmed,
+non-cancelled test result. This describes the lease state. Sealing
+still bars another reservation. The two drop lemmas distinguish an
+unpolled registration from an owned task whose waiter left. These
+model-only claims assume successful setup and valid process evidence.
+They concern the final clock read before the OS call.
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs)
+matched [22 internal cases](../../../../formal/HoiminOracle/corpus/environment-admission.jsonl).
+For both create and reset it seals before the first poll, at hook entry
+or at test entry. It also drops the future before and after ownership
+transfer. A barrier at each entry allows a token, gate or clock change.
+Only the selected hook has valid arguments for a real child. The fixture
+compares receipts in both working directories, failure codes, the lease
+state and one final destroy per allocated ID. It checks that a detached
+task retains its lifecycle guard and an unpolled drop releases it.
+A missing child receipt on the successful path fails the fixture.
+
+The seven directed Quint checks include a control that reuses stale
+permission across the hook. Lean also checks that moving a signal to
+the first call changes the result. A cold dependency build exceeded the
+20 s guard. Building dependencies separately kept the same guard.
+The incremental generator build took 5.56 s with peak sampled RSS of
+810,528 KiB. See the [formal checks](#formal-checks) for reproduction.
+
 ### From reservations to disposal
 
 The [Lean handoff](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
@@ -644,11 +682,15 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
   check_isolation lake exe generate_environment_disposal -- --check corpus/environment-disposal.jsonl
+  check_isolation lake build HoiminOracle.WorkerSettlementRecovery
+  check_isolation lake build HoiminOracle.DispatchRegistration
+  check_isolation lake build HoiminOracle.ManagedEnvironmentAdmission
   check_isolation lake build generate_managed_environment
   check_isolation lake exe generate_managed_environment -- --sensitivity
   check_isolation lake exe generate_managed_environment -- --check-quint ../quint/traces
   check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
   check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
@@ -665,7 +707,7 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 29 scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 36 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 18 overlapping schedules,
 341 baseline failures by exit and 341 by timeout. In 191 traces a worker
 awaited destruction while a peer was still active during shutdown. Of

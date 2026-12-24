@@ -67,6 +67,37 @@ module managed_environment_test {
   run countLateExitTest = init.then(failedReset).then(finish(1, Fail))
     .then(s' = s.with("kills", 1)).expect(not(Safety))
 
+  // Registry seal blocks new claims. An owned reservation still makes
+  // two independent process admission checks even if its waiter left.
+  type Signal = Permit | CancelToken | CloseGate | Deadline
+  var control: { sealed: bool, signal: Signal, waiting: bool }
+  action registered = all {
+    init, control' = { sealed: false, signal: Permit, waiting: true }
+  }
+  action keep = control' = control
+  action seal = all { s' = s, control' = control.with("sealed", true) }
+  action detach = all { s' = s, control' = control.with("waiting", false) }
+  action deny(signal: Signal): bool = all { s' = s, control' = control.with("signal", signal) }
+  action claim = all { not(control.sealed), reserve(0), keep }
+  action hook = all { prepared(0, control.signal == Permit, false), keep }
+  action testEntry = if (control.signal == Permit) all { launch(0), keep }
+    else all { stop, keep }.then(all { reap(0), keep })
+  action held = registered.then(claim).then(seal)
+  run sealBeforePollTest = registered.then(seal).then(claim.fail())
+  run sealedOwnerTest = held.then(hook).then(detach).then(testEntry)
+    .expect(started and control.sealed and not(control.waiting) and Safety)
+    .then(all { finish(0, Pass), keep }).then(claim.fail())
+  run sealedHookDeniedTest = held.then(deny(CloseGate)).then(hook)
+    .expect(partial and quiet and outstanding == 1 and Safety)
+  run gateAfterHookTest = held.then(hook).then(deny(CloseGate)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run tokenAfterHookTest = held.then(hook).then(deny(CancelToken)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run expiryAfterHookTest = held.then(hook).then(deny(Deadline)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run stalePermissionTest = held.then(hook).then(deny(Deadline))
+    .then(all { launch(0), keep }).expect(started and control.signal != Permit)
+
   // Negative control: a local-only drain ignores the running peer.
   run localDrainTest = init.then(failedReset)
     .then(s' = s.with("phase", Drained)).expect(not(Safety))

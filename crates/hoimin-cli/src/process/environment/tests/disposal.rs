@@ -1,5 +1,7 @@
 //! Observe real destroy children through successive shutdown calls. The test
 //! controls admission, process evidence and a barrier inside the child.
+mod admission;
+
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause};
 use hoimin_core::ProcessOutputState;
@@ -246,22 +248,26 @@ async fn check_retry(handler: &ProcessHandler, expected: Option<&str>) -> Proces
     }
 }
 
+fn child_command(test: &str) -> Vec<CommandArg> {
+    let exe = std::env::current_exe().unwrap().into_os_string();
+    [
+        exe,
+        "--ignored".into(),
+        "--exact".into(),
+        format!("process::environment::tests::disposal::{test}").into(),
+    ]
+    .iter()
+    .map(crate::cli::command_arg)
+    .collect()
+}
+
 fn reserve_workers(
     pool: &mut Pool,
     request: &ProcessRequest,
     root: &Path,
     case: &Case,
 ) -> Vec<String> {
-    let exe = std::env::current_exe().unwrap().into_os_string();
-    let destroy: Vec<_> = [
-        exe,
-        "--ignored".into(),
-        "--exact".into(),
-        "process::environment::tests::disposal::destroy_child".into(),
-    ]
-    .iter()
-    .map(crate::cli::command_arg)
-    .collect();
+    let destroy = child_command("destroy_child");
     pool.hooks.timeout = Duration::from_secs(3);
     let mut names = Vec::new();
     for (index, worker) in case.workers.iter().enumerate() {

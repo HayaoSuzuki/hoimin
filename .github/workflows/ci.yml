@@ -1220,6 +1220,7 @@ jobs:
             WorkerMetricsAuditMain
             HoiminOracle.DatabaseIsolationModel
             HoiminOracle.ManagedEnvironmentModel
+            HoiminOracle.ManagedEnvironmentAdmission
             HoiminOracle.ManagedEnvironmentPool
             HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
@@ -1569,6 +1570,8 @@ jobs:
             lake exe generate_environment_fingerprint -- --check-target-path corpus/target-path.jsonl
           run_guard check-environment-inputs \
             lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+          run_guard check-environment-admission \
+            lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
           run_guard check-changed-config \
             lake exe generate_changed_context -- --check-config corpus/changed-config.jsonl
           run_guard check-selector-syntax \
