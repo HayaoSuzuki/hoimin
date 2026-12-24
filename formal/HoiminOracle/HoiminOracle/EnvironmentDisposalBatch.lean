@@ -17,7 +17,7 @@ structure Registry (n : Nat) where
 
 inductive Command (n : Nat) where
   | acquire | reap | drain | leave | observe | submit (funded : Bool)
-  | cutoff (id : Fin n) | launch (id : Fin n)
+  | cutoff (id : Fin n) | reject (id : Fin n) | launch (id : Fin n)
   | finish (id : Fin n) (result : Outcome) | loseReceipt (id : Fin n)
   deriving DecidableEq, Repr
 
@@ -38,7 +38,7 @@ def enabled (s : Registry n) : Command n → Bool
   | .leave => s.owner != .absent
   | .observe => s.owner != .absent && !busy s
   | .submit funded => s.owner == .ready && quiet s && funded && !busy s && pending s
-  | .cutoff i | .launch i => s.slots i == .registered
+  | .cutoff i | .reject i | .launch i => s.slots i == .registered
   | .finish i _ | .loseReceipt i => s.slots i == .running
 
 -- An admission is broadcast to the whole registry under the lock. The
@@ -46,6 +46,7 @@ def enabled (s : Registry n) : Command n → Bool
 def project (i : Fin n) : Command n → Input
   | .submit funded => .admit true funded
   | .cutoff w => if i = w then .expiredBeforeSpawn else .observe
+  | .reject w => if i = w then .rejectBeforeSpawn else .observe
   | .launch w => if i = w then .spawn else .observe
   | .finish w o => if i = w then .finish o else .observe
   | .loseReceipt w => if i = w then .loseReceipt else .observe
@@ -232,5 +233,62 @@ theorem registration_balance (accepted : execute s cs = some t) (i : Fin n) :
     obtain ⟨_, rfl⟩ := first
     rw [registrations, List.count_cons]
     omega
+
+-- Distinguish a rejection from both a returned command and a lost
+-- post-launch receipt using the actual commands of the shared history.
+theorem rejection_iff (accepted : execute s cs = some t) (i : Fin n) :
+    t.slots i = .rejected ↔ s.slots i = .rejected ∨ .reject i ∈ cs := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    simp
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    simp [next] at first
+    obtain ⟨allowed, rfl⟩ := first
+    rw [ih rest, List.mem_cons]
+    cases c <;> simp [enabled] at allowed <;>
+      simp [advance, project, step] <;> grind [step]
+
+theorem rejection_accounting (accepted : execute ({} : Registry n) cs = some t) (i : Fin n)
+    (rejected : .reject i ∈ cs) :
+    observe (t.slots i) = some .preSpawnFailure ∧ cs.count (.launch i) = 0 ∧
+      registrations i {} cs = cs.count (.cutoff i) + 1 := by
+  have final := (rejection_iff accepted i).mpr (.inr rejected)
+  have count := starts accepted i
+  have balance := registration_balance accepted i
+  simp [final, started, held, observe] at count balance ⊢
+  exact ⟨count, balance⟩
+
+-- Even if other IDs keep cycling through cutoff and resubmission, a
+-- rejected ID cannot be registered again.
+theorem rejected_suffix (accepted : execute s cs = some t) (i : Fin n)
+    (rejected : s.slots i = .rejected) :
+    t.slots i = .rejected ∧ registrations i s cs = 0 := by
+  constructor
+  · rw [projection accepted, rejected, rejected_stable]
+  · induction cs generalizing s with
+    | nil => rfl
+    | cons c cs ih =>
+      obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+      simp [next] at first
+      obtain ⟨_, rfl⟩ := first
+      have same : (advance s c).slots i = .rejected := by simp [advance, rejected, step]
+      simp [registrations, rejected, ih rest same]
+
+-- In a settled pool, count cutoffs as well as launches. Zero launches
+-- alone cannot distinguish a retryable command from a spent one.
+theorem settled_rejection_iff (accepted : execute ({} : Registry n) cs = some t)
+    (idle : busy t = false) (i : Fin n) :
+    .reject i ∈ cs ↔ cs.count (.launch i) = 0 ∧
+      registrations i {} cs = cs.count (.cutoff i) + 1 := by
+  have evidence := rejection_iff accepted i
+  have count := starts accepted i
+  have balance := registration_balance accepted i
+  simp [busy, List.mem_finRange] at idle
+  have settled := idle i
+  cases h : t.slots i <;> simp [h, started, held] at evidence count balance settled <;>
+    simp [evidence, count, balance]
 
 end HoiminOracle.EnvironmentDisposal.Batch

@@ -19,7 +19,7 @@ private def failed : Outcome := ⟨.exit 75, true⟩
 private def commands : List (Command 2) :=
   [.acquire, .reap, .drain, .leave, .observe, .submit true] ++
   ([0, 1] : List (Fin 2)).flatMap fun i =>
-    [.cutoff i, .launch i, .finish i ⟨.exit 0, true⟩, .finish i failed,
+    [.cutoff i, .reject i, .launch i, .finish i ⟨.exit 0, true⟩, .finish i failed,
      .loseReceipt i, .finish i ⟨.timeout, true⟩, .finish i ⟨.exit 75, false⟩]
 
 private def advance (s : Snapshot) (c : Command 2) : Option Snapshot := do
@@ -36,6 +36,7 @@ private def advance (s : Snapshot) (c : Command 2) : Option Snapshot := do
 private def phase : State → String
   | .owed => "Owed"
   | .registered => "Registered"
+  | .rejected => "Rejected"
   | .running => "Running"
   | .lost => "Unknown"
   | .terminal ⟨_, false⟩ => "Incomplete"
@@ -47,7 +48,7 @@ private def phase : State → String
 private def slot (s : Snapshot) (i : Fin 2) : Json :=
   let x := s.pool.slots i
   let total := s.cutoffs i + held x
-  let error := started x == 1 && x != .running && (observe x).isSome
+  let error := x == .rejected || (started x == 1 && x != .running && (observe x).isSome)
   Json.mkObj [("phase", tag (phase x)), ("registrations", number total),
     ("launches", number (started x)), ("failed", toJson error)]
 
@@ -68,7 +69,11 @@ private def partialRetry : List (Command 2) :=
   [.acquire, .reap, .drain, .submit true, .launch 1, .finish 1 failed, .cutoff 0, .leave,
    .acquire, .submit true, .leave, .launch 0, .finish 0 ⟨.exit 0, true⟩, .acquire, .observe]
 
-def sensitivity : Bool :=
+private def rejection : List (Command 2) :=
+  [.acquire, .reap, .drain, .submit true, .reject 0, .cutoff 1, .leave,
+   .acquire, .submit true, .cutoff 1, .leave, .acquire, .submit true, .reject 1, .observe]
+
+private def detectsRetryErrors : Bool :=
   trace.detects partialRetry 4 fun s c t =>
     match c with
     | .cutoff _ => some { t with pool := { t.pool with owner := .ready } }
@@ -79,7 +84,18 @@ def sensitivity : Bool :=
     | .observe => some { t with cutoffs := fun _ => 0 }
     | _ => none
 
+def sensitivity : Bool :=
+  detectsRetryErrors && trace.detects rejection 5 fun s c t =>
+    let replace := fun (i : Fin 2) (x : State) =>
+      some { t with pool := { t.pool with slots := fun j => if j == i then x else t.pool.slots j } }
+    match c with
+    | .reject i => replace i .lost
+    | .submit _ => if s.cutoffs 1 > 0 then replace 0 .registered else none
+    | .observe => replace 1 .owed
+    | _ => none
+
 def check (dir : System.FilePath) : IO UInt32 :=
-  trace.check dir "environment_disposal" "partialRetryStep_0" partialRetry partialRetry.length
+  trace.check dir "environment_disposal"
+    [("partialRetryStep_0", partialRetry), ("rejectionStep_0", rejection)] 15
 
 end HoiminOracle.EnvironmentDisposal.Batch.ITF

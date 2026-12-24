@@ -1,7 +1,7 @@
 // Refine managed_environment.destroy. The waiter owns observation only.
 // Reaping and output certificates are supplied by process supervision.
 module environment_disposal {
-  type Phase = Owed | Registered | Running | Removed | Failed | Unknown | TimedOut | Incomplete
+  type Phase = Owed | Registered | Rejected | Running | Removed | Failed | Unknown | TimedOut | Incomplete
   type Slot = {phase: Phase, registrations: int, launches: int, failed: bool}
   pure val workers = Set(0, 1)
   // Pool.shutdown calls submit_pending once per owner. A cutoff returns
@@ -37,6 +37,12 @@ module environment_disposal {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Owed))).with("expired", true)
   }
+  // Only a deadline returns the command. A supervisor can reject argv
+  // before spawn and publish a permanent error with zero launches.
+  action rejectBeforeSpawn(w: int): bool = all {
+    s.slots.get(w).phase == Registered,
+    s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Rejected).with("failed", true)))
+  }
   action launch(w: int): bool = all {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Running).with("launches", x.launches+1)))
@@ -69,6 +75,9 @@ module environment_disposal {
   val partialCutoff = issues == Set((1, Owed)) and s.expired
   val retainedPeer = retry and s.slots.get(1).phase == Failed and s.slots.get(1).registrations == 1
   val retryWithDetach = retainedPeer and s.detached and s.slots.get(0).phase == Removed
+  val rejectedPeer = s.slots.get(0).phase == Rejected and s.slots.get(1).registrations > 1
+  val rejectedAfterRetry = workers.exists(w =>
+    s.slots.get(w).phase == Rejected and s.slots.get(w).registrations > 1)
   // Project the two origins onto workers 0 (baseline) and 1 (mutant).
   // A close timeout is distinct from losing the termination altogether.
   pure val terminations = Set(Removed, Failed, TimedOut)
@@ -219,8 +228,9 @@ module environment_disposal {
       val x = s.slots.get(w)
       all {
         x.launches <= 1, x.launches <= x.registrations,
-        x.failed iff Set(Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
-        (x.launches == 0) iff Set(Owed, Registered).contains(x.phase)
+        x.failed iff Set(Rejected, Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
+        (x.launches == 0) iff Set(Owed, Registered, Rejected).contains(x.phase),
+        x.phase == Rejected implies (x.registrations > 0 and quiet)
       }
     })
   }
@@ -252,8 +262,21 @@ module environment_disposal {
     else if (s.slots.get(0).phase == Running) finish(0, Removed)
     else if (not(s.owner) and not(s.observed)) begin
     else observe(false)
+  // Worker 0 is rejected immediately. Worker 1 reaches the same error
+  // after two deadlines and two fresh calls to shutdown.
+  action rejectionStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (awaitingNextOwner) leave
+    else if (not(s.owner)) begin
+    else if (pending) register(false)
+    else if (s.slots.get(0).phase == Registered) rejectBeforeSpawn(0)
+    else if (s.slots.get(1).registrations < 3) cutoff(1)
+    else if (s.slots.get(1).phase == Registered) rejectBeforeSpawn(1)
+    else observe(false)
   action advance(w: int): bool = any {
-    cutoff(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
+    cutoff(w), rejectBeforeSpawn(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
     finish(w, TimedOut), incompleteHook(w, Failed)
   }
   action step = any {begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false)}

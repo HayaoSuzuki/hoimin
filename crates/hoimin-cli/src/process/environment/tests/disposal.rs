@@ -90,6 +90,9 @@ fn status(issue: Option<&DisposalIssue>) -> String {
                 output.is_complete()
             )
         }
+        Some(DisposalIssue::Supervisor(error)) if error.code() == "process.argv.empty" => {
+            "rejected_before_spawn".into()
+        }
         Some(DisposalIssue::Supervisor(error)) => panic!("fixture error: {error:?}"),
     }
 }
@@ -202,11 +205,39 @@ async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> Pr
     report
 }
 
-async fn replay(case: &Case) {
-    let (temp, mut handler, request) = setup();
-    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+// Child receipts cannot detect a second submission of an invalid command.
+// Check the number and identity of retries at the entry barrier.
+async fn check_retry(handler: &ProcessHandler, expected: Option<&str>) -> ProcessDrainReport {
+    let mut observer = handler.clone();
+    let pause = observer.pause_entry_for_tests();
+    let drain = observer.drain_for_shutdown(BUDGET);
+    tokio::pin!(drain);
+    tokio::select! {
+        () = pause.entered.notified() => {
+            let id = expected.expect("unexpected resubmission");
+            assert_eq!(observer.active_lifecycles_for_tests(), 1);
+            let issues = observer.environments.as_ref().unwrap().errors();
+            assert!(issues.iter().any(|issue| {
+                issue.id == id && issue.kind == DisposalIssue::AwaitingReceipt
+            }), "wrong retry for {id}: {issues:?}");
+            pause.release.notify_one();
+            drain.await
+        }
+        report = &mut drain => {
+            assert!(expected.is_none(), "missing retry for {expected:?}");
+            report
+        }
+    }
+}
+
+fn reserve_workers(
+    pool: &mut Pool,
+    request: &ProcessRequest,
+    root: &Path,
+    workers: &[Worker],
+) -> Vec<String> {
     let exe = std::env::current_exe().unwrap().into_os_string();
-    pool.hooks.destroy = [
+    let destroy: Vec<_> = [
         exe,
         "--ignored".into(),
         "--exact".into(),
@@ -217,19 +248,29 @@ async fn replay(case: &Case) {
     .collect();
     pool.hooks.timeout = Duration::from_secs(3);
     let mut names = Vec::new();
-    for (index, worker) in case.workers.iter().enumerate() {
+    for (index, worker) in workers.iter().enumerate() {
         let index = u32::try_from(index).unwrap();
-        let test = worker_request(&request, index);
+        let test = worker_request(request, index);
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
+        // reserve snapshots this command. Empty argv fails inside run_owned
+        // after its deadline check and before the platform spawn path.
+        pool.hooks.destroy = if worker.hook == "empty_argv" {
+            Vec::new()
+        } else {
+            destroy.clone()
+        };
         let name = pool.reserve(index, &test).unwrap().name;
-        std::fs::write(
-            temp.path().join(&name),
-            test.process.cwd.file_name().unwrap(),
-        )
-        .unwrap();
+        std::fs::write(root.join(&name), test.process.cwd.file_name().unwrap()).unwrap();
         names.push(name);
     }
+    names
+}
+
+async fn replay(case: &Case) {
+    let (temp, mut handler, request) = setup();
+    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+    let mut names = reserve_workers(pool, &request, temp.path(), &case.workers);
     let first = match case.schedule.as_str() {
         "normal" => None,
         "running" => {
@@ -268,6 +309,18 @@ async fn replay(case: &Case) {
         "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" | "concurrent" => {
             at_registration(&mut handler, &case.schedule).await
         }
+        "rejected_cutoff" => {
+            let report = at_registration(&mut handler, "held_cutoff").await.unwrap();
+            // Neither task launches. Put the deferred ID second and keep
+            // that order for both subsequent observations.
+            names.sort_by_key(|name| {
+                report
+                    .environment_errors
+                    .iter()
+                    .any(|issue| issue.id == *name && issue.kind == DisposalIssue::Deferred)
+            });
+            Some(report)
+        }
         _ => panic!("unknown schedule: {case:?}"),
     };
     if matches!(case.schedule.as_str(), "partial_cutoff" | "held_cutoff") {
@@ -281,8 +334,13 @@ async fn replay(case: &Case) {
             .collect::<Vec<_>>()
     });
     let first = first.map(|r| snapshot(&r, &names));
-    let result = snapshot(&handler.drain_for_shutdown(BUDGET).await, &names);
-    let again = snapshot(&handler.clone().drain_for_shutdown(BUDGET).await, &names);
+    let result = if case.schedule == "rejected_cutoff" {
+        check_retry(&handler, Some(&names[1])).await
+    } else {
+        handler.drain_for_shutdown(BUDGET).await
+    };
+    let result = snapshot(&result, &names);
+    let again = snapshot(&check_retry(&handler, None).await, &names);
     for (i, worker) in case.workers.iter().enumerate() {
         assert_eq!(
             first.as_ref().map(|v| &v[i]),
@@ -474,5 +532,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (32, 12, 10));
+    assert_eq!(counts, (34, 12, 10));
 }

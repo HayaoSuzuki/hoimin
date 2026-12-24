@@ -275,10 +275,10 @@ preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
-leases. In 5,000 traces of 24 steps, 1,818 registered worker zero again
-after a cutoff, 4,200 lost a waiter with active work and 291
-reached mixed outcomes. In 60 traces worker zero failed and worker one
-timed out. In 283 traces the first release succeeded and only the second
+leases. In 5,000 traces of 24 steps, 1,228 registered worker zero again
+after a cutoff, 4,005 lost a waiter with active work and 273
+reached mixed outcomes. In 29 traces worker zero failed and worker one
+timed out. In 95 traces the first release succeeded and only the second
 remained deferred. The observer that erased a failure violated Safety.
 These are simulation results. They do not prove scheduler fairness.
 
@@ -328,17 +328,59 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 1,368 traces where a submitted batch settled with a deferred command before the owner left. All 22 tests passed. | model-only |
-| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 111 transitions across four sampled traces and a 15-step partial retry. It checks all fields against 20 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
+| Same owner, repeated attempt | Quint counted 964 traces where a submitted batch settled with a deferred command before the owner left. All 27 tests passed. | model-only |
+| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 126 transitions across four sampled traces and two 15-step schedules. It checks all fields against 22 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers eight managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
 
 The [formal checks](#formal-checks) reject a renewed grant, resubmission
 of a failed peer, lost detachment evidence and an erased cutoff. The
-guarded incremental build took 6.58 s at 952,144 KiB peak sampled RSS.
+guarded incremental build took 5.14 s at 726,720 KiB peak sampled RSS.
 Replay took 0.24 s, within the 20 s and 2 GiB limits. The model treats
 deadline decisions and process evidence as inputs. It makes no claim
 about elapsed wall time or the cause of a missing receipt.
+
+### Zero launches and retry permission
+
+[Cleanup.submit](../../../../crates/hoimin-cli/src/process/mod.rs) returns
+the command only for `process.deadline.before_spawn`. A supervisor can
+also reject a request before starting a child. In that case
+`Pool.submit_pending` retains the failure and consumes the command.
+The earlier model could represent zero launches only with a pending
+or registered command. It could not express this settled failure.
+The smallest local counterexample to "zero launches permits retry"
+is a funded admission followed by an argument rejection. The ID goes
+from `owed` to `registered` to `rejected`. A second funded admission
+leaves it rejected. This gap was in the model. The implementation
+already retains the failure.
+
+| Event | Quint phase | Lean state and observation | Later funded drain |
+| --- | --- | --- | --- |
+| Deadline before spawn | `Owed` | `owed`, `deferred` | May register again |
+| Definite rejection before spawn | `Rejected` | `rejected`, `preSpawnFailure` | Retains failure with zero launches |
+| Lost receipt after launch | `Unknown` | `lost`, `missingReceipt` | Retains uncertainty with one launch |
+
+For an initially pending pool with no work still in flight at the end,
+`settled_rejection_iff` proves that a rejection occurred exactly when the
+ID has zero launches and one more registration than pre-spawn cutoffs.
+`rejected_suffix` proves that every accepted continuation preserves the
+failure and adds zero registrations for that ID. These are model proofs.
+In the Quint samples, 522 traces reached a rejected worker zero alongside
+a re-registered peer and 700 reached a rejection after a retry. In
+`rejectionStep` the workers finish with one and three registrations.
+The Lean replay rejects fabricated launches, renewed registrations and
+an erased failure.
+
+The internal fixture injects an empty argument vector into the reserved
+destroy request. It checks the exact `process.argv.empty` error. This
+injection bypasses public configuration validation. In `rejected_cutoff`
+two identical commands reach the entry barrier. One fails and the other
+expires. The next drain admits exactly one task, with the deferred ID.
+The last drain admits none. A second schedule pairs the rejection with
+a real child exiting zero. The entry barrier detects a repeated attempt
+even if no child would write a receipt. Other supervisor errors remain
+fixture failures. A generic supervisor error alone cannot establish
+whether a child started.
 
 ## Per-environment disposal evidence
 
@@ -351,6 +393,8 @@ Repeated observations and other workers cannot change a terminal result.
 | --- | --- | --- | --- |
 | Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
 | Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
+| Rejection before spawn | `rejectBeforeSpawn` and a retained `preSpawnFailure` | Both empty-argument schedules matched. Only the deferred ID reached the retry barrier. | internal-fixture |
+| Known loss after launch | `loseReceipt` and a retained `missingReceipt` | The model supplies the prior launch. The public error gives no such guarantee. | model-only |
 | Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
 | Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
 | Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
@@ -382,12 +426,12 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 53 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 32 child schedules and 12 receipt classifications. The schedules preserve the
+The first 55 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 34 shutdown schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup, expire just one registration
-with and without the original waiter and
-hold a peer reset through the first drain.
+with and without the original waiter, hold a peer reset through the
+first drain and exercise both pre-spawn rejection cases.
 The adapter compares IDs, typed causes, actual starts at the first
 snapshot when present, and final counts after two funded observations.
 The two commands in the partial cutoff are identical. The first child
@@ -418,7 +462,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete \
-      awaitingNextOwner retainedPeer retryWithDetach
+      awaitingNextOwner retainedPeer retryWithDetach rejectedPeer rejectedAfterRetry
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -560,7 +604,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 324 rows. The 271 cases beyond the 53 per-ID rows cover the following checks.
+now has 326 rows. The 271 cases beyond the 55 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |

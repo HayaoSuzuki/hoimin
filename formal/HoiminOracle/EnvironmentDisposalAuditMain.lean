@@ -34,6 +34,7 @@ def report (s : State) : String :=
   | none => "clean"
   | some .deferred => "deferred"
   | some .awaitingReceipt => "awaiting_receipt"
+  | some .preSpawnFailure => "rejected_before_spawn"
   | some .missingReceipt => "missing_receipt"
   | some (.failed n) => s!"failed:{n}"
   | some (.unconfirmed o) => s!"unconfirmed:{termination o.termination}:{o.complete}"
@@ -61,8 +62,8 @@ def receipts : List Outcome :=
   [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap
     fun t => [⟨t, true⟩, ⟨t, false⟩]
 
-private def workerRow (o : Outcome) (first : Option (List Input)) (es repeated : List Input) : Json :=
-  Json.mkObj [("hook", toJson (termination o.termination)),
+private def workerRow (hook : String) (first : Option (List Input)) (es repeated : List Input) : Json :=
+  Json.mkObj [("hook", toJson hook),
     ("first", toJson (first.map fun xs => report (run .owed xs))),
     ("firstStarts", toJson (first.map (launches .owed))),
     ("result", toJson (report (run .owed es))), ("again", toJson (report (run .owed repeated))),
@@ -75,7 +76,7 @@ def worker (s : Schedule) (o : Outcome) (completedFirst := false) : Json :=
     match s with
     | .normal | .dropped | .running => none
     | _ => some (prefixEvents s)
-  workerRow o first es repeated
+  workerRow (termination o.termination) first es repeated
 
 def row (name : String) (workers : List Json) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
@@ -95,27 +96,42 @@ private def peerReset : Option Json := do
       [Input.admit allowed true, .spawn, .finish o, .observe]
     let first := attempt blocked
     let es := first ++ attempt quiet
-    workerRow o (some first) es (es ++ attempt quiet)
+    workerRow (termination o.termination) (some first) es (es ++ attempt quiet)
   return row "peer_reset" [receipt 0 pass, receipt 1 fail]
 
--- Keep the first observer alive while one child fails and the other
--- expires before spawn. Index zero denotes the child that started first.
-private def heldCutoff : Option Json := do
+-- Two identical commands. Index zero settles while the original waiter
+-- is held. Only index one expires and can be submitted on the next call.
+private def heldCutoff (name hook : String) (settle : Fin 2 → List (Batch.Command 2)) : Option Json := do
   let first : List (Batch.Command 2) :=
-    [.acquire, .reap, .drain, .submit true, .launch 0, .finish 0 fail, .cutoff 1, .observe]
-  let second := first ++ [.acquire, .submit true, .launch 1, .finish 1 fail, .observe]
+    [.acquire, .reap, .drain, .submit true] ++ settle 0 ++ [.cutoff 1, .observe]
+  let second := first ++ [.acquire, .submit true] ++ settle 1 ++ [.observe]
   let again := second ++ [.acquire, .observe]
   let _ ← Batch.execute {} again
-  return row "held_cutoff" ([0, 1].map fun i =>
+  return row name ([0, 1].map fun i =>
     let select := Batch.project (n := 2) i
-    workerRow fail (some (first.map select)) (second.map select) (again.map select))
+    workerRow hook (some (first.map select)) (second.map select) (again.map select))
+
+private def failedCutoff :=
+  heldCutoff "held_cutoff" (termination fail.termination) fun i => [.launch i, .finish i fail]
+
+private def rejectedCutoff :=
+  heldCutoff "rejected_cutoff" "empty_argv" fun i => [.reject i]
+
+private def rejectedPeer : Option Json := do
+  let es : List (Batch.Command 2) :=
+    [.acquire, .reap, .drain, .submit true, .reject 0, .launch 1, .finish 1 pass, .observe]
+  let again := es ++ [.acquire, .observe]
+  let _ ← Batch.execute {} again
+  let result := fun (i : Fin 2) hook =>
+    workerRow hook none (es.map (Batch.project i)) (again.map (Batch.project i))
+  return row "normal" [result 0 "empty_argv", result 1 (termination pass.termination)]
 
 def schedules : List Json :=
   (singles.map fun (s, o) => row (label s) [worker s o]) ++
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ heldCutoff.toList
+  peerReset.toList ++ failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList
 
 def projection (o : Outcome) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
@@ -277,12 +293,18 @@ private def batchSensitivity : Bool := Id.run do
   let some spent := Batch.next busy (.loseReceipt 1) | return false
   let some fresh := Batch.execute spent [.leave, .acquire] | return false
   let some retried := Batch.next fresh (.submit true) | return false
+  let some rejected := Batch.next retried (.reject 0) | return false
+  let some later := Batch.execute rejected [.observe, .acquire] | return false
   let renewed := { spent with owner := Batch.Owner.ready }
   return (Batch.execute busy [.leave, .acquire, .submit true]).isNone &&
     (Batch.next spent (.submit true)).isNone && (Batch.next renewed (.submit true)).isSome &&
     (Batch.next fresh (.submit false)).isNone &&
     retried.slots 0 == .registered && retried.slots 1 == .lost &&
     (Batch.next retried (.launch 1)).isNone &&
+    (Batch.next retried (.reject 1)).isNone &&
+    report (later.slots 0) == "rejected_before_spawn" && started (later.slots 0) == 0 &&
+    (Batch.next later (.cutoff 0)).isNone && (Batch.next later (.launch 0)).isNone &&
+    (Batch.next later (.submit true)).isNone &&
     (Batch.execute {} (start ++ [.cutoff 0, .cutoff 1, .submit true])).isNone
 
 def sensitivity : Bool :=
@@ -293,7 +315,8 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  peerReset.isSome && heldCutoff.isSome && batchSensitivity &&
+  peerReset.isSome && failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&
+  batchSensitivity &&
   boundaryCases.any (fun (c,a,f,b) =>
     let s := beforeDelivery c f
     !a && (legacyHandoff s b).cause != (handoff s b).cause) &&

@@ -86,6 +86,6 @@ def sensitivity : Bool :=
     | _ => none
 
 def check (dir : System.FilePath) : IO UInt32 :=
-  trace.check dir "managed_environment" "peerFailureStep_0" peerFailure
+  trace.check dir "managed_environment" [("peerFailureStep_0", peerFailure)]
 
 end HoiminOracle.ManagedEnvironment.Pool.ITF
