@@ -1221,8 +1221,11 @@ jobs:
             HoiminOracle.DatabaseIsolationModel
             HoiminOracle.ManagedEnvironmentModel
             HoiminOracle.ManagedEnvironmentPool
+            HoiminOracle.EnvironmentTrace
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
+            HoiminOracle.EnvironmentDisposalBatch
+            HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain
             EnvironmentDisposalAuditMain
@@ -1398,6 +1401,8 @@ jobs:
             lake exe generate_completion -- --check-quint ../quint/traces
           run_guard check-managed-environment-traces \
             lake exe generate_managed_environment -- --check-quint ../quint/traces
+          run_guard check-environment-disposal-traces \
+            lake exe generate_environment_disposal -- --check-quint ../quint/traces
           run_guard check-worker-stream \
             lake exe generate_worker_settlement -- --check-stream corpus/worker-stream.jsonl
           run_guard check-worker-resume \

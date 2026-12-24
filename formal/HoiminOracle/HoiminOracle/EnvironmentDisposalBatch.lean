@@ -1,0 +1,236 @@
+import HoiminOracle.EnvironmentDisposalModel
+
+namespace HoiminOracle.EnvironmentDisposal.Batch
+
+-- One shutdown_owner lock acquisition permits one call to submit_pending.
+-- A child may outlive that lock and publish before or after the next acquire.
+inductive Owner where
+  | absent | ready | spent
+  deriving DecidableEq, Repr
+
+structure Registry (n : Nat) where
+  owner : Owner := .absent
+  sealed : Bool := false
+  reaped : Bool := false
+  drained : Bool := false
+  slots : Fin n → State := fun _ => .owed
+
+inductive Command (n : Nat) where
+  | acquire | reap | drain | leave | observe | submit (funded : Bool)
+  | cutoff (id : Fin n) | launch (id : Fin n)
+  | finish (id : Fin n) (result : Outcome) | loseReceipt (id : Fin n)
+  deriving DecidableEq, Repr
+
+variable {n : Nat}
+
+def busy (s : Registry n) : Bool :=
+  (List.finRange n).any fun i => s.slots i == .registered || s.slots i == .running
+
+def pending (s : Registry n) : Bool :=
+  (List.finRange n).any fun i => s.slots i == .owed
+
+def quiet (s : Registry n) : Bool := s.sealed && s.reaped && s.drained
+
+def enabled (s : Registry n) : Command n → Bool
+  | .acquire => s.owner == .absent
+  | .reap => s.sealed && !s.reaped
+  | .drain => s.sealed && !s.drained
+  | .leave => s.owner != .absent
+  | .observe => s.owner != .absent && !busy s
+  | .submit funded => s.owner == .ready && quiet s && funded && !busy s && pending s
+  | .cutoff i | .launch i => s.slots i == .registered
+  | .finish i _ | .loseReceipt i => s.slots i == .running
+
+-- An admission is broadcast to the whole registry under the lock. The
+-- local step consumes only owed commands. Other publications target one ID.
+def project (i : Fin n) : Command n → Input
+  | .submit funded => .admit true funded
+  | .cutoff w => if i = w then .expiredBeforeSpawn else .observe
+  | .launch w => if i = w then .spawn else .observe
+  | .finish w o => if i = w then .finish o else .observe
+  | .loseReceipt w => if i = w then .loseReceipt else .observe
+  | .leave => .dropWaiter
+  | _ => .observe
+
+private def ownerAfter (owner : Owner) : Command n → Owner
+  | .acquire => .ready
+  | .leave | .observe => .absent
+  | .submit _ => .spent
+  | _ => owner
+
+private def advance (s : Registry n) (c : Command n) : Registry n :=
+  { owner := ownerAfter s.owner c
+    sealed := s.sealed || c == .acquire
+    reaped := s.reaped || c == .reap
+    drained := s.drained || c == .drain
+    slots := fun i => step (s.slots i) (project i c) }
+
+def next (s : Registry n) (c : Command n) : Option (Registry n) :=
+  if enabled s c then some (advance s c) else none
+
+def execute (s : Registry n) : List (Command n) → Option (Registry n)
+  | [] => some s
+  | c :: cs => (next s c).bind fun t => execute t cs
+
+variable {s t : Registry n} {cs : List (Command n)}
+
+-- Count the unspent grant even across arbitrary child publications.
+private def credit : Owner → Nat
+  | .ready => 1
+  | _ => 0
+
+private theorem budget_step (c : Command n) (allowed : enabled s c) :
+    credit (ownerAfter s.owner c) + (if c == .submit true then 1 else 0) ≤
+      credit s.owner + (if c == .acquire then 1 else 0) := by
+  cases c <;> simp [ownerAfter, credit, enabled] at allowed ⊢
+  all_goals cases h : s.owner <;> simp_all
+
+theorem budget (accepted : execute s cs = some t) :
+    credit t.owner + cs.count (.submit true) ≤ credit s.owner + cs.count .acquire := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    simp
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    obtain ⟨allowed, rfl⟩ := (by simpa [next] using first :
+      enabled s c = true ∧ advance s c = u)
+    have one := budget_step c allowed
+    have tail := ih rest
+    simp only [List.count_cons, advance] at tail ⊢
+    omega
+
+theorem one_batch_per_owner (accepted : execute ({} : Registry n) cs = some t) :
+    cs.count (.submit true) ≤ cs.count .acquire := by
+  have b := budget accepted
+  simp [credit] at b
+  omega
+
+theorem needs_new_owner (spent : s.owner = .spent) (accepted : execute s cs = some t)
+    (same : Command.acquire ∉ cs) : Command.submit true ∉ cs := by
+  have b := budget accepted
+  rw [spent, List.count_eq_zero.mpr same] at b
+  apply List.count_eq_zero.mp
+  simp [credit] at b
+  omega
+
+theorem projection (accepted : execute s cs = some t) (i : Fin n) :
+    t.slots i = run (s.slots i) (cs.map (project i)) := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    rfl
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    simp [next] at first
+    obtain ⟨_, rfl⟩ := first
+    exact ih rest
+
+theorem terminal_persists (accepted : execute s cs = some t) (i : Fin n) (o : Outcome)
+    (done : s.slots i = .terminal o) : t.slots i = .terminal o := by
+  rw [projection accepted, done, stable]
+
+theorem missing_persists (accepted : execute s cs = some t) (i : Fin n)
+    (lost : s.slots i = .lost) : t.slots i = .lost := by
+  rw [projection accepted, lost, lost_stable]
+
+-- The global guard excludes every live registration, including a child
+-- left behind by an earlier owner.
+theorem submit_iff (funded : Bool) :
+    (next s (.submit funded)).isSome ↔ s.owner = .ready ∧ quiet s ∧ funded ∧
+      busy s = false ∧ pending s := by
+  simp [next, enabled, and_assoc]
+
+theorem registers_iff_owed (accepted : next s (.submit true) = some t) (i : Fin n) :
+    t.slots i = .registered ↔ s.slots i = .owed := by
+  have guard := (submit_iff (s := s) true).mp (by simp [accepted])
+  have idle := guard.2.2.2.1
+  simp [busy, List.mem_finRange] at idle
+  have peer := idle i
+  simp [next] at accepted
+  obtain ⟨_, rfl⟩ := accepted
+  cases h : s.slots i <;> simp_all [advance, project, step]
+
+theorem return_iff_cutoff {c : Command n} (accepted : next s c = some t) (i : Fin n)
+    (held : s.slots i ≠ .owed) : t.slots i = .owed ↔ c = .cutoff i := by
+  simp [next] at accepted
+  obtain ⟨allowed, rfl⟩ := accepted
+  cases c <;> simp [enabled] at allowed <;>
+    simp [advance, project, step, held] <;> grind [step]
+
+-- Count actual launch commands. A disabled launch cannot silently become
+-- an ignored local input and disappear from this bound.
+theorem starts (accepted : execute s cs = some t) (i : Fin n) :
+    started (s.slots i) + cs.count (.launch i) = started (t.slots i) := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    simp
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    simp [next] at first
+    obtain ⟨allowed, rfl⟩ := first
+    have one : started (s.slots i) + (if c == .launch i then 1 else 0) =
+        started ((advance s c).slots i) := by
+      cases c <;> simp [enabled] at allowed <;>
+        simp [advance, project, step, started] <;> grind [step, started]
+    have tail := ih rest
+    rw [List.count_cons]
+    omega
+
+theorem launches_match (accepted : execute s cs = some t) (i : Fin n) :
+    cs.count (.launch i) = launches (s.slots i) (cs.map (project i)) := by
+  have h := starts accepted i
+  rw [projection accepted] at h
+  exact Nat.add_left_cancel (h.trans (accounting _ _).symm)
+
+theorem at_most_one_launch (accepted : execute ({} : Registry n) cs = some t) (i : Fin n) :
+    cs.count (.launch i) ≤ 1 := by
+  rw [launches_match accepted]
+  exact at_most_once _
+
+-- Count actual per-ID admissions, including grants that expired before
+-- spawn. The ITF replay reconstructs this total from cutoffs and the slot.
+def registrations (i : Fin n) (s : Registry n) : List (Command n) → Nat
+  | [] => 0
+  | c :: rest =>
+    (if c = .submit true ∧ s.slots i = .owed then 1 else 0) +
+      registrations i (advance s c) rest
+
+def held : State → Nat
+  | .owed => 0
+  | _ => 1
+
+private theorem registration_step {c : Command n} (i : Fin n) (accepted : next s c = some t) :
+    held (s.slots i) + (if c = .submit true ∧ s.slots i = .owed then 1 else 0) =
+      (if c == .cutoff i then 1 else 0) + held (t.slots i) := by
+  by_cases owed : s.slots i = .owed
+  · simp [next] at accepted
+    obtain ⟨allowed, rfl⟩ := accepted
+    cases c <;> simp [enabled] at allowed <;>
+      simp [advance, project, owed, held, step] <;> grind [step, held]
+  · have back := return_iff_cutoff accepted i owed
+    have prior : held (s.slots i) = 1 := by cases h : s.slots i <;> simp_all [held]
+    rw [prior]
+    cases h : t.slots i <;> simp_all [held]
+
+theorem registration_balance (accepted : execute s cs = some t) (i : Fin n) :
+    held (s.slots i) + registrations i s cs = cs.count (.cutoff i) + held (t.slots i) := by
+  induction cs generalizing s with
+  | nil =>
+    simp [execute] at accepted
+    subst t
+    simp [registrations]
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    have one := registration_step i first
+    have tail := ih rest
+    simp [next] at first
+    obtain ⟨_, rfl⟩ := first
+    rw [registrations, List.count_cons]
+    omega
+
+end HoiminOracle.EnvironmentDisposal.Batch

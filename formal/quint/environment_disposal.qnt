@@ -4,10 +4,12 @@ module environment_disposal {
   type Phase = Owed | Registered | Running | Removed | Failed | Unknown | TimedOut | Incomplete
   type Slot = {phase: Phase, registrations: int, launches: int, failed: bool}
   pure val workers = Set(0, 1)
-  var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, detached: bool,
+  // Pool.shutdown calls submit_pending once per owner. A cutoff returns
+  // the individual command without renewing that owner's grant.
+  var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, batches: int, detached: bool,
           slots: int -> Slot, unsafe: bool, expired: bool, observed: bool}
   action init = s' = {
-    sealed: false, reaped: false, drained: false, owner: false, detached: false,
+    sealed: false, reaped: false, drained: false, owner: false, batches: 0, detached: false,
     slots: workers.mapBy(_ => {phase: Owed, registrations: 0, launches: 0, failed: false}),
     unsafe: false, expired: false, observed: false
   }
@@ -16,16 +18,21 @@ module environment_disposal {
   action begin = all {not(s.owner), s' = s.with("owner", true).with("sealed", true)}
   action reap = all {s.sealed, not(s.reaped), s' = s.with("reaped", true)}
   action drain = all {s.sealed, not(s.drained), s' = s.with("drained", true)}
-  action leave = all {s.owner, s' = s.with("owner", false).with("detached", s.detached or busy)}
-  action register(skipProof: bool): bool = all {
-    s.owner, quiet or skipProof, not(busy),
-    workers.exists(w => s.slots.get(w).phase == Owed),
+  action leave = all {
+    s.owner,
+    s' = s.with("owner", false).with("batches", 0).with("detached", s.detached or busy)
+  }
+  val pending = workers.exists(w => s.slots.get(w).phase == Owed)
+  val awaitingNextOwner = s.owner and s.batches == 1 and not(busy) and pending
+  action submit(skipProof: bool, reuseGrant: bool): bool = all {
+    s.owner, s.batches == 0 or reuseGrant, quiet or skipProof, not(busy), pending,
     s' = s.with("slots", workers.mapBy(w => {
       val x = s.slots.get(w)
       if (x.phase == Owed) x.with("phase", Registered).with("registrations", x.registrations+1)
       else x
-    })).with("unsafe", not(quiet))
+    })).with("unsafe", not(quiet)).with("batches", s.batches + 1)
   }
+  action register(skipProof: bool): bool = submit(skipProof, false)
   action cutoff(w: int): bool = all {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Owed))).with("expired", true)
@@ -40,7 +47,7 @@ module environment_disposal {
   }
   action observe(forget: bool): bool = all {
     s.owner, not(busy),
-    s' = s.with("owner", false).with("observed", true)
+    s' = s.with("owner", false).with("batches", 0).with("observed", true)
       .with("slots", if (forget) s.slots.setBy(0, x => x.with("phase", Removed)) else s.slots)
   }
   val retry = s.expired and s.slots.get(0).registrations > 1
@@ -60,6 +67,8 @@ module environment_disposal {
     })
   val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
   val partialCutoff = issues == Set((1, Owed)) and s.expired
+  val retainedPeer = retry and s.slots.get(1).phase == Failed and s.slots.get(1).registrations == 1
+  val retryWithDetach = retainedPeer and s.detached and s.slots.get(0).phase == Removed
   // Project the two origins onto workers 0 (baseline) and 1 (mutant).
   // A close timeout is distinct from losing the termination altogether.
   pure val terminations = Set(Removed, Failed, TimedOut)
@@ -205,6 +214,7 @@ module environment_disposal {
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
+    s.batches == 0 or (s.batches == 1 and s.owner and quiet),
     workers.forall(w => {
       val x = s.slots.get(w)
       all {
@@ -223,6 +233,25 @@ module environment_disposal {
     else if (s.slots.get(0).phase == Running) finish(0, Failed)
     else if (busy) cutoff(1)
     else observe(true)
+  // One terminal failure, one pre-spawn cutoff. The second observer
+  // submits only the pending worker and leaves before that child starts.
+  action partialRetryStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (s.slots.get(1).phase == Owed) register(false)
+    else if (s.slots.get(1).phase == Registered) launch(1)
+    else if (s.slots.get(1).phase == Running) finish(1, Failed)
+    else if (not(s.expired)) cutoff(0)
+    else if (awaitingNextOwner) leave
+    else if (s.slots.get(0).phase == Owed) {
+      if (s.owner) register(false) else begin
+    }
+    else if (s.owner and busy) leave
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.slots.get(0).phase == Running) finish(0, Removed)
+    else if (not(s.owner) and not(s.observed)) begin
+    else observe(false)
   action advance(w: int): bool = any {
     cutoff(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
     finish(w, TimedOut), incompleteHook(w, Failed)

@@ -72,7 +72,15 @@ from the file digests.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,
-completion and loss of a waiter. The snapshot associates each outstanding
+completion and loss of a waiter. One acquisition of the shutdown lock
+permits a single batch. A cutoff restores the individual command for a
+later caller. The `partialRetryStep` schedule preserves a failed peer
+while another caller submits the deferred command and leaves before
+launch. Lean replays the five ITF histories and proves the registration
+and launch counts for arbitrary finite pools. Keep these checks aligned
+with `Pool.shutdown` and `Pool.submit_pending` in
+`crates/hoimin-cli/src/process/environment.rs`.
+The snapshot associates each outstanding
 ID with its cause, including timeouts and incomplete output. Tests reject
 exchanged IDs, erased causes and a hook that inherits the first test's
 output policy. The diagnostic tests enumerate two effect IDs, a missing

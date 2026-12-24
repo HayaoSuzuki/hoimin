@@ -137,16 +137,20 @@ async fn at_registration(
     } else {
         None
     };
-    // Drop only the owner of the observation while a child is registered.
-    drop(drain);
-    if schedule == "partial_cutoff" {
+    // Only held_cutoff keeps the original waiter through the cutoff.
+    // Dropping it in the other schedules leaves the children registered.
+    let held = (schedule == "held_cutoff").then_some(drain);
+    if matches!(schedule, "partial_cutoff" | "held_cutoff") {
         // Release exactly one task before advancing the other task's clock.
         pause.release.notify_one();
         while handler.active_lifecycles_for_tests() > 1 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     }
-    if matches!(schedule, "registered_cutoff" | "partial_cutoff") {
+    if matches!(
+        schedule,
+        "registered_cutoff" | "partial_cutoff" | "held_cutoff"
+    ) {
         tokio::time::pause();
         tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
         pause.release.notify_one();
@@ -156,6 +160,9 @@ async fn at_registration(
             tokio::task::yield_now().await;
         }
         tokio::time::resume();
+        if let Some(waiter) = held {
+            return Some(waiter.await);
+        }
         return Some(handler.drain_for_shutdown(Duration::ZERO).await);
     }
     pause.release.notify_one();
@@ -258,12 +265,12 @@ async fn replay(case: &Case) {
             }
             Some(handler.drain_for_shutdown(BUDGET).await)
         }
-        "dropped" | "registered_cutoff" | "partial_cutoff" | "concurrent" => {
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" | "concurrent" => {
             at_registration(&mut handler, &case.schedule).await
         }
         _ => panic!("unknown schedule: {case:?}"),
     };
-    if case.schedule == "partial_cutoff" {
+    if matches!(case.schedule.as_str(), "partial_cutoff" | "held_cutoff") {
         // Both commands are identical. Index zero denotes whichever started.
         names.sort_by_key(|name| std::cmp::Reverse(starts(temp.path(), name)));
     }
@@ -467,5 +474,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (31, 12, 10));
+    assert_eq!(counts, (32, 12, 10));
 }

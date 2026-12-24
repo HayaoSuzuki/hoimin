@@ -1974,6 +1974,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "generate_worker_settlement",
             "generate_completion",
             "generate_managed_environment",
+            "generate_environment_disposal",
         )
     )
     expected_remaining.extend(

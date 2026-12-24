@@ -1,5 +1,5 @@
 import HoiminOracle.ManagedEnvironmentPool
-import HoiminOracle.TransitionTrace
+import HoiminOracle.EnvironmentTrace
 
 namespace HoiminOracle.ManagedEnvironment.Pool.ITF
 
@@ -68,25 +68,8 @@ private def row (index : Nat) (s : Snapshot) : Json :=
     ("detections", number s.kills), ("stale", toJson false)]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
 
--- These ITF rows carry no input label. Require a unique enabled successor
--- matching the entire row, and continue from that Lean state.
-private def replay (rows : Array Json) : Except String (List Command) := do
-  unless rows[0]? == some (row 0 {}) do throw "wrong initial pool"
-  let mut s : Snapshot := {}
-  let mut history := #[]
-  for actual in rows[1:] do
-    let i := history.size + 1
-    let matchesRow := commands.filterMap fun c => do
-      let t ← advance s c
-      guard (row i t == actual)
-      return (c, t)
-    let [(c, t)] := matchesRow
-      | throw s!"expected a unique successor at row {i}, found {matchesRow.length} after {repr history}"
-    history := history.push c
-    s := t
-  if history.size > 24 || (history.size < 24 && commands.any fun c => (advance s c).isSome) then
-    throw s!"unexpected trace length {history.size}"
-  return history.toList
+private def trace : EnvironmentTrace Snapshot Command :=
+  { start := {}, commands, advance, row }
 
 private def peerFailure : List Command :=
   [.worker 0 .create, .worker 0 .seeded, .worker 0 .launch, .worker 0 .pass,
@@ -94,48 +77,15 @@ private def peerFailure : List Command :=
    .worker 0 .failed, .worker 1 .reaped, .drain true true,
    .worker 0 .destroy, .worker 1 .destroy, .worker 1 .leak, .worker 0 .removed]
 
--- Change one row without changing its index or the rest of the history.
--- Reject premature drain, a repeated state and a dropped error.
-def sensitivity : Bool := Id.run do
-  let mut s : Snapshot := {}
-  let mut rows := #[row 0 s]
-  let mut changes : List (Nat × Json) := []
-  for c in peerFailure do
-    let some t := advance s c | return false
-    let i := rows.size
-    let broken := match c with
-      | .worker 1 .reaped => some { s with pool := { s.pool with gate := .drained } }
-      | .worker 1 .destroy => some s
-      | .worker 1 .leak => some { t with errors := s.errors }
-      | _ => none
-    if let some b := broken then changes := (i, row i b) :: changes
-    rows := rows.push (row i t)
-    s := t
-  let .ok history := replay rows | return false
-  return history == peerFailure && changes.length == 3 &&
-    changes.all fun (i, bad) => !(replay (rows.set! i bad)).isOk
+def sensitivity : Bool :=
+  trace.detects peerFailure 3 fun s c t =>
+    match c with
+    | .worker 1 .reaped => some { s with pool := { s.pool with gate := .drained } }
+    | .worker 1 .destroy => some s
+    | .worker 1 .leak => some { t with errors := s.errors }
+    | _ => none
 
-def check (dir : System.FilePath) : IO UInt32 := do
-  let files := ["0", "1", "2", "3", "peerFailureStep_0"]
-  let names := files.map fun suffix => s!"managed_environment_{suffix}.itf.json"
-  for entry in ← dir.readDir do
-    let name := entry.fileName
-    if name.startsWith "managed_environment_" && name.endsWith ".itf.json" && !names.contains name then
-      throw (IO.userError s!"unregistered managed environment trace {name}")
-  let mut count := 0
-  for suffix in files do
-    let file := dir / s!"managed_environment_{suffix}.itf.json"
-    let doc ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
-    let .arr rows ← IO.ofExcept (doc.getObjVal? "states") | throw (IO.userError s!"{file}: no states")
-    unless doc == Json.mkObj [
-        ("#meta", Json.mkObj [("format", .str "ITF"), ("status", .str "ok")]),
-        ("vars", toJson ["s"]), ("states", .arr rows)] do
-      throw (IO.userError s!"{file}: bad ITF envelope")
-    let history ← IO.ofExcept ((replay rows).mapError fun reason => s!"{file}: {reason}")
-    if suffix == "peerFailureStep_0" && history != peerFailure then
-      throw (IO.userError s!"{file}: wrong peer failure history")
-    count := count + history.length
-  IO.println s!"checked {files.length} managed environment traces, {count} transitions"
-  return 0
+def check (dir : System.FilePath) : IO UInt32 :=
+  trace.check dir "managed_environment" "peerFailureStep_0" peerFailure
 
 end HoiminOracle.ManagedEnvironment.Pool.ITF

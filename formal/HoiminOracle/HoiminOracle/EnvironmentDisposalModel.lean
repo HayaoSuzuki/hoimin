@@ -14,16 +14,17 @@ structure Outcome where
   deriving Repr, DecidableEq
 
 inductive Issue where
-  | deferred | awaitingReceipt | failed (code : Int) | unconfirmed (evidence : Outcome)
+  | deferred | awaitingReceipt | missingReceipt | failed (code : Int) | unconfirmed (evidence : Outcome)
   deriving Repr, DecidableEq
 
 inductive State where
-  | owed | registered | running | terminal (value : Outcome)
+  | owed | registered | running | lost | terminal (value : Outcome)
   deriving Repr, DecidableEq
 
 def observe : State → Option Issue
   | .owed => some .deferred
   | .registered | .running => some .awaitingReceipt
+  | .lost => some .missingReceipt
   | .terminal ⟨.exit n, true⟩ => if n == 0 then none else some (.failed n)
   | .terminal o => some (.unconfirmed o)
 
@@ -56,7 +57,7 @@ theorem clean_iff (o : Outcome) :
 
 inductive Input where
   | admit (quiet funded : Bool)
-  | expiredBeforeSpawn | spawn | finish (value : Outcome) | dropWaiter | observe
+  | expiredBeforeSpawn | spawn | finish (value : Outcome) | loseReceipt | dropWaiter | observe
   deriving Repr, DecidableEq
 
 def step : State → Input → State
@@ -64,12 +65,13 @@ def step : State → Input → State
   | .registered, .expiredBeforeSpawn => .owed
   | .registered, .spawn => .running
   | .running, .finish result => .terminal result
+  | .running, .loseReceipt => .lost
   | s, _ => s
 
 def run (s : State) (es : List Input) := es.foldl step s
 
 def started : State → Nat
-  | .running | .terminal _ => 1
+  | .running | .lost | .terminal _ => 1
   | _ => 0
 
 def launches : State → List Input → Nat
@@ -90,6 +92,13 @@ theorem waiter_independent (s : State) (es : List Input) :
 
 theorem stable (result : Outcome) (es : List Input) :
     run (.terminal result) es = .terminal result := by
+  induction es with
+  | nil => rfl
+  | cons e es ih => exact ih
+
+-- A missing receipt after launch supplies no termination evidence and
+-- cannot restore a command. A registered pre-spawn cutoff can.
+theorem lost_stable (es : List Input) : run .lost es = .lost := by
   induction es with
   | nil => rfl
   | cons e es ih => exact ih

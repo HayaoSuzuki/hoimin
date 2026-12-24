@@ -1,4 +1,4 @@
-import HoiminOracle.EnvironmentDisposalModel
+import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.ManagedEnvironmentPool
 import Lean.Data.Json
 
@@ -34,6 +34,7 @@ def report (s : State) : String :=
   | none => "clean"
   | some .deferred => "deferred"
   | some .awaitingReceipt => "awaiting_receipt"
+  | some .missingReceipt => "missing_receipt"
   | some (.failed n) => s!"failed:{n}"
   | some (.unconfirmed o) => s!"unconfirmed:{termination o.termination}:{o.complete}"
 
@@ -97,12 +98,24 @@ private def peerReset : Option Json := do
     workerRow o (some first) es (es ++ attempt quiet)
   return row "peer_reset" [receipt 0 pass, receipt 1 fail]
 
+-- Keep the first observer alive while one child fails and the other
+-- expires before spawn. Index zero denotes the child that started first.
+private def heldCutoff : Option Json := do
+  let first : List (Batch.Command 2) :=
+    [.acquire, .reap, .drain, .submit true, .launch 0, .finish 0 fail, .cutoff 1, .observe]
+  let second := first ++ [.acquire, .submit true, .launch 1, .finish 1 fail, .observe]
+  let again := second ++ [.acquire, .observe]
+  let _ ← Batch.execute {} again
+  return row "held_cutoff" ([0, 1].map fun i =>
+    let select := Batch.project (n := 2) i
+    workerRow fail (some (first.map select)) (second.map select) (again.map select))
+
 def schedules : List Json :=
   (singles.map fun (s, o) => row (label s) [worker s o]) ++
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList
+  peerReset.toList ++ heldCutoff.toList
 
 def projection (o : Outcome) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
@@ -258,6 +271,20 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
 
+private def batchSensitivity : Bool := Id.run do
+  let start : List (Batch.Command 2) := [.acquire, .drain, .reap, .submit true]
+  let some busy := Batch.execute {} (start ++ [.cutoff 0, .launch 1]) | return false
+  let some spent := Batch.next busy (.loseReceipt 1) | return false
+  let some fresh := Batch.execute spent [.leave, .acquire] | return false
+  let some retried := Batch.next fresh (.submit true) | return false
+  let renewed := { spent with owner := Batch.Owner.ready }
+  return (Batch.execute busy [.leave, .acquire, .submit true]).isNone &&
+    (Batch.next spent (.submit true)).isNone && (Batch.next renewed (.submit true)).isSome &&
+    (Batch.next fresh (.submit false)).isNone &&
+    retried.slots 0 == .registered && retried.slots 1 == .lost &&
+    (Batch.next retried (.launch 1)).isNone &&
+    (Batch.execute {} (start ++ [.cutoff 0, .cutoff 1, .submit true])).isNone
+
 def sensitivity : Bool :=
   let detects := fun (broken : State → Input → State) =>
     singles.any fun (s, o) =>
@@ -266,7 +293,7 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  peerReset.isSome &&
+  peerReset.isSome && heldCutoff.isSome && batchSensitivity &&
   boundaryCases.any (fun (c,a,f,b) =>
     let s := beforeDelivery c f
     !a && (legacyHandoff s b).cause != (handoff s b).cause) &&
@@ -304,9 +331,11 @@ def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
   match args with
+  | ["--check-quint", dir] => Batch.ITF.check dir
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
+    if !Batch.ITF.sensitivity then return 1
     IO.println s!"delivery={boundaryCases.length}"
     IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
     return 0

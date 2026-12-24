@@ -275,10 +275,10 @@ preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
-leases. In 5,000 traces of up to 24 steps, 1,795 included another
-registration after a cutoff, 4,288 lost a waiter with active work and 327
-reached mixed outcomes. In 65 traces worker zero failed and worker one
-timed out. In 278 traces the first release succeeded and only the second
+leases. In 5,000 traces of 24 steps, 1,818 registered worker zero again
+after a cutoff, 4,200 lost a waiter with active work and 291
+reached mixed outcomes. In 60 traces worker zero failed and worker one
+timed out. In 283 traces the first release succeeded and only the second
 remained deferred. The observer that erased a failure violated Safety.
 These are simulation results. They do not prove scheduler fairness.
 
@@ -303,6 +303,42 @@ where the observer leaves after the running child signals readiness.
 The fixture uses the test binary as a child. It observes local process
 behavior and in-memory ownership only. Remote effects, restart recovery
 and OS scheduling guarantees remain outside this model.
+
+### One batch per shutdown call
+
+The old Quint model admitted a second registration during the same call.
+Acquire the lock, confirm both drain conditions, register both commands
+and expire both before spawn. The registry is now idle and both commands
+are pending. The old guard allowed another registration at step seven.
+In [Pool.shutdown](../../../../crates/hoimin-cli/src/process/environment.rs),
+each lock owner calls `submit_pending` at most once. The regression
+`sameOwnerRetryTest` failed before the model correction. `reusedGrantTest`
+still detects a deliberately repeated submission.
+
+The [Lean batch model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalBatch.lean)
+uses any fixed number of allocated IDs. For any accepted finite history,
+one lock acquisition permits at most one submission. A submission requires
+funding, both drain certificates and no registered or running child. It
+registers exactly the pending IDs. For each ID, the registration count
+equals the number of pre-spawn cutoffs plus one if the command is no
+longer pending. The actual launch count matches the local history and
+is at most one. Losing a receipt after launch leaves the command spent.
+Neither losing a waiter nor publishing a peer result erases a terminal
+outcome.
+
+| Check | Evidence and boundary | Mode |
+| --- | --- | --- |
+| Same owner, repeated attempt | Quint counted 1,368 traces where a submitted batch settled with a deferred command before the owner left. All 22 tests passed. | model-only |
+| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 111 transitions across four sampled traces and a 15-step partial retry. It checks all fields against 20 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
+| Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
+| Public results | The SQLite CLI replay covers eight managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
+
+The [formal checks](#formal-checks) reject a renewed grant, resubmission
+of a failed peer, lost detachment evidence and an erased cutoff. The
+guarded incremental build took 6.58 s at 952,144 KiB peak sampled RSS.
+Replay took 0.24 s, within the 20 s and 2 GiB limits. The model treats
+deadline decisions and process evidence as inputs. It makes no claim
+about elapsed wall time or the cause of a missing receipt.
 
 ## Per-environment disposal evidence
 
@@ -346,10 +382,11 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 52 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 31 child schedules and 12 receipt classifications. The schedules preserve the
+The first 53 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 32 child schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
-drop a waiter during paired cleanup, expire just one registration and
+drop a waiter during paired cleanup, expire just one registration
+with and without the original waiter and
 hold a peer reset through the first drain.
 The adapter compares IDs, typed causes, actual starts at the first
 snapshot when present, and final counts after two funded observations.
@@ -380,7 +417,8 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test environment_disposal_test.qnt --backend=typescript
   "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete
+    --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete \
+      awaitingNextOwner retainedPeer retryWithDetach
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -409,6 +447,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
+  check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
   check_isolation lake exe generate_environment_disposal -- --check corpus/environment-disposal.jsonl
   check_isolation lake build generate_managed_environment
   check_isolation lake exe generate_managed_environment -- --sensitivity
@@ -507,7 +546,7 @@ available to the caller as an error.
 
 The [Quint scenarios](#formal-checks)
 rejected the inherited policy. All nine passed with the dedicated policy.
-With seed 1172, 87 of 5,000 traces through 24 steps reached incomplete
+With seed 1172, 96 of 5,000 traces through 24 steps reached incomplete
 output on both workers. The controls detect a missing cause, an exchanged
 ID and loss of evidence after the observer leaves.
 
@@ -521,7 +560,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 323 rows. The 271 cases beyond the 52 per-ID rows cover the following checks.
+now has 324 rows. The 271 cases beyond the 53 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
