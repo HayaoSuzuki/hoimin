@@ -17,6 +17,7 @@ structure Registry (n : Nat) where
 
 inductive Command (n : Nat) where
   | acquire | reap | drain | leave | observe | submit (funded : Bool)
+  | poll
   | cutoff (id : Fin n) | reject (id : Fin n) | launch (id : Fin n)
   | finish (id : Fin n) (result : Outcome) | loseReceipt (id : Fin n)
   deriving DecidableEq, Repr
@@ -35,7 +36,7 @@ def enabled (s : Registry n) : Command n → Bool
   | .acquire => s.owner == .absent
   | .reap => s.sealed && !s.reaped
   | .drain => s.sealed && !s.drained
-  | .leave => s.owner != .absent
+  | .leave | .poll => s.owner != .absent
   | .observe => s.owner != .absent && !busy s
   | .submit funded => s.owner == .ready && quiet s && funded && !busy s && pending s
   | .cutoff i | .reject i | .launch i => s.slots i == .registered
@@ -72,6 +73,10 @@ def next (s : Registry n) (c : Command n) : Option (Registry n) :=
 def execute (s : Registry n) : List (Command n) → Option (Registry n)
   | [] => some s
   | c :: cs => (next s c).bind fun t => execute t cs
+
+-- Pool.errors copies each issue under the registry lock. A caller that
+-- times out waiting for shutdown_owner can read while the owner is busy.
+def snapshot (s : Registry n) (i : Fin n) : Option Issue := observe (s.slots i)
 
 variable {s t : Registry n} {cs : List (Command n)}
 
@@ -290,5 +295,53 @@ theorem settled_rejection_iff (accepted : execute ({} : Registry n) cs = some t)
   have settled := idle i
   cases h : t.slots i <;> simp [h, started, held] at evidence count balance settled <;>
     simp [evidence, count, balance]
+
+theorem awaiting_iff (s : Registry n) (i : Fin n) :
+    snapshot s i = some .awaitingReceipt ↔ s.slots i = .registered ∨ s.slots i = .running := by
+  cases h : s.slots i <;> simp [snapshot, h, observe]
+  rename_i o
+  rcases o with ⟨t, c⟩
+  cases c <;> cases t <;> simp
+
+theorem busy_iff_awaiting (s : Registry n) :
+    busy s ↔ ∃ i, snapshot s i = some .awaitingReceipt := by
+  simp [busy, List.mem_finRange, awaiting_iff]
+
+private theorem poll_identity (s : Registry n) : advance s .poll = s := by
+  have slots : (fun i => step (s.slots i) .observe) = s.slots := by
+    funext i
+    cases s.slots i <;> rfl
+  simp [advance, ownerAfter, project, slots,
+    show (@Command.poll n == .acquire) = false from rfl,
+    show (@Command.poll n == .reap) = false from rfl,
+    show (@Command.poll n == .drain) = false from rfl]
+
+theorem poll_iff : next s .poll = some t ↔ s.owner ≠ .absent ∧ s = t := by
+  simp [next, enabled, poll_identity]
+
+-- Erasing every contended read preserves acceptance and the entire final
+-- registry, including the owner's remaining grant and all per-ID states.
+theorem erase_polls (accepted : execute s cs = some t) :
+    execute s (cs.filter (· != .poll)) = some t := by
+  induction cs generalizing s with
+  | nil => exact accepted
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    by_cases h : c = .poll
+    · subst c
+      obtain ⟨_, rfl⟩ := poll_iff.mp first
+      simpa using ih rest
+    · simp [h, execute, first, ih rest]
+
+-- A definite result (including clean removal or lost evidence) visible
+-- to a competing observer stays visible in every later snapshot.
+theorem published_persists (accepted : execute s cs = some t) (i : Fin n)
+    (submitted : snapshot s i ≠ some .deferred)
+    (published : snapshot s i ≠ some .awaitingReceipt) :
+    snapshot t i = snapshot s i := by
+  unfold snapshot at *
+  rw [projection accepted]
+  cases h : s.slots i <;>
+    simp [h, observe, rejected_stable, lost_stable, stable] at submitted published ⊢
 
 end HoiminOracle.EnvironmentDisposal.Batch

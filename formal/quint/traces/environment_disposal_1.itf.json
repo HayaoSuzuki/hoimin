@@ -15,8 +15,37 @@
         "detached": false,
         "drained": false,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": false,
         "sealed": false,
         "slots": {
@@ -77,8 +106,37 @@
         "detached": false,
         "drained": false,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": false,
         "sealed": true,
         "slots": {
@@ -137,10 +195,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
-        "observed": true,
-        "owner": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": false,
         "sealed": true,
         "slots": {
@@ -199,10 +286,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
-        "observed": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": false,
         "sealed": true,
         "slots": {
@@ -261,11 +377,40 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": true,
-        "reaped": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
+        "reaped": false,
         "sealed": true,
         "slots": {
           "#map": [
@@ -323,10 +468,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -385,10 +559,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -447,10 +650,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -509,10 +741,39 @@
           "#bigint": "0"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -568,13 +829,42 @@
       },
       "s": {
         "batches": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "detached": false,
-        "drained": false,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -589,13 +879,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -609,13 +899,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -632,11 +922,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
-        "drained": false,
+        "detached": true,
+        "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -651,13 +970,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -671,13 +990,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -694,11 +1013,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
-        "drained": false,
-        "expired": false,
+        "detached": true,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -719,7 +1067,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -733,13 +1081,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -756,11 +1104,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -781,7 +1158,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -801,7 +1178,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -818,11 +1195,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -843,7 +1249,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -863,7 +1269,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -880,11 +1286,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -905,7 +1340,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -925,7 +1360,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -942,11 +1377,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -967,7 +1431,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -987,7 +1451,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1004,11 +1468,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "2"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1029,7 +1522,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -1049,7 +1542,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1066,11 +1559,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "3"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1091,7 +1613,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -1111,7 +1633,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1128,11 +1650,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "4"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1153,7 +1704,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -1173,7 +1724,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1190,11 +1741,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "4"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1215,7 +1795,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -1235,7 +1815,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1252,11 +1832,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "4"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1277,7 +1886,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -1297,7 +1906,7 @@
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1312,13 +1921,42 @@
       },
       "s": {
         "batches": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": true,
+        "polls": {
+          "#bigint": "4"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1333,13 +1971,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1353,13 +1991,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ]
@@ -1374,13 +2012,42 @@
       },
       "s": {
         "batches": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "5"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1395,13 +2062,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1415,13 +2082,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ]
@@ -1438,11 +2105,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
-        "owner": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "5"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1457,13 +2153,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1477,13 +2173,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ]
@@ -1500,11 +2196,40 @@
         "batches": {
           "#bigint": "0"
         },
-        "detached": false,
+        "detached": true,
         "drained": true,
-        "expired": false,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Awaiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "5"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -1519,13 +2244,13 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Registered",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1536,16 +2261,16 @@
               {
                 "failed": false,
                 "launches": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "phase": {
-                  "tag": "Owed",
+                  "tag": "Running",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registrations": {
-                  "#bigint": "0"
+                  "#bigint": "2"
                 }
               }
             ]

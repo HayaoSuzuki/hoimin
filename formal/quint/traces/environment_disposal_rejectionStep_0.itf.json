@@ -15,8 +15,37 @@
         "detached": false,
         "drained": false,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": false,
         "sealed": false,
         "slots": {
@@ -77,8 +106,37 @@
         "detached": false,
         "drained": false,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": false,
         "sealed": true,
         "slots": {
@@ -139,8 +197,37 @@
         "detached": false,
         "drained": false,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -201,8 +288,37 @@
         "detached": false,
         "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -263,8 +379,37 @@
         "detached": false,
         "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -325,8 +470,37 @@
         "detached": false,
         "drained": true,
         "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -387,8 +561,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -449,8 +652,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -511,8 +743,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -573,8 +834,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -635,8 +925,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -697,8 +1016,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -759,8 +1107,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -821,8 +1198,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -883,8 +1289,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": false,
         "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {
@@ -945,8 +1380,37 @@
         "detached": false,
         "drained": true,
         "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
         "observed": true,
         "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
         "reaped": true,
         "sealed": true,
         "slots": {

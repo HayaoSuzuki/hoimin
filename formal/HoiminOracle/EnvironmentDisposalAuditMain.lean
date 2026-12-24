@@ -20,7 +20,8 @@ def prefixEvents : Schedule → List Input
 
 def events (schedule : Schedule) (outcome : Outcome) : List Input :=
   let quiet := schedule != .lostReap && schedule != .lostOutput
-  prefixEvents schedule ++ [.admit quiet true, .spawn, .finish outcome, .observe]
+  let resume := if schedule == .concurrent then [Input.observe] else [.admit quiet true]
+  prefixEvents schedule ++ resume ++ [.spawn, .finish outcome, .observe]
 
 def termination : Termination → String
   | .exit n => s!"exit:{n}"
@@ -126,12 +127,33 @@ private def rejectedPeer : Option Json := do
     workerRow hook none (es.map (Batch.project i)) (again.map (Batch.project i))
   return row "normal" [result 0 "empty_argv", result 1 (termination pass.termination)]
 
+-- Worker zero is held in the child, or between reap and output join.
+-- Its peer has already published. Neither of two lock timeouts may
+-- release the owner, renew its grant or change the per-ID snapshot.
+private def contended (name : String) (held : Outcome) (peerHook : String)
+    (peer : List (Batch.Command 2)) : Option Json := do
+  let first : List (Batch.Command 2) :=
+    [.acquire, .reap, .drain, .submit true, .launch 0] ++ peer ++ [.poll, .poll]
+  let completed := first ++ [.finish 0 held, .observe]
+  let again := completed ++ [.acquire, .observe]
+  let _ ← Batch.execute {} again
+  return row name ([0, 1].map fun i =>
+    let select := Batch.project (n := 2) i
+    let hook := if i == 0 then termination held.termination else peerHook
+    workerRow hook (some (first.map select)) (completed.map select) (again.map select))
+
+private def contendedCases : List (Option Json) :=
+  [contended "concurrent_running" pass (termination fail.termination) [.launch 1, .finish 1 fail],
+   contended "concurrent_running" fail (termination pass.termination) [.launch 1, .finish 1 pass],
+   contended "concurrent_join" fail "empty_argv" [.reject 1]]
+
 def schedules : List Json :=
   (singles.map fun (s, o) => row (label s) [worker s o]) ++
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList
+  peerReset.toList ++ failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
+  contendedCases.filterMap id
 
 def projection (o : Outcome) : Json :=
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
@@ -316,7 +338,7 @@ def sensitivity : Bool :=
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
   peerReset.isSome && failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&
-  batchSensitivity &&
+  contendedCases.all Option.isSome && batchSensitivity &&
   boundaryCases.any (fun (c,a,f,b) =>
     let s := beforeDelivery c f
     !a && (legacyHandoff s b).cause != (handoff s b).cause) &&

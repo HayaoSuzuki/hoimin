@@ -1,7 +1,7 @@
 //! Observe real destroy children through successive shutdown calls. The test
 //! controls admission, process evidence and a barrier inside the child.
 use super::*;
-use crate::process::ProcessDrainReport;
+use crate::process::{ProcessDrainReport, ProcessPause};
 use hoimin_core::ProcessOutputState;
 use std::io::Write;
 use std::path::Path;
@@ -135,11 +135,6 @@ async fn at_registration(
         () = pause.entered.notified() => (),
         report = &mut drain => panic!("missed entry barrier: {report:?}"),
     }
-    let concurrent = if schedule == "concurrent" {
-        Some(handler.drain_for_shutdown(Duration::ZERO).await)
-    } else {
-        None
-    };
     // Only held_cutoff keeps the original waiter through the cutoff.
     // Dropping it in the other schedules leaves the children registered.
     let held = (schedule == "held_cutoff").then_some(drain);
@@ -169,7 +164,7 @@ async fn at_registration(
         return Some(handler.drain_for_shutdown(Duration::ZERO).await);
     }
     pause.release.notify_one();
-    concurrent
+    None
 }
 
 fn worker_request(request: &ProcessRequest, worker: u32) -> ProcessRequest {
@@ -267,17 +262,110 @@ fn reserve_workers(
     names
 }
 
-async fn replay(case: &Case) {
-    let (temp, mut handler, request) = setup();
-    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
-    let mut names = reserve_workers(pool, &request, temp.path(), &case.workers);
+fn check_first(case: &Case, root: &Path, names: &[String], first: Option<&ProcessDrainReport>) {
+    let issues = first.map(|report| snapshot(report, names));
+    for (i, worker) in case.workers.iter().enumerate() {
+        assert_eq!(
+            issues.as_ref().map(|v| &v[i]),
+            worker.first.as_ref(),
+            "{case:?}"
+        );
+        assert_eq!(
+            first.map(|_| starts(root, &names[i])),
+            worker.first_starts,
+            "{case:?}"
+        );
+    }
+}
+
+// Keep the original future and its lock alive through both competing calls.
+// Worker zero is paused before spawn, inside the child, or after reap.
+async fn concurrent_drain(
+    case: &Case,
+    handler: &ProcessHandler,
+    root: &Path,
+    names: &[String],
+) -> ProcessDrainReport {
+    let mut owner = handler.clone();
+    let pause = match case.schedule.as_str() {
+        "concurrent" => Some(owner.pause_entry_for_tests()),
+        "concurrent_join" => {
+            let pause = Arc::new(ProcessPause::default());
+            owner.pause_before_output_join_for_tests(Arc::clone(&pause));
+            Some(pause)
+        }
+        "concurrent_running" => {
+            std::fs::write(root.join("worker-0/hold"), "").unwrap();
+            None
+        }
+        _ => unreachable!(),
+    };
+    // The cleanup task holds one guard. BlockingOwner holds another
+    // from supervisor setup until finish, which precedes output join.
+    let running = usize::from(case.schedule == "concurrent_running");
+    let held = 1 + running;
+    let drain = owner.drain_for_shutdown(BUDGET);
+    tokio::pin!(drain);
+    tokio::select! {
+        () = async {
+            if let Some(barrier) = &pause {
+                barrier.entered.notified().await;
+            } else {
+                while !root.join("started").exists() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            }
+            // The other worker must have published before the first read.
+            while handler.active_lifecycles_for_tests() > held {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        } => (),
+        report = &mut drain => panic!("missed concurrent barrier: {report:?}"),
+    }
+    let pool = handler.environments.as_ref().unwrap();
+    for _ in 0..2 {
+        assert!(pool.shutdown_owner.try_lock().is_err());
+        let report = handler.drain_for_shutdown(Duration::ZERO).await;
+        assert!(pool.shutdown_owner.try_lock().is_err());
+        assert!(!report.all_reaped && !report.output_drains_joined);
+        assert!(report.secondary_errors.is_empty(), "{report:?}");
+        assert_eq!(handler.active_lifecycles_for_tests(), held, "{case:?}");
+        assert_eq!(
+            handler
+                .active_processes
+                .load(std::sync::atomic::Ordering::Acquire),
+            running,
+            "{case:?}"
+        );
+        check_first(case, root, names, Some(&report));
+    }
+    if let Some(barrier) = pause {
+        barrier.release.notify_one();
+    } else {
+        std::fs::write(root.join("release"), "").unwrap();
+    }
+    let completed = drain.await;
+    assert!(pool.shutdown_owner.try_lock().is_ok());
+    completed
+}
+
+async fn run_schedule(
+    case: &Case,
+    handler: &mut ProcessHandler,
+    request: ProcessRequest,
+    root: &Path,
+    names: &mut [String],
+) -> ProcessDrainReport {
     let first = match case.schedule.as_str() {
         "normal" => None,
+        "concurrent" | "concurrent_running" | "concurrent_join" => {
+            return concurrent_drain(case, handler, root, names).await;
+        }
         "running" => {
-            std::fs::write(temp.path().join("worker-0/hold"), "").unwrap();
+            std::fs::write(root.join("worker-0/hold"), "").unwrap();
             tokio::select! {
                 () = async {
-                    while !temp.path().join("started").exists() {
+                    while !root.join("started").exists() {
                         tokio::time::sleep(Duration::from_millis(5)).await;
                     }
                 } => (),
@@ -285,11 +373,11 @@ async fn replay(case: &Case) {
                     panic!("missed running child barrier: {report:?}"),
             }
             // The losing drain future has been dropped. Observe via a new call.
-            std::fs::write(temp.path().join("release"), "").unwrap();
+            std::fs::write(root.join("release"), "").unwrap();
             None
         }
         "idle_cutoff" => Some(handler.drain_for_shutdown(Duration::ZERO).await),
-        "peer_reset" => Some(at_peer_reset(&handler, &request).await),
+        "peer_reset" => Some(at_peer_reset(handler, &request).await),
         "busy" => {
             let pending = handler.register_run(request);
             let report = handler.drain_for_shutdown(Duration::ZERO).await;
@@ -306,11 +394,11 @@ async fn replay(case: &Case) {
             }
             Some(handler.drain_for_shutdown(BUDGET).await)
         }
-        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" | "concurrent" => {
-            at_registration(&mut handler, &case.schedule).await
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" => {
+            at_registration(handler, &case.schedule).await
         }
         "rejected_cutoff" => {
-            let report = at_registration(&mut handler, "held_cutoff").await.unwrap();
+            let report = at_registration(handler, "held_cutoff").await.unwrap();
             // Neither task launches. Put the deferred ID second and keep
             // that order for both subsequent observations.
             names.sort_by_key(|name| {
@@ -325,33 +413,24 @@ async fn replay(case: &Case) {
     };
     if matches!(case.schedule.as_str(), "partial_cutoff" | "held_cutoff") {
         // Both commands are identical. Index zero denotes whichever started.
-        names.sort_by_key(|name| std::cmp::Reverse(starts(temp.path(), name)));
+        names.sort_by_key(|name| std::cmp::Reverse(starts(root, name)));
     }
-    let first_counts = first.as_ref().map(|_| {
-        names
-            .iter()
-            .map(|name| starts(temp.path(), name))
-            .collect::<Vec<_>>()
-    });
-    let first = first.map(|r| snapshot(&r, &names));
-    let result = if case.schedule == "rejected_cutoff" {
-        check_retry(&handler, Some(&names[1])).await
+    check_first(case, root, names, first.as_ref());
+    if case.schedule == "rejected_cutoff" {
+        check_retry(handler, Some(&names[1])).await
     } else {
         handler.drain_for_shutdown(BUDGET).await
-    };
+    }
+}
+
+async fn replay(case: &Case) {
+    let (temp, mut handler, request) = setup();
+    let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
+    let mut names = reserve_workers(pool, &request, temp.path(), &case.workers);
+    let result = run_schedule(case, &mut handler, request, temp.path(), &mut names).await;
     let result = snapshot(&result, &names);
     let again = snapshot(&check_retry(&handler, None).await, &names);
     for (i, worker) in case.workers.iter().enumerate() {
-        assert_eq!(
-            first.as_ref().map(|v| &v[i]),
-            worker.first.as_ref(),
-            "{case:?}"
-        );
-        assert_eq!(
-            first_counts.as_ref().map(|v| v[i]),
-            worker.first_starts,
-            "{case:?}"
-        );
         assert_eq!(result[i], worker.result, "{case:?}");
         assert_eq!(again[i], worker.again, "{case:?}");
         assert_eq!(starts(temp.path(), &names[i]), worker.starts, "{case:?}");
@@ -532,5 +611,5 @@ async fn shutdown_matches_lean() {
             .expect("fixture timeout");
         counts.0 += 1;
     }
-    assert_eq!(counts, (34, 12, 10));
+    assert_eq!(counts, (37, 12, 10));
 }

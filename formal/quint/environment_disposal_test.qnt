@@ -1,6 +1,25 @@
 module environment_disposal_test {
   import environment_disposal.* from "./environment_disposal"
   action start = begin.then(drain).then(reap).then(register(false))
+  run pendingIsNotLostTest = init.then(start).then(launch(0)).then(finish(0, Unknown))
+    .expect(issues == Set((0, Unknown), (1, Awaiting)) and Safety)
+    .expect(not(faithful(s.slots, Set((0, Unknown), (1, Unknown)))))
+
+  run noOwnerPollTest = init.then(poll.fail())
+  run noGrantFromPollTest = init.then(start).then(cutoff(0)).then(cutoff(1)).then(poll)
+    .expect(awaitingNextOwner and s.last == Map(0 -> Owed, 1 -> Owed) and Safety)
+    .then(register(false).fail())
+  run pollBeforeSubmitTest = init.then(begin).then(poll).then(drain).then(reap).then(register(false))
+    .expect(s.owner and busy and s.batches == 1 and s.polls == 1 and Safety)
+  run pollFailureTest = init.then(start).then(capture(true)).expect(not(Safety))
+  run pollStepTest = init.then(5.reps(_ => pollStep))
+    .expect(s.last == Map(0 -> Awaiting, 1 -> Awaiting) and busy and s.owner and Safety)
+    .then(3.reps(_ => pollStep)).expect(sincePublished and s.last.get(0) == Awaiting and Safety)
+    .then(pollStep).expect(polledMixed and s.slots.get(1).launches == 0 and Safety)
+    .then(2.reps(_ => pollStep)).expect(polledMixed and s.slots.get(1).launches == 1 and Safety)
+    .then(4.reps(_ => pollStep))
+    .expect(s.last == Map(0 -> Failed, 1 -> Unknown) and s.polls == 6 and s.observed and Safety)
+
   run noProofTest = init.then(begin).then(drain).then(register(true)).expect(not(Safety))
   run noOutputTest = init.then(begin).then(reap).then(register(true)).expect(not(Safety))
   run sameOwnerRetryTest = init.then(start).then(cutoff(0)).then(cutoff(1))

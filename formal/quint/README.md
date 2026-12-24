@@ -79,8 +79,12 @@ while another caller submits the deferred command and leaves before
 launch. In `rejectionStep` one command fails before spawn and the other
 hits two deadlines before failing the same way. Both commands finish
 with zero launches and only the expired command is resubmitted.
-Lean replays all six ITF histories and proves the registration and
-launch counts for arbitrary finite pools. Keep these checks aligned
+The `pollStep` schedule samples the registry while a competing shutdown
+call waits for the lock. `Awaiting` covers registration through publication.
+`Unknown` records a lost receipt after launch. A poll updates only the
+observation count and the last snapshot. Lean replays all seven ITF
+histories and proves that erasing all such reads preserves the final
+registry for arbitrary finite pools. Keep these checks aligned
 with `Pool.shutdown` and `Pool.submit_pending` in
 `crates/hoimin-cli/src/process/environment.rs`.
 The snapshot associates each outstanding
