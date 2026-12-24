@@ -10,6 +10,8 @@ private structure Snapshot extends Session.Model where
   seeded : Nat → Bool := fun _ => false
   expired : Nat → Bool := fun _ => false
   errors : Nat := 0
+  nonzero : Nat := 0
+  late : Nat := 0
 
 private def commands : List Command :=
   [.stop, .drain true true] ++ [0, 1].flatMap fun i =>
@@ -26,6 +28,8 @@ private def advance (s : Snapshot) (c : Command) : Option Snapshot := do
       seeded := fun i => if i != w then s.seeded i else
         e == .seeded || (s.seeded i && e != .launch)
       expired := fun i => if i == w then e == .timeout else s.expired i
+      nonzero := s.nonzero + if e == .kill then 1 else 0
+      late := s.late + if s.pool.gate == .closed && [.pass, .kill, .timeout].contains e then 1 else 0
       errors := s.errors + if e == .failed || e == .leak then 1 else 0 }
 
 private def phase (s : Snapshot) : String :=
@@ -53,23 +57,44 @@ private def row (index : Nat) (s : Snapshot) : Json :=
     ("creates", pairMap fun i => number (allocated (slot i))),
     ("destroys", pairMap fun i => number (destroyed (slot i))),
     ("errors", number s.errors), ("kills", number s.kills),
-    ("detections", number s.kills), ("stale", toJson false)]
+    ("nonzero", number s.nonzero), ("unscored", number (s.nonzero - s.kills)),
+    ("late", number s.late), ("stale", toJson false)]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
 
 private def trace : EnvironmentTrace Snapshot Command :=
   { start := {}, commands, advance, row }
 
-private def peerFailure : List Command :=
+private def peers : List Command :=
   [.worker 0 .create, .worker 0 .seeded, .worker 0 .launch, .worker 0 .pass,
-   .worker 1 .create, .worker 1 .seeded, .worker 1 .launch, .worker 0 .reset,
-   .worker 0 .failed, .worker 1 .reaped, .drain true true,
+   .worker 1 .create, .worker 1 .seeded, .worker 1 .launch]
+
+private def resetFailure : List Command := [.worker 0 .reset, .worker 0 .failed]
+
+private def peerCleanup : List Command :=
+  [.drain true true,
    .worker 0 .destroy, .worker 1 .destroy, .worker 1 .leak, .worker 0 .removed]
+
+private def peerFailure := peers ++ resetFailure ++ [.worker 1 .reaped] ++ peerCleanup
+
+private def peerReset := peers ++ [.worker 1 .pass, .worker 1 .reset] ++
+  resetFailure ++ [.worker 1 .failed] ++ peerCleanup
+
+private def lateExit := peers ++ resetFailure ++ [.worker 1 .kill, .drain true true,
+  .worker 1 .destroy, .worker 0 .destroy, .worker 1 .leak, .worker 0 .removed]
 
 private def stoppedBaseline (exit : Event) : List Command :=
   [.worker 0 .create, .worker 0 .seeded, .worker 0 .launch, .worker 0 exit,
    .drain true true, .worker 0 .destroy, .worker 0 .removed]
 
 def sensitivity : Bool :=
+  (trace.detects lateExit 2 fun _ c t =>
+    if c == .worker 1 .kill then some { t with kills := 1 }
+    else if c == .drain true true then some { t with late := 0 }
+    else none) &&
+  (trace.detects peerReset 2 fun _ c t =>
+    if c == .worker 1 .failed then some { t with errors := 0 }
+    else if c == .drain true true then some { t with errors := 1 }
+    else none) &&
   ([Event.kill, .timeout].all fun exit =>
     trace.detects (stoppedBaseline exit) 2 fun _ c t =>
       if c == .worker 0 exit then some { t with kills := 1 }
@@ -84,6 +109,7 @@ def sensitivity : Bool :=
 
 def check (dir : System.FilePath) : IO UInt32 :=
   trace.check dir "managed_environment" [("peerFailureStep_0", peerFailure),
+    ("peerResetStep_0", peerReset), ("lateExitStep_0", lateExit),
     ("baselineFailureStep_0", stoppedBaseline .kill), ("baselineTimeoutStep_0", stoppedBaseline .timeout)]
 
 end HoiminOracle.ManagedEnvironment.Pool.ITF

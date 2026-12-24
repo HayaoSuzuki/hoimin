@@ -54,9 +54,11 @@ hook completion, admission, child exit, global drain and per-handle
 destruction. It covers lazy allocation, shared shutdown after partial
 setup, quarantine and destruction failure. Its negative control admits
 an unseeded handle after the baseline. The `peerFailureStep` schedule
-fails a reset while another worker is running. Two baseline schedules
+fails a reset while another worker is running. `lateExitStep` records
+a nonzero exit from that worker after stop. `peerResetStep` fails two
+concurrent resets on opposite sides of stop. Two baseline schedules
 cover a nonzero exit and a timeout before the first mutant. Lean checks
-all seven ITF histories against the scheduler and pool, including every intermediate
+all nine ITF histories against the scheduler and pool, including every intermediate
 snapshot. See [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
 for the proof boundary and the paired reset fixture. Keep these checks
 aligned with reservation, shutdown and cleanup authorization in

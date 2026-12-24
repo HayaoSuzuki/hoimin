@@ -197,7 +197,15 @@ async fn at_peer_reset(handler: &ProcessHandler, request: &ProcessRequest) -> Pr
     // A zero budget would also defer cleanup on an idle pool.
     let report = handler.drain_for_shutdown(Duration::from_millis(200)).await;
     pause.release.notify_one();
-    assert_eq!(reset.await.unwrap_err().failure.code(), "environment.reset");
+    let late = reset.await.unwrap_err();
+    let registry = pool.registry.lock().unwrap();
+    assert!(registry.sealed);
+    for (worker, error) in [(0, failure), (1, late)] {
+        let lease = &registry.leases[&worker];
+        assert_eq!(lease.state, LeaseState::Quarantined);
+        assert_eq!(error.failure.code(), "environment.reset");
+        assert!(error.failure.message().contains(&lease.name));
+    }
     report
 }
 

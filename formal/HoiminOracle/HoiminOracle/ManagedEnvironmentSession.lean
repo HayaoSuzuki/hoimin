@@ -10,13 +10,11 @@ structure Model where
   kills : Nat := 0
 
 def allowed (s : Model) : Command → Bool
-  | .worker w e =>
-    (s.passed || w == 0) &&
-    (s.pool.gate == .accepting || [.reaped, .destroy, .removed, .leak].contains e)
+  | .worker w _ => s.passed || w == 0
   | _ => true
 
 def baselineFailure (s : Model) (c : Command) : Bool :=
-  !s.passed && (c == .worker 0 .kill || c == .worker 0 .timeout)
+  !s.passed && s.pool.gate == .accepting && (c == .worker 0 .kill || c == .worker 0 .timeout)
 
 def expand (s : Model) (c : Command) : List Command :=
   if baselineFailure s c then [c, .stop] else [c]
@@ -31,7 +29,8 @@ def score (s : Model) (c : Command) : Nat :=
 def next (n : Nat) (s : Model) (c : Command) : Option Model :=
   if allowed s c then
     (Pool.run n s.pool (expand s c)).map fun pool =>
-      { pool, passed := s.passed || c == .worker 0 .pass, kills := s.kills + score s c }
+      { pool, passed := s.passed || (s.pool.gate == .accepting && c == .worker 0 .pass)
+        kills := s.kills + score s c }
   else none
 
 def run (n : Nat) (s : Model) : List Command → Option Model
@@ -42,7 +41,8 @@ variable {n : Nat} {s t : Model} {c : Command} {cs : List Command}
 
 theorem transition (h : next n s c = some t) :
     allowed s c ∧ Pool.run n s.pool (expand s c) = some t.pool ∧
-    t.passed = (s.passed || c == .worker 0 .pass) ∧ t.kills = s.kills + score s c := by
+    t.passed = (s.passed || (s.pool.gate == .accepting && c == .worker 0 .pass)) ∧
+    t.kills = s.kills + score s c := by
   simp [next] at h
   obtain ⟨ok, p, accepted, rfl⟩ := h
   exact ⟨ok, accepted, rfl, rfl⟩
@@ -89,7 +89,7 @@ theorem before_pass (h : run n s cs = some t) (base : s.passed = false)
     refine ⟨final, count.trans hits, fun w e mem => ?_⟩
     rcases List.mem_cons.mp mem with rfl | later
     · simp [allowed, base] at ok
-      exact ok.1
+      exact ok
     · exact peers _ _ later
 
 theorem failure_closes (h : next n s c = some t) (bad : baselineFailure s c) :
@@ -100,7 +100,21 @@ theorem failure_closes (h : next n s c = some t) (bad : baselineFailure s c) :
   simp [Pool.run, Pool.next] at tail
   have closed := congrArg State.gate tail.2
   simp [baselineFailure] at bad
-  rcases bad with ⟨base, rfl | rfl⟩ <;> simp_all [score]
+  rcases bad with ⟨⟨base, _⟩, rfl | rfl⟩ <;> simp_all [score]
+
+-- Once the scheduler stops, late results still settle leases. They
+-- cannot pass a pending baseline or affect an already reported score.
+theorem closed_results (h : run n s cs = some t) (closed : s.pool.gate ≠ .accepting) :
+    t.passed = s.passed ∧ t.kills = s.kills ∧ Pool.run n s.pool cs = some t.pool := by
+  induction cs generalizing s with
+  | nil => simp [run] at h; simp [Pool.run, h]
+  | cons c cs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨_, one, pass, kills⟩ := transition first
+    have shut : (s.pool.gate == .accepting) = false := by simp [closed]
+    simp [expand, baselineFailure, score, shut] at one pass kills
+    obtain ⟨final, count, tail⟩ := ih rest (stays_closed closed one)
+    exact ⟨final.trans pass, count.trans kills, append_run one tail⟩
 
 theorem finalization_only {u : Model} (h : next n s c = some t) (bad : baselineFailure s c)
     (rest : run n t cs = some u) (i : Nat) :

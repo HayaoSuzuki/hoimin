@@ -164,6 +164,37 @@ theorem no_new_work (closed : p.gate ≠ .accepting) (accepted : run n p cs = so
   have sealed := stays_closed closed accepted
   cases hg : q.gate <;> simp_all [next, step]
 
+def settles : Command → Bool
+  | .worker _ .pass | .worker _ .kill | .worker _ .timeout
+  | .worker _ .failed | .worker _ .reaped => true
+  | _ => false
+
+private theorem closed_delta (valid : Valid n p) (closed : p.gate ≠ .accepting)
+    (h : next n p c = some q) :
+    q.active + (if settles c then 1 else 0) = p.active := by
+  cases c <;> simp [next, closed] at h
+  · obtain ⟨hw, d, localStep, rfl⟩ := h
+    have idle := fun zero => (zero_iff_quiet valid).mp zero _ hw
+    unfold step at localStep
+    split at localStep <;> simp [busy, update, activity, settles] at idle localStep ⊢ <;> grind
+  · obtain ⟨_, rfl⟩ := h
+    simp [settles]
+
+-- A late result consumes the same reservation as a reap. No suffix
+-- can consume it twice, even when several peers finish during shutdown.
+theorem closed_balance (valid : Valid n p) (closed : p.gate ≠ .accepting)
+    (accepted : run n p cs = some q) :
+    q.active + cs.countP settles = p.active := by
+  induction cs generalizing p with
+  | nil => simp [run] at accepted; simp [accepted]
+  | cons c cs ih =>
+    obtain ⟨r, first, rest⟩ := Option.bind_eq_some_iff.mp accepted
+    have one : run n p [c] = some r := by simp [run, first]
+    have tail := ih (preserves valid first) (stays_closed closed one) rest
+    have change := closed_delta valid closed first
+    rw [List.countP_cons]
+    omega
+
 -- Every accepted global history induces a local Trace. Sealing, drain
 -- and peer events are invisible to the handle.
 def project (i : Nat) : List Command → List Event

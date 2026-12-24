@@ -269,9 +269,20 @@ the barrier, reset 1 also failed. Both commands then started once. The
 next report retained worker 1's exit 75 and worker 0's success. The
 [generator](../../../../formal/HoiminOracle/EnvironmentDisposalAuditMain.lean)
 uses the pool's decision before and after the barrier to drive the
-disposal model. Quint represents the peer's interrupted reservation by
-reaping it. Both paths retire the handle. The comparison covers admission
-and destroy receipts. It excludes the second reset's diagnostic.
+disposal model. The fixture checks both reset diagnostics against their
+lease names and checks both quarantines. The directed Quint history
+`peerResetStep` and Lean replay retain the two failed preparations and
+the subsequent destroy failure as three distinct errors.
+
+The model's stop represents scheduler closure. Sealing the Rust registry
+blocks new reservations. A process already admitted has its own start
+gate and deadline. `Session.closed_results` proves that any accepted
+suffix after scheduler closure preserves the baseline decision and
+score. `Pool.closed_balance` counts one reservation released per late
+result or reap. The `lateExitStep` history exercises a nonzero exit
+after closure. Replay rejects a spurious kill, lost late completion,
+and corrupted error counts. The timing of the scheduler decision
+relative to process delivery is an input to these model-only checks.
 
 The earliest conflict with an idle allocated handle follows a successful
 baseline on worker 0. Reserve worker 1 and stop before its create finishes.
@@ -579,7 +590,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors
   "$q" typecheck database_isolation.qnt
   "$q" test database_isolation_test.qnt --backend=typescript
   "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
@@ -621,15 +632,16 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 24 scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 29 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 18 overlapping schedules,
 341 baseline failures by exit and 341 by timeout. In 191 traces a worker
 awaited destruction while a peer was still active during shutdown. Of
-these, 77 involved preparation failure.
+these, 94 involved preparation failure. Late test results occurred
+in 304 traces and two failed preparations in 20.
 Skipping the baseline reset violated Safety. The [worker shutdown](#worker-shutdown)
-checker replayed 60 transitions across four sampled histories and three
-directed schedules. The guarded incremental build took 5.33 s
-with peak sampled RSS of 744,432 KiB. Replay took 0.48 s. Each command
+checker replayed 92 transitions across four sampled histories and five
+directed schedules. The guarded incremental build took 5.95 s
+with peak sampled RSS of 792,272 KiB. Replay took 0.24 s. Each command
 had a 20 s and 2 GiB limit. These checks assume accurate evidence and
 distinct IDs. They establish neither scheduler fairness nor crash recovery.
 

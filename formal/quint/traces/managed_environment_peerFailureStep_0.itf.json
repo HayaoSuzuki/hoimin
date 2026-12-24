@@ -49,13 +49,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": false,
@@ -107,7 +110,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -155,13 +161,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": false,
@@ -213,7 +222,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -261,13 +273,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": false,
@@ -319,7 +334,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -367,13 +385,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": false,
@@ -425,7 +446,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -473,13 +497,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -531,7 +558,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -579,13 +609,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -637,7 +670,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -685,13 +721,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -743,7 +782,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -791,13 +833,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -849,7 +894,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -897,13 +945,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -955,7 +1006,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1003,13 +1057,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "1"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1061,7 +1118,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1109,13 +1169,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "1"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1167,7 +1230,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1215,13 +1281,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "1"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1273,7 +1342,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1321,13 +1393,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "1"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1379,7 +1454,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1427,13 +1505,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "1"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1485,7 +1566,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1533,13 +1617,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "2"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1591,7 +1678,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -1639,13 +1729,16 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "2"
         },
         "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
           "#bigint": "0"
         },
         "passed": true,
@@ -1697,7 +1790,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     }
   ],
