@@ -7,13 +7,15 @@ module managed_environment {
             | Expired | Quarantined | Destroying | Done | Leaked
   type State = { phase: Phase, slot: int -> Slot, seeded: int -> bool,
     creates: int -> int, destroys: int -> int, errors: int, kills: int,
-    detections: int, stale: bool }
+    nonzero: int, unscored: int, late: int, stale: bool, passed: bool }
   pure val workers = Set(0, 1)
   var s: State
 
-  action init = s' = {phase: Baseline, slot: workers.mapBy(_ => Unused),
+  pure val initial = {phase: Baseline, slot: workers.mapBy(_ => Unused),
     seeded: workers.mapBy(_ => false), creates: workers.mapBy(_ => 0),
-    destroys: workers.mapBy(_ => 0), errors: 0, kills: 0, detections: 0, stale: false}
+    destroys: workers.mapBy(_ => 0), errors: 0, kills: 0,
+    nonzero: 0, unscored: 0, late: 0, stale: false, passed: false}
+  action init = s' = initial
 
   pure def busy(t: Slot): bool = Set(Creating, Resetting, Ready, Running).contains(t)
   val quiet = workers.forall(w => not(busy(s.slot.get(w))))
@@ -30,7 +32,8 @@ module managed_environment {
     }
   }
   action prepared(w: int, ok: bool, skip: bool): bool = all {
-    openFor(w), Set(Creating, Resetting).contains(s.slot.get(w)),
+    openFor(w) or (s.phase == Stopping and not(ok)),
+    Set(Creating, Resetting).contains(s.slot.get(w)),
     s' = if (ok) at(w, Ready).with("seeded", s.seeded.set(w, not(skip)))
          else at(w, Quarantined).with("errors", s.errors+1).with("phase", Stopping)
   }
@@ -41,12 +44,15 @@ module managed_environment {
   }
   type Result = Pass | Fail | Timeout
   action finish(w: int, result: Result): bool = all {
-    openFor(w), s.slot.get(w) == Running,
+    openFor(w) or s.phase == Stopping, s.slot.get(w) == Running,
     val hit = s.phase == Testing and result == Fail
     s' = at(w, if (result == Timeout) Expired else Dirty)
-      .with("phase", if (s.phase == Baseline and result != Pass) Stopping else Testing)
+      .with("passed", s.passed or (s.phase == Baseline and result == Pass))
+      .with("phase", if (s.phase == Stopping or (s.phase == Baseline and result != Pass)) Stopping else Testing)
       .with("kills", if (hit) s.kills+1 else s.kills)
-      .with("detections", if (result == Fail and s.phase != Baseline) s.detections+1 else s.detections)
+      .with("late", if (s.phase == Stopping) s.late+1 else s.late)
+      .with("nonzero", if (result == Fail) s.nonzero+1 else s.nonzero)
+      .with("unscored", if (result == Fail and (not(s.passed) or s.phase == Stopping)) s.unscored+1 else s.unscored)
   }
   action stop = all {
     s.phase == Testing or s.phase == Baseline, s' = s.with("phase", Stopping)
@@ -55,13 +61,18 @@ module managed_environment {
     s.phase == Stopping, busy(s.slot.get(w)), s' = at(w, Quarantined)
   }
   action drain = all { s.phase == Stopping, quiet, s' = s.with("phase", Drained) }
+  pure def canDestroy(p: State, w: int): bool =
+    p.phase == Drained and Set(Quarantined, Dirty, Expired).contains(p.slot.get(w))
+  pure def destroying(p: State, w: int): State =
+    p.with("slot", p.slot.set(w, Destroying)).with("destroys", p.destroys.set(w, p.destroys.get(w)+1))
+  pure def receipt(p: State, w: int, ok: bool): State =
+    if (ok) p.with("slot", p.slot.set(w, Done))
+    else p.with("slot", p.slot.set(w, Leaked)).with("errors", p.errors+1)
   action destroy(w: int): bool = all {
-    s.phase == Drained, Set(Quarantined, Dirty, Expired).contains(s.slot.get(w)),
-    s' = at(w, Destroying).with("destroys", s.destroys.set(w, s.destroys.get(w)+1))
+    canDestroy(s, w), s' = destroying(s, w)
   }
   action disposed(w: int, ok: bool): bool = all {
-    s.slot.get(w) == Destroying,
-    s' = if (ok) at(w, Done) else at(w, Leaked).with("errors", s.errors+1)
+    s.slot.get(w) == Destroying, s' = receipt(s, w, ok)
   }
 
   // -1 denotes the original project. Worker identity survives a cwd change.
@@ -85,31 +96,95 @@ module managed_environment {
   val released = workers.exists(w => s.slot.get(w) == Done)
   val leaked = workers.exists(w => s.slot.get(w) == Leaked)
   val detected = s.kills > 0
+  val baselineFailure = not(s.passed) and s.late == 0 and s.phase == Stopping and s.slot.get(0) == Dirty
+  val baselineTimeout = not(s.passed) and s.late == 0 and s.phase == Stopping and s.slot.get(0) == Expired
+  val lateExit = s.late > 0
+  val peerErrors = s.phase == Stopping and s.errors == 2
+  // A failed preparation still owes a destroy. Count reservations from
+  // the hook ledger independently of the slots that gate global drain.
+  val active = workers.filter(w => busy(s.slot.get(w))).size()
+  val waiting = workers.filter(w => Set(Dirty, Expired, Quarantined).contains(s.slot.get(w))).size()
+  val outstanding = workers.fold(0, (n, w) => n + s.creates.get(w) - s.destroys.get(w))
+  val peerBlocked = s.phase == Stopping and active > 0 and waiting > 0
+  val failureWithPeer = peerBlocked and s.errors > 0
+  val settled = s.phase == Drained and outstanding == 0 and
+    workers.forall(w => Set(Done, Leaked).contains(s.slot.get(w)))
   val Safety = all {
-    not(s.stale), s.kills == s.detections,
-    s.phase == Baseline implies (s.slot.get(1) == Unused and s.kills == 0),
+    not(s.stale), s.kills + s.unscored == s.nonzero,
+    lateExit implies Set(Stopping, Drained).contains(s.phase),
+    s.late + active <= workers.size(),
+    outstanding == active + waiting,
+    s.phase == Baseline implies not(s.passed),
+    s.phase == Testing implies s.passed,
+    not(s.passed) implies (s.slot.get(1) == Unused and s.kills == 0),
     (s.errors > 0 or quarantined) implies Set(Stopping, Drained).contains(s.phase),
     s.phase == Drained implies quiet,
     leaked implies s.errors > 0,
     workers.forall(w => all {
       s.creates.get(w) == (if (s.slot.get(w) == Unused) 0 else 1),
-      s.destroys.get(w) <= s.creates.get(w),
+      s.destroys.get(w) >= 0 and s.destroys.get(w) <= s.creates.get(w),
       s.destroys.get(w) > 0 implies s.phase == Drained,
+      canDestroy(s, w) iff (s.phase == Drained and s.destroys.get(w) < s.creates.get(w)),
       s.slot.get(w) == Ready implies s.seeded.get(w),
       Set(Destroying, Done, Leaked).contains(s.slot.get(w)) iff s.destroys.get(w) == 1
     })
   }
-  action skipBaselineResetStep =
+  action baselineStep =
     if (s.slot.get(0) == Creating) prepared(0, true, false)
     else if (s.slot.get(0) == Ready) launch(0)
     else if (started) finish(0, Pass)
+    else reserve(0)
+
+  action skipBaselineResetStep =
+    if (s.phase == Baseline) baselineStep
     else if (s.slot.get(0) == Resetting) prepared(0, true, true)
     else reserve(0)
 
+  // A failed baseline goes directly to finalization. Its handle is
+  // still allocated even though no mutant has been admitted.
+  action stopBaseline(result: Result): bool =
+    if (started) finish(0, result)
+    else if (s.phase == Baseline) baselineStep
+    else if (s.phase == Stopping) drain
+    else if (canDestroy(s, 0)) destroy(0)
+    else disposed(0, true)
+  action baselineFailureStep = stopBaseline(Fail)
+  action baselineTimeoutStep = stopBaseline(Timeout)
+
+  // Fail reset while the peer is running or has reserved its own reset.
+  // Both handles remain owed until the last reservation settles.
+  action peerStep(resetPeer: bool): bool =
+    if (s.phase == Baseline) baselineStep
+    else if (s.phase == Testing) {
+      if (s.slot.get(1) == Unused) reserve(1)
+      else if (s.slot.get(1) == Creating) prepared(1, true, false)
+      else if (s.slot.get(1) == Ready) launch(1)
+      else if (resetPeer and s.slot.get(1) == Running) finish(1, Pass)
+      else if (resetPeer and s.slot.get(1) == Dirty) reserve(1)
+      else if (s.slot.get(0) == Dirty) reserve(0)
+      else prepared(0, false, false)
+    }
+    else if (s.phase == Stopping) {
+      if (quiet) drain else if (resetPeer) prepared(1, false, false) else reap(1)
+    }
+    else if (s.slot.get(0) == Quarantined) destroy(0)
+    else if (s.slot.get(1) == Quarantined) destroy(1)
+    else if (s.slot.get(1) == Destroying) disposed(1, false)
+    else disposed(0, true)
+  action peerFailureStep = peerStep(false)
+  action peerResetStep = peerStep(true)
+
+  action lateExitStep =
+    if (s.phase != Stopping and s.phase != Drained) peerFailureStep
+    else if (s.slot.get(1) == Running) finish(1, Fail)
+    else if (s.slot.get(1) == Dirty) {
+      if (s.phase == Stopping) drain else destroy(1)
+    }
+    else peerFailureStep
+
   action advance(w: int): bool = any {
     reserve(w), prepared(w, true, false), prepared(w, false, false), prepared(w, true, false), launch(w),
-    finish(w, Pass), all { s.phase == Testing, finish(w, Fail) },
-    all { s.phase == Testing, finish(w, Timeout) },
+    finish(w, Pass), finish(w, Fail), finish(w, Timeout),
     reap(w), destroy(w), disposed(w, true), disposed(w, false)
   }
   action step = any { advance(0), advance(1), advance(0), advance(1), advance(0), advance(1), stop, drain }

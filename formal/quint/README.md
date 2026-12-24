@@ -53,8 +53,23 @@ The companion `managed_environment` simulation separates reservation,
 hook completion, admission, child exit, global drain and per-handle
 destruction. It covers lazy allocation, shared shutdown after partial
 setup, quarantine and destruction failure. Its negative control admits
-an unseeded handle after the baseline. Keep the models and CLI observations
-aligned when changing this contract.
+an unseeded handle after the baseline. The `peerFailureStep` schedule
+fails a reset while another worker is running. `lateExitStep` records
+a nonzero exit from that worker after stop. `peerResetStep` fails two
+concurrent resets on opposite sides of stop. Two baseline schedules
+cover a nonzero exit and a timeout before the first mutant. Lean checks
+all nine ITF histories against the scheduler and pool, including every intermediate
+snapshot. See [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
+for the proof boundary and the paired reset fixture. Keep these checks
+aligned with reservation, shutdown and cleanup authorization in
+`crates/hoimin-cli/src/process/{environment,mod}.rs`.
+
+The managed tests separate registry sealing from process admission.
+`sealedOwnerTest` keeps an already reserved worker alive after its
+waiter leaves. Three tests withdraw permission between the hook and
+test. The [admission proof](../HoiminOracle/HoiminOracle/ManagedEnvironmentAdmission.lean)
+uses the two sets of lock and clock observations. An internal Rust
+fixture checks the [22 cases](../HoiminOracle/corpus/environment-admission.jsonl).
 
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown
@@ -67,7 +82,40 @@ from the file digests.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,
-completion and loss of a waiter. The snapshot associates each outstanding
+completion and loss of a waiter. One acquisition of the shutdown lock
+permits a single batch. A cutoff restores the individual command for a
+later caller. The `partialRetryStep` schedule preserves a failed peer
+while another caller submits the deferred command and leaves before
+launch. In `rejectionStep` one command fails before spawn and the other
+hits two deadlines before failing the same way. Both commands finish
+with zero launches and only the expired command is resubmitted.
+The joint `transferTest` takes a drained `managed_environment` state
+through a cutoff, a rejected peer and a successful retry. Its controls
+reject premature transfer, an unused second worker in the two-ID batch
+and a cutoff that consumes the abstract destroy. The
+[Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
+also covers empty batches and gaps in the worker numbering.
+The `repeatedCutoffTest` and `progressAfterDetachTest` schedules compare
+remaining work before and after retries. Lean proves a
+[bounded continuation](../../docs/development/work/database-isolation/README.md#conditions-for-shutdown-to-finish)
+when funding and results are available, and a repeatable cycle if
+every grant expires.
+The `pipePairTest` checks that identical incomplete receipts can accompany
+different workspace cleanup decisions. It compares the join of each
+output collector independently of the pipe timeout. See the
+[paired collector checks](../../docs/development/work/database-isolation/README.md#pipe-timeout-and-workspace-cleanup).
+The `pollStep` schedule samples the registry while a competing shutdown
+call waits for the lock. `Awaiting` covers registration through publication.
+`Unknown` records a lost receipt after launch. A poll updates only the
+observation count and the last snapshot. In `handoffStep` two successive
+lock owners time out on the same registration. Only the task's own
+pre-spawn cutoff returns that command to the next batch. Lean replays
+all eight ITF histories. For arbitrary finite pools it proves that
+competing reads preserve the registry and that every pending receipt
+must settle before the next submission. Keep these checks aligned
+with `Pool.shutdown` and `Pool.submit_pending` in
+`crates/hoimin-cli/src/process/environment.rs`.
+The snapshot associates each outstanding
 ID with its cause, including timeouts and incomplete output. Tests reject
 exchanged IDs, erased causes and a hook that inherits the first test's
 output policy. The diagnostic tests enumerate two effect IDs, a missing

@@ -11,6 +11,16 @@ module managed_environment_test {
     .then(finish(1, Fail)).then(finish(0, Pass)).expect(s.kills == 1 and Safety)
   run baselineFailTest = init.then(begin(0)).then(finish(0, Fail)).then(drain)
     .expect(not(detected) and Safety)
+  run failedBaselineCleanupTest = init.then(4.reps(_ => baselineFailureStep))
+    .expect(baselineFailure and not(detected) and Safety)
+    .then(3.reps(_ => baselineFailureStep)).expect(released and outstanding == 0 and Safety)
+  run expiredBaselineCleanupTest = init.then(4.reps(_ => baselineTimeoutStep))
+    .expect(baselineTimeout and not(detected) and Safety)
+    .then(3.reps(_ => baselineTimeoutStep)).expect(released and outstanding == 0 and Safety)
+  run noPeerOnBaselineFailureTest = init.then(begin(0)).then(finish(0, Fail)).then(reserve(1).fail())
+  run noResetOnBaselineTimeoutTest = init.then(begin(0)).then(finish(0, Timeout)).then(reserve(0).fail())
+  run prematureTestingTest = init.then(begin(0)).then(finish(0, Fail))
+    .then(s' = s.with("phase", Testing)).expect(not(Safety))
   run createFailTest = init.then(reserve(0)).then(prepared(0, false, false))
     .expect(partial and not(detected)).then(drain).then(destroy(0)).then(disposed(0, true))
     .expect(released and Safety)
@@ -30,4 +40,65 @@ module managed_environment_test {
     .then(stop).then(reap(0)).then(drain).then(destroy(0)).expect(Safety)
   run stopBothTest = init.then(pair).then(stop).then(reap(0)).expect(cancelling)
     .then(reap(1)).then(drain).then(destroy(0)).then(destroy(1)).expect(Safety)
+
+  action failedReset = base.then(begin(1)).then(reserve(0)).then(prepared(0, false, false))
+  run peerDrainTest = init.then(failedReset).expect(failureWithPeer and outstanding == 2 and Safety)
+    .then(drain.fail())
+  run earlyDestroyTest = init.then(failedReset).then(destroy(0).fail())
+  run readyAtStopTest = init.then(base).then(reserve(1)).then(prepared(1, true, false))
+    .then(stop).expect(peerBlocked and Safety).then(launch(1).fail())
+  run duplicateDestroyTest = init.then(failedReset).then(reap(1)).then(drain)
+    .then(destroy(0)).then(disposed(0, false)).then(destroy(0).fail())
+  run peerFailureTest = init.then(9.reps(_ => peerFailureStep))
+    .expect(failureWithPeer and Safety).then(6.reps(_ => peerFailureStep))
+    .expect(settled and released and leaked and s.errors == 2 and Safety)
+  run peerResetTest = init.then(11.reps(_ => peerResetStep))
+    .expect(failureWithPeer and active == 1 and outstanding == 2 and Safety)
+    .then(peerResetStep).expect(peerErrors and quiet and Safety)
+    .then(5.reps(_ => peerResetStep)).expect(settled and s.errors == 3 and Safety)
+  run lateExitTest = init.then(10.reps(_ => lateExitStep))
+    .expect(lateExit and not(detected) and s.unscored == 1 and Safety)
+    .then(5.reps(_ => lateExitStep)).expect(settled and Safety)
+  run latePassTest = init.then(begin(0)).then(stop).then(finish(0, Pass))
+    .expect(lateExit and not(s.passed) and not(baselineFailure) and Safety).then(reserve(1).fail())
+  run lateTimeoutTest = init.then(pair).then(finish(0, Fail)).then(stop).then(finish(1, Timeout))
+    .expect(interrupted and lateExit and s.kills == 1 and Safety).then(reserve(1).fail())
+  run duplicateReturnTest = init.then(failedReset).then(finish(1, Pass)).then(reap(1).fail())
+  run countLateExitTest = init.then(failedReset).then(finish(1, Fail))
+    .then(s' = s.with("kills", 1)).expect(not(Safety))
+
+  // Registry seal blocks new claims. An owned reservation still makes
+  // two independent process admission checks even if its waiter left.
+  type Signal = Permit | CancelToken | CloseGate | Deadline
+  var control: { sealed: bool, signal: Signal, waiting: bool }
+  action registered = all {
+    init, control' = { sealed: false, signal: Permit, waiting: true }
+  }
+  action keep = control' = control
+  action seal = all { s' = s, control' = control.with("sealed", true) }
+  action detach = all { s' = s, control' = control.with("waiting", false) }
+  action deny(signal: Signal): bool = all { s' = s, control' = control.with("signal", signal) }
+  action claim = all { not(control.sealed), reserve(0), keep }
+  action hook = all { prepared(0, control.signal == Permit, false), keep }
+  action testEntry = if (control.signal == Permit) all { launch(0), keep }
+    else all { stop, keep }.then(all { reap(0), keep })
+  action held = registered.then(claim).then(seal)
+  run sealBeforePollTest = registered.then(seal).then(claim.fail())
+  run sealedOwnerTest = held.then(hook).then(detach).then(testEntry)
+    .expect(started and control.sealed and not(control.waiting) and Safety)
+    .then(all { finish(0, Pass), keep }).then(claim.fail())
+  run sealedHookDeniedTest = held.then(deny(CloseGate)).then(hook)
+    .expect(partial and quiet and outstanding == 1 and Safety)
+  run gateAfterHookTest = held.then(hook).then(deny(CloseGate)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run tokenAfterHookTest = held.then(hook).then(deny(CancelToken)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run expiryAfterHookTest = held.then(hook).then(deny(Deadline)).then(testEntry)
+    .expect(quarantined and quiet and Safety)
+  run stalePermissionTest = held.then(hook).then(deny(Deadline))
+    .then(all { launch(0), keep }).expect(started and control.signal != Permit)
+
+  // Negative control: a local-only drain ignores the running peer.
+  run localDrainTest = init.then(failedReset)
+    .then(s' = s.with("phase", Drained)).expect(not(Safety))
 }

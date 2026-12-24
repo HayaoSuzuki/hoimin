@@ -86,7 +86,7 @@ def main(directory):
     after = int(execute("SELECT writer FROM fixture"))
     code = (
         75
-        if setup_error
+        if setup_error or (case == "baselineFailure" and owner == 1)
         else int(before != 0 or after != owner or pair(1, 0) != (1, 1))
     )
     with (directory / f"{owner}.json").open("x") as receipt:
@@ -101,7 +101,7 @@ def main(directory):
             },
             receipt,
         )
-    if case == "timeout" and owner == 2:
+    if (case == "timeout" and owner == 2) or (case == "baselineTimeout" and owner == 1):
         time.sleep(60)  # committed, no teardown
     return code
 

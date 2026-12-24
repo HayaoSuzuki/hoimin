@@ -1,8 +1,139 @@
 module environment_disposal_test {
   import environment_disposal.* from "./environment_disposal"
+  import managed_environment as Pool from "./managed_environment"
+
+  // Feed the two owed workers from an actual stopped pool into disposal.
+  // Cutoffs leave the abstract destroy available. Rejection consumes
+  // it without a child launch. Only a complete success certifies removal.
+  var pool: Pool::State
+  action transfer = all {
+    Pool::Safety, workers.forall(w => Pool::canDestroy(Pool::s, w)), pool' = Pool::s, init
+  }
+  val aligned = Safety and workers.forall(w => {
+    val phase = s.slots.get(w).phase
+    val slot = pool.slot.get(w)
+    all {
+      Set(Owed, Registered).contains(phase) iff Pool::canDestroy(pool, w),
+      pool.destroys.get(w) == (if (phase == Rejected) 1 else s.slots.get(w).launches),
+      (phase == Running) iff (slot == Pool::Destroying),
+      (phase == Removed) iff (slot == Pool::Done),
+      s.slots.get(w).failed iff (slot == Pool::Leaked)
+    }
+  })
+  action keepPool = pool' = pool
+  action spend(w: int): bool = all { Pool::canDestroy(pool, w), pool' = Pool::destroying(pool, w) }
+  action expireFirst = all { cutoff(0), keepPool }
+  action pairInit = all { Pool::init, pool' = Pool::initial }
+  action peer = all { Pool::lateExitStep, keepPool }
+  action fromPeers = pairInit.then(10.reps(_ => peer)).then(all { Pool::drain, keepPool })
+    .then(transfer).then(all { begin, keepPool }).then(all { drain, keepPool })
+    .then(all { reap, keepPool }).then(all { register(false), keepPool })
+  run transferTest = fromPeers.expect(aligned).then(expireFirst).expect(aligned)
+    .then(all { rejectBeforeSpawn(1), Pool::canDestroy(pool, 1),
+      pool' = Pool::receipt(Pool::destroying(pool, 1), 1, false) }).expect(aligned)
+    .then(all { leave, keepPool })
+    .then(all { begin, keepPool }).then(all { register(false), keepPool }).expect(aligned)
+    .then(all { launch(0), spend(0) }).expect(aligned)
+    .then(all { finish(0, Removed), pool' = Pool::receipt(pool, 0, true) }).expect(aligned)
+  run prematureTransferTest = pairInit.then(9.reps(_ => peer)).then(transfer.fail())
+  run unusedPeerTest = pairInit.then(5.reps(_ => all { Pool::baselineTimeoutStep, keepPool }))
+    .then(transfer.fail())
+  run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
+
   action start = begin.then(drain).then(reap).then(register(false))
+  val remaining = workers.fold(0, (n, w) => {
+    val p = s.slots.get(w).phase
+    n + (if (p == Owed) 3 else if (p == Registered) 2 else if (p == Running) 1 else 0)
+  })
+  action retryCycle = register(false).then(cutoff(0)).then(cutoff(1)).then(leave).then(begin)
+  run repeatedCutoffTest = init.then(begin).then(reap).then(drain)
+    .then(6.reps(_ => retryCycle)).expect(remaining == 6 and pending and not(busy) and Safety)
+    .expect(workers.forall(w => s.slots.get(w).registrations == 6 and s.slots.get(w).launches == 0))
+    .then(register(false)).expect(remaining == 4)
+    .then(launch(0)).expect(remaining == 3).then(finish(0, Failed)).expect(remaining == 2)
+    .then(launch(1)).expect(remaining == 1).then(finish(1, Removed))
+    .expect(remaining == 0 and not(pending) and not(busy) and mixed and Safety)
+  run progressAfterDetachTest = init.then(start).then(launch(0)).then(cutoff(1)).then(leave)
+    .expect(remaining == 4 and lostWaiter and Safety).then(finish(0, TimedOut))
+    .then(begin).then(register(false)).expect(remaining == 2)
+    .then(launch(1)).then(finish(1, Removed))
+    .expect(remaining == 0 and issues == Set((0, TimedOut)) and Safety)
+  run pendingIsNotLostTest = init.then(start).then(launch(0)).then(finish(0, Unknown))
+    .expect(issues == Set((0, Unknown), (1, Awaiting)) and Safety)
+    .expect(not(faithful(s.slots, Set((0, Unknown), (1, Unknown)))))
+
+  run noOwnerPollTest = init.then(poll.fail())
+  run noGrantFromPollTest = init.then(start).then(cutoff(0)).then(cutoff(1)).then(poll)
+    .expect(awaitingNextOwner and s.last == Map(0 -> Owed, 1 -> Owed) and Safety)
+    .then(register(false).fail())
+  run pollBeforeSubmitTest = init.then(begin).then(poll).then(drain).then(reap).then(register(false))
+    .expect(s.owner and busy and s.batches == 1 and s.polls == 1 and Safety)
+  run pollFailureTest = init.then(start).then(capture(true)).expect(not(Safety))
+  run pollStepTest = init.then(5.reps(_ => pollStep))
+    .expect(s.last == Map(0 -> Awaiting, 1 -> Awaiting) and busy and s.owner and Safety)
+    .then(3.reps(_ => pollStep)).expect(sincePublished and s.last.get(0) == Awaiting and Safety)
+    .then(pollStep).expect(reportedMixed and s.slots.get(1).launches == 0 and Safety)
+    .then(2.reps(_ => pollStep)).expect(reportedMixed and s.slots.get(1).launches == 1 and Safety)
+    .then(4.reps(_ => pollStep))
+    .expect(s.last == Map(0 -> Failed, 1 -> Unknown) and s.polls == 6 and s.observed and Safety)
+
+  run idleTimeoutTest = init.then(begin).then(ownerTimeout.fail())
+  run noOwnerTimeoutTest = init.then(start).then(leave).then(ownerTimeout.fail())
+  run ownerTimeoutTest = init.then(start).then(cutoff(0)).then(poll)
+    .expect(s.owner and s.batches == 1 and s.polls == 1 and s.timeouts == 0)
+    .then(ownerTimeout)
+    .expect(lostWaiter and s.last == Map(0 -> Owed, 1 -> Awaiting) and s.batches == 0 and Safety)
+    .then(begin).expect(pending and busy and s.batches == 0).then(register(false).fail())
+  run latePublicationTest = init.then(start).then(launch(0)).then(rejectBeforeSpawn(1))
+    .then(ownerTimeout).expect(s.last == Map(0 -> Awaiting, 1 -> Rejected) and Safety)
+    .then(begin).then(ownerTimeout).then(finish(0, Failed))
+    .expect(repeatedTimeout and sincePublished and not(pending) and Safety)
+    .then(begin).then(register(false).fail())
+  run ownerHandoffTest = init.then(7.reps(_ => handoffStep))
+    .expect(lostWaiter and reportedMixed and not(pending) and not(s.expired) and Safety)
+    .then(2.reps(_ => handoffStep))
+    .expect(repeatedTimeout and s.last == Map(0 -> Failed, 1 -> Awaiting) and busy and Safety)
+    .then(handoffStep).expect(not(busy) and pending and s.last.get(1) == Awaiting and Safety)
+    .then(2.reps(_ => handoffStep))
+    .expect(s.slots.get(0).registrations == 1 and s.slots.get(1).registrations == 2 and Safety)
+    .then(3.reps(_ => handoffStep))
+    .expect(s.observed and issues == Set((0, Failed)) and Safety)
+    .expect(workers.forall(w => s.slots.get(w).launches == 1))
+
   run noProofTest = init.then(begin).then(drain).then(register(true)).expect(not(Safety))
   run noOutputTest = init.then(begin).then(reap).then(register(true)).expect(not(Safety))
+  run sameOwnerRetryTest = init.then(start).then(cutoff(0)).then(cutoff(1))
+    .expect(quiet and not(busy) and s.owner).then(register(false).fail())
+  run peerStillBusyTest = init.then(start).then(cutoff(0)).then(leave)
+    .then(begin).then(register(false).fail())
+  run reusedGrantTest = init.then(start).then(cutoff(0)).then(cutoff(1))
+    .expect(awaitingNextOwner and Safety).then(submit(false, true)).expect(not(Safety))
+  run partialRetryTest = init.then(7.reps(_ => partialRetryStep))
+    .expect(awaitingNextOwner and issues == Set((0, Owed), (1, Failed)) and Safety)
+    .then(4.reps(_ => partialRetryStep)).expect(retainedPeer and lostWaiter and Safety)
+    .then(4.reps(_ => partialRetryStep))
+    .expect(retryWithDetach and s.observed and issues == Set((1, Failed)) and Safety)
+  run rejectionTest = init.then(6.reps(_ => rejectionStep))
+    .expect(issues == Set((0, Rejected), (1, Owed)) and awaitingNextOwner and Safety)
+    .then(3.reps(_ => rejectionStep)).expect(rejectedPeer and Safety)
+    .then(6.reps(_ => rejectionStep))
+    .expect(s.observed and not(pending) and rejectedAfterRetry and Safety)
+    .expect(s.slots.get(0).registrations == 1 and s.slots.get(1).registrations == 3)
+    .expect(workers.forall(w => s.slots.get(w).launches == 0 and issues.contains((w, Rejected))))
+    .then(begin).then(register(false).fail())
+  run rejectedLaunchTest = init.then(start).then(rejectBeforeSpawn(0)).then(launch(0).fail())
+  run rejectedCutoffTest = init.then(start).then(rejectBeforeSpawn(0)).then(cutoff(0).fail())
+  run lateRejectionTest = init.then(start).then(launch(0)).then(rejectBeforeSpawn(0).fail())
+  run rejectedAndLostTest = init.then(start).then(rejectBeforeSpawn(0))
+    .then(launch(1)).then(finish(1, Unknown)).then(observe(false)).then(begin).then(observe(false))
+    .expect(issues == Set((0, Rejected), (1, Unknown)) and Safety)
+    .expect(not(faithful(s.slots, Set((0, Owed), (1, Unknown)))))
+    .expect(not(faithful(s.slots, Set((0, Unknown), (1, Unknown)))))
+
+  run lostReceiptTest = init.then(start).then(launch(1)).then(finish(1, Unknown))
+    .then(cutoff(0)).then(leave).then(begin).then(register(false))
+    .expect(s.slots.get(1).phase == Unknown and s.slots.get(1).registrations == 1 and Safety)
+    .then(launch(1).fail())
   run retryTest = init.then(start).then(cutoff(0)).then(launch(1)).then(finish(1, Removed))
     .then(observe(false)).then(begin).then(register(false)).expect(retry and Safety)
     .then(launch(0)).then(finish(0, Failed)).then(observe(false)).expect(mixed and Safety)
@@ -33,6 +164,12 @@ module environment_disposal_test {
     .expect(routes(true, false, true) == (false, true, false))
     .expect(routes(true, false, false) == (false, false, true))
     .expect(routes(false, false, true) == (false, false, false))
+  run pipePairTest = init.then(start).then(launch(0)).then(launch(1))
+    .then(incompleteHook(0, Failed)).then(incompleteHook(1, Failed)).then(observe(false))
+    .expect(bothIncomplete and Safety and issues == Set((0, Incomplete), (1, Incomplete)))
+    .expect(canRemove(workers, workers, false) and not(canRemove(Set(1), workers, false)))
+    .expect(collectorSafe(false) and not(collectorSafe(true)))
+
   run acknowledgementTest = init
     .expect(deliverySafe(false, false))
     .expect(not(deliverySafe(false, true)))

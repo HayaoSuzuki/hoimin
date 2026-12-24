@@ -1,4 +1,5 @@
-import HoiminOracle.ManagedEnvironmentModel
+import HoiminOracle.ManagedEnvironmentITF
+import HoiminOracle.ManagedEnvironmentAdmission
 import Lean.Data.Json
 
 open Lean HoiminOracle.ManagedEnvironment
@@ -21,7 +22,9 @@ def schedules : List Case := [
   ⟨"reset", [finish (base ++ [.reset, .failed])]⟩,
   ⟨"hookTimeout", [finish (base ++ [.reset, .failed])]⟩,
   ⟨"destroy", [normal ++ [.destroy, .leak]]⟩,
-  ⟨"cancel", [finish (base ++ [.reset, .reaped])]⟩]
+  ⟨"cancel", [finish (base ++ [.reset, .reaped])]⟩,
+  ⟨"baselineFailure", [finish [.create, .seeded, .launch, .kill]]⟩,
+  ⟨"baselineTimeout", [finish [.create, .seeded, .launch, .timeout]]⟩]
 
 def gate : Event → Gate
   | .reaped => .closed
@@ -48,8 +51,10 @@ def observations (worker : Nat) (es : List Event) : List (List String) := Id.run
 
 def expected (c : Case) : Json := Id.run do
   let es := c.workers.flatten
+  let baseline := es.find? fun e => [.pass, .kill, .timeout].contains e
   let code : Nat := if es.contains .reaped then 130
     else if es.contains .failed || es.contains .leak then 2
+    else if baseline == some .kill || baseline == some .timeout then 3
     else if es.contains .timeout then 4 else 0
   let results := es.filterMap fun e => match e with
     | .pass => some "survived" | .kill => some "killed"
@@ -66,6 +71,24 @@ def expected (c : Case) : Json := Id.run do
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
+-- Validate a serial interleaving of every per-handle fixture. A failed
+-- baseline or preparation has already stopped the scheduler.
+private def validSession (c : Case) : Bool := Id.run do
+  let n := c.workers.length
+  let commands := c.workers.zipIdx.flatMap fun (es, i) =>
+    es.map (Pool.Command.worker i)
+  let atGate := fun g => commands.filter fun cmd => match cmd with
+    | .worker _ e => gate e == g
+    | _ => false
+  let some active := Pool.Session.run n {} (atGate .accepting) | return false
+  let stop := if active.pool.gate == .accepting then [Pool.Command.stop] else []
+  let some done := Pool.Session.run n active
+    (stop ++ atGate .closed ++ [.drain true true] ++ atGate .drained)
+    | return false
+  let exits := c.workers.flatten.filter fun e => [.pass, .kill, .timeout].contains e
+  return done.kills == (exits.drop 1).count .kill &&
+    (List.range n).all fun i => [Slot.done, .leaked].contains (done.pool.slots i)
+
 def inputCorpus : String := Id.run do
   let mut rows := []
   for path in ["pyproject.toml", "seed.sql"] do
@@ -78,11 +101,31 @@ def inputCorpus : String := Id.run do
           rows := (row.compress ++ "\n") :: rows
   return String.join rows.reverse
 
+-- The baseline handle is idle, but another worker has a live reservation.
+-- Losing that reservation from the counter would allow premature disposal.
+def poolSensitivity : Bool := Id.run do
+  let start := base.map (Pool.Command.worker 0)
+  let peer := [.create, .seeded, .launch].map (Pool.Command.worker 1)
+  let some blocked := Pool.run 2 {} (start ++ peer ++ [.worker 0 .reset, .worker 0 .failed])
+    | return false
+  let drain := Pool.Command.drain true true
+  let destroy := Pool.Command.worker 0 .destroy
+  let early := { blocked with active := 0 }
+  let some quiet := Pool.next 2 blocked (.worker 1 .reaped) | return false
+  let some released := Pool.run 2 quiet [drain, destroy, .worker 0 .removed] | return false
+  return blocked.active == 1 && blocked.gate == .closed &&
+    (Pool.next 2 blocked drain).isNone && (Pool.next 2 blocked destroy).isNone &&
+    (Pool.next 2 early drain).isSome && Pool.count 2 early.slots != early.active &&
+    (Pool.next 2 quiet (.drain true false)).isNone &&
+    (Pool.next 2 quiet (.drain false true)).isNone &&
+    (Pool.next 2 released destroy).isNone &&
+    (Pool.next 2 released (.worker 1 .destroy)).isSome
+
 def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
   let hook := commandView "project" "worker" (some "mutant") true
   let lastOnly := fun (first : Nat) (later : List Nat) => later.getLast? == some first
-  consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
+  poolSensitivity && consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
   decide (hook ≠ {hook with root := hook.cwd}) &&
   decide (hook ≠ {hook with mutant := some "mutant"}) &&
   verifyEnvironment read .plain &&
@@ -90,7 +133,7 @@ def sensitivity : Bool :=
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
-  schedules.all (fun c => c.workers.all fun es =>
+  schedules.all validSession && schedules.all (fun c => c.workers.all fun es =>
     replay es == some (if es.contains .leak then Slot.leaked else .done)) &&
   (replay (base ++ [.launch])).isNone &&
   (replay (base ++ reuse .timeout ++ [.launch])).isNone &&
@@ -100,13 +143,93 @@ def sensitivity : Bool :=
   (step .closed .ready .launch).isNone && (step .closed .dirty .destroy).isNone &&
   (step .drained .running .destroy).isNone
 
+namespace Reservation
+
+open Admission HoiminOracle.DispatchRegistration
+
+-- Seal the registry at the indicated barrier. The hook and the test
+-- have separate entry reads. Each successful fixture child exits zero.
+inductive Barrier where
+  | unpolled | before | hook | test
+  deriving DecidableEq, Repr
+
+inductive Signal where
+  | live | token | gate | deadline
+  deriving DecidableEq, Repr
+
+def casesToRun : List (Barrier × Signal × Bool) :=
+  [(.unpolled, .live, false), (.before, .live, false), (.test, .live, true)] ++
+  [Barrier.hook, .test].flatMap fun b =>
+    [Signal.live, .token, .gate, .deadline].map fun signal => (b, signal, false)
+
+def sample (signal : Signal) : Sample :=
+  { requests := ⟨if signal == .gate then 1 else 0, if signal == .token then 1 else 0⟩
+    clock := fun _ => if signal == .deadline then 1 else 0 }
+
+def policy (prior : Slot) (barrier : Barrier) (signal : Signal) (detach : Bool) : Option Outcome := do
+  let first ← next .submitted (if barrier == .unpolled then .drop else .poll)
+  let ticket ← if detach then next first .drop else some first
+  let hook := sample (if barrier == .hook then signal else .live)
+  return decideRun ticket prior (barrier == .before) hook (sample signal) 1 true
+
+def reason : HoiminOracle.AdmissionReads.Point → String
+  | .entryClock | .finalClock => "process.deadline.before_spawn"
+  | _ => "process.cancelled.before_spawn"
+
+def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option Json := do
+  let prior := if reset then Slot.dirty else .unused
+  let outcome ← policy prior b signal detach
+  let phase := if reset then "environment.reset" else "environment.create"
+  let (hook, code, detail) := match outcome with
+    | .discarded => (false, "discarded", none)
+    | .unavailable => (false, "environment.unavailable", none)
+    | .deniedHook p => (false, phase, some (reason p))
+    | .failedHook => (true, phase, none)
+    | .deniedTest p => (true, reason p, none)
+    | .attempted => (true, if detach then "detached" else "exit:0", none)
+  let lease ← match after prior true outcome with
+    | .unused => some "unused"
+    | .dirty => some "needs_reset"
+    | .retired => some "quarantined"
+    | _ => none
+  let barrier := match b with
+    | .unpolled => "unpolled" | .before => "before" | .hook => "hook" | .test => "test"
+  let input := match signal with
+    | .live => "live" | .token => "token" | .gate => "gate" | .deadline => "deadline"
+  let expected := Json.mkObj [("hook", toJson hook), ("test", toJson (outcome == .attempted)),
+    ("code", toJson code), ("detail", toJson detail), ("lease", toJson lease)]
+  return Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+    ("reset", toJson reset), ("barrier", toJson barrier), ("signal", toJson input),
+    ("detach", toJson detach), ("expected", expected)]
+
+def rows := [false, true].flatMap fun reset =>
+  casesToRun.filterMap fun (b, signal, detach) => row reset b signal detach
+
+def corpus := String.join (rows.map fun r => r.compress ++ "\n")
+
+def sensitivity : Bool :=
+  rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
+    let live := policy prior .test .live false
+    live == some .attempted && policy prior .hook .live false == live &&
+    policy prior .test .live true == live && policy prior .before .live false != live &&
+    (decideRun (.owned true .queued) prior false (sample .live) (sample .live) 1 false == .failedHook) &&
+    [Signal.token, .gate, .deadline].all fun signal =>
+      let late := policy prior .test signal false
+      late != live && late != policy prior .hook signal false
+
+end Reservation
+
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
   match args with
+  | ["--check-quint", dir] => Pool.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
+  | ["--output-admission", path] => IO.FS.writeFile path Reservation.corpus *> pure 0
+  | ["--check-admission", path] =>
+    if (← IO.FS.readFile path) == Reservation.corpus then return 0 else return 1
   | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
-  | ["--sensitivity"] => return 0
+  | ["--sensitivity"] => return if Pool.ITF.sensitivity && Reservation.sensitivity then 0 else 1
   | _ => return 2

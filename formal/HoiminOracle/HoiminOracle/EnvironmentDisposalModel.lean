@@ -3,7 +3,7 @@ import Std
 namespace HoiminOracle.EnvironmentDisposal
 
 -- One already-reserved ID after sealing worker admission. A registration
--- is revocable only with positive evidence that spawn was never attempted.
+-- is revocable only on the dedicated pre-spawn deadline result.
 inductive Termination where
   | exit (code : Int) | timeout | cancelled | outOfMemory | processLimit
   deriving Repr, DecidableEq
@@ -14,16 +14,19 @@ structure Outcome where
   deriving Repr, DecidableEq
 
 inductive Issue where
-  | deferred | awaitingReceipt | failed (code : Int) | unconfirmed (evidence : Outcome)
+  | deferred | awaitingReceipt | preSpawnFailure | missingReceipt
+  | failed (code : Int) | unconfirmed (evidence : Outcome)
   deriving Repr, DecidableEq
 
 inductive State where
-  | owed | registered | running | terminal (value : Outcome)
+  | owed | registered | rejected | running | lost | terminal (value : Outcome)
   deriving Repr, DecidableEq
 
 def observe : State → Option Issue
   | .owed => some .deferred
   | .registered | .running => some .awaitingReceipt
+  | .rejected => some .preSpawnFailure
+  | .lost => some .missingReceipt
   | .terminal ⟨.exit n, true⟩ => if n == 0 then none else some (.failed n)
   | .terminal o => some (.unconfirmed o)
 
@@ -56,20 +59,23 @@ theorem clean_iff (o : Outcome) :
 
 inductive Input where
   | admit (quiet funded : Bool)
-  | expiredBeforeSpawn | spawn | finish (value : Outcome) | dropWaiter | observe
+  | expiredBeforeSpawn | rejectBeforeSpawn | spawn
+  | finish (value : Outcome) | loseReceipt | dropWaiter | observe
   deriving Repr, DecidableEq
 
 def step : State → Input → State
   | .owed, .admit true true => .registered
   | .registered, .expiredBeforeSpawn => .owed
+  | .registered, .rejectBeforeSpawn => .rejected
   | .registered, .spawn => .running
   | .running, .finish result => .terminal result
+  | .running, .loseReceipt => .lost
   | s, _ => s
 
 def run (s : State) (es : List Input) := es.foldl step s
 
 def started : State → Nat
-  | .running | .terminal _ => 1
+  | .running | .lost | .terminal _ => 1
   | _ => 0
 
 def launches : State → List Input → Nat
@@ -90,6 +96,20 @@ theorem waiter_independent (s : State) (es : List Input) :
 
 theorem stable (result : Outcome) (es : List Input) :
     run (.terminal result) es = .terminal result := by
+  induction es with
+  | nil => rfl
+  | cons e es ih => exact ih
+
+-- A missing receipt after launch supplies no termination evidence and
+-- cannot restore a command. A registered pre-spawn cutoff can.
+theorem lost_stable (es : List Input) : run .lost es = .lost := by
+  induction es with
+  | nil => rfl
+  | cons e es ih => exact ih
+
+-- A definitive supervisor rejection (e.g. empty argv) spends the
+-- registration even though no child was launched.
+theorem rejected_stable (es : List Input) : run .rejected es = .rejected := by
   induction es with
   | nil => rfl
   | cons e es ih => exact ih

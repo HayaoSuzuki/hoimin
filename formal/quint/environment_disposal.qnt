@@ -1,34 +1,49 @@
 // Refine managed_environment.destroy. The waiter owns observation only.
 // Reaping and output certificates are supplied by process supervision.
 module environment_disposal {
-  type Phase = Owed | Registered | Running | Removed | Failed | Unknown | TimedOut | Incomplete
+  type Phase = Owed | Registered | Rejected | Running | Removed | Failed | Unknown | TimedOut | Incomplete
+             | Awaiting
   type Slot = {phase: Phase, registrations: int, launches: int, failed: bool}
   pure val workers = Set(0, 1)
-  var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, detached: bool,
-          slots: int -> Slot, unsafe: bool, expired: bool, observed: bool}
+  // Pool.shutdown calls submit_pending once per owner. A cutoff returns
+  // the individual command without renewing that owner's grant.
+  var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, batches: int, detached: bool,
+          slots: int -> Slot, unsafe: bool, expired: bool, observed: bool,
+          polls: int, timeouts: int, last: int -> Phase}
   action init = s' = {
-    sealed: false, reaped: false, drained: false, owner: false, detached: false,
+    sealed: false, reaped: false, drained: false, owner: false, batches: 0, detached: false,
     slots: workers.mapBy(_ => {phase: Owed, registrations: 0, launches: 0, failed: false}),
-    unsafe: false, expired: false, observed: false
+    unsafe: false, expired: false, observed: false, polls: 0, timeouts: 0, last: workers.mapBy(_ => Owed)
   }
   val quiet = s.sealed and s.reaped and s.drained
   val busy = workers.exists(w => Set(Registered, Running).contains(s.slots.get(w).phase))
   action begin = all {not(s.owner), s' = s.with("owner", true).with("sealed", true)}
   action reap = all {s.sealed, not(s.reaped), s' = s.with("reaped", true)}
   action drain = all {s.sealed, not(s.drained), s' = s.with("drained", true)}
-  action leave = all {s.owner, s' = s.with("owner", false).with("detached", s.detached or busy)}
-  action register(skipProof: bool): bool = all {
-    s.owner, quiet or skipProof, not(busy),
-    workers.exists(w => s.slots.get(w).phase == Owed),
+  action leave = all {
+    s.owner,
+    s' = s.with("owner", false).with("batches", 0).with("detached", s.detached or busy)
+  }
+  val pending = workers.exists(w => s.slots.get(w).phase == Owed)
+  val awaitingNextOwner = s.owner and s.batches == 1 and not(busy) and pending
+  action submit(skipProof: bool, reuseGrant: bool): bool = all {
+    s.owner, s.batches == 0 or reuseGrant, quiet or skipProof, not(busy), pending,
     s' = s.with("slots", workers.mapBy(w => {
       val x = s.slots.get(w)
       if (x.phase == Owed) x.with("phase", Registered).with("registrations", x.registrations+1)
       else x
-    })).with("unsafe", not(quiet))
+    })).with("unsafe", not(quiet)).with("batches", s.batches + 1)
   }
+  action register(skipProof: bool): bool = submit(skipProof, false)
   action cutoff(w: int): bool = all {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Owed))).with("expired", true)
+  }
+  // Only a deadline returns the command. A supervisor can reject argv
+  // before spawn and publish a permanent error with zero launches.
+  action rejectBeforeSpawn(w: int): bool = all {
+    s.slots.get(w).phase == Registered,
+    s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Rejected).with("failed", true)))
   }
   action launch(w: int): bool = all {
     s.slots.get(w).phase == Registered,
@@ -40,26 +55,55 @@ module environment_disposal {
   }
   action observe(forget: bool): bool = all {
     s.owner, not(busy),
-    s' = s.with("owner", false).with("observed", true)
+    s' = s.with("owner", false).with("batches", 0).with("observed", true)
       .with("slots", if (forget) s.slots.setBy(0, x => x.with("phase", Removed)) else s.slots)
   }
   val retry = s.expired and s.slots.get(0).registrations > 1
   val lostWaiter = s.detached and not(s.owner) and busy
   val mixed = s.slots.get(0).failed and s.slots.get(1).phase == Removed
   val retained = s.observed and s.slots.get(0).phase == Unknown
-  // A missing receipt and a known timeout both prohibit a second start.
-  // Only the second supplies evidence of a specific cause.
+  // The registry shows Awaiting from registration through publication,
+  // even after child exit. Unknown is a final loss of evidence.
   pure def issue(p: Phase): Phase =
-    if (p == Registered or p == Running) Unknown else p
+    if (p == Registered or p == Running) Awaiting else p
   val issues = workers.filter(w => s.slots.get(w).phase != Removed)
     .map(w => (w, issue(s.slots.get(w).phase)))
   pure def faithful(slots: int -> Slot, snapshot: Set[(int, Phase)]): bool =
     snapshot == workers.filter(w => slots.get(w).phase != Removed).map(w => {
       val p = slots.get(w).phase
-      (w, if (p == Registered or p == Running) Unknown else p)
+      (w, if (p == Registered or p == Running) Awaiting else p)
     })
+  // The last budget-limited snapshot may come from a competing caller
+  // or the owner itself. Removed represents the absence of an issue.
+  val snapshot = workers.mapBy(w => issue(s.slots.get(w).phase))
+  action capture(conflate: bool): bool = all {
+    s.owner,
+    s' = s.with("polls", s.polls + 1).with("last",
+      if (conflate) workers.mapBy(w => {
+        val p = snapshot.get(w)
+        if (p == Awaiting) Unknown else p
+      }) else snapshot)
+  }
+  action poll = capture(false)
+  // A timed-out owner returns a report and releases the lock. It cannot
+  // return a registered command to Owed on behalf of the supervised task.
+  action ownerTimeout = all {
+    s.owner, busy,
+    s' = s.with("timeouts", s.timeouts + 1).with("last", snapshot)
+      .with("owner", false).with("batches", 0).with("detached", true)
+  }
+  val repeatedTimeout = s.timeouts > 1
+  val reportedBusy = workers.exists(w => s.last.get(w) == Awaiting)
+  val reportedMixed = reportedBusy and workers.exists(w => s.last.get(w) == Failed)
+  val sincePublished = reportedBusy and workers.exists(w =>
+    s.last.get(w) == Awaiting and s.slots.get(w).failed)
   val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
   val partialCutoff = issues == Set((1, Owed)) and s.expired
+  val retainedPeer = retry and s.slots.get(1).phase == Failed and s.slots.get(1).registrations == 1
+  val retryWithDetach = retainedPeer and s.detached and s.slots.get(0).phase == Removed
+  val rejectedPeer = s.slots.get(0).phase == Rejected and s.slots.get(1).registrations > 1
+  val rejectedAfterRetry = workers.exists(w =>
+    s.slots.get(w).phase == Rejected and s.slots.get(w).registrations > 1)
   // Project the two origins onto workers 0 (baseline) and 1 (mutant).
   // A close timeout is distinct from losing the termination altogether.
   pure val terminations = Set(Removed, Failed, TimedOut)
@@ -113,6 +157,17 @@ module environment_disposal {
     val done = settle(sent, if (delivered) id else 0, false)
     (done.effect == 1 and not(done.held), done.effect == 2 and not(done.held), done.held)
   }
+  // Pipe timeout makes the receipt incomplete even when the collector
+  // joined. Workspace cleanup needs every collector's join evidence.
+  pure def canRemove(joined: Set[int], incomplete: Set[int], inferFromOutput: bool): bool =
+    workers.fold(true, (ok, w) => ok and
+      (if (inferFromOutput) not(incomplete.contains(w)) else joined.contains(w)))
+  pure def collectorSafe(inferFromOutput: bool): bool =
+    workers.powerset().forall(joined => workers.powerset().forall(incomplete => {
+      val possible = workers.forall(w => joined.contains(w) or incomplete.contains(w))
+      possible implies (canRemove(joined, incomplete, inferFromOutput) iff joined == workers)
+    }))
+
   pure def uniqueReason(duplicate: bool): bool =
     Set(true, false).forall(a => Set(true, false).forall(b =>
       (if (a) 1 else 0) + (if (b and (not(a) or duplicate)) 1 else 0)
@@ -205,12 +260,19 @@ module environment_disposal {
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
+    s.timeouts > 0 implies (s.detached and quiet and (s.polls > 0 or reportedBusy)),
+    s.batches == 0 or (s.batches == 1 and s.owner and quiet),
     workers.forall(w => {
       val x = s.slots.get(w)
+      val last = s.last.get(w)
       all {
+        x.phase != Awaiting,
+        not(Set(Owed, Awaiting).contains(last)) implies last == x.phase,
+        last == Awaiting implies x.registrations > 0,
         x.launches <= 1, x.launches <= x.registrations,
-        x.failed iff Set(Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
-        (x.launches == 0) iff Set(Owed, Registered).contains(x.phase)
+        x.failed iff Set(Rejected, Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
+        (x.launches == 0) iff Set(Owed, Registered, Rejected).contains(x.phase),
+        x.phase == Rejected implies (x.registrations > 0 and quiet)
       }
     })
   }
@@ -223,9 +285,75 @@ module environment_disposal {
     else if (s.slots.get(0).phase == Running) finish(0, Failed)
     else if (busy) cutoff(1)
     else observe(true)
+  // One terminal failure, one pre-spawn cutoff. The second observer
+  // submits only the pending worker and leaves before that child starts.
+  action partialRetryStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (s.slots.get(1).phase == Owed) register(false)
+    else if (s.slots.get(1).phase == Registered) launch(1)
+    else if (s.slots.get(1).phase == Running) finish(1, Failed)
+    else if (not(s.expired)) cutoff(0)
+    else if (awaitingNextOwner) leave
+    else if (s.slots.get(0).phase == Owed) {
+      if (s.owner) register(false) else begin
+    }
+    else if (s.owner and busy) leave
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.slots.get(0).phase == Running) finish(0, Removed)
+    else if (not(s.owner) and not(s.observed)) begin
+    else observe(false)
+  // Worker 0 is rejected immediately. Worker 1 reaches the same error
+  // after two deadlines and two fresh calls to shutdown.
+  action rejectionStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (awaitingNextOwner) leave
+    else if (not(s.owner)) begin
+    else if (pending) register(false)
+    else if (s.slots.get(0).phase == Registered) rejectBeforeSpawn(0)
+    else if (s.slots.get(1).registrations < 3) cutoff(1)
+    else if (s.slots.get(1).phase == Registered) rejectBeforeSpawn(1)
+    else observe(false)
+  // Poll before and after each launch and after publication. The last
+  // two polls see the same terminal failure and missing receipt.
+  action pollStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (pending) register(false)
+    else if (s.polls == 0) poll
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.polls == 1) poll
+    else if (s.slots.get(0).phase == Running) finish(0, Failed)
+    else if (s.polls == 2) poll
+    else if (s.slots.get(1).phase == Registered) launch(1)
+    else if (s.polls == 3) poll
+    else if (s.slots.get(1).phase == Running) finish(1, Unknown)
+    else if (s.polls < 6) poll
+    else observe(false)
+  // Two owners time out on the same registration. Only the supervised
+  // task's cutoff lets a third owner submit that worker again.
+  action handoffStep =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (repeatedTimeout and not(s.expired)) cutoff(1)
+    else if (not(s.owner)) begin
+    else if (pending) register(false)
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.slots.get(0).phase == Running) finish(0, Failed)
+    else if (not(repeatedTimeout)) ownerTimeout
+    else if (s.slots.get(1).phase == Registered) launch(1)
+    else if (s.slots.get(1).phase == Running) finish(1, Removed)
+    else observe(false)
   action advance(w: int): bool = any {
-    cutoff(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
+    cutoff(w), rejectBeforeSpawn(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
     finish(w, TimedOut), incompleteHook(w, Failed)
   }
-  action step = any {begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false)}
+  action step = any {
+    begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false), poll, ownerTimeout
+  }
 }

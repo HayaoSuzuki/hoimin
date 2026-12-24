@@ -49,15 +49,19 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -106,7 +110,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -154,15 +161,19 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -211,7 +222,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -259,15 +273,19 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -316,7 +334,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -364,15 +385,19 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -421,7 +446,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -469,17 +497,21 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
-          "tag": "Testing",
+          "tag": "Stopping",
           "value": {
             "#tup": []
           }
@@ -507,7 +539,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Dirty",
+                "tag": "Running",
                 "value": {
                   "#tup": []
                 }
@@ -526,7 +558,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -549,7 +584,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ]
           ]
@@ -574,17 +609,21 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "1"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
-          "tag": "Testing",
+          "tag": "Stopping",
           "value": {
             "#tup": []
           }
@@ -612,7 +651,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Dirty",
+                "tag": "Expired",
                 "value": {
                   "#tup": []
                 }
@@ -623,7 +662,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Creating",
+                "tag": "Unused",
                 "value": {
                   "#tup": []
                 }
@@ -631,7 +670,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -654,7 +696,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ]
           ]
@@ -679,17 +721,21 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "1"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
-          "tag": "Testing",
+          "tag": "Drained",
           "value": {
             "#tup": []
           }
@@ -717,7 +763,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Resetting",
+                "tag": "Expired",
                 "value": {
                   "#tup": []
                 }
@@ -728,7 +774,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Creating",
+                "tag": "Unused",
                 "value": {
                   "#tup": []
                 }
@@ -736,7 +782,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -759,7 +808,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ]
           ]
@@ -771,7 +820,7 @@
                 "#bigint": "0"
               },
               {
-                "#bigint": "0"
+                "#bigint": "1"
               }
             ],
             [
@@ -784,17 +833,21 @@
             ]
           ]
         },
-        "detections": {
-          "#bigint": "0"
-        },
         "errors": {
           "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
         },
+        "late": {
+          "#bigint": "1"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": false,
         "phase": {
-          "tag": "Testing",
+          "tag": "Drained",
           "value": {
             "#tup": []
           }
@@ -805,7 +858,7 @@
               {
                 "#bigint": "0"
               },
-              true
+              false
             ],
             [
               {
@@ -822,7 +875,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Ready",
+                "tag": "Destroying",
                 "value": {
                   "#tup": []
                 }
@@ -833,7 +886,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Creating",
+                "tag": "Unused",
                 "value": {
                   "#tup": []
                 }
@@ -841,7 +894,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     },
     {
@@ -864,7 +920,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ]
           ]
@@ -876,7 +932,7 @@
                 "#bigint": "0"
               },
               {
-                "#bigint": "0"
+                "#bigint": "1"
               }
             ],
             [
@@ -888,9 +944,6 @@
               }
             ]
           ]
-        },
-        "detections": {
-          "#bigint": "0"
         },
         "errors": {
           "#bigint": "0"
@@ -898,1266 +951,13 @@
         "kills": {
           "#bigint": "0"
         },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              true
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              true
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Ready",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Ready",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 9
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              true
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Ready",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Running",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              true
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Ready",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 11
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Running",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 12
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Dirty",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 13
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Testing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Resetting",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 14
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Stopping",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Resetting",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 15
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Stopping",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Quarantined",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 16
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Drained",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Quarantined",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Expired",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 17
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "0"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Drained",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Quarantined",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Destroying",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 18
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
+        "late": {
           "#bigint": "1"
         },
-        "kills": {
+        "nonzero": {
           "#bigint": "0"
         },
-        "phase": {
-          "tag": "Drained",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Quarantined",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Leaked",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 19
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "1"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Drained",
-          "value": {
-            "#tup": []
-          }
-        },
-        "seeded": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              false
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              false
-            ]
-          ]
-        },
-        "slot": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "tag": "Destroying",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Leaked",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "stale": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 20
-      },
-      "s": {
-        "creates": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "destroys": {
-          "#map": [
-            [
-              {
-                "#bigint": "0"
-              },
-              {
-                "#bigint": "1"
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "1"
-              }
-            ]
-          ]
-        },
-        "detections": {
-          "#bigint": "0"
-        },
-        "errors": {
-          "#bigint": "1"
-        },
-        "kills": {
-          "#bigint": "0"
-        },
+        "passed": false,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -2198,7 +998,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Leaked",
+                "tag": "Unused",
                 "value": {
                   "#tup": []
                 }
@@ -2206,7 +1006,10 @@
             ]
           ]
         },
-        "stale": false
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
       }
     }
   ],
