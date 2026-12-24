@@ -366,6 +366,33 @@ child starts and repeated reports. The Lean generator rejects swapped
 or duplicated worker numbers. The fixture seeds dirty leases directly.
 The scheduler's choice of workers is outside this comparison.
 
+### Conditions for shutdown to finish
+
+For a valid closed pool with `a` active reservations, `Pool.drain_path`
+constructs a path of exactly `a + 1` commands. It reaps each remaining
+reservation and supplies the two drain certificates. This path requires
+actual reaping and output evidence before the final step.
+
+The [Lean progress proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentProgress.lean)
+starts from any sealed registry with both certificates. Count three
+remaining steps per pending command, two per registered child and one
+per running child. Submission, launch and result publication each
+strictly decrease the sum. Renewing a grant may require two more steps
+to release and reacquire the lock. `settle` constructs a continuation
+within three times the sum, assuming available funding, successful
+launches and publication of the supplied outcomes. From a fresh batch
+of `n` commands, `bounded` gives a conservative limit of `9 * n` steps
+for that continuation. A published failure also settles a command.
+
+There is no upper bound on all schedules. `repeated_cutoff` proves that
+any number of submissions can return a single-worker registry to its
+original pending state. Quint exercises six rounds with two workers,
+then checks every decrease through success and failure. A second test
+starts with a detached waiter, a live child and a deferred peer. These
+are model-only checks. They give no wall-clock bound or guarantee of
+funding, process reaping or publication. The guarded incremental proof
+build took 2.88 s and peaked at 698,960 KiB sampled RSS.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -433,7 +460,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 43 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 45 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 156 transitions across four sampled traces and four 15-step schedules. It checks all fields against 24 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -678,6 +705,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build generate_run_fingerprint
   check_isolation lake exe generate_run_fingerprint -- --sensitivity
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
+  check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces

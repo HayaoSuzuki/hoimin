@@ -195,6 +195,32 @@ theorem closed_balance (valid : Valid n p) (closed : p.gate ≠ .accepting)
     rw [List.countP_cons]
     omega
 
+-- If every active reservation can be reaped and both certificates
+-- supplied, there is a drain path of exactly active + 1 commands.
+theorem drain_path {p : State} (valid : Valid n p) (closed : p.gate = .closed) :
+    ∃ events q, run n p events = some q ∧ q.gate = .drained ∧
+      events.length = p.active + 1 := by
+  by_cases idle : p.active = 0
+  · exact ⟨[.drain true true], { p with gate := .drained },
+      by simp [run, next, closed, idle, certify], rfl, by simp [idle]⟩
+  have live := mt (zero_iff_quiet valid).mpr idle
+  simp [Quiet] at live
+  obtain ⟨i, hi, active⟩ := live
+  let c := Command.worker i .reaped
+  let q := update p i .reaped .retired
+  have first : next n p c = some q := by
+    cases slot : p.slots i <;> simp [slot, busy, c, q, next, hi, closed, step] at active ⊢
+  have less : q.active < p.active := by
+    change p.active - 1 < p.active
+    omega
+  obtain ⟨tail, last, done, drained, length⟩ :=
+    drain_path (preserves valid first) (by simp [q, update, closed])
+  refine ⟨c :: tail, last, by simp [run, first, done], drained, ?_⟩
+  change tail.length = p.active - 1 + 1 at length
+  simp [length]
+  omega
+termination_by p.active
+
 -- Every accepted global history induces a local Trace. Sealing, drain
 -- and peer events are invisible to the handle.
 def project (i : Nat) : List Command → List Event

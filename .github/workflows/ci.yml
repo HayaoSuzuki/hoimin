@@ -1229,6 +1229,7 @@ jobs:
             HoiminOracle.EnvironmentCleanupEvidence
             HoiminOracle.EnvironmentDisposalBatch
             HoiminOracle.EnvironmentHandoff
+            HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain

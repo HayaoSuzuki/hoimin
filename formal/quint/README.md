@@ -95,6 +95,11 @@ reject premature transfer, an unused second worker in the two-ID batch
 and a cutoff that consumes the abstract destroy. The
 [Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
 also covers empty batches and gaps in the worker numbering.
+The `repeatedCutoffTest` and `progressAfterDetachTest` schedules compare
+remaining work before and after retries. Lean proves a
+[bounded continuation](../../docs/development/work/database-isolation/README.md#conditions-for-shutdown-to-finish)
+when funding and results are available, and a repeatable cycle if
+every grant expires.
 The `pipePairTest` checks that identical incomplete receipts can accompany
 different workspace cleanup decisions. It compares the join of each
 output collector independently of the pipe timeout. See the

@@ -435,4 +435,29 @@ theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = s
   cases h : u.slots i <;> simp only [h, held] at balance <;>
     simp only [reduceCtorEq, false_iff, true_iff] <;> omega
 
+theorem quiet_next {c : Command n} (h : next s c = some t) (proof : quiet s) :
+    quiet t := by
+  simp [next] at h
+  obtain ⟨_, rfl⟩ := h
+  simp [quiet] at proof
+  simp [quiet, advance, proof.1.1, proof.1.2, proof.2]
+
+-- In the absence of contention a caller can renew a spent grant
+-- without changing the registry or the evidence it has already seen.
+def renewal : Owner → List (Command n)
+  | .ready => []
+  | .absent => [.acquire]
+  | .spent => [.leave, .acquire]
+
+theorem renew (proof : quiet s) :
+    execute s (renewal s.owner) = some { s with owner := .ready } := by
+  have same : (fun i => step (s.slots i) .dropWaiter) = s.slots := by
+    funext i
+    cases s.slots i <;> rfl
+  simp [quiet] at proof
+  cases owner : s.owner <;>
+    simp [renewal, execute, next, enabled, owner, advance, ownerAfter, project, same,
+      observe_slots, proof.1.1, proof.1.2, proof.2]
+  all_goals cases s <;> simp_all
+
 end HoiminOracle.EnvironmentDisposal.Batch

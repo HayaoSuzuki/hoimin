@@ -41,6 +41,23 @@ module environment_disposal_test {
   run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
 
   action start = begin.then(drain).then(reap).then(register(false))
+  val remaining = workers.fold(0, (n, w) => {
+    val p = s.slots.get(w).phase
+    n + (if (p == Owed) 3 else if (p == Registered) 2 else if (p == Running) 1 else 0)
+  })
+  action retryCycle = register(false).then(cutoff(0)).then(cutoff(1)).then(leave).then(begin)
+  run repeatedCutoffTest = init.then(begin).then(reap).then(drain)
+    .then(6.reps(_ => retryCycle)).expect(remaining == 6 and pending and not(busy) and Safety)
+    .expect(workers.forall(w => s.slots.get(w).registrations == 6 and s.slots.get(w).launches == 0))
+    .then(register(false)).expect(remaining == 4)
+    .then(launch(0)).expect(remaining == 3).then(finish(0, Failed)).expect(remaining == 2)
+    .then(launch(1)).expect(remaining == 1).then(finish(1, Removed))
+    .expect(remaining == 0 and not(pending) and not(busy) and mixed and Safety)
+  run progressAfterDetachTest = init.then(start).then(launch(0)).then(cutoff(1)).then(leave)
+    .expect(remaining == 4 and lostWaiter and Safety).then(finish(0, TimedOut))
+    .then(begin).then(register(false)).expect(remaining == 2)
+    .then(launch(1)).then(finish(1, Removed))
+    .expect(remaining == 0 and issues == Set((0, TimedOut)) and Safety)
   run pendingIsNotLostTest = init.then(start).then(launch(0)).then(finish(0, Unknown))
     .expect(issues == Set((0, Unknown), (1, Awaiting)) and Safety)
     .expect(not(faithful(s.slots, Set((0, Unknown), (1, Unknown)))))
