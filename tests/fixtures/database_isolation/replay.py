@@ -64,6 +64,7 @@ def invocation(binary, action, root, directory, case, jobs, *, managed=False):
         "--jobs",
         str(jobs),
         "--allow-best-effort-memory",
+        *(["--baseline-timeout", "2s"] if case == "baselineTimeout" else []),
         "--mutant-timeout",
         "2s" if case == "timeout" else "30s",
         "--total-timeout",

@@ -119,6 +119,11 @@ def replay(binary, schedule, directory, container, disposal=None):
         (case, calls, stderr),
     )
     finished = [e for e in events if e["kind"] == "mutant_finished"]
+    if case in ("baselineFailure", "baselineTimeout"):
+        (baseline,) = [e for e in events if e["kind"] == "baseline_finished"]
+        termination = "Timeout" if case == "baselineTimeout" else {"Exit": 75}
+        require(baseline["termination"] == termination, (case, events))
+        require(not any(e["kind"] == "mutant_started" for e in events), events)
     results = {e["candidate"]["id"]: e["status"] for e in finished}
     expected = schedule["results"]
     for event in finished:
@@ -213,7 +218,7 @@ def replay_disposals(binary, parallel, container):
 def run(binary, container=None):
     corpus = CORPUS.with_name("managed-environment.jsonl")
     lines = corpus.read_text().splitlines()
-    require(len(lines) == 8, "unexpected corpus size")
+    require(len(lines) == 10, "unexpected corpus size")
     schedules = list(map(json.loads, lines))
     for schedule in schedules:
         require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)

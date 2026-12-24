@@ -58,6 +58,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -163,6 +164,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -268,6 +270,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -373,6 +376,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": false,
         "phase": {
           "tag": "Baseline",
           "value": {
@@ -478,6 +482,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Testing",
           "value": {
@@ -583,6 +588,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Testing",
           "value": {
@@ -688,6 +694,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Testing",
           "value": {
@@ -793,6 +800,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Testing",
           "value": {
@@ -898,6 +906,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Testing",
           "value": {
@@ -1003,6 +1012,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Stopping",
           "value": {
@@ -1108,6 +1118,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Stopping",
           "value": {
@@ -1213,6 +1224,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -1318,6 +1330,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -1423,6 +1436,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -1528,6 +1542,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -1633,6 +1648,7 @@
         "kills": {
           "#bigint": "0"
         },
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {

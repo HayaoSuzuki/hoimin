@@ -7,13 +7,13 @@ module managed_environment {
             | Expired | Quarantined | Destroying | Done | Leaked
   type State = { phase: Phase, slot: int -> Slot, seeded: int -> bool,
     creates: int -> int, destroys: int -> int, errors: int, kills: int,
-    detections: int, stale: bool }
+    detections: int, stale: bool, passed: bool }
   pure val workers = Set(0, 1)
   var s: State
 
   action init = s' = {phase: Baseline, slot: workers.mapBy(_ => Unused),
     seeded: workers.mapBy(_ => false), creates: workers.mapBy(_ => 0),
-    destroys: workers.mapBy(_ => 0), errors: 0, kills: 0, detections: 0, stale: false}
+    destroys: workers.mapBy(_ => 0), errors: 0, kills: 0, detections: 0, stale: false, passed: false}
 
   pure def busy(t: Slot): bool = Set(Creating, Resetting, Ready, Running).contains(t)
   val quiet = workers.forall(w => not(busy(s.slot.get(w))))
@@ -44,6 +44,7 @@ module managed_environment {
     openFor(w), s.slot.get(w) == Running,
     val hit = s.phase == Testing and result == Fail
     s' = at(w, if (result == Timeout) Expired else Dirty)
+      .with("passed", s.passed or (s.phase == Baseline and result == Pass))
       .with("phase", if (s.phase == Baseline and result != Pass) Stopping else Testing)
       .with("kills", if (hit) s.kills+1 else s.kills)
       .with("detections", if (result == Fail and s.phase != Baseline) s.detections+1 else s.detections)
@@ -87,6 +88,8 @@ module managed_environment {
   val released = workers.exists(w => s.slot.get(w) == Done)
   val leaked = workers.exists(w => s.slot.get(w) == Leaked)
   val detected = s.kills > 0
+  val baselineFailure = not(s.passed) and s.phase == Stopping and s.slot.get(0) == Dirty
+  val baselineTimeout = not(s.passed) and s.phase == Stopping and s.slot.get(0) == Expired
   // A failed preparation still owes a destroy. Count reservations from
   // the hook ledger independently of the slots that gate global drain.
   val active = workers.filter(w => busy(s.slot.get(w))).size()
@@ -99,7 +102,9 @@ module managed_environment {
   val Safety = all {
     not(s.stale), s.kills == s.detections,
     outstanding == active + waiting,
-    s.phase == Baseline implies (s.slot.get(1) == Unused and s.kills == 0),
+    s.phase == Baseline implies not(s.passed),
+    s.phase == Testing implies s.passed,
+    not(s.passed) implies (s.slot.get(1) == Unused and s.kills == 0),
     (s.errors > 0 or quarantined) implies Set(Stopping, Drained).contains(s.phase),
     s.phase == Drained implies quiet,
     leaked implies s.errors > 0,
@@ -123,6 +128,17 @@ module managed_environment {
     else if (s.slot.get(0) == Resetting) prepared(0, true, true)
     else reserve(0)
 
+  // A failed baseline goes directly to finalization. Its handle is
+  // still allocated even though no mutant has been admitted.
+  action stopBaseline(result: Result): bool =
+    if (started) finish(0, result)
+    else if (s.phase == Baseline) baselineStep
+    else if (s.phase == Stopping) drain
+    else if (canDestroy(s, 0)) destroy(0)
+    else disposed(0, true)
+  action baselineFailureStep = stopBaseline(Fail)
+  action baselineTimeoutStep = stopBaseline(Timeout)
+
   // Fail reset while the other worker is still running. Both handles
   // remain owed until the peer is reaped and the shared gate drains.
   action peerFailureStep =
@@ -144,8 +160,7 @@ module managed_environment {
 
   action advance(w: int): bool = any {
     reserve(w), prepared(w, true, false), prepared(w, false, false), prepared(w, true, false), launch(w),
-    finish(w, Pass), all { s.phase == Testing, finish(w, Fail) },
-    all { s.phase == Testing, finish(w, Timeout) },
+    finish(w, Pass), finish(w, Fail), finish(w, Timeout),
     reap(w), destroy(w), disposed(w, true), disposed(w, false)
   }
   action step = any { advance(0), advance(1), advance(0), advance(1), advance(0), advance(1), stop, drain }

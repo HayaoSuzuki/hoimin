@@ -21,7 +21,9 @@ def schedules : List Case := [
   ⟨"reset", [finish (base ++ [.reset, .failed])]⟩,
   ⟨"hookTimeout", [finish (base ++ [.reset, .failed])]⟩,
   ⟨"destroy", [normal ++ [.destroy, .leak]]⟩,
-  ⟨"cancel", [finish (base ++ [.reset, .reaped])]⟩]
+  ⟨"cancel", [finish (base ++ [.reset, .reaped])]⟩,
+  ⟨"baselineFailure", [finish [.create, .seeded, .launch, .kill]]⟩,
+  ⟨"baselineTimeout", [finish [.create, .seeded, .launch, .timeout]]⟩]
 
 def gate : Event → Gate
   | .reaped => .closed
@@ -48,8 +50,10 @@ def observations (worker : Nat) (es : List Event) : List (List String) := Id.run
 
 def expected (c : Case) : Json := Id.run do
   let es := c.workers.flatten
+  let baseline := es.find? fun e => [.pass, .kill, .timeout].contains e
   let code : Nat := if es.contains .reaped then 130
     else if es.contains .failed || es.contains .leak then 2
+    else if baseline == some .kill || baseline == some .timeout then 3
     else if es.contains .timeout then 4 else 0
   let results := es.filterMap fun e => match e with
     | .pass => some "survived" | .kill => some "killed"
@@ -65,6 +69,24 @@ def expected (c : Case) : Json := Id.run do
     ("results", toJson statuses)]
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
+
+-- Validate a serial interleaving of every per-handle fixture. A failed
+-- baseline or preparation has already stopped the scheduler.
+private def validSession (c : Case) : Bool := Id.run do
+  let n := c.workers.length
+  let commands := c.workers.zipIdx.flatMap fun (es, i) =>
+    es.map (Pool.Command.worker i)
+  let atGate := fun g => commands.filter fun cmd => match cmd with
+    | .worker _ e => gate e == g
+    | _ => false
+  let some active := Pool.Session.run n {} (atGate .accepting) | return false
+  let stop := if active.pool.gate == .accepting then [Pool.Command.stop] else []
+  let some done := Pool.Session.run n active
+    (stop ++ atGate .closed ++ [.drain true true] ++ atGate .drained)
+    | return false
+  let exits := c.workers.flatten.filter fun e => [.pass, .kill, .timeout].contains e
+  return done.kills == (exits.drop 1).count .kill &&
+    (List.range n).all fun i => [Slot.done, .leaked].contains (done.pool.slots i)
 
 def inputCorpus : String := Id.run do
   let mut rows := []
@@ -110,7 +132,7 @@ def sensitivity : Bool :=
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
-  schedules.all (fun c => c.workers.all fun es =>
+  schedules.all validSession && schedules.all (fun c => c.workers.all fun es =>
     replay es == some (if es.contains .leak then Slot.leaked else .done)) &&
   (replay (base ++ [.launch])).isNone &&
   (replay (base ++ reuse .timeout ++ [.launch])).isNone &&

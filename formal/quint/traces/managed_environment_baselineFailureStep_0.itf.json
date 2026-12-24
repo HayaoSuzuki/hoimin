@@ -1,0 +1,859 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Baseline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Baseline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Baseline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              true
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Ready",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Baseline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Running",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Dirty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Dirty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Destroying",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "detections": {
+          "#bigint": "0"
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "passed": false,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Done",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -1221,6 +1221,7 @@ jobs:
             HoiminOracle.DatabaseIsolationModel
             HoiminOracle.ManagedEnvironmentModel
             HoiminOracle.ManagedEnvironmentPool
+            HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel

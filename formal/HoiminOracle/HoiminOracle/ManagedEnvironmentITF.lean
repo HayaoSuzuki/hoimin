@@ -1,4 +1,4 @@
-import HoiminOracle.ManagedEnvironmentPool
+import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentTrace
 
 namespace HoiminOracle.ManagedEnvironment.Pool.ITF
@@ -6,15 +6,10 @@ namespace HoiminOracle.ManagedEnvironment.Pool.ITF
 open Lean (Json toJson)
 open TransitionTrace
 
--- The shared gate abstracts over the baseline and ordinary test phases.
--- Keep the additional Quint observations here, outside the safety proof.
-private structure Snapshot where
-  pool : State := {}
-  baseline : Bool := true
+private structure Snapshot extends Session.Model where
   seeded : Nat → Bool := fun _ => false
   expired : Nat → Bool := fun _ => false
   errors : Nat := 0
-  kills : Nat := 0
 
 private def commands : List Command :=
   [.stop, .drain true true] ++ [0, 1].flatMap fun i =>
@@ -22,28 +17,20 @@ private def commands : List Command :=
       .reaped, .destroy, .removed, .leak].map (Command.worker i)
 
 private def advance (s : Snapshot) (c : Command) : Option Snapshot := do
-  let pool ← next 2 s.pool c
+  let session ← Session.next 2 s.toModel c
   match c with
-  | .stop | .drain .. => return { s with pool }
+  | .stop | .drain .. => return { s with toModel := session }
   | .worker w e =>
-    -- Restrict the local relation to managed_environment.step. Shutdown
-    -- records interrupted work by reap. Only Pass completes its baseline.
-    if s.pool.gate == .accepting then
-      guard (!s.baseline || (w == 0 && e != .kill && e != .timeout))
-    else
-      guard (e == .reaped || e == .destroy || e == .removed || e == .leak)
     return {
-      pool
-      baseline := s.baseline && e != .pass
+      toModel := session
       seeded := fun i => if i != w then s.seeded i else
         e == .seeded || (s.seeded i && e != .launch)
       expired := fun i => if i == w then e == .timeout else s.expired i
-      errors := s.errors + if e == .failed || e == .leak then 1 else 0
-      kills := s.kills + if e == .kill then 1 else 0 }
+      errors := s.errors + if e == .failed || e == .leak then 1 else 0 }
 
 private def phase (s : Snapshot) : String :=
   match s.pool.gate with
-  | .accepting => if s.baseline then "Baseline" else "Testing"
+  | .accepting => if s.passed then "Testing" else "Baseline"
   | .closed => "Stopping"
   | .drained => "Drained"
 
@@ -60,7 +47,8 @@ private def pairMap (f : Nat → Json) : Json :=
 private def row (index : Nat) (s : Snapshot) : Json :=
   let slot := s.pool.slots
   let fields := Json.mkObj [
-    ("phase", tag (phase s)), ("slot", pairMap fun i => tag (slotName (s.expired i) (slot i))),
+    ("phase", tag (phase s)), ("passed", toJson s.passed),
+    ("slot", pairMap fun i => tag (slotName (s.expired i) (slot i))),
     ("seeded", pairMap fun i => toJson (s.seeded i)),
     ("creates", pairMap fun i => number (allocated (slot i))),
     ("destroys", pairMap fun i => number (destroyed (slot i))),
@@ -77,7 +65,16 @@ private def peerFailure : List Command :=
    .worker 0 .failed, .worker 1 .reaped, .drain true true,
    .worker 0 .destroy, .worker 1 .destroy, .worker 1 .leak, .worker 0 .removed]
 
+private def stoppedBaseline (exit : Event) : List Command :=
+  [.worker 0 .create, .worker 0 .seeded, .worker 0 .launch, .worker 0 exit,
+   .drain true true, .worker 0 .destroy, .worker 0 .removed]
+
 def sensitivity : Bool :=
+  ([Event.kill, .timeout].all fun exit =>
+    trace.detects (stoppedBaseline exit) 2 fun _ c t =>
+      if c == .worker 0 exit then some { t with kills := 1 }
+      else if c == .drain true true then some { t with passed := true }
+      else none) &&
   trace.detects peerFailure 3 fun s c t =>
     match c with
     | .worker 1 .reaped => some { s with pool := { s.pool with gate := .drained } }
@@ -86,6 +83,7 @@ def sensitivity : Bool :=
     | _ => none
 
 def check (dir : System.FilePath) : IO UInt32 :=
-  trace.check dir "managed_environment" [("peerFailureStep_0", peerFailure)]
+  trace.check dir "managed_environment" [("peerFailureStep_0", peerFailure),
+    ("baselineFailureStep_0", stoppedBaseline .kill), ("baselineTimeoutStep_0", stoppedBaseline .timeout)]
 
 end HoiminOracle.ManagedEnvironment.Pool.ITF

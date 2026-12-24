@@ -3302,7 +3302,7 @@ MODELS = (
         "managed_environment.qnt",
         "managed_environment",
         "managed_environment",
-        scenarios=("peerFailureStep",),
+        scenarios=("peerFailureStep", "baselineFailureStep", "baselineTimeoutStep"),
         scenario_steps=15,
         simulation_only=True,
         simulation_mutant_step="skipBaselineResetStep",
