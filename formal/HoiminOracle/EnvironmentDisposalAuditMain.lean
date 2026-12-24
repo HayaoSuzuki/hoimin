@@ -1,5 +1,6 @@
 import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.EnvironmentHandoff
+import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
 
 open Lean HoiminOracle.EnvironmentDisposal
@@ -260,13 +261,23 @@ def deferralRow (a b cleaned : Bool) : Json :=
     ("inner", toJson a), ("outer", toJson b), ("cleaned", toJson cleaned),
     ("deferrals", toJson (observeClose a cleaned b))]
 
+def pipeResults (a b : Bool) : List String :=
+  [a,b].map fun joined =>
+    ((Cleanup.receipt (.exit 75) (Cleanup.heldPipes joined)).map
+      (fun o => report (.terminal o))).getD "output_error"
+
+def collectorPair (a b : Bool) : Json :=
+  let ds := [Cleanup.heldPipes a, Cleanup.heldPipes b]
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("collectors", toJson [a,b]), ("results", toJson (pipeResults a b)),
+    ("cleanup", toJson (ds.foldl HoiminOracle.ProcessOutput.Drain.record true))]
+
 def pipePair : Json :=
-  let result := fun a => ((combine (purpose a .destroy) (.exit 75) .closeTimeout).map
-    (fun o => report (.terminal o))).getD "output_error"
+  let count := fun joined => Cleanup.reasons true [Cleanup.heldPipes true, Cleanup.heldPipes joined]
   Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
-    ("deferrals", toJson (deferrals true true)),
+    ("deferrals", Json.mkObj [("clean", toJson (count true)), ("deferred", toJson (count false))]),
     ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
-    ("results", toJson [result .baseline, result .mutant])]
+    ("results", toJson (pipeResults true false))]
 
 def runCases : List (Bool × Bool × Bool × Response) :=
   observations.flatMap fun (c, a) =>
@@ -348,6 +359,7 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     hookCases.map (fun (a,h,t,o) => hookRow a h t o) ++
     routeCases.map (fun (p,r,d) => routeRow p r d) ++
     closeCases.map (fun (a,b,d) => deferralRow a b d) ++ [pipePair] ++
+    observations.map (fun (a,b) => collectorPair a b) ++
     runCases.map (fun (c,a,f,r) => runRow c a f r) ++
     boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
@@ -407,6 +419,9 @@ def sensitivity : Bool :=
   routeCases.any (fun (p,r,d) => route p r d != route p false d) &&
   routeCases.any (fun (p,r,d) => d == .unrelated && route p r d != route p r .success) &&
   closeCases.any (fun (a,b,d) => observeClose a d b != deferrals a (b && !d)) &&
+  observations.all (fun (a,b) =>
+    pipeResults a b == ["unconfirmed:exit:75:false", "unconfirmed:exit:75:false"] &&
+    Cleanup.reasons true [Cleanup.heldPipes a, Cleanup.heldPipes b] == (!a || !b).toNat) &&
   runCases.any (fun (c,a,f,r) => c && libraryError (scenario c a f r)) &&
   observations.any (fun (a,b) => deferrals a b != a.toNat + b.toNat) &&
   detects (fun s e => if e == .observe then .terminal pass else step s e) &&

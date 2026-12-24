@@ -147,6 +147,12 @@ module environment_disposal_test {
     .expect(routes(true, false, true) == (false, true, false))
     .expect(routes(true, false, false) == (false, false, true))
     .expect(routes(false, false, true) == (false, false, false))
+  run pipePairTest = init.then(start).then(launch(0)).then(launch(1))
+    .then(incompleteHook(0, Failed)).then(incompleteHook(1, Failed)).then(observe(false))
+    .expect(bothIncomplete and Safety and issues == Set((0, Incomplete), (1, Incomplete)))
+    .expect(canRemove(workers, workers, false) and not(canRemove(Set(1), workers, false)))
+    .expect(collectorSafe(false) and not(collectorSafe(true)))
+
   run acknowledgementTest = init
     .expect(deliverySafe(false, false))
     .expect(not(deliverySafe(false, true)))

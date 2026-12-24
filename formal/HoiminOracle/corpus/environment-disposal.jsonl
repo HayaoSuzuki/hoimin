@@ -187,7 +187,11 @@
 {"cleaned":false,"deferrals":1,"inner":true,"mode":"internal-fixture","outer":true,"schema":2}
 {"cleaned":true,"deferrals":0,"inner":false,"mode":"internal-fixture","outer":false,"schema":2}
 {"cleaned":true,"deferrals":1,"inner":false,"mode":"internal-fixture","outer":true,"schema":2}
-{"deferrals":1,"exit":2,"hooks":["exit:75","exit:75"],"mode":"strict","portablePipes":true,"results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
+{"deferrals":{"clean":0,"deferred":1},"exit":2,"hooks":["exit:75","exit:75"],"mode":"strict","portablePipes":true,"results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
+{"cleanup":false,"collectors":[false,false],"mode":"internal-fixture","results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
+{"cleanup":false,"collectors":[false,true],"mode":"internal-fixture","results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
+{"cleanup":false,"collectors":[true,false],"mode":"internal-fixture","results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
+{"cleanup":true,"collectors":[true,true],"mode":"internal-fixture","results":["unconfirmed:exit:75:false","unconfirmed:exit:75:false"],"schema":2}
 {"archive":false,"cancel":false,"destroy":0,"exit":0,"finalization":"shell","libraryError":false,"mode":"internal-fixture","retained":false,"schema":2,"writer":"success","writes":0}
 {"archive":false,"cancel":false,"destroy":75,"exit":2,"finalization":"shell","libraryError":false,"mode":"internal-fixture","retained":false,"schema":2,"writer":"success","writes":1}
 {"archive":false,"cancel":false,"destroy":75,"exit":2,"finalization":"shell","libraryError":true,"mode":"internal-fixture","retained":true,"schema":2,"writer":"write_error","writes":1}

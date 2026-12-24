@@ -95,6 +95,10 @@ reject premature transfer, an unused second worker in the two-ID batch
 and a cutoff that consumes the abstract destroy. The
 [Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
 also covers empty batches and gaps in the worker numbering.
+The `pipePairTest` checks that identical incomplete receipts can accompany
+different workspace cleanup decisions. It compares the join of each
+output collector independently of the pipe timeout. See the
+[paired collector checks](../../docs/development/work/database-isolation/README.md#pipe-timeout-and-workspace-cleanup).
 The `pollStep` schedule samples the registry while a competing shutdown
 call waits for the lock. `Awaiting` covers registration through publication.
 `Unknown` records a lost receipt after launch. A poll updates only the

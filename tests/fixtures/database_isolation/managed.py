@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from probe import wait_for
 from replay import CORPUS, invocation, plan, postgres, require
@@ -143,6 +144,8 @@ def replay(binary, schedule, directory, container, disposal=None):
             receipt,
         )
     if disposal:
+        if disposal.get("portablePipes"):
+            check_cleanup(summary, roots, disposal, stderr)
         return check_display(directory, disposal, stderr)
     if process.returncode == 2:
         phase = "reset" if case == "hookTimeout" else case
@@ -156,9 +159,46 @@ def replay(binary, schedule, directory, container, disposal=None):
     print(case, calls, list(results.values()), process.returncode, flush=True)
 
 
+def check_cleanup(
+    summary: dict[str, Any], roots: set[str], disposal: dict[str, Any], stderr: bytes
+) -> None:
+    # A pipe timeout does not reveal whether the output collector joined.
+    # Compare the summary with the actual directories before checking stderr.
+    (execution,) = [
+        row for row in summary["disk"]["cleanup"] if row["root_id"] == "execution"
+    ]
+    status = execution["status"]
+    require(status in ("deferred", "clean"), execution)
+    paths = [Path(root) for root in roots]
+    require(len(paths) == len(disposal["results"]), paths)
+    remaining = execution["remaining_root"]
+    if status == "deferred":
+        require(remaining and execution["removed_entries"] == 0, execution)
+        require(
+            all(p.is_dir() and p.is_relative_to(remaining) for p in paths),
+            (execution, paths),
+        )
+    else:
+        require(remaining is None and execution["removed_entries"] > 0, execution)
+        require(not any(p.exists() for p in paths), (execution, paths))
+
+    count = disposal["deferrals"][status]
+    diagnostics = list(map(json.loads, stderr.splitlines()))
+    deferred = [e for e in diagnostics if e["code"] == "workspace.cleanup.deferred"]
+    failures = [e for e in diagnostics if e["code"] == "run.finalization.failed"]
+    require(len(deferred) == len(failures) == count, (execution, stderr))
+    require(all(e["level"] == "error" for e in deferred + failures), stderr)
+    if count:
+        require(
+            failures[0]["message"]
+            == f"workspace.cleanup.deferred: {deferred[0]['message']}",
+            stderr,
+        )
+
+
 def check_display(directory, disposal, stderr):
-    # Only this presentation check depends on the wording. Compare both
-    # worker orders without inferring the semantic result from the message.
+    # Compare both worker orders without inferring the semantic result
+    # from the message.
     templates = {
         "unconfirmed:exit:75:false": "environment.destroy: {} unconfirmed (Exit(75), output CloseTimedOut)",
         "failed:75": "environment.destroy for {}: Exit(75), output Complete",
@@ -172,18 +212,12 @@ def check_display(directory, disposal, stderr):
     ]
     diagnostics = list(map(json.loads, stderr.splitlines()))
     if disposal.get("portablePipes"):
-        require(
-            any(e["code"] == "workspace.cleanup.deferred" for e in diagnostics), stderr
-        )
-        failures = [
-            e["message"] for e in diagnostics if e["code"] == "run.finalization.failed"
-        ]
-        require(
-            sum(m.count("workspace.cleanup.deferred") for m in failures)
-            == disposal["deferrals"],
-            stderr,
-        )
-        require(all(name not in m for m in failures for name in ids), stderr)
+        for event in diagnostics:
+            if event["code"] == "run.finalization.failed":
+                require(all(name not in event["message"] for name in ids), stderr)
+                require(
+                    event["message"].count("workspace.cleanup.deferred") == 1, stderr
+                )
     messages = [
         event["message"]
         for event in diagnostics

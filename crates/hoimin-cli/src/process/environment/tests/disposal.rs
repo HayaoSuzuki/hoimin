@@ -548,6 +548,71 @@ async fn replay(case: &Case) {
     }
 }
 
+// Hold both pipes past the same deadline in all four cases. Only the
+// collector joins vary. Later joins cannot restore missing evidence.
+#[tokio::test(start_paused = true)]
+async fn paired_collectors_match_lean() {
+    use crate::process::{
+        CompletionGuard, await_output, combine_process_and_output,
+        tests::{drain_task, output_ref},
+    };
+
+    let mut seen = Vec::new();
+    for line in CORPUS.lines() {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let Some(pair) = row.get("collectors") else {
+            continue;
+        };
+        assert_eq!(row["mode"], "internal-fixture");
+        let joins: [bool; 2] = serde_json::from_value(pair.clone()).unwrap();
+        seen.push(joins);
+        let (_temp, handler, _) = setup();
+        for (index, joined) in joins.into_iter().enumerate() {
+            let guard =
+                CompletionGuard::enter(&handler.active_output_drains, &handler.output_drain_failed);
+            let kind = if joined {
+                "complete"
+            } else {
+                "close_timed_out"
+            };
+            let collector = drain_task("collector", kind, output_ref());
+            while joined && !collector.is_finished() {
+                tokio::task::yield_now().await;
+            }
+            let outcome = await_output(
+                EffectId(1),
+                drain_task("stdout", "close_timed_out", ()),
+                drain_task("stderr", "close_timed_out", ()),
+                collector,
+                Instant::now() + BUDGET,
+                None,
+            )
+            .await;
+            assert_eq!(outcome.quiescent, joined);
+            let (exit, _, output) = combine_process_and_output(
+                Ok(ProcessTermination::Exit(75)),
+                outcome.finish(guard),
+                &ExecutionContext::EnvironmentHook,
+                output_ref(),
+            )
+            .unwrap();
+            let issue = DisposalIssue::from_receipt(exit, output);
+            assert_eq!(row["results"][index], status(issue.as_ref()));
+        }
+        let report = handler.drain_for_shutdown(BUDGET).await;
+        assert!(report.all_reaped);
+        assert_eq!(row["cleanup"], report.output_drains_joined);
+        assert_eq!(
+            row["cleanup"],
+            crate::shell::drain_cleanup_admitted(&report, true, true)
+        );
+    }
+    assert_eq!(
+        seen,
+        [[false, false], [false, true], [true, false], [true, true]]
+    );
+}
+
 fn termination_for(row: &serde_json::Value) -> ProcessTermination {
     use ProcessTermination::{Cancelled, Exit, OutOfMemory, ProcessLimit, Timeout};
     [
@@ -706,6 +771,7 @@ async fn shutdown_matches_lean() {
         }
         assert_eq!(mode, "internal-fixture");
         if fields.contains_key("origin")
+            || fields.contains_key("collectors")
             || fields.contains_key("route")
             || fields.contains_key("deferrals")
             || fields.contains_key("finalization")

@@ -157,6 +157,17 @@ module environment_disposal {
     val done = settle(sent, if (delivered) id else 0, false)
     (done.effect == 1 and not(done.held), done.effect == 2 and not(done.held), done.held)
   }
+  // Pipe timeout makes the receipt incomplete even when the collector
+  // joined. Workspace cleanup needs every collector's join evidence.
+  pure def canRemove(joined: Set[int], incomplete: Set[int], inferFromOutput: bool): bool =
+    workers.fold(true, (ok, w) => ok and
+      (if (inferFromOutput) not(incomplete.contains(w)) else joined.contains(w)))
+  pure def collectorSafe(inferFromOutput: bool): bool =
+    workers.powerset().forall(joined => workers.powerset().forall(incomplete => {
+      val possible = workers.forall(w => joined.contains(w) or incomplete.contains(w))
+      possible implies (canRemove(joined, incomplete, inferFromOutput) iff joined == workers)
+    }))
+
   pure def uniqueReason(duplicate: bool): bool =
     Set(true, false).forall(a => Set(true, false).forall(b =>
       (if (a) 1 else 0) + (if (b and (not(a) or duplicate)) 1 else 0)

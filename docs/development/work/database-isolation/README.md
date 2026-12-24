@@ -433,7 +433,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 42 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 43 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 156 transitions across four sampled traces and four 15-step schedules. It checks all fields against 24 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -696,6 +696,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
 cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization fingerprint_inputs::tests
+cargo test --locked -p hoimin-cli --lib -- process::tests::output_join_evidence_matches_lean --exact
 ```
 
 For `environment_selection`, Quint passed eleven scenarios and 5,000 samples.
@@ -798,14 +799,15 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 334 rows. The 271 cases beyond the 63 per-ID rows cover the following checks.
+now has 338 rows. The 275 cases beyond the 63 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
 | 108 | Two origins × three phases × six terminations × three output outcomes. The Rust adapter checks command selection, admission and diagnostics as well as process evidence. Before repair, 18 baseline cases lost the known termination. All now match. |
 | 12 | Both paths cover an empty batch, success, write and flush errors, loss of the waiter and an unrelated acknowledgement. |
 | 6 | Inner and outer observations of a shared deferral contribute at most one reason. Two cases check a later observation after successful delivery-root removal. |
-| 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace remains deferred. |
+| 1 | Two real destroy hooks exit 75. Short-lived children hold both pipes past the output grace. The macOS CLI reports both IDs with `Exit(75)` and `CloseTimedOut` in one `environment.destroy` diagnostic. The workspace evidence determines the expected deferral count. |
+| 4 | With both pipes held, the internal fixture crosses both collector outcomes for each worker. Only two confirmed joins admit workspace cleanup. |
 | 16 | Unix shell executions vary cancellation during reset, the report destination and the destroy and diagnostic outcomes. |
 | 80 | Each combination of primary status, archive settlement and secondary failures checks the CLI status, library error and order of recovery details with and without a later machine observation. |
 | 48 | Final delivery cases vary the report failure point, archive selection, interrupt acceptance and destroy outcome. |
@@ -838,7 +840,7 @@ same quiescence failure contribute one reason to that error.
 | A failed destroy with a workspace receipt, rejected write or flush | Pending payload, dispatch, no matching receipt | `internal-fixture` injects a writer in the shell, checks the returned error and counts diagnostic writes |
 | Inner or outer dispatch, missing or unrelated receipt, repeated observations | Attempt ID, acknowledgement ID, retained payload | `internal-fixture` supplies controlled events and checks ownership in the finalizer |
 | Repeated observation of unproven quiescence | Inner and outer flags, number of reasons | `internal-fixture` checks both observations independently |
-| Two pipe holders on the portable backend | Both flags set, acknowledged outer diagnostic | `strict` compares CLI JSON lines and exit status on macOS |
+| Two pipe holders on the portable backend | Cleanup receipt or repeated deferral, with identical hook failures | `strict` compares CLI JSON lines, workspace directories and exit status on macOS |
 | Arbitrary event histories | List of dispatch and receipt events | `model-only` proves safety without a claim about real scheduling |
 
 An unavailable fixture or malformed output is an `infrastructure-error`.
@@ -851,6 +853,37 @@ workspace cleanup returned `Ok(2)` from the shell without the affected ID.
 The earlier Quint and Lean models also discarded the ID on this input.
 The pipe-holder replay observed the same quiescence reason twice in one
 `run.finalization.failed` message.
+
+#### Pipe timeout and workspace cleanup
+
+On `25be5b72` the strict replay rejected a run with both destroy errors
+and no deferral. Repeating that same schedule produced both a clean
+workspace with both directories absent and a deferred workspace with both
+directories present. The earlier oracle inferred failure to join the
+collectors from the two pipe timeouts. In `await_output`, the selected
+output error and the collector join are separate observations.
+
+The [Lean proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupEvidence.lean)
+connects `ProcessOutput.Drain` to the destroy receipt. For any list of
+drains, `no_deferral` requires intact prior evidence and every collector
+joined. This assumes the other cleanup prerequisites succeeded and the
+same evidence reached both observations. `indistinguishable` proves that
+no function of the two hook receipts alone can predict the number of
+deferrals. Quint checks all subsets of incomplete outputs and joined
+collectors for two workers. Its control infers the join from the output.
+The guarded Lean proof build took 0.67 s with peak sampled RSS of
+197,616 KiB after dependencies were built.
+
+The [Rust comparison](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs)
+holds both pipes and controls both collectors with a paused clock.
+It checks all four pairs through `await_output`, the actual issue
+classification and the shell cleanup gate. The public CLI leaves that
+scheduling choice open. Its [strict check](../../../../tests/fixtures/database_isolation/managed.py)
+requires the execution cleanup record to agree with both worker paths.
+Removal requires zero deferral diagnostics. Deferral requires an intact
+root covering both workers, no removals and one matching reason in the
+final error. Both paths still require exit 2 and both IDs in a single
+destroy diagnostic. Only the internal fixture directly observes joins.
 
 Quint now enumerates both possible dispatch IDs, a matching, unrelated or
 missing acknowledgement, and a second dispatch opportunity. Negative
