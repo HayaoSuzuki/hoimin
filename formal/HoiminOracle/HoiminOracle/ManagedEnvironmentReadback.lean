@@ -118,7 +118,7 @@ def reconstruct (a : Fin k → Nat) (p : State k) (w : Nat) : Slot :=
     if replied a p w .reusable then .resetting else .creating
   else if replied a p w .reusable then .dirty else .unused
 
-private theorem replied_iff : replied a p w r ↔ ∃ i, Reports a p w r i := by
+theorem replied_iff : replied a p w r ↔ ∃ i, Reports a p w r i := by
   simp [replied, Reports, List.any_eq_true]
 
 theorem readback (path : run a {} cs = some p) (w : Nat) :

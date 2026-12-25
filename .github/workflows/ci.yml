@@ -1251,6 +1251,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentSealed
             HoiminOracle.ManagedEnvironmentInterruption
             HoiminOracle.ManagedEnvironmentReadback
+            HoiminOracle.ManagedEnvironmentClaims
             HoiminOracle.ManagedEnvironmentContentionITF
             HoiminOracle.EnvironmentSessionHandoff
             HoiminOracle.EnvironmentProgress
