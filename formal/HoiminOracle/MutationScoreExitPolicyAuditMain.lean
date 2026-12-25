@@ -1,37 +1,11 @@
 import HoiminOracle.MutationScoreExitPolicyCases
-import Lean.Data.Json
+import HoiminOracle.MutationScoreExitPolicyJson
 
 open HoiminOracle.MutationScoreExitPolicy
 
 namespace HoiminOracle.MutationScoreExitPolicy.Executable
 
-private def statusName : Status → String
-  | .killed => "killed"
-  | .survived => "survived"
-  | .timeout => "timeout"
-  | .outOfMemory => "out_of_memory"
-  | .processLimit => "process_limit"
-  | .error => "error"
-  | .notRun => "not_run"
-
-private def statusesJson (statuses : List Status) : Lean.Json :=
-  .arr (statuses.toArray.map fun status => .str (statusName status))
-
-private def countsJson (counts : Counts) : Lean.Json := Lean.Json.mkObj [
-  ("killed", Lean.toJson counts.killed),
-  ("survived", Lean.toJson counts.survived),
-  ("timeout", Lean.toJson counts.timeout),
-  ("out_of_memory", Lean.toJson counts.outOfMemory),
-  ("process_limit", Lean.toJson counts.processLimit),
-  ("error", Lean.toJson counts.error),
-  ("not_run", Lean.toJson counts.notRun),
-  ("inconclusive", Lean.toJson (inconclusive counts)) ]
-
-private def fractionJson : Option ExactFraction → Lean.Json
-  | none => .null
-  | some score => Lean.Json.mkObj [
-      ("numerator", Lean.toJson score.numerator),
-      ("denominator", Lean.toJson score.denominator) ]
+open Wire
 
 private def policyJson (policy : ExitPolicy) : Lean.Json := Lean.Json.mkObj [
   ("infrastructure_error", Lean.toJson policy.infrastructureError),

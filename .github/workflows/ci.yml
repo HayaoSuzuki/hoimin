@@ -627,6 +627,7 @@ jobs:
             HoiminOracle.FactIndexModel
             HoiminOracle.Model
             HoiminOracle.MutationScoreExitPolicyModel
+            HoiminOracle.MutationScoreExitPolicyJson
             HoiminOracle.OutputRetentionModel
             HoiminOracle.ProcessOutputModel
             HoiminOracle.ProgressDecisionModel
