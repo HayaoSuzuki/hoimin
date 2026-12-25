@@ -1259,6 +1259,7 @@ jobs:
             HoiminOracle.EnvironmentRetryBounds
             HoiminOracle.ManagedEnvironmentBound
             HoiminOracle.ManagedEnvironmentSampling
+            HoiminOracle.ManagedEnvironmentDispatch
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF
