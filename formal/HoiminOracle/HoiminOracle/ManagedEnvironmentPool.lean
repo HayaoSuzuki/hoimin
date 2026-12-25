@@ -135,11 +135,15 @@ theorem zero_iff_quiet (h : Valid n p) : p.active = 0 ↔ Quiet n p := by
   rw [← h.1]
   simp [count, Quiet, List.countP_eq_zero]
 
-theorem drain_iff (accepted : run n {} cs = some p) (r o : Bool) :
+theorem drain_valid_iff (valid : Valid n p) (r o : Bool) :
     (next n p (.drain r o)).isSome ↔ p.gate = .closed ∧ Quiet n p ∧ r ∧ o := by
   by_cases closed : p.gate = .closed
-  · simp [next, closed, certificate, zero_iff_quiet (reachable accepted)]
+  · simp [next, closed, certificate, zero_iff_quiet valid]
   · simp [next, closed]
+
+theorem drain_iff (accepted : run n {} cs = some p) (r o : Bool) :
+    (next n p (.drain r o)).isSome ↔ p.gate = .closed ∧ Quiet n p ∧ r ∧ o :=
+  drain_valid_iff (reachable accepted) r o
 
 theorem destroy_requires_quiet_peers (accepted : run n {} cs = some p)
     (destroy : next n p (.worker w .destroy) = some q) :

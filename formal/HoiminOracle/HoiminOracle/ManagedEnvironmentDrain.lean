@@ -71,15 +71,20 @@ def authorize (n : Nat) (p : Pool.State) (r : Reads) (now deadline : Nat) : Opti
     Pool.next n p (.drain (observe r).evidence.1 (observe r).evidence.2)
   else none
 
-theorem authorize_iff (path : Pool.run n {} cs = some p) (closed : p.gate = .closed)
+theorem authorize_valid_iff (valid : Pool.Valid n p) (closed : p.gate = .closed)
     (tracked : Tracked n p r.lifecycle) (ordered : Ordered r) :
     (authorize n p r now deadline).isSome ↔ now < deadline ∧ Clear r.lifecycle := by
   by_cases funded : now < deadline
-  · rw [authorize, if_pos funded, Pool.drain_iff path]
+  · rw [authorize, if_pos funded, Pool.drain_valid_iff valid]
     have iff := evidence_iff ordered
     rw [Prod.ext_iff] at iff
     exact ⟨fun h => ⟨funded, iff.mp h.2.2⟩, fun h => ⟨closed, quiet tracked h.2, iff.mpr h.2⟩⟩
   · simp [authorize, funded]
+
+theorem authorize_iff (path : Pool.run n {} cs = some p) (closed : p.gate = .closed)
+    (tracked : Tracked n p r.lifecycle) (ordered : Ordered r) :
+    (authorize n p r now deadline).isSome ↔ now < deadline ∧ Clear r.lifecycle :=
+  authorize_valid_iff (Pool.reachable path) closed tracked ordered
 
 -- A success captures the allocated worker IDs, even when the list is
 -- empty. Only a nonempty table admits an actual batch submission.
@@ -104,11 +109,12 @@ def submits (n : Nat) (p : Pool.State) (r : Reads) (now deadline : Nat) : Bool :
   | none => false
   | some q => (Batch.next (start (ids n q).length) (.submit true)).isSome
 
-theorem submits_iff (path : Pool.run n {} cs = some p) (closed : p.gate = .closed)
-    (tracked : Tracked n p r.lifecycle) (ordered : Ordered r) :
+theorem submits_of_table
+    (h : (authorize n p r now deadline).isSome ↔ now < deadline ∧ Clear r.lifecycle)
+    (covers : ∀ {q}, authorize n p r now deadline = some q →
+      ∀ w, w < n → (w ∈ ids n q ↔ p.slots w ≠ .unused)) :
     submits n p r now deadline ↔
       now < deadline ∧ Clear r.lifecycle ∧ ∃ w, w < n ∧ p.slots w ≠ .unused := by
-  have h := authorize_iff (now := now) (deadline := deadline) path closed tracked ordered
   unfold submits
   cases ok : authorize n p r now deadline with
   | none => simp [ok] at h; simp; grind
@@ -120,9 +126,15 @@ theorem submits_iff (path : Pool.run n {} cs = some p) (closed : p.gate = .close
     · intro ne
       obtain ⟨w, mem⟩ := List.exists_mem_of_ne_nil _ ne
       have hw := List.mem_range.mp (List.mem_filter.mp mem).1
-      exact ⟨w, hw, (table path ok w hw).mp mem⟩
+      exact ⟨w, hw, (covers ok w hw).mp mem⟩
     · rintro ⟨w, hw, used⟩
-      exact List.ne_nil_of_mem ((table path ok w hw).mpr used)
+      exact List.ne_nil_of_mem ((covers ok w hw).mpr used)
+
+theorem submits_iff (path : Pool.run n {} cs = some p) (closed : p.gate = .closed)
+    (tracked : Tracked n p r.lifecycle) (ordered : Ordered r) :
+    submits n p r now deadline ↔
+      now < deadline ∧ Clear r.lifecycle ∧ ∃ w, w < n ∧ p.slots w ≠ .unused :=
+  submits_of_table (authorize_iff path closed tracked ordered) (fun ok => table path ok)
 
 -- A later wait can eliminate live tasks. It cannot repair a recorded
 -- failure. This also covers the gap after Completion.stale_reap.
