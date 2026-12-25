@@ -135,6 +135,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Report stability on infinite retries | A cutoff changes one waiting entry back to deferred, even when a later caller sees the same report | Compare the payload at every transition with sparse observations and distinguish physical settlement from lack of live work | model-only |
 | Sparse worker keys at handoff | The registry enumerates its allocated keys in worker order | Recover exactly one issuing ticket per key, characterize sufficient bounds and relate each reported issue to its original handle | model-only |
 | Multi-worker cleanup ordering | A reset cannot replace the destroy request and a clean receipt drops a row | Compare sparse workers, call order, retained payloads and filtered errors in the real pool | internal-fixture |
+| Task loss during a synchronous registration walk | Guard drop does not require the registry mutex | Compare visible issues, authority and activity after a complete walk with one abstract grant. Test the temporary zero during the walk. | model-only |
+| No callback at spawn | A shutdown runtime can discard a submitted future without polling it | Enter an already stopped host from a private test and check guard release, physical issues and later grants | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -1322,6 +1324,37 @@ a panic or poisoned lock. The guarded proof build took 2.86 s at
 694,304 KiB peak sampled RSS. The nine public results use only
 `propext` and `Quot.sound`.
 
+### Guard loss before registration finishes
+
+[The callback-loss extension](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanRegistration.lean)
+allows an already registered task to disappear while the walk still
+holds the mutex. Dropping its activity guard needs no registry write.
+The projection completes outstanding visits but retains the separate
+record of lost callbacks. `exact_iff` proves both directions for any
+pool size. Erasing visits from a completed walk yields a single grant
+and an accepted continuation with the same final state. Every accepted
+grant and continuation also has a schedule that visits all IDs before
+starting the children.
+
+In `temporary_zero`, the first task starts, loses output evidence and
+disappears. The second worker has yet to be visited. The guard count is
+zero and one command is deferred. The next visit raises the count to
+one even though further grants are blocked. Inferring stability from
+this partial registry would be incorrect. Neither the observer nor a
+new owner can enter during the walk. Six [Quint tests](../../../../formal/quint/environment_orphan_test.qnt)
+check the gap, both losses before launch, a premature loss, owner
+handoff and the difference between a protected and unprotected read.
+
+The [private Rust test](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan.rs)
+uses a retained handle to a stopped runtime. A zero budget leaves two
+deferred commands. A funded call registers both without polling either
+cleanup task. The completed call reports two awaiting receipts, both
+supervisor confirmations and a separate failure to run the close job.
+On a live runtime two further calls clear the close error, preserve both
+issues and register no more destroys. Neither child starts. This tests
+the observations after the walk. The intermediate counter and the
+post-launch loss schedule are model-only.
+
 ### Losing evidence between batches
 
 [Cleanup authorization](../../../../crates/hoimin-cli/src/process/mod.rs)
@@ -1486,7 +1519,7 @@ the two worker IDs by the observed cutoff.
 
 The [Quint model](../../../../formal/quint/environment_orphan.qnt)
 starts with two pending commands and an acquired owner. It omits
-acquisitions that could produce no grant. It passed 11 tests and
+acquisitions that could produce no grant. It passed 17 tests and
 5,000 sampled histories through 24 steps. In 663 histories a peer
 received more registrations than a task lost before launch. In 216 a
 returned command remained blocked after all tasks stopped. Both tasks
@@ -1827,6 +1860,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentOrphanSettlement
   check_isolation lake build HoiminOracle.EnvironmentOrphanStability
   check_isolation lake build HoiminOracle.EnvironmentOrphanLiveness
+  check_isolation lake build HoiminOracle.EnvironmentOrphanRegistration
   check_isolation lake build HoiminOracle.EnvironmentOrphanITF
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.EnvironmentBackendClose
