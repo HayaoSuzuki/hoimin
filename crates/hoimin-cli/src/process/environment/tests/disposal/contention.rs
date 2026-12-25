@@ -2,6 +2,7 @@
 //! lets us drop a waiter between its first poll and the owned task's entry.
 mod interruption;
 mod routing;
+mod sticky;
 
 use super::*;
 use crate::process::{ActiveCounter, ProcessStartGate};
@@ -314,8 +315,16 @@ impl Replay {
 
     async fn action(&mut self, before: &Value, after: &Value) {
         if before["sealed"] != after["sealed"] {
+            // A zero budget prevents submission but does not erase a
+            // quiet observation. A busy poll masks both failure flags.
+            let quiet = number(&before["active"]) == 0;
+            let evidence = self.handler.completion_evidence();
             let report = self.handler.drain_for_shutdown(Duration::ZERO).await;
-            assert!(!report.all_reaped);
+            assert_eq!(report.all_reaped, quiet && evidence.all_reaped);
+            assert_eq!(
+                report.output_drains_joined,
+                quiet && evidence.output_drains_joined
+            );
             let ids: Vec<_> = self.workers.iter().filter_map(|w| w.name.clone()).collect();
             assert_eq!(snapshot(&report, &ids), vec!["deferred"; ids.len()]);
             return;
@@ -380,6 +389,14 @@ impl Replay {
     }
 
     async fn finish(&self, loss: Option<&str>) {
+        if let Some(loss) = loss {
+            inject_loss(&self.handler, loss);
+        }
+        self.check_shutdown(loss != Some("lost_reap"), loss != Some("lost_output"))
+            .await;
+    }
+
+    async fn check_shutdown(&self, reaped: bool, joined: bool) {
         let mut names = Vec::new();
         for (w, log) in self.workers.iter().enumerate() {
             if let Some(name) = &log.name {
@@ -393,24 +410,17 @@ impl Replay {
                 names.push(name.clone());
             }
         }
-        if let Some(loss) = loss {
-            inject_loss(&self.handler, loss);
-        }
         for _ in 0..2 {
             let report = self.handler.drain_for_shutdown(BUDGET).await;
-            if let Some(loss) = loss {
-                assert_eq!(report.all_reaped, loss != "lost_reap");
-                assert_eq!(report.output_drains_joined, loss != "lost_output");
+            assert_eq!(report.all_reaped, reaped, "{report:?}");
+            assert_eq!(report.output_drains_joined, joined, "{report:?}");
+            if !reaped || !joined {
                 assert_eq!(snapshot(&report, &names), vec!["deferred"; names.len()]);
                 for name in &names {
                     assert_eq!(starts(self.root.path(), name), 0);
                 }
                 continue;
             }
-            assert!(
-                report.all_reaped && report.output_drains_joined,
-                "{report:?}"
-            );
             assert!(report.environment_errors.is_empty(), "{report:?}");
             for name in &names {
                 assert_eq!(starts(self.root.path(), name), 1);
