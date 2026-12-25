@@ -128,6 +128,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Selection to disposal | Project each assigned worker separately after admission | Associate the first actual issuer and the funded destroy table with one selection history, keeping other supervisor activity as additional evidence | model-only |
 | Reuse after a sticky supervisor failure | Two ordered completion loads per holder, with failures interleaved across workers | Bound later reservations per worker and track the last possible reusable reply | model-only |
 | Loss before a reset or a first create | A failed supervisor flag is independent of registry admission | Inject loss across real hook and test barriers, check child starts, later refusals and repeated shutdown | internal-fixture |
+| Missing cleanup publication | A destroy task disappears before spawn or after starting. Its waiter and the registered activity have separate lifetimes | Compare the physical receipt with retry ownership and supervisor counts. Keep startup as a separate observation | model-only |
+| Cleanup task loss while retaining the handler | The runtime owning a destroy is dropped at a controlled entry or post-reap barrier | Observe the retained issue, guard and child counts, a deferred peer, and subsequent funded drains | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -1326,7 +1328,8 @@ already retains the failure.
 | Definite rejection before spawn | `Rejected` | `rejected`, `preSpawnFailure` | Retains failure with zero launches |
 | Lost receipt after launch | `Unknown` | `lost`, `missingReceipt` | Retains uncertainty with one launch |
 
-For an initially pending pool with no work still in flight at the end,
+In the batch model without task loss, for an initially pending pool
+with no work still in flight at the end,
 `settled_rejection_iff` proves that a rejection occurred exactly when the
 ID has zero launches and one more registration than pre-spawn cutoffs.
 `rejected_suffix` proves that every accepted continuation preserves the
@@ -1347,6 +1350,73 @@ a real child exiting zero. The entry barrier detects a repeated attempt
 even if no child would write a receipt. Other supervisor errors remain
 fixture failures. A generic supervisor error alone cannot establish
 whether a child started.
+
+### When the destroy task disappears
+
+A missing publication is a fourth case in the table above. The callback
+in [Cleanup.submit](../../../../crates/hoimin-cli/src/process/mod.rs)
+owns the only path back to a pending command. If the runtime drops the
+task before that callback, the registry retains `AwaitingReceipt`.
+Its activity counter can fall to zero. This is different from dropping
+the owner that was waiting for a report. The latter leaves registration
+and publication with the supervised task.
+
+The [Lean model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphan.lean)
+records which callbacks were lost. The retry projection consumes the
+same authority as rejection before launch or receipt loss after launch.
+This choice preserves counts and grants. It never supplies a supervisor
+error or a terminal receipt to the observer. The physical issue, even
+under the same ID, does not identify the launch count. For any accepted
+continuation, that ID remains in the report, with zero new registrations
+and launches. At the point of loss its registrations equal its
+pre-spawn cutoffs plus one.
+
+`identical_reports` exhibits the same two issues before and after a
+task disappears at entry. One ID is awaiting a receipt and one is
+deferred. The first snapshot has a live registration. The second permits
+a new grant for the deferred ID alone. The original batch theorem
+`busy_iff_awaiting` applies to the retry projection. For physical
+reports, `live` requires at least one awaiting receipt whose task has
+survived. At the next grant a previously awaiting ID registers again
+exactly when its own cutoff intervened.
+
+[Settlement](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanSettlement.lean)
+distinguishes three possible outcomes after the initial drain.
+These are existence results under the funding and success assumptions
+of the retry model.
+
+| Outcome | Necessary and sufficient condition |
+| --- | --- |
+| No remaining work | The supervisor evidence is intact or no deferred command needs another grant. |
+| No deferred or awaiting reports | No remaining work is achievable and no callback has been lost. |
+| No issues at all | No remaining work is achievable and neither lost callbacks nor permanent errors must be retained. |
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan.rs)
+keeps a handler clone outside the runtime and never abandons a live
+child. It drops the first waiter and expires one command. It releases
+or interrupts the other task at a barrier. It then observes both
+guards, issues and child counts, with zero budget and across two
+funded drains. The four rows below use the same commands and normalize
+the two worker IDs by the observed cutoff.
+
+| Other task | Output evidence | Retained issue after retry | New registrations for this ID and its peer |
+| --- | --- | --- | --- |
+| Lost at entry | Intact | Awaiting receipt | 0 and 1 |
+| Released at entry after cutoff | Intact | None | 1 and 1 |
+| Lost after reap before output join | Failed | Awaiting receipt and peer deferred | 0 and 0 |
+| Released after reap | Intact | None | 0 and 1 |
+
+The [Quint model](../../../../formal/quint/environment_orphan.qnt)
+starts with two pending commands and an acquired owner. It omits
+acquisitions that could produce no grant. It passed 11 tests and
+5,000 sampled histories through 24 steps. In 663 histories a peer
+received more registrations than a task lost before launch. In 216 a
+returned command remained blocked after all tasks stopped. Both tasks
+disappeared in 878 histories. Returning authority on loss violated
+Safety. [Lean replay](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanITF.lean)
+matched all 79 transitions in four sampled and four directed histories
+and rejected six single-row alterations. This fixture keeps the registry
+in memory. It makes no claim about recovery after a process crash.
 
 ### Refreshing admission on each cleanup attempt
 
@@ -1446,7 +1516,7 @@ only the deferred command.
 | Premise | Evidence | Mode |
 | --- | --- | --- |
 | A sealed registry has an outstanding receipt | `timeout_handoff` proves a fresh acquisition is possible, immediate submission is blocked and another timeout can preserve the entire registry. | model-only |
-| An accepted history reaches a new submission | `publication_before_submit` requires a publication for every previously outstanding ID. A launch alone leaves its receipt pending. | model-only |
+| An accepted history without task loss reaches a new submission | `publication_before_submit` requires a publication for every previously outstanding ID. A launch alone leaves its receipt pending. | model-only |
 | First submission after an owner timeout | `handoff_retry_iff` proves that an ID awaiting a receipt at timeout registers again exactly when its own cutoff occurred in the intervening history. | model-only |
 | Task paused before the deadline check | `handoff_entry` completes one identical hook, holds its peer through both deadlines, then observes `deferred` and one retry for the held ID. | internal-fixture |
 | Task paused after reap | `handoff_join` retains a rejected peer and awaits output join. The held ID publishes its original exit with no retry. | internal-fixture |
@@ -1541,6 +1611,11 @@ repository root. Use the same resource guard as CI for Lean.
 (
   cd formal/quint
   q=node_modules/.bin/quint
+  "$q" typecheck environment_orphan.qnt
+  "$q" test environment_orphan_test.qnt --backend=typescript --seed=1172
+  "$q" run environment_orphan.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses missing blocked idleMissing retryPeer doubleLoss finalReports recovered
   "$q" typecheck environment_disposal.qnt
   "$q" test environment_disposal_test.qnt --backend=typescript
   for steps in 24 32; do
@@ -1587,7 +1662,7 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_sticky","environment_disposal")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_sticky","environment_orphan","environment_disposal")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
@@ -1609,6 +1684,9 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build HoiminOracle.EnvironmentLiveness
   check_isolation lake build HoiminOracle.EnvironmentReachability
+  check_isolation lake build HoiminOracle.EnvironmentOrphan
+  check_isolation lake build HoiminOracle.EnvironmentOrphanSettlement
+  check_isolation lake build HoiminOracle.EnvironmentOrphanITF
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
