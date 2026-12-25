@@ -452,6 +452,7 @@ import HoiminOracle.ManagedEnvironmentSparseHandoff
 import HoiminOracle.ManagedEnvironmentSparseCases
 import HoiminOracle.EnvironmentOrphanStability
 import HoiminOracle.EnvironmentOrphanLiveness
+import HoiminOracle.EnvironmentOrphanRegistration
 import HoiminOracle.EnvironmentBackendClose
 import HoiminOracle.EnvironmentOrphanITF
 import HoiminOracle.EnvironmentBackendITF

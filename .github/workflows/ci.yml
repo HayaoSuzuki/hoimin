@@ -1275,6 +1275,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentSparseCases
             HoiminOracle.EnvironmentOrphanStability
             HoiminOracle.EnvironmentOrphanLiveness
+            HoiminOracle.EnvironmentOrphanRegistration
             HoiminOracle.EnvironmentBackendClose
             HoiminOracle.EnvironmentOrphanITF
             HoiminOracle.EnvironmentBackendITF
