@@ -70,7 +70,7 @@ theorem readback (p : DatabaseIsolation.Pool) (i writer code : Nat)
   rw [DatabaseIsolation.frame i _ _ privateCells]
   have eq := observed valid move writer commit
   simp only [read, clean, Receipt.mk.injEq] at eq
-  simp [replace, DatabaseIsolation.verdict, read, clean, eq]
+  simp [replace, DatabaseIsolation.verdict, DatabaseIsolation.probeCode, read, clean, eq]
 
 -- Consume exactly one writer label for each launch, including writes
 -- before a timeout. No preparation step or destroy consumes a label.

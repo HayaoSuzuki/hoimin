@@ -6,11 +6,126 @@ import unittest
 from pathlib import Path
 
 from managed import CORPUS, check_display, check_receipts
+from replay import check_counts, check_report
 
 
 def corpus(name):
     rows = CORPUS.with_name(f"{name}.jsonl").read_text().splitlines()
     return [r for r in map(json.loads, rows) if r["mode"] == "strict"]
+
+
+class RunEvidence(unittest.TestCase):
+    def setUp(self):
+        cases = corpus("database-isolation")
+        self.schedule = next(c for c in cases if c["id"] == "parallel")
+        self.ids = [None, "left", "right"]
+        self.statuses = ["survived", "killed"]
+        self.codes = [0, 0, 1]
+
+    def stream(self, starts, finishes):
+        events = [
+            {"kind": "run_started"},
+            {"kind": "baseline_finished", "termination": {"Exit": 0}},
+        ]
+        for i in starts:
+            events.append(
+                {
+                    "kind": "mutant_started",
+                    "mutant_id": self.ids[i],
+                    "mutant_sequence": i,
+                }
+            )
+        for i in finishes:
+            events.append(
+                {
+                    "kind": "mutant_finished",
+                    "candidate": {"id": self.ids[i], "sequence": i},
+                    "outcome": {
+                        "executed": {
+                            "termination": {"Exit": self.codes[i]},
+                            "output_state": "complete",
+                        }
+                    },
+                    "status": self.statuses[i - 1],
+                }
+            )
+        events.append(
+            {
+                "kind": "run_finished",
+                "counts": {**self.schedule["counts"], "score": 0.5},
+            }
+        )
+        return [dict(e, run_id="run", sequence=2 * i) for i, e in enumerate(events, 1)]
+
+    def compare(self, events):
+        return check_report(events, self.ids, self.schedule, self.statuses, self.codes)
+
+    def test_independent_announcement_and_return_order(self):
+        for starts in [(1, 2), (2, 1)]:
+            for finishes in [(1, 2), (2, 1)]:
+                with self.subTest(starts=starts, finishes=finishes):
+                    self.assertEqual(
+                        self.compare(self.stream(starts, finishes)),
+                        {"left": "survived", "right": "killed"},
+                    )
+
+    def test_summary_only_mutation(self):
+        for key, value in [
+            ("score", 1.0),
+            ("score", None),
+            ("killed", 2),
+            ("inconclusive", 1),
+            ("survived", True),
+        ]:
+            with self.subTest(key=key):
+                events = self.stream([1, 2], [2, 1])
+                events[-1]["counts"][key] = value
+                with self.assertRaisesRegex(RuntimeError, "run counts"):
+                    self.compare(events)
+
+    def test_bad_pairings_with_the_same_status_totals(self):
+        for index, patch in [
+            (1, {"termination": "Timeout"}),
+            (2, {"mutant_sequence": 2}),
+            (3, {"run_id": "other"}),
+            (4, {"sequence": 6}),
+            (4, {"candidate": {"id": "left", "sequence": 2}}),
+            (
+                5,
+                {
+                    "outcome": {
+                        "executed": {
+                            "termination": {"Exit": 75},
+                            "output_state": "complete",
+                        }
+                    }
+                },
+            ),
+            (
+                5,
+                {
+                    "outcome": {
+                        "executed": {
+                            "termination": {"Exit": 1},
+                            "output_state": "close_timed_out",
+                        }
+                    }
+                },
+            ),
+        ]:
+            with self.subTest(index=index, patch=patch):
+                events = self.stream([1, 2], [1, 2])
+                events[index].update(patch)
+                with self.assertRaises(RuntimeError):
+                    self.compare(events)
+
+    def test_timeout_excluded_from_denominator(self):
+        case = next(c for c in corpus("database-isolation") if c["id"] == "timeout")
+        counts = {**case["counts"], "score": 1.0}
+        check_counts(counts, case["counts"])
+        for bad in [0.5, True]:
+            with self.assertRaisesRegex(RuntimeError, "score|run counts"):
+                check_counts({**counts, "score": bad}, case["counts"])
 
 
 class ManagedEvidence(unittest.TestCase):

@@ -94,10 +94,86 @@ def plan(binary, directory, case, jobs, hooks=None):
     manifest = directory / "plan.json"
     manifest.write_bytes(plan)
     candidates = sorted(json.loads(plan)["candidates"], key=lambda c: c["line"])
-    require([c["line"] for c in candidates] == [2, 3], candidates)
+    require(
+        [(c["line"], c["sequence"]) for c in candidates] == [(2, 1), (3, 2)], candidates
+    )
     ids = [None, *(c["id"] for c in candidates)]
     require(len(set(ids)) == 3, ids)
     return root, manifest, ids
+
+
+def receipt_names(directory):
+    return {p.name for p in directory.glob("*.json") if p.stem.isdecimal()}
+
+
+def check_counts(actual, expected):
+    # All scores in these two-candidate fixtures have denominator 1 or 2.
+    # Compare the exact ratio and distinguish an absent score from zero.
+    counts = dict(actual)
+    score = counts.pop("score")
+    if score is not None:
+        require(type(score) in (int, float), ("score", score))
+        numerator, denominator = score.as_integer_ratio()
+        score = {"numerator": numerator, "denominator": denominator}
+    require(
+        all(type(n) is int for n in counts.values())
+        and {**counts, "score": score} == expected,
+        ("run counts", actual, expected),
+    )
+
+
+def check_report(events, ids, schedule, statuses, codes):
+    # Diagnostics on stderr can leave gaps in the stdout sequence.
+    run_id = events[-1]["run_id"]
+    require(
+        events[0]["kind"] == "run_started"
+        and events[-1]["kind"] == "run_finished"
+        and not any(e["kind"] in ("run_started", "run_finished") for e in events[1:-1])
+        and all(e["run_id"] == run_id for e in events)
+        and all(a["sequence"] < b["sequence"] for a, b in zip(events, events[1:])),
+        ("run identity or sequence", events),
+    )
+    check_counts(events[-1]["counts"], schedule["counts"])
+    baseline = [e for e in events if e["kind"] == "baseline_finished"]
+    require(len(baseline) == int(bool(codes)), ("baseline count", baseline, codes))
+    if codes:
+        result = (
+            "Timeout" if schedule["id"] == "baselineTimeout" else {"Exit": codes[0]}
+        )
+        require(baseline[0]["termination"] == result, ("baseline", baseline, result))
+    # Parallel workers may announce their candidates in either order.
+    started = sorted(
+        (e for e in events if e["kind"] == "mutant_started"),
+        key=lambda e: e["mutant_sequence"],
+    )
+    finished = [e for e in events if e["kind"] == "mutant_finished"]
+    selected = ids[1 : 1 + len(statuses)]
+    require(
+        len(finished) == len(statuses)
+        and [e["mutant_id"] for e in started] == selected
+        and {e["candidate"]["id"] for e in finished} == set(selected),
+        ("candidate coverage", started, finished, selected),
+    )
+    by_id = {e["candidate"]["id"]: e for e in finished}
+    for i, (start, status) in enumerate(zip(started, statuses, strict=True), 1):
+        event = by_id[start["mutant_id"]]
+        require(
+            baseline
+            and baseline[0]["sequence"] < start["sequence"] < event["sequence"]
+            and start["mutant_sequence"] == event["candidate"]["sequence"] == i
+            and event["status"] == status,
+            ("candidate result", start, event, status),
+        )
+        if status == "not_run":
+            require(event["outcome"] == "not_run", event)
+        else:
+            termination = "Timeout" if status == "timeout" else {"Exit": codes[i]}
+            require(
+                event["outcome"]["executed"]["termination"] == termination
+                and event["outcome"]["executed"]["output_state"] == "complete",
+                ("termination", event, termination),
+            )
+    return {candidate: event["status"] for candidate, event in by_id.items()}
 
 
 def replay(binary, schedule, directory, container):
@@ -133,34 +209,32 @@ def replay(binary, schedule, directory, container):
         and summary["complete"] == (result.returncode == 0),
         summary,
     )
-    (baseline,) = [e for e in events if e["kind"] == "baseline_finished"]
-    require(baseline["termination"] == {"Exit": 0}, baseline)
-    require(all(e["run_id"] == baseline["run_id"] for e in events), "mixed runs")
-    finished = [e for e in events if e["kind"] == "mutant_finished"]
-    mutants = {e["candidate"]["id"]: e for e in finished}
-    require(len(finished) == 2 and set(mutants) == set(ids[1:]), finished)
+    expected = schedule["observations"]
+    results = check_report(
+        events,
+        ids,
+        schedule,
+        [row["status"] for row in expected[1:]],
+        [row["code"] for row in expected],
+    )
+    names = receipt_names(directory)
+    require(
+        names == {f"{i}.json" for i in range(1, len(ids) + 1)},
+        ("receipt coverage", names),
+    )
     observed, roots = [], []
     for owner, mutant in enumerate(ids, 1):
         record = json.loads((directory / f"{owner}.json").read_text())
         require(
-            record["run"] == baseline["run_id"] and record["mutant"] == mutant, record
+            record["run"] == summary["run_id"] and record["mutant"] == mutant, record
         )
         roots.append(record["root"])
-        status = "passed"
-        if mutant:
-            event = mutants[mutant]
-            status = event["status"]
-            if status != "timeout":
-                require(
-                    event["outcome"]["executed"]["termination"]
-                    == {"Exit": record["code"]},
-                    event,
-                )
-        observed.append(
-            {"before": record["before"], "after": record["after"], "status": status}
+        row = {k: record[k] for k in ("before", "after", "code")}
+        require(
+            row == {k: expected[owner - 1][k] for k in row}, (case, record, expected)
         )
+        observed.append({**row, "status": results[mutant] if mutant else "passed"})
     require(len(set(roots)) == jobs and (jobs == 1 or roots[1] != roots[2]), roots)
-    require(observed == schedule["observations"], (case, observed, schedule))
     print(
         case,
         observed,
@@ -173,7 +247,7 @@ def run(binary, container=None):
     ids = None
     for line in CORPUS.read_text().splitlines():
         schedule = json.loads(line)
-        require(schedule["mode"] == "strict" and schedule["schema"] == 1, schedule)
+        require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)
         if container and schedule["id"] not in (
             "serial",
             "external",
