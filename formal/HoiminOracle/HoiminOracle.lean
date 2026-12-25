@@ -426,6 +426,7 @@ import HoiminOracle.ManagedEnvironmentDrain
 import HoiminOracle.ManagedEnvironmentRegistration
 import HoiminOracle.ManagedEnvironmentCoverage
 import HoiminOracle.ManagedEnvironmentSealed
+import HoiminOracle.ManagedEnvironmentInterruption
 import HoiminOracle.ManagedEnvironmentContentionITF
 import HoiminOracle.EnvironmentSessionHandoff
 import HoiminOracle.EnvironmentProgress
