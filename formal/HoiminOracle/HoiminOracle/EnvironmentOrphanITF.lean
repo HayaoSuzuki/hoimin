@@ -6,14 +6,14 @@ namespace HoiminOracle.EnvironmentDisposal.Orphan.ITF
 open Lean (Json toJson)
 open TransitionTrace EnvironmentHandoff
 
-private structure Replay where
+structure Replay where
   s : Model 2 := { retry := { pool := start 2 } }
   cutoffs : Fin 2 → Nat := fun _ => 0
 
 -- Distinguish loss at entry from loss after reap. In the latter case
 -- dropping the output guard records a permanent failure before the
 -- activity counter falls. Combine those changes in the sampled rows.
-private inductive Op where
+inductive Op where
   | acquire | submit | leave
   | cutoff (i : Fin 2) | reject (i : Fin 2) | launch (i : Fin 2)
   | finish (i : Fin 2) (ok : Bool) | lose (i : Fin 2)
@@ -32,13 +32,19 @@ private def actions (s : Model 2) : Op → List (Event 2)
     let dropGuard := launched && !s.retry.lostOutput
     (if dropGuard then [.normal .loseOutput] else []) ++ [.disappear i launched]
 
-private def next (p : Replay) (op : Op) : Option Replay := do
+def move (p : Replay) (op : Op) : Option Replay := do
   let s ← play p.s (actions p.s op)
+  return ⟨s, fun i => p.cutoffs i + (if op == .cutoff i then 1 else 0)⟩
+
+-- Only the standalone orphan model elides acquisitions that cannot
+-- grant work. A backend observer can also acquire just to close.
+private def next (p : Replay) (op : Op) : Option Replay := do
+  let q ← move p op
   match op with
-  | .acquire => guard ((advance s (.normal (.batch (.submit true)))).isSome)
+  | .acquire => guard ((advance q.s (.normal (.batch (.submit true)))).isSome)
   | .leave => guard (p.s.retry.pool.owner == .spent)
   | _ => pure ()
-  return ⟨s, fun i => p.cutoffs i + (if op == .cutoff i then 1 else 0)⟩
+  return q
 
 private def owner : Batch.Owner → String
   | .ready => "Ready" | .spent => "Spent" | .absent => "Absent"
@@ -58,14 +64,14 @@ private def slot (p : Replay) (i : Fin 2) : Json :=
     ("registered", number (p.cutoffs i + Batch.held s)), ("starts", number (started s)),
     ("cutoffs", number (p.cutoffs i))]
 
-private def row (index : Nat) (p : Replay) : Json :=
+def row (index : Nat) (p : Replay) : Json :=
   let slots := (List.finRange 2).map fun i => [number i.val, slot p i]
   let fields := Json.mkObj [
     ("lostOutput", toJson p.s.retry.lostOutput), ("owner", tag (owner p.s.retry.pool.owner)),
     ("index", number index), ("slots", Json.mkObj [("#map", toJson slots)])]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
 
-private def choices : List Op :=
+def choices : List Op :=
   [.acquire, .leave, .submit] ++ (List.finRange 2).flatMap fun i =>
     [.cutoff i, .reject i, .launch i, .finish i true, .finish i false, .lose i]
 

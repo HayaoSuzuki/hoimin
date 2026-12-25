@@ -1,5 +1,5 @@
 import HoiminOracle.EnvironmentDisposalITF
-import HoiminOracle.EnvironmentOrphanITF
+import HoiminOracle.EnvironmentBackendITF
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentReachability
@@ -678,14 +678,16 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--check-quint", dir] =>
     if (← Batch.ITF.check dir) != 0 then return 1
-    Orphan.ITF.check dir
+    if (← Orphan.ITF.check dir) != 0 then return 1
+    Orphan.Backend.ITF.check dir
   | ["--output-completion", path] => IO.FS.writeFile path TestCompletion.corpus *> pure 0
   | ["--check-completion", path] =>
     if (← IO.FS.readFile path) == TestCompletion.corpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    if !Batch.ITF.sensitivity || !Orphan.ITF.sensitivity || !continuations.all checkContinuation then
+    if !Batch.ITF.sensitivity || !Orphan.ITF.sensitivity || !Orphan.Backend.ITF.sensitivity ||
+        !continuations.all checkContinuation then
       return 1
     IO.println s!"continuations={continuations.length} feasible={continuations.countP (fun s => decide (Retry.CanFinish s))}"
     IO.println s!"delivery={boundaryCases.length}"
