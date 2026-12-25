@@ -1269,6 +1269,7 @@ jobs:
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentOrphan
+            HoiminOracle.EnvironmentOrphanSettlement
             HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain

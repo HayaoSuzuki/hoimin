@@ -440,6 +440,21 @@ private theorem no_registrations (s : Registry n) (i : Fin n)
     simp at none
     simp [registrations, Ne.symm none.1, ih _ none.2]
 
+-- A fresh grant cannot reuse any consumed command unless a pre-spawn
+-- cutoff returned that particular command since the previous snapshot.
+theorem first_retry_iff {u : Registry n}
+    (accepted : execute s cs = some t) (first : Command.submit true ∉ cs)
+    (submit : next t (.submit true) = some u) (i : Fin n) (consumed : s.slots i ≠ .owed) :
+    u.slots i = .registered ↔ .cutoff i ∈ cs := by
+  have balance := registration_balance accepted i
+  rw [no_registrations _ _ first] at balance
+  have prior : held (s.slots i) = 1 := by
+    cases h : s.slots i <;> first | rfl | exact (consumed h).elim
+  rw [prior] at balance
+  rw [registers_iff_owed submit, ← List.count_pos_iff]
+  cases h : t.slots i <;> simp only [h, held] at balance <;>
+    simp only [reduceCtorEq, false_iff, true_iff] <;> omega
+
 -- At the first new batch, an ID still awaiting a receipt at the timeout
 -- is re-registered exactly when its own pre-spawn cutoff intervened.
 theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = some t)
@@ -448,15 +463,8 @@ theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = s
     (waiting : snapshot s i = some .awaitingReceipt) :
     v.slots i = .registered ↔ .cutoff i ∈ cs := by
   obtain ⟨_, _, rfl⟩ := owner_timeout_iff.mp expired
-  have balance := registration_balance accepted i
-  rw [no_registrations _ _ first] at balance
-  have prior : held (s.slots i) = 1 := by
-    rcases (awaiting_iff s i).mp waiting with h | h <;> simp [h, held]
-  change held (s.slots i) + 0 = _ at balance
-  rw [prior] at balance
-  rw [registers_iff_owed submit, ← List.count_pos_iff]
-  cases h : u.slots i <;> simp only [h, held] at balance <;>
-    simp only [reduceCtorEq, false_iff, true_iff] <;> omega
+  apply first_retry_iff accepted first submit
+  rcases (awaiting_iff s i).mp waiting with h | h <;> simp [h]
 
 theorem quiet_next {c : Command n} (h : next s c = some t) (proof : quiet s) :
     quiet t := by
