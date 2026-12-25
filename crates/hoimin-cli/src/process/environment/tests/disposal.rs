@@ -1,6 +1,7 @@
 //! Observe real destroy children through successive shutdown calls. The test
 //! controls admission, process evidence and a barrier inside the child.
 mod admission;
+mod binding;
 mod completion;
 mod contention;
 
