@@ -67,8 +67,7 @@ module environment_orphan {
   val idleMissing = stopped and missing
   val recovered = finalReports and mayClear and workers.exists(i => slot(i).registered > 1)
   val doubleLoss = workers.forall(i => orphan(i))
-  val Safety = all {
-    s.owner == Ready implies ready,
+  val RegistrySafety = all {
     finalReports iff (stopped and not(missing)),
     s.lostOutput iff workers.exists(i => orphan(i) and slot(i).starts == 1),
     s.lostOutput implies not(mayFinish),
@@ -84,6 +83,8 @@ module environment_orphan {
       }
     })
   }
+
+  val Safety = (s.owner == Ready implies ready) and RegistrySafety
 
   type Op = Acquire | Submit | Leave | Cutoff(int) | Start(int) | Finish(int) | Lose(int)
   action schedule(plan: List[Op]): bool =

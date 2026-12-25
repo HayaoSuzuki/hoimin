@@ -3407,6 +3407,22 @@ MODELS = (
         test_suite=("environment_orphan_test.qnt", "environment_orphan_test"),
     ),
     Model(
+        "environment_backend.qnt",
+        "environment_backend",
+        "environment_backend",
+        scenarios=(
+            "entryLossStep",
+            "joinLossStep",
+            "entryControlStep",
+            "joinControlStep",
+            "cutoffStep",
+        ),
+        scenario_steps=20,
+        simulation_only=True,
+        simulation_mutant_step="splitStep",
+        test_suite=("environment_backend_test.qnt", "environment_backend_test"),
+    ),
+    Model(
         "environment_disposal.qnt",
         "environment_disposal",
         "environment_disposal",
