@@ -612,7 +612,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 63 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 66 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -649,6 +649,44 @@ inject the corresponding supervisor flag while the second task is paused.
 Two further funded drains retain the failed and deferred reports,
 the exact missing evidence and the original launch counts. The fixture
 injects the observation directly. It does not induce an OS reaping error.
+
+### Which partial states can still finish
+
+The [reachability proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReachability.lean)
+takes a registry with the original drain certificates and asks whether
+there exists a continuation. This differs from asking whether every
+execution will make progress. `finish_iff` requires intact evidence or
+no pending commands. A registered child can still launch after evidence
+loss. If it instead expires, a new grant is needed and the command can
+remain deferred forever.
+
+`best_case` constructs one continuation for all IDs together. It uses
+at most three times the remaining local milestones from the cooperative
+progress proof. It assumes the required funding, successful child starts
+and complete successful results. Every pending or awaiting issue then
+disappears, and every published failure remains exactly as observed.
+`unavoidable` proves those same failures persist on every continuation.
+Thus `clear_iff` adds one condition for a possible empty issue list.
+There must be no published failure, including a lost receipt. An empty
+environment issue list still says nothing about a failed supervisor
+certificate or safe workspace removal.
+
+The executable checks all 972 combinations of two ordered slots,
+three owner states and both loss flags. The nine slot representatives
+are owed, registered, running, rejected, lost, exit zero, exit 75,
+timeout and exit zero with incomplete output. These inputs include
+synthetic states. Each candidate plan must first settle in the batch
+model. With loss checks enabled 819 plans settle, and 153 are blocked.
+All successful plans preserve the original flags and all slot results.
+The guarded proof build took 3.09 s at 696,784 KiB peak sampled RSS.
+The full sensitivity check took 1.33 s at 63,520 KiB. All five public
+results use only standard Lean axioms.
+
+The model-only Quint checks contrast two live registrations after loss
+with a single returned command. They retain an incomplete receipt when
+its peer retries successfully. In the 5,000 fault simulations, 4,367
+traces visited a state with lost evidence, active tasks and no new grant
+required. A trace can subsequently reach a blocked retry.
 
 ### Zero launches and retry permission
 
@@ -896,7 +934,7 @@ repository root. Use the same resource guard as CI for Lean.
   done
   "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --step=faultStep --invariant=Safety \
-    --verbosity=2 --witnesses blockedRetry retry repeatedTimeout
+    --verbosity=2 --witnesses blockedRetry retry repeatedTimeout admittedAfterLoss
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -930,6 +968,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build HoiminOracle.EnvironmentLiveness
+  check_isolation lake build HoiminOracle.EnvironmentReachability
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity

@@ -98,6 +98,9 @@ schedules leave one failed and one deferred command. Further observations
 and a new lock owner cannot restore the missing evidence. The
 [Lean retry proof](../HoiminOracle/HoiminOracle/EnvironmentRetry.lean)
 covers arbitrary continuations, including publication by an admitted peer.
+`canSettle` and `canClear` distinguish a possible final disposition
+from a possible empty issue list after drain. The [reachability checks](../../docs/development/work/database-isolation/README.md#which-partial-states-can-still-finish)
+preserve earlier failures even if every remaining hook succeeds.
 The `freshAdmissionTest` and `validationOrderTest` schedules exercise
 the two deadline reads around argument validation. A new cleanup grant
 replaces the old token, start gate and deadline. See the

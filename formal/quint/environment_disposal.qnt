@@ -35,6 +35,11 @@ module environment_disposal {
   action loseReap = all { busy, not(s.lostReap), s' = s.with("lostReap", true) }
   action loseOutput = all { busy, not(s.lostOutput), s' = s.with("lostOutput", true) }
   val blockedRetry = s.owner and s.batches == 0 and quiet and not(intact) and not(busy) and pending
+  // After drain, evidence loss is an obstacle exactly when a new
+  // submission is still needed. Successful future receipts are possible.
+  val canSettle = quiet and (intact or not(pending))
+  val canClear = canSettle and workers.forall(w => not(s.slots.get(w).failed))
+  val admittedAfterLoss = not(intact) and busy and canSettle
   val awaitingNextOwner = s.owner and s.batches == 1 and not(busy) and pending
   action submit(skipProof: bool, reuseGrant: bool): bool = all {
     s.owner, s.batches == 0 or reuseGrant, (quiet and intact) or skipProof, not(busy), pending,

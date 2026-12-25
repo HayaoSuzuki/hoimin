@@ -1237,6 +1237,7 @@ jobs:
             HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentRetryBounds
             HoiminOracle.EnvironmentLiveness
+            HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain

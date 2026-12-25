@@ -1,6 +1,7 @@
 import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentPoolSettlement
+import HoiminOracle.EnvironmentReachability
 import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
 
@@ -518,6 +519,41 @@ def sensitivity : Bool :=
   pairs.any (fun (a,b) => snapshot a b != snapshot b a) &&
   pairs.any (fun (a,b) => snapshot a b != snapshot b b)
 
+-- Exercise the theorem on all ordered pairs of representative slots.
+-- Include synthetically assembled snapshots as well as reachable ones.
+private def continuations : List (Retry.Model 2) :=
+  let slots : List State := [.owed, .registered, .running, .rejected, .lost,
+    .terminal pass, .terminal fail, .terminal timeout, .terminal ⟨.exit 0, false⟩]
+  slots.flatMap fun left => slots.flatMap fun right =>
+    [Batch.Owner.absent, .ready, .spent].flatMap fun owner =>
+      [false, true].flatMap fun lostReap => [false, true].map fun lostOutput =>
+        { pool := { (HoiminOracle.EnvironmentHandoff.start 2) with
+            owner, slots := fun i => if i == 0 then left else right }
+          lostReap, lostOutput }
+
+private def checkContinuation (s : Retry.Model 2) : Bool := Id.run do
+  let both := List.finRange 2
+  let finishOne := fun i => [Batch.Command.launch i, .finish i pass]
+  let before := both.flatMap fun i => match s.pool.slots i with
+    | .registered => finishOne i
+    | .running => [.finish i pass]
+    | _ => []
+  let owed := both.filter fun i => s.pool.slots i == .owed
+  let after := if owed.isEmpty then [] else
+    Batch.renewal s.pool.owner ++ [.submit true] ++ owed.flatMap finishOne
+  let plan := before ++ after
+  -- First check the schedule independently of evidence loss, so a bad
+  -- command cannot masquerade as a legitimately blocked submission.
+  let some q := Batch.execute s.pool plan | return false
+  if Batch.busy q || Batch.pending q then return false
+  if !both.all (fun i => Batch.snapshot q i == Retry.retained (Batch.snapshot s.pool i)) then
+    return false
+  match Retry.run s (plan.map .batch) with
+  | none => return !decide (Retry.CanFinish s)
+  | some t =>
+    return decide (Retry.CanFinish s) && t.lostReap == s.lostReap &&
+      t.lostOutput == s.lostOutput && both.all (fun i => t.pool.slots i == q.slots i)
+
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity then return 1
@@ -526,7 +562,8 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    if !Batch.ITF.sensitivity then return 1
+    if !Batch.ITF.sensitivity || !continuations.all checkContinuation then return 1
+    IO.println s!"continuations={continuations.length} feasible={continuations.countP (fun s => decide (Retry.CanFinish s))}"
     IO.println s!"delivery={boundaryCases.length}"
     IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
     return 0
