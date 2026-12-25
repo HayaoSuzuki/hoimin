@@ -59,13 +59,13 @@ fn id(i: usize) -> EffectId {
     EffectId(100 + u64::try_from(i).unwrap())
 }
 
-fn lookup(map: &Value, i: usize) -> &Value {
+pub(super) fn lookup(map: &Value, i: usize) -> &Value {
     let pair = &map["#map"][i];
     assert_eq!(number(&pair[0]), u64::try_from(i).unwrap());
     &pair[1]
 }
 
-fn tag(v: &Value) -> &str {
+pub(super) fn tag(v: &Value) -> &str {
     v["tag"].as_str().unwrap()
 }
 
@@ -429,7 +429,7 @@ impl Replay {
     }
 }
 
-fn history(model: &str, schedule: &str) -> String {
+pub(super) fn history(model: &str, schedule: &str) -> String {
     let file = format!("environment_{model}_{schedule}Step_0.itf.json");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../formal/quint/traces")
