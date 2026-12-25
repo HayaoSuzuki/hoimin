@@ -3392,6 +3392,21 @@ MODELS = (
         test_suite=("environment_selection_test.qnt", "environment_selection_test"),
     ),
     Model(
+        "environment_orphan.qnt",
+        "environment_orphan",
+        "environment_orphan",
+        scenarios=(
+            "entryLossStep",
+            "joinLossStep",
+            "entryControlStep",
+            "joinControlStep",
+        ),
+        scenario_steps=11,
+        simulation_only=True,
+        simulation_mutant_step="renewMissingStep",
+        test_suite=("environment_orphan_test.qnt", "environment_orphan_test"),
+    ),
+    Model(
         "environment_disposal.qnt",
         "environment_disposal",
         "environment_disposal",
