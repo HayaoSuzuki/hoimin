@@ -8,12 +8,14 @@ module environment_selection {
   type File = Project | Hook | Seed
   type Changes = { project: bool, hook: bool, seed: bool }
   pure val clean = { project: false, hook: false, seed: false }
-  var s: {phase: Phase, name: Name, changed: Changes, verified: Changes, copied: Changes, live: Changes, publication: Changes,
+  type Selection = {phase: Phase, name: Name, changed: Changes, verified: Changes, copied: Changes, live: Changes, publication: Changes,
           projectAtReload: bool, reads: bool, conflict: bool,
           reserved: int, reaped: bool, output: bool, submitted: int}
-  action init = s' = {phase: Planning, name: Plain, changed: clean, verified: clean,
+  var s: Selection
+  pure val initial: Selection = {phase: Planning, name: Plain, changed: clean, verified: clean,
     copied: clean, live: clean, publication: clean, projectAtReload: false, reads: false, conflict: false,
     reserved: 0, reaped: false, output: false, submitted: 0}
+  action init = s' = initial
   pure def consistent(first: int, later: List[int]): bool =
     later.foldl(true, (ok, digest) => ok and digest == first)
   action planWithReads(n: Name, first: int, later: List[int]): bool = all {
