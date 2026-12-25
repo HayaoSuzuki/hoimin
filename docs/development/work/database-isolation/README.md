@@ -133,6 +133,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Backend close and cleanup registration | A funded close follows a quiet observation after a complete registry walk or loss of supervisor evidence | Connect the refreshed cutoff, the owner's clock and authorization of any subsequent destroy | model-only |
 | Close still running after a waiter leaves | The close permit can outlive the shutdown owner | Hold a real backend close in a private pool, inspect registrations, pending issues and further close attempts | internal-fixture |
 | Report stability on infinite retries | A cutoff changes one waiting entry back to deferred, even when a later caller sees the same report | Compare the payload at every transition with sparse observations and distinguish physical settlement from lack of live work | model-only |
+| Sparse worker keys at handoff | The registry enumerates its allocated keys in worker order | Recover exactly one issuing ticket per key, characterize sufficient bounds and relate each reported issue to its original handle | model-only |
+| Multi-worker cleanup ordering | A reset cannot replace the destroy request and a clean receipt drops a row | Compare sparse workers, call order, retained payloads and filtered errors in the real pool | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -382,6 +384,53 @@ the active count and the number of destroy children over two drains.
 The probe supplies its own sentinel ID. The hook request is pre-bound
 and routed through `register_run` just for this fixture. Normal hooks
 enter `run_owned` directly.
+
+### Sparse worker numbers and report order
+
+The [sparse table](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparse.lean)
+enumerates the first successful claimant of each worker and sorts
+those tickets by worker number. Table construction uses at most one
+row per ticket, even for the largest `u32` key. After a funded drain
+the earlier interval model returns precisely the rows whose keys are
+below its upper bound. It agrees with the whole table exactly when
+every issuing ticket is in range. An unused or refused request does
+not need to satisfy that bound.
+
+In `undersized`, one request on worker 1 loses its task after reserving.
+An upper bound of 1 gives a funded observation and no grant. The same
+observation with bound 2 submits the pending destroy. The Rust registry
+uses the allocated keys directly. Its size cannot serve as the upper
+bound of the interval model.
+
+[Handoff](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparseHandoff.lean)
+relates each row to the selected test context and the destroy request
+saved on first acquisition. It replays any accepted sequence of retries
+and callback losses on the whole drained pool. Each worker outside the
+table is unchanged. At settlement every row has one abstract destroy,
+and the report is empty exactly when the pool is clean. Entries stay in
+ascending worker order when successful rows drop out. Identifying a
+deferred row by name alone in every reachable report is equivalent to
+distinct names on the issuing tickets. One cutoff with an active peer
+distinguishes two colliding names. This is a model premise about the
+allocated names, independent of how UUIDs are generated.
+
+Eight [Quint tests](../../../../formal/quint/environment_contention_test.qnt)
+connect two allocated workers to the cleanup model. They retain the
+labels of the original claims across a reset, callback loss and retry.
+They check clipped, missing, duplicated or reversed keys, an overwritten
+request, and the difference between a registered unpolled future and a
+finished result still waiting for its caller.
+
+The [six generated cases](../../../../formal/HoiminOracle/corpus/environment-sparse.jsonl)
+register five requests on workers 0, 7, 65,537 and 4,294,967,295.
+Every case gives the two requests on the largest worker opposite destroy
+outcomes. [Rust](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/sparse.rs)
+polls the requests in the specified order and compares actual hook and
+test receipts, retained effect IDs and the original output of
+`Pool::errors` against the expected sequence. The first grant expires
+for every key. The second starts four children. The final list contains
+zero to four failures and persists through another drain. The fixture
+uses the original ticket as a stable label for each observed UUID.
 
 ### Baseline admission
 
@@ -694,7 +743,7 @@ has acquired a lease. An unpolled future can release its guard directly.
 tickets for one worker and a fourth for its peer. Among 5,000 traces,
 582 reached detached ownership, 85 had both workers held, 26 overlapped
 a reset with the previous guard and five started a reset with an unread
-result. All 22 directed tests passed. Releasing a guard on waiter drop
+result. All 30 directed tests passed. Releasing a guard on waiter drop
 violated the count at step five. The [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentContentionITF.lean)
 matched eight traces and 172 transitions. It rejected six single-row
 corruptions. The guarded generator build took 5.07 s at 1,337,728 KiB
@@ -1790,9 +1839,12 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentInterruption
   check_isolation lake build HoiminOracle.ManagedEnvironmentReadback
   check_isolation lake build HoiminOracle.ManagedEnvironmentClaims
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSparse
   check_isolation lake build HoiminOracle.ManagedEnvironmentBinding
   check_isolation lake build HoiminOracle.ManagedEnvironmentRouting
   check_isolation lake build HoiminOracle.ManagedEnvironmentRoutingCases
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSparseHandoff
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSparseCases
   check_isolation lake build HoiminOracle.ManagedEnvironmentBound
   check_isolation lake build HoiminOracle.ManagedEnvironmentSampling
   check_isolation lake build HoiminOracle.ManagedEnvironmentDispatch
@@ -1818,6 +1870,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
   check_isolation lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
   check_isolation lake exe generate_managed_environment -- --check-routing corpus/environment-routing.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-sparse corpus/environment-sparse.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
