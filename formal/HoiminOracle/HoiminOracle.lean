@@ -405,6 +405,7 @@ import HoiminOracle.ManagedEnvironmentPreflight
 import HoiminOracle.ManagedSelection
 import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentPool
+import HoiminOracle.ManagedEnvironmentIsolation
 import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel
 import HoiminOracle.EnvironmentCleanupEvidence

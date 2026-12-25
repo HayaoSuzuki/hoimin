@@ -139,6 +139,9 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Multi-worker cleanup ordering | A reset cannot replace the destroy request and a clean receipt drops a row | Compare sparse workers, call order, retained payloads and filtered errors in the real pool | internal-fixture |
 | Task loss during a synchronous registration walk | Guard drop does not require the registry mutex | Compare visible issues, authority and activity after a complete walk with one abstract grant. Test the temporary zero during the walk. | model-only |
 | No callback at spawn | A shutdown runtime can discard a submitted future without polling it | Enter an already stopped host from a private test and check guard release, physical issues and later grants | internal-fixture |
+| Successful preparation and private writes | A seed restores the database cell before the next launch | Project the managed worker steps to the isolation model and preserve readings across peer steps | model-only |
+| Receipt coverage | Each launched test in the public fixture writes its receipt before returning or sleeping | Compare the exact set of receipt files, run, root, candidate, initial row and readback against the generated cases | strict |
+| Absent or unexpected fixture record | The fixture cannot account for a scheduled observation | Reject the missing or extra file before comparing a semantic result | infrastructure-error |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -1871,6 +1874,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentBackendPermit
   check_isolation lake build HoiminOracle.EnvironmentBackendITF
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
+  check_isolation lake build HoiminOracle.ManagedEnvironmentIsolation
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
   check_isolation lake build HoiminOracle.ManagedEnvironmentReuse
   check_isolation lake build HoiminOracle.ManagedEnvironmentSerialization
