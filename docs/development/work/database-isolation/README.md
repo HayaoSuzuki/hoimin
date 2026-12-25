@@ -124,6 +124,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Shutdown after dispatch stops | A sealed worker table can reach a quiet observation using existing requests | Project interleaved losses and publications to ordered drain loads and identify the evidence still required | model-only |
 | Task loss and late registration between counter loads | Losing an owner requires a fresh poll. A new submission would violate the stopped-dispatch premise | Inject task loss or deliberately register across the first load in a private handler, observe the actual cleanup registration | internal-fixture |
 | Dispatch and registration identity | Match the ordered insertions of the cancellation gate to submitted tickets by effect ID | Use the shell scheduler audit for both finalization paths, check when publication rules out a late registration | model-only |
+| Context routing | A configured pool receives only baseline and mutant worker requests | Compare actual registrations, direct child receipts, managed errors, reservations and shutdown outcomes for the same contexts | internal-fixture |
+| Selection to disposal | Project each assigned worker separately after admission | Associate the first actual issuer and the funded destroy table with one selection history, keeping other supervisor activity as additional evidence | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -337,6 +339,42 @@ Restoring the captured bytes before publication succeeds. Editing a
 managed project after publication blocks the baseline at the second
 comparison. These histories distinguish the two checks even though
 they report the same diagnostic.
+
+### Which registrations acquire a lease
+
+The [routing proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRouting.lean)
+separates the worker reported on a process result from the destination of
+a reservation. A plain test still reports its worker. Only a baseline
+or mutant with a configured pool tries to reserve it. Probes and hooks
+run directly even after sealing. No hook recursively creates a lease.
+
+For any admitted selection, project the registered requests with a
+destination onto the contention history. The assignment premise checks
+the destination of each submitted ticket. Other activity still counts
+toward shutdown. Given the first funded authorization and any worker in
+range, `handoff` extends the same selection prefix for that worker.
+The resulting history contains one reservation exactly when that worker
+has a first issuer. This is also exactly when its ID belongs to the
+destroy table, including after loss of the owner. `evidence` associates
+each claimant with the selector's successful file observations.
+The proof leaves changes between observations unconstrained.
+
+Seven directed [Quint tests](../../../../formal/quint/environment_selection_test.qnt)
+include a reset, a seal before claim and a peer still holding a lease.
+Charging a peer's handle to an unused worker satisfies the single-handle
+invariant in isolation. The comparison with the contention state rejects it.
+
+The [44 generated cases](../../../../formal/HoiminOracle/corpus/environment-routing.jsonl)
+start from the empty table or reach an in-progress create, reusable lease,
+in-progress reset or quarantine. The [Rust replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention/routing.rs)
+observes 24 direct executions, two creates, two resets and 16 refusals.
+Sixteen cases keep a separate registration alive at a hook barrier.
+Each successful child records its environment ID once, or records its
+absence. Refusal leaves no receipt. The replay checks the earlier lease,
+the active count and the number of destroy children over two drains.
+The probe supplies its own sentinel ID. The hook request is pre-bound
+and routed through `register_run` just for this fixture. Normal hooks
+enter `run_owned` directly.
 
 ### Baseline admission
 
@@ -1520,6 +1558,8 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentReadback
   check_isolation lake build HoiminOracle.ManagedEnvironmentClaims
   check_isolation lake build HoiminOracle.ManagedEnvironmentBinding
+  check_isolation lake build HoiminOracle.ManagedEnvironmentRouting
+  check_isolation lake build HoiminOracle.ManagedEnvironmentRoutingCases
   check_isolation lake build HoiminOracle.ManagedEnvironmentBound
   check_isolation lake build HoiminOracle.ManagedEnvironmentSampling
   check_isolation lake build HoiminOracle.ManagedEnvironmentDispatch
@@ -1541,6 +1581,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_managed_environment -- --check-selection corpus/environment-selection.jsonl
   check_isolation lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
   check_isolation lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-routing corpus/environment-routing.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
@@ -1551,7 +1592,7 @@ cargo test --locked -p hoimin-cli --lib -- shell::tests::selection_trace::select
 cargo test --locked -p hoimin-cli --lib -- process::tests::output_join_evidence_matches_lean --exact
 ```
 
-For `environment_selection`, Quint passed 20 tests. Among 5,000 sampled
+For `environment_selection`, Quint passed 27 tests. Among 5,000 sampled
 traces, 37 detected a stale managed copy after the live files were
 restored, 698 rejected a plain run after an original changed, 70 closed
 a named run without reserving a worker and 65 submitted a handle for
