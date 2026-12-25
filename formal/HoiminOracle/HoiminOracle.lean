@@ -429,6 +429,7 @@ import HoiminOracle.ManagedEnvironmentSealed
 import HoiminOracle.ManagedEnvironmentInterruption
 import HoiminOracle.ManagedEnvironmentReadback
 import HoiminOracle.ManagedEnvironmentClaims
+import HoiminOracle.ManagedEnvironmentSparse
 import HoiminOracle.ManagedEnvironmentBinding
 import HoiminOracle.ManagedEnvironmentContentionITF
 import HoiminOracle.EnvironmentSessionHandoff
