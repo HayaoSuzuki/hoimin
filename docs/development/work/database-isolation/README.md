@@ -130,6 +130,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Loss before a reset or a first create | A failed supervisor flag is independent of registry admission | Inject loss across real hook and test barriers, check child starts, later refusals and repeated shutdown | internal-fixture |
 | Missing cleanup publication | A destroy task disappears before spawn or after starting. Its waiter and the registered activity have separate lifetimes | Compare the physical receipt with retry ownership and supervisor counts. Keep startup as a separate observation | model-only |
 | Cleanup task loss while retaining the handler | The runtime owning a destroy is dropped at a controlled entry or post-reap barrier | Observe the retained issue, guard and child counts, a deferred peer, and subsequent funded drains | internal-fixture |
+| Backend close and cleanup registration | A funded close follows a quiet observation after a complete registry walk or loss of supervisor evidence | Connect the refreshed cutoff, the owner's clock and authorization of any subsequent destroy | model-only |
+| Close still running after a waiter leaves | The close permit can outlive the shutdown owner | Hold a real backend close in a private pool, inspect registrations, pending issues and further close attempts | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -1418,6 +1420,62 @@ matched all 79 transitions in four sampled and four directed histories
 and rejected six single-row alterations. This fixture keeps the registry
 in memory. It makes no claim about recovery after a process crash.
 
+### Shared deadline for destroy and backend close
+
+[Pool.shutdown](../../../../crates/hoimin-cli/src/process/environment.rs)
+holds the shutdown owner through authorization, submission and the
+wait for backend close. The blocking job holds a separate permit. A
+dropped waiter releases the owner while the job can still run. A
+second owner checks cleanup admission *before* waiting for that permit.
+
+[Stability](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanStability.lean)
+characterizes a sound, drained registry whose per-ID issues cannot
+change in any continuation. It has no active cleanup tasks and either
+no deferred commands or a permanent loss of supervisor evidence. A
+lost callback can leave an awaiting receipt in this state. A live
+callback can still publish, including when evidence has been lost.
+
+[The shared deadline proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentBackendClose.lean)
+uses the complete registry walk and the same deadline for refreshed
+commands and close. It assumes that a clock read causing a published
+cutoff is no later than the owner's subsequent close check. The final
+read is needed only when entry succeeded and setup reached it. Any
+cutoff after the walk consumes the close budget, including at equality.
+Without a cutoff the grant consumed every pending command. If a loss
+of evidence prevented the walk, future grants are already blocked.
+
+Consequently, a funded close at zero activity implies stability even
+before the blocking job starts. No continuation can register another
+destroy or launch one. The ordered error payload is fixed. A permit
+held by a running job also blocks a second close. These conclusions
+assume the caller stopped dispatch and retained the sealed pool.
+`split_deadline` gives close alone one extra tick. The first owner can
+then leave a running close and a second owner can launch a destroy.
+`deferred_close` retains a pending command under lost evidence while
+allowing close. Both are checks on the model.
+
+[Quint](../../../../formal/quint/environment_backend.qnt) bounds the
+registry to two IDs and the number of backend starts to two. It samples
+owner acquisition once prior tasks have left. A peer that passed
+its final clock read can still launch after a cutoff. All 15 tests
+passed, including controls that renew only the close budget or forget
+a running call. In 5,000 samples through 24 steps, 1,154 histories had
+a detached running close, 145 had a timeout waiting for its permit
+and 327 completed two closes. [Lean replay](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentBackendITF.lean)
+matched nine histories and 189 transitions, with six corruption checks.
+
+[The Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan/backend.rs)
+uses five directed traces. The four loss and control schedules above
+exercise zero, one or two new registrations. A fifth holds the original
+owner through two cutoffs. That owner reports expiry and starts no
+close. In each schedule the next funded owner reaches the blocking
+close barrier. The fixture drops that waiter and checks both locks,
+cleanup activity, child starts, environment issues and close attempts
+before and after another owner's timeout. Releasing the blocking job
+allows the second close with unchanged issues. These are observations
+at selected barriers in a private fixture. They do not establish OS
+scheduling, clock monotonicity or backend behavior after process exit.
+
 ### Refreshing admission on each cleanup attempt
 
 [Cleanup.submit](../../../../crates/hoimin-cli/src/process/mod.rs) replaces
@@ -1616,6 +1674,11 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" run environment_orphan.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses missing blocked idleMissing retryPeer doubleLoss finalReports recovered
+  "$q" typecheck environment_backend.qnt
+  "$q" test environment_backend_test.qnt --backend=typescript --seed=1172
+  "$q" run environment_backend.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses expiredGrant closeBlocked closeMissing detached waited retried late
   "$q" typecheck environment_disposal.qnt
   "$q" test environment_disposal_test.qnt --backend=typescript
   for steps in 24 32; do
@@ -1662,7 +1725,7 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_sticky","environment_orphan","environment_disposal")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_sticky","environment_orphan","environment_backend","environment_disposal")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
@@ -1686,8 +1749,11 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentReachability
   check_isolation lake build HoiminOracle.EnvironmentOrphan
   check_isolation lake build HoiminOracle.EnvironmentOrphanSettlement
+  check_isolation lake build HoiminOracle.EnvironmentOrphanStability
   check_isolation lake build HoiminOracle.EnvironmentOrphanITF
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
+  check_isolation lake build HoiminOracle.EnvironmentBackendClose
+  check_isolation lake build HoiminOracle.EnvironmentBackendITF
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
   check_isolation lake build HoiminOracle.ManagedEnvironmentReuse
