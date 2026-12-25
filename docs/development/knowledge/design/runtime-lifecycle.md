@@ -11,7 +11,7 @@ sources:
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
   working_tree: clean
 - id: environment-cleanup
   resource: ../../../../crates/hoimin-cli/src/process/mod.rs
@@ -37,9 +37,33 @@ sources:
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean
   revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
+- id: managed-completion
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
+- id: managed-completion-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/completion.rs
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
+- id: managed-scoring
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
+- id: managed-reuse
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentReuse.lean
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
+- id: managed-drain
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDrain.lean
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
+- id: managed-lease-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  working_tree: clean
 - id: managed-simulation
   resource: ../../../../formal/quint/managed_environment.qnt
-  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
   working_tree: clean
 - id: environment-registration
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean
@@ -79,7 +103,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  revision: 044290079e4de967c346517e8628bf95f3f6bc05
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -680,6 +704,36 @@ destruction. A deferred drain can be observed again. Tracked cleanup work
 must settle before backend close. External writers and resources that
 outlive a crash require project-side recovery.[^environment-pool]
 
+After a managed test, the handler checks output completeness and reads
+the shared process and output failure flags in that order. Another
+worker can publish a reap failure after the first read. A subsequent
+check can then reject a complete test even if the earlier check passed.
+The ordering argument assumes the observed sequence of flag values.
+The Rust fixture holds the flags fixed and runs children that exit
+zero, exit 75 or receive cancellation after launch.[^managed-completion][^managed-completion-fixture]
+
+A confirmed, non-cancelled result permits one reset on the same handle
+while admission remains open. Each reset consumes one such return.
+A failed preparation, cancellation or unconfirmed test retires that
+handle. Even a retired handle still needs destruction. The replay
+uses the original ID from creation to destruction across a baseline
+and a later reset request.[^managed-reuse][^managed-lease-fixture]
+
+A baseline that exceeds a memory or process limit closes admission.
+For an admitted mutant, either limit or a timeout leaves the exact
+score unchanged and marks the run incomplete. In the scheduler model
+only delivered mutant results before stop contribute to the kill
+count. Late results can still release reservations.[^managed-scoring]
+
+Shutdown assumes that dispatch has stopped and a lifecycle guard
+covers each busy reservation. An unpolled request or a supervisor
+still being destroyed can keep shutdown waiting even when the worker
+pool is idle. Dropping the last registration after the first load
+requires a fresh poll. An expired poll can confirm both forms of
+quiescence without authorizing a destroy. The first batch requires
+those confirmations, remaining time and at least one acquired
+handle.[^managed-drain][^managed-lease-fixture]
+
 The first confirmed drain fixes the list of acquired worker IDs.
 Later observations keep the same IDs, including those already submitted
 for destruction. Shutdown has settled when every configured worker is
@@ -782,7 +836,13 @@ destroy failures on two workers.[^environment-replay]
 [^environment-bounds]: [Settlement under bounded cutoffs and wait steps](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean).
 [^environment-handoff]: [Settlement and clean removal for the original worker table](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolSettlement.lean).
 [^environment-session]: [Scheduler results across shutdown](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean).
-[^managed-simulation]: [Unused workers in the managed pool](../../../../formal/quint/managed_environment.qnt).
+[^managed-completion]: [Completion checks and lease eligibility](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean).
+[^managed-completion-fixture]: [Handler evidence and managed child results](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/completion.rs).
+[^managed-scoring]: [Resource limits and the summary of delivered results](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean).
+[^managed-reuse]: [Per-worker reservation histories](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentReuse.lean).
+[^managed-drain]: [Supervisor loads and the first funded disposal batch](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDrain.lean).
+[^managed-lease-fixture]: [Admission and shutdown barriers with a real baseline](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs).
+[^managed-simulation]: [Worker admission, resource limits and disposal](../../../../formal/quint/managed_environment.qnt).
 [^environment-registration]: [Registration under the registry mutex](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean).
 [^environment-liveness]: [Progress conditions and infinite counterexamples](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentLiveness.lean).
 [^environment-reachability]: [Possible continuations and unavoidable failures](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReachability.lean).
