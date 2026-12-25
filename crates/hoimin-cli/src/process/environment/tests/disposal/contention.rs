@@ -1,6 +1,7 @@
 //! Replay the same contention histories as Lean. A current-thread runtime
 //! lets us drop a waiter between its first poll and the owned task's entry.
 mod interruption;
+mod routing;
 
 use super::*;
 use crate::process::{ActiveCounter, ProcessStartGate};
