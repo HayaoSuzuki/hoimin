@@ -46,6 +46,7 @@ inductive Input (k : Nat) where
   | supervisor (e : DrainAccounting.Event)
   | reap (i : Fin k)
   | output (i : Fin k)
+  deriving DecidableEq, Repr
 
 def project : Input k → Option (Command k)
   | .request c => some c

@@ -57,6 +57,7 @@ module environment_sticky {
   val limit = 8 * C::tickets.size() + 3
   val Safety = all {
     C::Safety, position <= limit,
+    (position == limit) iff (C::complete and flags.reap and flags.output),
     C::workers.forall(w => later(w).size() <= 1 and late(w).size() <= 1),
     C::tickets.forall(i => all {
       (flags.cut.get(i) == Unmarked) iff not(lost),
