@@ -7,7 +7,7 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
@@ -29,13 +29,41 @@ sources:
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean
   revision: 6f723b8a7b4bc4134f16936d79060311c6361859
   working_tree: clean
+- id: environment-handoff
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolSettlement.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: environment-session
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: managed-simulation
+  resource: ../../../../formal/quint/managed_environment.qnt
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: environment-registration
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: environment-liveness
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentLiveness.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: environment-reachability
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReachability.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
+- id: environment-report
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReport.lean
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  working_tree: clean
 - id: environment-simulation
   resource: ../../../../formal/quint/environment_disposal.qnt
-  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
 - id: environment-acknowledgement
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
-  revision: 81a3444208d0904b1852b674039624836a041f62
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
 - id: environment-final-output
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs
@@ -51,7 +79,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -652,6 +680,15 @@ destruction. A deferred drain can be observed again. Tracked cleanup work
 must settle before backend close. External writers and resources that
 outlive a crash require project-side recovery.[^environment-pool]
 
+The first confirmed drain fixes the list of acquired worker IDs.
+Later observations keep the same IDs, including those already submitted
+for destruction. Shutdown has settled when every configured worker is
+unused, removed or recorded as a terminal failure. All acquired handles
+have confirmed removal exactly when the issue list is empty.
+These rules include an empty pool and gaps in worker numbers.
+Cleanup preserves the baseline result and the number of kills in every
+reachable scheduler history.[^environment-handoff][^environment-session][^managed-simulation]
+
 The in-memory registry retains failures across shutdown observations.
 Dropping a waiter leaves registered tasks running. Only confirmed expiry
 before spawn permits another submission. When an observer cannot establish
@@ -669,6 +706,13 @@ during cleanup, registered peers can finish but returned commands stay
 deferred across later calls. A timeout while waiting for a peer leaves
 those confirmations unchanged.[^environment-retry][^environment-simulation]
 
+The registry mutex protects the entire registration walk. An early
+child can start during the walk. Publishing its result or reading a
+snapshot must wait for the lock. Under this discipline, a completed
+walk has the same observable effect as one batch submission. Recheck
+this equivalence if a reader can see a partial walk, a publication can
+interleave with it or a panic can interrupt it.[^environment-registration]
+
 Each submission keeps the hook and environment ID, clears the worker's
 start gate and supplies a fresh cancellation token and shutdown deadline.
 Expiry at entry precedes argument validation. After successful setup a
@@ -684,10 +728,30 @@ polling or expiry can leave work pending indefinitely. Revisit this
 bound if a batch can skip a pending ID or another event can return a
 command.[^environment-bounds]
 
+For an infinite history, settlement requires and follows from two
+conditions together. From each unfinished state some worker must
+eventually change its disposal phase, and pre-spawn cutoffs must occur
+only finitely often. The model admits endless polling and repeated
+expiry as independent ways to prevent settlement. It makes no timing
+guarantee for the OS or the hooks.[^environment-liveness]
+
+After the initial drain, a path to settlement exists exactly when both
+supervisor confirmations remain intact or no command needs submission.
+That path assumes sufficient time and successful execution of the
+remaining hooks. Every published failure persists on every path.
+A path to an empty issue list also requires that no failure has been
+published. Workspace removal still needs its own evidence.[^environment-reachability]
+
+The shell lists outstanding causes in worker order. Each handle occurs
+at most once if the assigned names are distinct. Until the first write
+starts, a new observation replaces the pending message and can clear it.
+After dispatch, the message stays fixed until the matching write and
+flush acknowledgement. Further observations cannot trigger another
+write for that batch.[^environment-report]
+
 A workspace receipt permits preparation of an `environment.destroy`
 diagnostic. Outer finalization may still dispatch it if no write has
-started and time remains. Only the matching write and flush acknowledgement
-releases the IDs. If the waiter is lost, a later flush cannot confirm
+started and time remains. If the waiter is lost, a later flush cannot confirm
 the original delivery. Both paths retain unconfirmed IDs in the shell
 error and report a shared quiescence failure once in that error.
 The library returns those details even when the CLI exits 130. A later
@@ -716,6 +780,13 @@ destroy failures on two workers.[^environment-replay]
 [^environment-admission]: [Admission checks around setup](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupAdmission.lean).
 [^environment-retry]: [Loss of supervisor evidence across retries](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetry.lean).
 [^environment-bounds]: [Settlement under bounded cutoffs and wait steps](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean).
+[^environment-handoff]: [Settlement and clean removal for the original worker table](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolSettlement.lean).
+[^environment-session]: [Scheduler results across shutdown](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean).
+[^managed-simulation]: [Unused workers in the managed pool](../../../../formal/quint/managed_environment.qnt).
+[^environment-registration]: [Registration under the registry mutex](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean).
+[^environment-liveness]: [Progress conditions and infinite counterexamples](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentLiveness.lean).
+[^environment-reachability]: [Possible continuations and unavoidable failures](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReachability.lean).
+[^environment-report]: [Ordered diagnostics and write acknowledgement](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReport.lean).
 [^environment-simulation]: [Two-worker disposal simulation](../../../../formal/quint/environment_disposal.qnt).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
 [^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
