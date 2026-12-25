@@ -1,5 +1,6 @@
 module managed_environment_test {
   import managed_environment.* from "./managed_environment"
+  import ReportModel(ALLOW_EARLY_FINISH = false) as R from "./report"
   action begin(w: int): bool = reserve(w).then(prepared(w, true, false)).then(launch(w))
   action base = begin(0).then(finish(0, Pass))
   action pair = base.then(begin(0)).then(begin(1))
@@ -201,6 +202,60 @@ module managed_environment_test {
   run lostJoinBeforeReadTest = init.then(base).then(begin(1))
     .then(deliverResult(1, Set(), Set(LostJoin)))
     .expect(quarantined and s.kills == 0 and Safety).then(reserve(1).fail())
+
+  // At these cuts each worker is assigned one distinct candidate.
+  // Announce before launch and publish after return. These schedules
+  // assume confirmed disposal before the final successful report.
+  action keepReport = all {
+    R::phase' = R::phase, R::runId' = R::runId, R::last' = R::last,
+    R::active' = R::active, R::seen' = R::seen, R::op' = R::op,
+    R::eventRun' = R::eventRun, R::mutant' = R::mutant,
+    R::mutantSequence' = R::mutantSequence, R::sequence' = R::sequence,
+    R::result' = R::result, R::detail' = R::detail
+  }
+  val consistentReport = all {
+    Safety, R::Safety, R::result == "ok",
+    R::active == workers.filter(w => busy(s.slot.get(w))).map(w => { id: w, seq: w + 1 }),
+    R::phase == 2 implies settled
+  }
+  action reportBase = all { init, R::init }
+    .then(all { reserve(0), R::dispatchEvent("run_start", 0, 0, 0, 1) })
+    .then(all { prepared(0, true, false), keepReport })
+    .then(all { launch(0), keepReport })
+    .then(all { finish(0, Pass), R::dispatchEvent("diagnostic", 0, 0, 0, 2) })
+    .expect(consistentReport)
+  action notice(kind: str, w: int): bool =
+    R::dispatchEvent(kind, 0, w, w + 1, R::last + 1)
+  action announce(w: int): bool = all { reserve(w), notice("mutant_start", w) }
+    .expect(consistentReport)
+    .then(all { prepared(w, true, false), keepReport })
+    .then(all { launch(w), keepReport }).expect(consistentReport)
+  action announcements(first: int): bool =
+    reportBase.then(announce(first)).then(announce(1-first)).expect(overlap)
+  action returnedTo(w: int, target: int): bool = all {
+    finish(w, if (w == 0) Pass else Fail), notice("mutant_finish", target)
+  }
+  action returns(first: int): bool = returnedTo(first, first).expect(consistentReport)
+    .then(returnedTo(1-first, 1-first)).expect(consistentReport and s.kills == 1)
+  action reportDone = all { stop, keepReport }.then(all { drain, keepReport })
+    .then(all { destroy(0), keepReport }).then(all { destroy(1), keepReport })
+    .then(all { disposed(1, true), keepReport }).then(all { disposed(0, true), keepReport })
+    .then(all { s' = s, notice("run_finish", 0) })
+    .expect(consistentReport and R::phase == 2 and clean)
+
+  run forwardNoticesTest = announcements(0).then(returns(0)).then(reportDone)
+  run reverseNoticesTest = announcements(1).then(returns(1)).then(reportDone)
+  run reversedCompletionsTest = announcements(0).then(returns(1)).then(reportDone)
+  run reversedAnnouncementsTest = announcements(1).then(returns(0)).then(reportDone)
+  run wrongReportWorkerTest = announcements(1).then(returnedTo(0, 1))
+    .expect(Safety and R::Safety and R::result == "ok" and not(consistentReport))
+  run missingReportCleanupTest = announcements(1).then(returns(0))
+    .then(all { s' = s, notice("run_finish", 0) })
+    .expect(Safety and R::Safety and R::phase == 2 and not(consistentReport))
+  run resetClosureTest = reportBase
+    .then(all { reserve(0), notice("mutant_start", 0) }).expect(consistentReport)
+    .then(all { prepared(0, false, false), notice("mutant_finish", 0) })
+    .expect(quarantined and consistentReport and s.kills == 0)
 
   // Negative control: a local-only drain ignores the running peer.
   run localDrainTest = init.then(failedReset)
