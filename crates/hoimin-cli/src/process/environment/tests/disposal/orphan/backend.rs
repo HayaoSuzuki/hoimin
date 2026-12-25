@@ -104,9 +104,7 @@ impl Probe<'_> {
     }
 }
 
-fn replay_close(schedule: &str) {
-    let rows = states(&history("backend", schedule));
-    let (root, mut handler, mut names) = pair();
+fn pause_close(handler: &mut ProcessHandler) -> (Arc<BackendClosePause>, mpsc::Sender<()>) {
     let (release, receiver) = mpsc::channel();
     let pause = Arc::new(BackendClosePause {
         attempts: AtomicUsize::new(0),
@@ -114,6 +112,13 @@ fn replay_close(schedule: &str) {
         release: Mutex::new(receiver),
     });
     handler.close_pause = Some(Arc::clone(&pause));
+    (pause, release)
+}
+
+fn replay_close(schedule: &str) {
+    let rows = states(&history("backend", schedule));
+    let (root, mut handler, mut names) = pair();
+    let (pause, release) = pause_close(&mut handler);
     let host = runtime();
     if schedule == "cutoff" {
         let (_, expired) = host.block_on(registered_batch(&handler, 2, true));
@@ -147,5 +152,119 @@ fn shutdown_owner_and_close_permit() {
         "cutoff",
     ] {
         replay_close(schedule);
+    }
+}
+
+// Occupy the only blocking thread. Dropping the shutdown future asks
+// Tokio to cancel the queued job, but its captured permit is still live.
+async fn occupy_thread() -> (mpsc::Sender<()>, tokio::task::JoinHandle<()>) {
+    let (entered, ready) = tokio::sync::oneshot::channel();
+    let (release, blocked) = mpsc::channel();
+    let job = tokio::task::spawn_blocking(move || {
+        entered.send(()).unwrap();
+        blocked.recv_timeout(BUDGET).unwrap();
+    });
+    ready.await.unwrap();
+    (release, job)
+}
+
+impl Probe<'_> {
+    async fn queued(&self, rows: &[Value], finish: mpsc::Sender<()>) {
+        let queued = rows
+            .iter()
+            .position(|row| tag(&row["b"]["phase"]) == "Queued")
+            .unwrap();
+        let cancelled = rows
+            .iter()
+            .position(|row| tag(&row["b"]["phase"]) == "Cancelled")
+            .unwrap();
+        let after = &rows[cancelled..];
+        let (release, blocker) = occupy_thread().await;
+        tokio::time::pause();
+        let mut first = Box::pin(retry(self.handler, 0));
+        tokio::select! {
+            biased;
+            report = &mut first => panic!("close was never queued {report:?}"),
+            () = tokio::task::yield_now() => (),
+        }
+        self.check(&rows[queued], None);
+        if after[0]["b"]["expired"] == true {
+            tokio::time::advance(BUDGET * 2).await;
+            let expired = first.await;
+            assert_eq!(expired.secondary_errors, [EXPIRED]);
+            self.check(&after[0], Some(&expired));
+        } else {
+            drop(first);
+            self.check(&after[0], None);
+        }
+
+        let mut next = Box::pin(retry(self.handler, 0));
+        tokio::select! {
+            biased;
+            report = &mut next => panic!("second close did not wait {report:?}"),
+            () = tokio::task::yield_now() => (),
+        }
+        self.check(&after[1], None);
+        let missed = number(&after[2]["b"]["misses"]) == 1;
+        if missed {
+            tokio::time::advance(BUDGET * 2).await;
+            let expired = next.as_mut().await;
+            assert_eq!(expired.secondary_errors, [EXPIRED]);
+            self.check(&after[2], Some(&expired));
+        }
+        tokio::time::resume();
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+        if missed {
+            drop(
+                tokio::time::timeout(BUDGET, self.handler.backend_close.lock())
+                    .await
+                    .unwrap(),
+            );
+            self.check(&after[3], None);
+            next = Box::pin(retry(self.handler, 0));
+        }
+
+        // If still waiting, the successor takes the permit directly.
+        // Only the fresh closure may enter the backend.
+        let running = after
+            .iter()
+            .position(|row| tag(&row["b"]["phase"]) == "Running")
+            .unwrap();
+        tokio::select! {
+            () = self.pause.entered.notified() => (),
+            report = &mut next => panic!("missed first call {report:?}"),
+        }
+        self.check(&after[running], None);
+        finish.send(()).unwrap();
+        let resumed = next.await;
+        assert!(resumed.secondary_errors.is_empty(), "{resumed:?}");
+        self.check(&after[running + 1], Some(&resumed));
+        let last = retry(self.handler, 0).await;
+        assert!(last.secondary_errors.is_empty(), "{last:?}");
+        self.check(after.last().unwrap(), Some(&last));
+        assert_eq!(last.environment_errors, resumed.environment_errors);
+    }
+}
+
+#[test]
+fn queued_close_after_owner_loss() {
+    for schedule in ["cancelClose", "expiryClose", "freedClose"] {
+        let rows = states(&history("backend", schedule));
+        let (root, mut handler, mut names) = pair();
+        let (pause, finish) = pause_close(&mut handler);
+        runtime().block_on(hold_one(&handler, &mut names, true));
+        let probe = Probe {
+            root: root.path(),
+            names: &names,
+            handler: &handler,
+            pause: &pause,
+        };
+        let host = Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        host.block_on(probe.queued(&rows, finish));
     }
 }
