@@ -1233,6 +1233,7 @@ jobs:
             HoiminOracle.EnvironmentHandoff
             HoiminOracle.EnvironmentPoolReplay
             HoiminOracle.EnvironmentPoolSettlement
+            HoiminOracle.EnvironmentSessionHandoff
             HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentRetryBounds
             HoiminOracle.EnvironmentDisposalITF

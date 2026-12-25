@@ -1,5 +1,6 @@
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
+import HoiminOracle.EnvironmentSessionHandoff
 import Lean.Data.Json
 
 open Lean HoiminOracle.ManagedEnvironment
@@ -73,6 +74,7 @@ def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
 -- Validate a serial interleaving of every per-handle fixture. A failed
 -- baseline or preparation has already stopped the scheduler.
+open HoiminOracle.EnvironmentHandoff HoiminOracle.EnvironmentDisposal.Batch in
 private def validSession (c : Case) : Bool := Id.run do
   let n := c.workers.length
   let commands := c.workers.zipIdx.flatMap fun (es, i) =>
@@ -82,11 +84,21 @@ private def validSession (c : Case) : Bool := Id.run do
     | _ => false
   let some active := Pool.Session.run n {} (atGate .accepting) | return false
   let stop := if active.pool.gate == .accepting then [Pool.Command.stop] else []
-  let some done := Pool.Session.run n active
-    (stop ++ atGate .closed ++ [.drain true true] ++ atGate .drained)
+  let some drained := Pool.Session.run n active (stop ++ atGate .closed ++ [.drain true true])
     | return false
+  let ws := ids n drained.pool
+  let starts : List (Command ws.length) := if ws.isEmpty then [] else [.submit true]
+  let commands := starts ++ (List.finRange ws.length).flatMap fun i =>
+    let es := c.workers[ws.get i]?.getD []
+    let code := if es.contains .leak then 75 else 0
+    [.launch i, .finish i ⟨.exit code, true⟩]
+  let some final := execute (start ws.length) commands | return false
+  let replayed := Global.translate ws commands
+  let some done := Pool.Session.run n drained replayed | return false
   let exits := c.workers.flatten.filter fun e => [.pass, .kill, .timeout].contains e
-  return done.kills == (exits.drop 1).count .kill &&
+  return !pending final && !busy final && replayed == atGate .drained &&
+    done.passed == active.passed && done.kills == active.kills &&
+    done.kills == (exits.drop 1).count .kill &&
     (List.range n).all fun i => [Slot.done, .leaked].contains (done.pool.slots i)
 
 def inputCorpus : String := Id.run do
@@ -133,7 +145,11 @@ def sensitivity : Bool :=
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
-  schedules.all validSession && schedules.all (fun c => c.workers.all fun es =>
+  schedules.all validSession && validSession ⟨"empty", []⟩ &&
+  !validSession ⟨"unfinished", [base ++ [.destroy]]⟩ &&
+  !validSession ⟨"duplicate", [finish base ++ [.destroy]]⟩ &&
+  !validSession ⟨"baseline_peer", [finish [.create, .failed], finish base]⟩ &&
+  schedules.all (fun c => c.workers.all fun es =>
     replay es == some (if es.contains .leak then Slot.leaked else .done)) &&
   (replay (base ++ [.launch])).isNone &&
   (replay (base ++ reuse .timeout ++ [.launch])).isNone &&

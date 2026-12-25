@@ -110,8 +110,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Partial create and reset failure | Quarantine | Exit 75 from each hook, no affected test, diagnostic, destroy | strict |
 | Hook timeout and cancellation | Closed gate, reap | Sleeping reset, local timeout or Unix SIGINT, cleanup call | strict |
 | Destruction failure | Leaked | Nonzero destroy exit after releasing the fixture, incomplete report | strict |
-| Lost drain evidence | Quiescence prerequisite | Injected missing reap or output evidence, no child receipt across drains | strict |
-| Lost observer | Independent task ownership | Drop waiter before and after child startup, compare successive reports | strict |
+| Lost drain evidence | Quiescence prerequisite | Injected missing reap or output evidence, no child receipt across drains | internal-fixture |
+| Lost observer | Independent task ownership | Drop waiter before and after child startup, compare successive reports | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -399,6 +399,54 @@ gaps in the numbering and registered children with no waiter.
 The guarded replay and settlement builds took 0.68 s and 1.35 s,
 peaking at 690,304 and 709,088 KiB. The axiom audit reported only
 `propext`, `Classical.choice` and `Quot.sound`.
+
+### Unused workers and scheduler results
+
+The earlier Quint `settled` predicate required a disposal result from
+every configured worker. The shortest counterexample is `init → stop →
+drain`. Both slots remain unused, so there are no commands to submit.
+A second witness uses only worker zero and publishes a failure. Both
+regressions failed before correcting the predicate. This was a model
+defect. The Rust registry contains only acquired leases.
+
+The [scheduler proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean)
+establishes that a session without a passed baseline has zero kills
+and no reservation outside worker zero. Once the scheduler has closed,
+every accepted pool continuation also runs in the reachable session,
+preserving the baseline decision and kill count. The reachability
+condition matters. A fabricated peer reservation before baseline pass
+could let the pool release a worker that the session cannot address.
+`shutdown` applies this result to an entire retry history.
+
+For all ten managed schedules, the Lean generator reconstructs the
+batch from the drained worker table, executes it and compares its
+translated commands with the original per-worker fixture. It checks
+score preservation, accepts an empty schedule and rejects missing
+publication, duplicate destroy and early peer work. The replay of
+batch commands is model-only. Only hook observations, statuses and
+exit codes are part of the strict public comparison. The guarded proof
+build took 3.11 s at 710,624 KiB peak sampled RSS.
+
+The macOS SQLite replay matched all ten managed schedules and ten
+paired disposal cases. The host had less than the default 10 GiB of
+free space. The local replay added `--min-free-space 8GiB` to the
+fixture's `plan` and `run` commands. The normal [managed replay](#managed-replay)
+uses the default. The local command changed no expectations.
+
+```sh
+.venv/bin/python - <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, "tests/fixtures/database_isolation")
+import managed, replay
+original = replay.invocation
+def local_invocation(*args, **kwargs):
+    cmd = original(*args, **kwargs)
+    return cmd[:2] + ["--min-free-space", "8GiB"] + cmd[2:]
+managed.invocation = replay.invocation = local_invocation
+managed.run(Path("target/debug/hoimin").resolve())
+PY
+```
 
 ### Conditions for shutdown to finish
 
@@ -825,7 +873,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors partlyUsed clean
   "$q" typecheck database_isolation.qnt
   "$q" test database_isolation_test.qnt --backend=typescript
   "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
@@ -846,6 +894,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentRetry
   check_isolation lake build HoiminOracle.EnvironmentPoolReplay
   check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
+  check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build generate_environment_disposal
@@ -878,12 +927,14 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 36 scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 39 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 18 overlapping schedules,
 341 baseline failures by exit and 341 by timeout. In 191 traces a worker
 awaited destruction while a peer was still active during shutdown. Of
 these, 94 involved preparation failure. Late test results occurred
-in 304 traces and two failed preparations in 20.
+in 304 traces and two failed preparations in 20. Settlement occurred
+in 4,990 traces, including 3,498 with exactly one allocated worker.
+In 3,078 traces the drained pool had no outstanding or failed disposal.
 Skipping the baseline reset violated Safety. The [worker shutdown](#worker-shutdown)
 checker replayed 92 transitions across four sampled histories and five
 directed schedules. The guarded incremental build took 5.95 s

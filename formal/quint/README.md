@@ -59,7 +59,10 @@ a nonzero exit from that worker after stop. `peerResetStep` fails two
 concurrent resets on opposite sides of stop. Two baseline schedules
 cover a nonzero exit and a timeout before the first mutant. Lean checks
 all nine ITF histories against the scheduler and pool, including every intermediate
-snapshot. See [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
+snapshot. A drained pool with unused slots can settle. A destroy still
+waiting for its receipt prevents settlement even after every command has
+been spent. See [unused workers](../../docs/development/work/database-isolation/README.md#unused-workers-and-scheduler-results)
+for the two regression cases and [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
 for the proof boundary and the paired reset fixture. Keep these checks
 aligned with reservation, shutdown and cleanup authorization in
 `crates/hoimin-cli/src/process/{environment,mod}.rs`.

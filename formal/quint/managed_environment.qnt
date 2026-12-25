@@ -107,9 +107,17 @@ module managed_environment {
   val outstanding = workers.fold(0, (n, w) => n + s.creates.get(w) - s.destroys.get(w))
   val peerBlocked = s.phase == Stopping and active > 0 and waiting > 0
   val failureWithPeer = peerBlocked and s.errors > 0
-  val settled = s.phase == Drained and outstanding == 0 and
-    workers.forall(w => Set(Done, Leaked).contains(s.slot.get(w)))
+  // Unused capacity never acquired a handle. A destroy in flight
+  // consumes the last outstanding command before its receipt arrives.
+  val settled = s.phase == Drained and
+    workers.forall(w => Set(Unused, Done, Leaked).contains(s.slot.get(w)))
+  val clean = settled and not(leaked)
+  val partlyUsed = settled and workers.exists(w => s.creates.get(w) == 0) and
+    workers.exists(w => s.creates.get(w) == 1)
   val Safety = all {
+    settled iff (s.phase == Drained and outstanding == 0 and
+      workers.forall(w => s.slot.get(w) != Destroying)),
+    clean iff (s.phase == Drained and workers.forall(w => Set(Unused, Done).contains(s.slot.get(w)))),
     not(s.stale), s.kills + s.unscored == s.nonzero,
     lateExit implies Set(Stopping, Drained).contains(s.phase),
     s.late + active <= workers.size(),
