@@ -19,7 +19,7 @@ private def phase : Phase → String
 
 private def reply : Reply → String
   | .pending => "Pending" | .unavailable => "Unavailable"
-  | .reusable => "Reusable" | .retired => "Retired"
+  | .reusable => "Reusable" | .retired => "Retired" | .unstarted => "Unstarted"
 
 private def slot : Slot → String
   | .unused => "Unused" | .creating => "Creating" | .resetting => "Resetting"
@@ -100,7 +100,8 @@ private def lossRow (index : Nat) (p : Model 4) : Json :=
 
 private def lossTrace : EnvironmentTrace (Model 4) (Input 4) :=
   { start := {}
-    commands := commands.map Input.normal ++ (List.finRange 4).map Input.interrupt
+    commands := commands.map Input.normal ++ (List.finRange 4).flatMap fun i =>
+      [.normal (.act i .cancelQueued), .interrupt i]
     advance := Interruption.advance worker
     row := lossRow }
 
@@ -110,6 +111,19 @@ private def losing (before : List (Command 4)) (i : Fin 4) (after : List (Comman
 private def refused (i : Fin 4) := start i ++ [.act i .release, .act i .leave]
 
 private def sealWithPeer : List (Command 4) := [.act 3 .submit, .close, .act 3 .leave]
+
+private def unstartedCall (i : Fin 4) : List (Command 4) :=
+  [.act i .submit, .act i .poll, .act i .cancelQueued, .act i .leave]
+
+private def emptyQueue :=
+  let plan : List (Command 4) := unstartedCall 0 ++
+    [.act 1 .submit, .act 1 .leave, .act 2 .submit, .act 2 .leave] ++ sealWithPeer
+  plan.map Input.normal
+
+private def dirtyQueue :=
+  let plan : List (Command 4) := start 0 ++ finish 0 true ++ [.act 0 .leave] ++ unstartedCall 1 ++
+    start 2 ++ finish 2 true ++ [.act 2 .leave] ++ sealWithPeer
+  plan.map Input.normal
 
 private def lostCreate := losing (start 0) 0
   ([.act 0 .leave] ++ refused 1 ++ [.act 2 .submit, .act 2 .leave] ++ sealWithPeer)
@@ -127,6 +141,12 @@ private def lostPeer := losing
 -- cancellation or a lost flag attached to the surviving peer.
 def sensitivity : Bool :=
   normalSensitivity &&
+  (lossTrace.detects emptyQueue 1 fun _ c q =>
+    if c = .normal (.act 0 .cancelQueued) then some { q with raw := stale q.raw 0 .creating }
+    else none) &&
+  (lossTrace.detects dirtyQueue 1 fun _ c q =>
+    if c = .normal (.act 1 .cancelQueued) then some { q with raw := stale q.raw 0 .retired }
+    else none) &&
   (lossTrace.detects lostCreate 1 fun p c q =>
     if c = .interrupt 0 then some { q with lost := p.lost } else none) &&
   (lossTrace.detects lostReset 1 fun _ c q =>
@@ -140,6 +160,7 @@ def check (dir : System.FilePath) : IO UInt32 := do
     ("retiredStep_0", retired), ("gapStep_0", gapOrder)] 25
   if normal != 0 then return normal
   lossTrace.check dir "environment_interruption" [
+    ("emptyQueueStep_0", emptyQueue), ("dirtyQueueStep_0", dirtyQueue),
     ("lostCreateStep_0", lostCreate), ("lostResetStep_0", lostReset),
     ("lostPeerStep_0", lostPeer)] 19 ["s", "lost"]
 

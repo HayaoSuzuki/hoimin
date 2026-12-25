@@ -2,7 +2,8 @@ import HoiminOracle.ManagedEnvironmentSealed
 
 namespace HoiminOracle.ManagedEnvironment.Contention.Interruption
 
--- A runtime can drop the owned future between reserve and publication.
+-- Cancellation before reserve is the normal command cancelQueued.
+-- A runtime can also drop the owned future between reserve and publication.
 -- Keep the raw registry unchanged. The lost flags are ghost state, one
 -- per worker. Only the guard disappears from the supervisor's count.
 structure Model (k : Nat) where

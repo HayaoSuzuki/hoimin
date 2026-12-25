@@ -5,6 +5,15 @@ module environment_interruption {
   var lost: int -> bool
   action init = all { C::init, lost' = C::workers.mapBy(_ => false) }
 
+  // The owned future may never reach the registry. Its waiter can
+  // observe the same join failure, but there is no lost publication.
+  action beforeClaim(i: int): bool = all {
+    C::job(i).phase == C::Queued,
+    C::update(i, { ...C::job(i), phase: C::Finished, reply: C::Unstarted },
+      -1, C::s.slot.get(C::worker(i))),
+    lost' = lost
+  }
+
   action interrupt(i: int): bool = all {
     C::job(i).phase == C::Holding,
     val w = C::worker(i)
@@ -28,21 +37,33 @@ module environment_interruption {
       authorized(w, true, true) implies Set(C::Dirty, C::Quarantined).contains(effective.get(w))
     })
   }
+  val unstarted = C::tickets.exists(i => C::job(i).reply == C::Unstarted)
   val interrupted = C::workers.exists(w => lost.get(w))
   val staleReset = C::workers.exists(w => lost.get(w) and C::s.slot.get(w) == C::Resetting)
   val owed = C::workers.exists(w => lost.get(w) and authorized(w, true, true))
   val blocked = interrupted and C::s.sealed and C::s.active > 0
   action step = any {
     all { C::step, lost' = lost },
-    interrupt(0), interrupt(1), interrupt(2), interrupt(3)
+    interrupt(0), interrupt(1), interrupt(2), interrupt(3),
+    beforeClaim(0), beforeClaim(1), beforeClaim(2), beforeClaim(3)
   }
 
-  // Replace just the failing publication. No grant or release is needed
-  // to uncover the missing writer. Other requests continue normally.
+  // Before reserve a lost task leaves no lease state behind.
+  // Other requests continue normally.
   action inject(before: List[C::Op], i: int, after: List[C::Op]): bool =
-    if (C::s.index == before.length()) interrupt(i)
+    if (C::s.index == before.length()) {
+      if (C::job(i).phase == C::Queued) beforeClaim(i) else interrupt(i)
+    }
     else all { C::schedule(before.concat([C::Retire(i)]).concat(after)), lost' = lost }
 
+  action emptyQueueStep = inject([C::Submit(0), C::Poll(0)], 0,
+    [C::Leave(0), C::Submit(1), C::Leave(1), C::Submit(2), C::Leave(2),
+     C::Submit(3), C::Seal, C::Leave(3)])
+  action dirtyQueueStep = inject([
+    C::Submit(0), C::Poll(0), C::Claim(0), C::Accept(0), C::Release(0), C::Leave(0),
+    C::Submit(1), C::Poll(1)], 1,
+    [C::Leave(1), C::Submit(2), C::Poll(2), C::Claim(2), C::Accept(2), C::Release(2), C::Leave(2),
+     C::Submit(3), C::Seal, C::Leave(3)])
   action lostCreateStep = inject([C::Submit(0), C::Poll(0), C::Claim(0)], 0,
     [C::Leave(0), C::Submit(1), C::Poll(1), C::Claim(1), C::Release(1), C::Leave(1),
      C::Submit(2), C::Leave(2), C::Submit(3), C::Seal, C::Leave(3)])

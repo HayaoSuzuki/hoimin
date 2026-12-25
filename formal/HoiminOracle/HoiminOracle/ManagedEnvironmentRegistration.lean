@@ -95,7 +95,7 @@ private theorem transfer (well : j.Well) (h : move b j s op = some (y, t)) :
     refine .inr ⟨.drop, ?_, by simp⟩
     cases phase : j.phase <;> simp [Job.ticket, phase, wait, DispatchRegistration.next] <;>
       grind [Job.Well]
-  | release =>
+  | cancelQueued | release =>
     simp [move] at h
     obtain ⟨phase, rfl, rfl⟩ := h
     exact .inr ⟨.inner .finish, by simp [Job.ticket, phase, DispatchRegistration.next,

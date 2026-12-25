@@ -10,7 +10,7 @@ inductive Phase where
   deriving DecidableEq, Repr
 
 inductive Reply where
-  | pending | unavailable | reusable | retired
+  | pending | unavailable | reusable | retired | unstarted
   deriving DecidableEq, Repr
 
 structure Job where
@@ -25,7 +25,7 @@ structure State (k : Nat) where
   sealed : Bool := false
 
 inductive Op where
-  | submit | poll | leave | claim | publish (reusable : Bool) | release
+  | submit | poll | leave | cancelQueued | claim | publish (reusable : Bool) | release
   deriving DecidableEq, Repr
 
 inductive Command (k : Nat) where
@@ -44,6 +44,9 @@ def move (closed : Bool) (j : Job) (s : Slot) : Op → Option (Job × Slot)
     if j.waiting then
       let phase := if j.phase = .submitted then Phase.discarded else j.phase
       some ({ j with phase, waiting := false }, s)
+    else none
+  | .cancelQueued =>
+    if j.phase = .queued then some ({ j with phase := .finished, reply := .unstarted }, s)
     else none
   | .claim =>
     if j.phase = .queued then
@@ -92,6 +95,18 @@ theorem winner :
       x.phase = .queued ∧ b = false ∧ (s = .unused ∨ s = .dirty) := by
   have h := Admission.reservation_iff (prior := s) (sealed := b)
   cases r : Admission.reserve s b <;> simp [move, r] at h ⊢ <;> split <;> simp_all
+
+-- Losing the owned future before reserve drops the guard without
+-- taking a handle or spending the permission to reset an old one.
+theorem unstarted (queued : (p.jobs i).phase = .queued)
+    (h : next a p (.act i .cancelQueued) = some q) :
+    q.slots = p.slots ∧ q.sealed = p.sealed ∧
+      (q.jobs i).phase = .finished ∧ (q.jobs i).reply = .unstarted := by
+  simp [next, move, queued] at h
+  subst q
+  simp [replace]
+  funext w
+  by_cases same : w = a i <;> simp [same]
 
 theorem unavailable (queued : x.phase = .queued)
     (denied : b = true ∨ Reserved s ∨ s = .retired) :

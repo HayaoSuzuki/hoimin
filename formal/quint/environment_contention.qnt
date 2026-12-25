@@ -2,7 +2,7 @@
 // Calls 0, 1 and 2 target the same worker. Call 3 is an independent peer.
 module environment_contention {
   type Phase = Free | Submitted | Queued | Holding | Returning | Finished | Discarded
-  type Reply = Pending | Unavailable | Reusable | Retired
+  type Reply = Pending | Unavailable | Reusable | Retired | Unstarted
   type Slot = Unused | Creating | Resetting | Dirty | Quarantined
   type Ticket = { phase: Phase, waiting: bool, reply: Reply }
   type State = { jobs: int -> Ticket, slot: int -> Slot, sealed: bool, active: int, index: int }

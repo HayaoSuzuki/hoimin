@@ -16,7 +16,12 @@ fn replay(rows: &[Value], target: usize, at_test: bool, loss: Option<&str>) {
         let (before, after) = (&pair[0]["s"], &pair[1]["s"]);
         let old = lookup(&before["jobs"], target);
         let new = lookup(&after["jobs"], target);
-        if pair[0]["lost"] != pair[1]["lost"] {
+        if tag(&old["phase"]) == "Queued" && tag(&new["phase"]) == "Finished" {
+            assert_eq!(tag(&new["reply"]), "Unstarted");
+            assert_eq!(pair[0]["lost"], pair[1]["lost"]);
+            assert_eq!(before["slot"], after["slot"]);
+            drop(host.take().unwrap());
+        } else if pair[0]["lost"] != pair[1]["lost"] {
             assert_eq!(tag(&old["phase"]), "Holding");
             assert_eq!(tag(&new["phase"]), "Finished");
             assert_eq!(tag(&new["reply"]), "Retired");
@@ -54,7 +59,13 @@ fn replay(rows: &[Value], target: usize, at_test: bool, loss: Option<&str>) {
 
 #[test]
 fn interrupted_owners_match_quint_and_lean() {
-    for (schedule, target) in [("lostCreate", 0), ("lostReset", 1), ("lostPeer", 3)] {
+    for (schedule, target) in [
+        ("emptyQueue", 0),
+        ("dirtyQueue", 1),
+        ("lostCreate", 0),
+        ("lostReset", 1),
+        ("lostPeer", 3),
+    ] {
         let rows = states(&history("interruption", schedule));
         for at_test in [false, true] {
             for loss in [None, Some("lost_reap"), Some("lost_output")] {

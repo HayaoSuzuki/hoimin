@@ -166,7 +166,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "1"
@@ -239,7 +239,7 @@
               },
               {
                 "phase": {
-                  "tag": "Submitted",
+                  "tag": "Free",
                   "value": {
                     "#tup": []
                   }
@@ -250,12 +250,12 @@
                     "#tup": []
                   }
                 },
-                "waiting": true
+                "waiting": false
               }
             ]
           ]
         },
-        "sealed": false,
+        "sealed": true,
         "slot": {
           "#map": [
             [
@@ -379,7 +379,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -395,7 +395,7 @@
             ]
           ]
         },
-        "sealed": false,
+        "sealed": true,
         "slot": {
           "#map": [
             [
@@ -446,7 +446,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "3"
@@ -499,7 +499,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -510,7 +510,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -519,7 +519,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -586,7 +586,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "index": {
           "#bigint": "4"
@@ -599,7 +599,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -610,7 +610,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -639,7 +639,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -650,7 +650,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -659,7 +659,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -670,7 +670,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ]
           ]
@@ -726,7 +726,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "index": {
           "#bigint": "5"
@@ -739,7 +739,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -750,7 +750,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -779,7 +779,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -790,7 +790,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -799,18 +799,18 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Queued",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Pending",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ]
           ]
@@ -919,7 +919,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -930,7 +930,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -939,18 +939,18 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ]
           ]
@@ -1006,7 +1006,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "7"
@@ -1019,7 +1019,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1030,7 +1030,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1059,7 +1059,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1070,7 +1070,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1079,13 +1079,13 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1146,7 +1146,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "index": {
           "#bigint": "8"
@@ -1159,7 +1159,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1170,7 +1170,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1199,7 +1199,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1210,7 +1210,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1219,13 +1219,13 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1286,7 +1286,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "index": {
           "#bigint": "9"
@@ -1299,7 +1299,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1310,7 +1310,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1319,7 +1319,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1339,7 +1339,7 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Queued",
                   "value": {
                     "#tup": []
                   }
@@ -1350,7 +1350,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1359,13 +1359,13 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1426,7 +1426,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "10"
@@ -1439,7 +1439,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1450,7 +1450,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1459,7 +1459,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1479,18 +1479,18 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1505,7 +1505,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1566,7 +1566,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "11"
@@ -1579,7 +1579,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1590,7 +1590,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1599,7 +1599,7 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1610,7 +1610,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1619,13 +1619,13 @@
               },
               {
                 "phase": {
-                  "tag": "Free",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1645,7 +1645,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1719,7 +1719,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1730,7 +1730,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1750,7 +1750,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1759,18 +1759,18 @@
               },
               {
                 "phase": {
-                  "tag": "Submitted",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": true
+                "waiting": false
               }
             ],
             [
@@ -1785,7 +1785,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1859,7 +1859,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Submitted",
                   "value": {
                     "#tup": []
                   }
@@ -1870,7 +1870,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1890,7 +1890,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -1899,18 +1899,18 @@
               },
               {
                 "phase": {
-                  "tag": "Submitted",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": true
+                "waiting": false
               }
             ],
             [
@@ -1925,7 +1925,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -1986,7 +1986,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "14"
@@ -1996,46 +1996,6 @@
             [
               {
                 "#bigint": "0"
-              },
-              {
-                "phase": {
-                  "tag": "Discarded",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "reply": {
-                  "tag": "Pending",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "waiting": false
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "phase": {
-                  "tag": "Finished",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "reply": {
-                  "tag": "Unavailable",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "waiting": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
               },
               {
                 "phase": {
@@ -2055,6 +2015,46 @@
             ],
             [
               {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Returning",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unstarted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
                 "#bigint": "3"
               },
               {
@@ -2065,7 +2065,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2126,7 +2126,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "index": {
           "#bigint": "15"
@@ -2136,46 +2136,6 @@
             [
               {
                 "#bigint": "0"
-              },
-              {
-                "phase": {
-                  "tag": "Discarded",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "reply": {
-                  "tag": "Pending",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "waiting": false
-              }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "phase": {
-                  "tag": "Finished",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "reply": {
-                  "tag": "Unavailable",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "waiting": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
               },
               {
                 "phase": {
@@ -2195,6 +2155,46 @@
             ],
             [
               {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Returning",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unstarted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
                 "#bigint": "3"
               },
               {
@@ -2205,7 +2205,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2279,7 +2279,7 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Queued",
                   "value": {
                     "#tup": []
                   }
@@ -2290,7 +2290,7 @@
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -2319,13 +2319,13 @@
               },
               {
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2345,7 +2345,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2419,18 +2419,18 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Returning",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unavailable",
                   "value": {
                     "#tup": []
                   }
                 },
-                "waiting": false
+                "waiting": true
               }
             ],
             [
@@ -2459,13 +2459,13 @@
               },
               {
                 "phase": {
-                  "tag": "Returning",
+                  "tag": "Finished",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2485,7 +2485,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2546,7 +2546,7 @@
       },
       "s": {
         "active": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "index": {
           "#bigint": "18"
@@ -2559,13 +2559,13 @@
               },
               {
                 "phase": {
-                  "tag": "Discarded",
+                  "tag": "Returning",
                   "value": {
                     "#tup": []
                   }
                 },
                 "reply": {
-                  "tag": "Pending",
+                  "tag": "Unavailable",
                   "value": {
                     "#tup": []
                   }
@@ -2605,7 +2605,7 @@
                   }
                 },
                 "reply": {
-                  "tag": "Unavailable",
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
@@ -2625,7 +2625,147 @@
                   }
                 },
                 "reply": {
+                  "tag": "Unstarted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "index": {
+          "#bigint": "19"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
                   "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unstarted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unstarted",
                   "value": {
                     "#tup": []
                   }
