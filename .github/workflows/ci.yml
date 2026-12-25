@@ -1272,6 +1272,7 @@ jobs:
             HoiminOracle.EnvironmentOrphan
             HoiminOracle.EnvironmentOrphanSettlement
             HoiminOracle.ManagedEnvironmentSparseHandoff
+            HoiminOracle.ManagedEnvironmentSparseCases
             HoiminOracle.EnvironmentOrphanStability
             HoiminOracle.EnvironmentOrphanLiveness
             HoiminOracle.EnvironmentBackendClose
@@ -1627,6 +1628,8 @@ jobs:
             lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
           run_guard check-environment-routing \
             lake exe generate_managed_environment -- --check-routing corpus/environment-routing.jsonl
+          run_guard check-environment-sparse \
+            lake exe generate_managed_environment -- --check-sparse corpus/environment-sparse.jsonl
           run_guard check-environment-completion \
             lake exe generate_environment_disposal -- --check-completion corpus/environment-completion.jsonl
           run_guard check-changed-config \
