@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -107,13 +108,14 @@ def replay(binary, schedule, directory, container, disposal=None):
         and summary["complete"] == (process.returncode == 0),
         (summary, stderr),
     )
-    calls, by_root = [], {}
+    calls, by_root, tests = [], {}, []
     for log in directory.glob("*.calls"):
         rows = [json.loads(line) for line in log.read_text().splitlines()]
         require({r[1] for r in rows} == {summary["run_id"]}, rows)
         require(len({r[2] for r in rows}) == 1, rows)
         by_root[rows[0][2]] = log.stem
         calls.append([r[0] for r in rows])
+        tests.extend((root, mid) for view, _, root, mid in rows if view[0] == "test")
         require(log.with_suffix(".removed").exists(), log)
     require(
         len(by_root) == jobs and sorted(calls) == sorted(schedule["calls"]),
@@ -135,23 +137,16 @@ def replay(binary, schedule, directory, container, disposal=None):
         and results == dict(zip(ids[1 : 1 + len(expected)], expected, strict=True)),
         (case, results, events),
     )
-    baseline = None
-    launches = sum(view[0] == "test" for history in calls for view in history)
-    for owner in range(1, 1 + launches):
-        receipt = json.loads((directory / f"{owner}.json").read_text())
-        if disposal and owner == 1:
-            baseline = by_root[str(Path(receipt["root"]).resolve())]
-        require(
-            receipt["before"] == 0
-            and receipt["after"] == owner
-            and receipt["mutant"] == ids[owner - 1],
-            receipt,
-        )
+    baseline = check_receipts(
+        directory, schedule["receipts"], ids, summary["run_id"], tests
+    )
     if disposal:
         if disposal.get("portablePipes"):
             check_cleanup(summary, set(by_root), disposal, stderr)
-        require(baseline is not None and jobs == 2, (baseline, by_root))
-        return check_display(sorted(by_root.values()), baseline, disposal, stderr)
+        require(baseline in by_root and jobs == 2, (baseline, by_root))
+        return check_display(
+            sorted(by_root.values()), by_root[baseline], disposal, stderr
+        )
     if process.returncode == 2:
         phase = "reset" if case == "hookTimeout" else case
         require(
@@ -162,6 +157,33 @@ def replay(binary, schedule, directory, container, disposal=None):
             (stderr, events),
         )
     print(case, calls, list(results.values()), process.returncode, flush=True)
+
+
+def check_receipts(directory, expected, ids, run_id, tests):
+    # Discover files independently of both the hook log and Lean's rows.
+    files = {p.name for p in directory.glob("*.json") if p.stem.isdecimal()}
+    names = {f"{row['writer']}.json" for row in expected}
+    require(
+        files == names and len(names) == len(expected) == len(tests),
+        ("receipt coverage", names, files, tests),
+    )
+    baseline, observed = None, []
+    for row in expected:
+        owner = row["writer"]
+        receipt = json.loads((directory / f"{owner}.json").read_text())
+        require(
+            receipt["run"] == run_id
+            and receipt["mutant"] == ids[owner - 1]
+            and receipt["before"] == row["before"]
+            and receipt["after"] == row["after"],
+            ("database receipt", row, receipt),
+        )
+        root = str(Path(receipt["root"]).resolve())
+        if receipt["mutant"] is None:
+            baseline = root
+        observed.append((root, receipt["mutant"]))
+    require(Counter(observed) == Counter(tests), ("worker receipts", tests, observed))
+    return baseline
 
 
 def check_cleanup(

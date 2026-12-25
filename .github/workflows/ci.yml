@@ -231,6 +231,8 @@ jobs:
         run: rustup toolchain install
       - run: uv sync --frozen
       - run: cargo test --workspace
+      - name: Check the SQLite receipt and diagnostic comparisons
+        run: python tests/fixtures/database_isolation/test_managed.py
       - name: Compare isolated SQLite runs with the Lean oracle
         run: python tests/fixtures/database_isolation/replay.py target/debug/hoimin
       - name: Compare environment hook lifecycles with the Lean oracle

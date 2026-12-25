@@ -26,7 +26,13 @@ def record(directory, phase):
         "mutant" if "HOIMIN_MUTANT_ID" in os.environ else "none",
     ]
     with (directory / f"{name}.calls").open("a") as log:
-        print(json.dumps([view, os.environ["HOIMIN_RUN_ID"], str(worker)]), file=log)
+        entry = [
+            view,
+            os.environ["HOIMIN_RUN_ID"],
+            str(worker),
+            os.getenv("HOIMIN_MUTANT_ID"),
+        ]
+        print(json.dumps(entry), file=log)
     return name
 
 
