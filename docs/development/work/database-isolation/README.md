@@ -439,6 +439,48 @@ after reset or refusal and counts the final destroy. The guarded proof
 build took 3.28 s with peak sampled RSS of 754,992 KiB. The six public
 results use only standard Lean axioms.
 
+### From supervisor registration to the first destroy batch
+
+A completed baseline can leave one handle needing reset. Register a
+second request and keep it unpolled. The pool now has no busy worker,
+yet the supervisor has a live registration. Counting only reservations
+would allow destruction too early.
+
+The [drain proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDrain.lean)
+uses the [dispatch proof](../../../../formal/HoiminOracle/HoiminOracle/DispatchRegistrationProofs.lean)
+for the intervals between the five loads of one shutdown poll.
+Dispatch must have stopped without an outstanding insertion grant.
+Each busy worker must be covered by a distinct owned lifecycle.
+The model allows additional tickets, including an unpolled future,
+an owned task whose waiter left and a supervisor still being destroyed.
+
+For any reachable, closed pool under these assumptions the first batch
+can be submitted exactly when three conditions hold.
+
+1. The authorization clock still reads strictly before the deadline.
+2. At the first load every ticket is idle with both confirmations intact.
+3. At least one worker has acquired a handle.
+
+Lean derives the pool's quiet condition from registration coverage and
+proves the first table contains exactly the acquired workers. A later
+poll can stop seeing a pending task. It cannot repair a recorded failure.
+These are model-only properties. The model starts with the owner lock
+held and leaves OS scheduling and the implementation of the atomic
+loads outside the proof.
+
+The [admission fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs)
+checks both an empty pool and a completed baseline. The owner first
+waits with budget remaining. The fixture drops the unpolled task after
+the next lifecycle read and advances the clock to the deadline. Each
+row of `polls` in schema 2 records the reap and output flags and
+whether the registry shows a submission. The expired iteration returns
+both flags false. A fresh zero-budget call returns both true and still
+leaves any command pending. Only the final funded call submits, and
+only in the baseline case. Quint detects a control that uses the later
+task count for the earlier observation. The guarded proof build took
+2.65 s at 731,504 KiB peak sampled RSS. All seven results use only
+standard Lean axioms.
+
 ### From reservations to disposal
 
 The [Lean handoff](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
@@ -1108,6 +1150,8 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentReport
   check_isolation lake build HoiminOracle.EnvironmentPoolReplay
   check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
+  check_isolation lake build HoiminOracle.DispatchRegistrationProofs
+  check_isolation lake build HoiminOracle.ManagedEnvironmentDrain
   check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build HoiminOracle.EnvironmentLiveness
@@ -1147,7 +1191,7 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 50 scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 54 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 20 overlapping schedules,
 222 baseline failures by exit and 213 by timeout. Memory and process
 limits occurred in 331 and 280 traces respectively. In 123 traces a

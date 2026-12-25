@@ -23,6 +23,7 @@ struct Expected {
     code: String,
     detail: Option<String>,
     lease: String,
+    polls: Vec<[bool; 3]>,
 }
 
 #[test]
@@ -91,13 +92,66 @@ async fn intervene(test: &ProcessRequest, signal: &str) {
     }
 }
 
+fn observation(handler: &ProcessHandler, report: &ProcessDrainReport) -> [bool; 3] {
+    let pool = handler.environments.as_ref().unwrap();
+    let registry = pool.registry.lock().unwrap();
+    let submitted = registry
+        .leases
+        .values()
+        .any(|lease| matches!(lease.disposal, Disposal::Submitted(_)));
+    [report.all_reaped, report.output_drains_joined, submitted]
+}
+
+async fn drop_unpolled(case: &Schedule, handler: &ProcessHandler, test: &ProcessRequest) {
+    assert_eq!(case.expected.polls.len(), 3);
+    assert_eq!(case.expected.code, "discarded");
+    let task = handler.register_run(test.clone());
+    let read = Arc::new(ProcessPause::default());
+    let mut observer = handler.clone();
+    observer.after_lifecycle_read = Some(Arc::clone(&read));
+    tokio::time::pause();
+    let drain = observer.drain_for_shutdown(BUDGET);
+    tokio::pin!(drain);
+    // A funded owner must keep waiting even with no reserved worker.
+    // On the second iteration release the task just after the first load.
+    for iteration in 0..2 {
+        tokio::select! {
+            () = read.entered.notified() => (),
+            report = &mut drain => panic!("premature drain: {report:?}"),
+        }
+        assert_eq!(handler.active_lifecycles_for_tests(), 1);
+        if iteration == 0 {
+            read.release.notify_one();
+        }
+    }
+    drop(task);
+    assert_eq!(handler.active_lifecycles_for_tests(), 0);
+    tokio::time::advance(BUDGET).await;
+    read.release.notify_one();
+    let stale = drain.await;
+    tokio::time::resume();
+    assert_eq!(observation(handler, &stale), case.expected.polls[0]);
+    let fresh = handler.drain_for_shutdown(Duration::ZERO).await;
+    assert_eq!(observation(handler, &fresh), case.expected.polls[1]);
+    for report in [stale, fresh] {
+        assert_eq!(report.environment_errors.len(), usize::from(case.reset));
+        if case.reset {
+            assert_eq!(report.environment_errors[0].kind, DisposalIssue::Deferred);
+        }
+    }
+}
+
 async fn drive(case: &Schedule, handler: &ProcessHandler, test: &ProcessRequest) {
+    if case.barrier == "unpolled" {
+        return drop_unpolled(case, handler, test).await;
+    }
+    assert_eq!(case.expected.polls, [] as [[bool; 3]; 0]);
     let mut worker = handler.clone();
     let pause = worker.pause_entry_for_tests();
     let mut task = Box::pin(worker.register_run(test.clone()));
     assert_eq!(handler.active_lifecycles_for_tests(), 1);
     let entries = match case.barrier.as_str() {
-        "unpolled" | "before" => 0,
+        "before" => 0,
         "hook" => 1,
         "test" => 2,
         other => panic!("unknown barrier: {other}"),
@@ -119,17 +173,11 @@ async fn drive(case: &Schedule, handler: &ProcessHandler, test: &ProcessRequest)
         assert_eq!(pending.environment_errors[0].kind, DisposalIssue::Deferred);
     }
     intervene(test, &case.signal).await;
-    if case.detach || case.barrier == "unpolled" {
+    if case.detach {
         drop(task);
-        assert_eq!(
-            handler.active_lifecycles_for_tests(),
-            usize::from(case.detach)
-        );
+        assert_eq!(handler.active_lifecycles_for_tests(), 1);
         pause.release.notify_one();
-        assert_eq!(
-            case.expected.code,
-            if case.detach { "detached" } else { "discarded" }
-        );
+        assert_eq!(case.expected.code, "detached");
         return;
     }
     pause.release.notify_one();
@@ -188,6 +236,9 @@ async fn replay_admission(case: &Schedule) {
         assert_eq!(starts(root.path(), id), 0);
     }
     let report = handler.drain_for_shutdown(BUDGET).await;
+    if case.barrier == "unpolled" {
+        assert_eq!(observation(&handler, &report), case.expected.polls[2]);
+    }
     assert!(
         report.all_reaped && report.output_drains_joined,
         "{report:?}"
@@ -231,7 +282,7 @@ async fn reservation_matches_lean() {
     assert_eq!(corpus.lines().count(), 22);
     for line in corpus.lines() {
         let case: Schedule = serde_json::from_str(line).unwrap();
-        assert_eq!(case.schema, 1);
+        assert_eq!(case.schema, 2);
         assert_eq!(case.mode, "internal-fixture");
         tokio::time::timeout(Duration::from_secs(60), replay_admission(&case))
             .await

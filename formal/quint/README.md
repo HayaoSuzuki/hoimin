@@ -82,6 +82,10 @@ affect the next call even if the first one already accepted the result.
 The [reuse proof](../../docs/development/work/database-isolation/README.md#repeated-reservations-of-one-handle)
 pairs resets with earlier returns in each worker history. The reset
 fixture starts with a real baseline on the same handle.
+The [first batch checks](../../docs/development/work/database-isolation/README.md#from-supervisor-registration-to-the-first-destroy-batch)
+release an unpolled registration between shutdown loads, then compare
+an expired poll with a funded one. A detached task or a live destructor
+can still block a quiet pool.
 
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown

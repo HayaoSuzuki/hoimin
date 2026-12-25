@@ -415,6 +415,7 @@ import HoiminOracle.EnvironmentReport
 import HoiminOracle.EnvironmentHandoff
 import HoiminOracle.EnvironmentPoolReplay
 import HoiminOracle.EnvironmentPoolSettlement
+import HoiminOracle.ManagedEnvironmentDrain
 import HoiminOracle.EnvironmentSessionHandoff
 import HoiminOracle.EnvironmentProgress
 import HoiminOracle.EnvironmentRetryBounds

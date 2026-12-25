@@ -133,6 +133,43 @@ module managed_environment_test {
   run stalePermissionTest = held.then(hook).then(deny(Deadline))
     .then(all { launch(0), keep }).expect(started and control.signal != Permit)
 
+  // The scheduler has stopped. An unpolled task has no busy lease
+  // but still owns a lifecycle registration until the future drops.
+  type Guard = Submitted | Detached | Closing | Released
+  type Poll = {guard: Guard, sawIdle: bool}
+  var observer: Poll
+  action startPoll(g: Guard): bool = all {
+    init, observer' = {guard: g, sawIdle: false}
+  }
+  action keepPoll = observer' = observer
+  action stoppedPool(g: Guard): bool = startPoll(g)
+    .then(4.reps(_ => all { baselineStep, keepPoll })).then(all { stop, keepPoll })
+  action loadTasks = all {
+    s' = s, observer' = observer.with("sawIdle", observer.guard == Released)
+  }
+  action releaseGuard = all {
+    s' = s, observer' = observer.with("guard", Released)
+  }
+  def funded(now: int, deadline: int, reread: bool): bool = all {
+    now < deadline, quiet, waiting > 0,
+    if (reread) observer.guard == Released else observer.sawIdle
+  }
+  run droppedBetweenReadsTest = stoppedPool(Submitted)
+    .then(loadTasks).then(releaseGuard)
+    .expect(quiet and not(funded(0, 1, false)) and funded(0, 1, true))
+    .then(loadTasks).expect(not(funded(1, 1, false)) and funded(0, 1, false))
+    .then(all { drain, keepPoll })
+    .then(all { destroy(0), keepPoll }).then(all { disposed(0, true), keepPoll }).expect(clean and Safety)
+  run noLeaseAtDropTest = startPoll(Submitted).then(all { stop, keepPoll })
+    .then(loadTasks).then(releaseGuard).then(loadTasks)
+    .expect(observer.sawIdle and not(funded(0, 1, false))).then(all { drain, keepPoll }).expect(clean and Safety)
+  run detachedOwnerTest = stoppedPool(Detached).then(loadTasks)
+    .expect(not(funded(0, 1, false))).then(releaseGuard).then(loadTasks)
+    .expect(funded(0, 1, false))
+  run destructorStillLiveTest = stoppedPool(Closing).then(loadTasks)
+    .expect(not(funded(0, 1, false))).then(releaseGuard).then(loadTasks)
+    .expect(funded(0, 1, false))
+
   // Completion observes two sticky flags while its own registration is
   // still live. Only shutdown waits for the whole supervisor to go idle.
   type Loss = NoLoss | LostReap | LostJoin

@@ -1,6 +1,7 @@
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
+import HoiminOracle.ManagedEnvironmentDrain
 import HoiminOracle.EnvironmentSessionHandoff
 import Lean.Data.Json
 
@@ -207,6 +208,30 @@ def reason : HoiminOracle.AdmissionReads.Point → String
   | .entryClock | .finalClock => "process.deadline.before_spawn"
   | _ => "process.cancelled.before_spawn"
 
+-- Hold one submitted request at the first lifecycle load, then drop it
+-- between loads. A fresh, expired poll sees both certificates but has
+-- no budget to submit. The final funded call can spend the obligation.
+def dropPolls (reset : Bool) : Option (List (List Bool)) := do
+  let before := if reset then base.map (Pool.Command.worker 0) else []
+  let closed ← Pool.run 1 {} (before ++ [.stop])
+  let fresh := Drain.repeatPoll Drain.dropped.joined
+  let sampleOne := fun (reads : Drain.Reads) (now : Nat) =>
+    let observed := Drain.observe reads
+    [observed.evidence.1, observed.evidence.2, Drain.submits 1 closed reads now 1]
+  guard (!Drain.submits 1 closed Drain.dropped 0 1)
+  return [sampleOne Drain.dropped 1, sampleOne fresh 1, sampleOne fresh 0]
+
+def dropControls : Bool := Id.run do
+  let some closed := Pool.run 1 {} (base.map (Pool.Command.worker 0) ++ [.stop]) | return false
+  let allowed := fun tickets => Drain.submits 1 closed (Drain.repeatPoll (Drain.frame tickets)) 0 1
+  return allowed [.discarded] && !allowed [.submitted] && !allowed [.owned false .queued] &&
+    !allowed [.owned false (.finished true true true)] &&
+    !allowed [.owned false (.finished false false true)] &&
+    !allowed [.owned false (.finished false true false)] &&
+    allowed [.owned false (.finished false true true)] &&
+    dropPolls true == some [[false,false,false], [true,true,false], [true,true,true]] &&
+    dropPolls false == some [[false,false,false], [true,true,false], [true,true,false]]
+
 def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option Json := do
   let seed ← request .test .live false
   let current ← request b signal detach
@@ -234,9 +259,10 @@ def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option 
     | .unpolled => "unpolled" | .before => "before" | .hook => "hook" | .test => "test"
   let input := match signal with
     | .live => "live" | .token => "token" | .gate => "gate" | .deadline => "deadline"
+  let polls ← if b == .unpolled then dropPolls reset else some []
   let expected := Json.mkObj [("hook", toJson hook), ("test", toJson (outcome == .attempted)),
-    ("code", toJson code), ("detail", toJson detail), ("lease", toJson lease)]
-  return Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+    ("code", toJson code), ("detail", toJson detail), ("lease", toJson lease), ("polls", toJson polls)]
+  return Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("reset", toJson reset), ("barrier", toJson barrier), ("signal", toJson input),
     ("detach", toJson detach), ("expected", expected)]
 
@@ -262,7 +288,7 @@ private def cycles : Bool := Id.run do
     (replay (base ++ [.reset, .seeded, .launch, .reaped, .reset])).isNone
 
 def sensitivity : Bool :=
-  cycles && rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
+  cycles && dropControls && rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
     let live := policy prior .test .live false
     live == some .attempted && policy prior .hook .live false == live &&
     policy prior .test .live true == live && policy prior .before .live false != live &&
