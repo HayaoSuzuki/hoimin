@@ -398,6 +398,7 @@ import HoiminOracle.WorkerMetricsProofs
 import HoiminOracle.StageMetricsModel
 import HoiminOracle.MetricsValidationModel
 import HoiminOracle.DatabaseIsolationModel
+import HoiminOracle.DatabaseIsolationSession
 import HoiminOracle.ManagedEnvironmentModel
 import HoiminOracle.ManagedEnvironmentInputs
 import HoiminOracle.ManagedEnvironmentAdmission

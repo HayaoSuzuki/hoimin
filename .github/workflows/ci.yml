@@ -1221,6 +1221,7 @@ jobs:
             HoiminOracle.MetricsValidationCases
             WorkerMetricsAuditMain
             HoiminOracle.DatabaseIsolationModel
+            HoiminOracle.DatabaseIsolationSession
             HoiminOracle.ManagedEnvironmentModel
             HoiminOracle.ManagedEnvironmentInputs
             HoiminOracle.ManagedEnvironmentAdmission
