@@ -121,6 +121,9 @@ every grant expires. A separate [bound for all prefixes](../../docs/development/
 counts each batch grant once. The simulation tracks grants, individual
 cutoffs and local steps. A rejection settles an ID in one local step.
 The Lean replay reconstructs all three counters from the ITF histories.
+The [infinite-history theorem](../../docs/development/work/database-isolation/README.md#infinite-shutdown-histories)
+also handles unbounded gaps between phase changes. Polling forever
+and expiring every new grant violate different premises.
 The `pipePairTest` checks that identical incomplete receipts can accompany
 different workspace cleanup decisions. It compares the join of each
 output collector independently of the pipe timeout. See the

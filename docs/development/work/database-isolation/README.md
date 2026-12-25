@@ -512,6 +512,39 @@ build took 3.53 s at 713,888 KiB peak sampled RSS. The axiom audit of
 all six public theorems reported only `propext`, `Classical.choice`
 and `Quot.sound`. These are model-only checks.
 
+### Infinite shutdown histories
+
+The [liveness theorem](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentLiveness.lean)
+removes any fixed bound on polling or time between attempts. An execution
+supplies a state and an accepted retry event at each natural-numbered
+step. For any fixed pool size, `reaches_iff` proves that such a history
+reaches settlement exactly when both conditions hold.
+
+1. At every unfinished state some future step changes at least one
+   worker's disposal phase. The very next step may qualify.
+2. There is a point after which no pre-spawn cutoff occurs.
+
+A change can be a cutoff. A lock handoff, poll, lost certificate or
+owner timeout alone cannot qualify. `changes_iff` proves this distinction
+against the actual slot function. After the last cutoff, each change
+strictly decreases local work plus the pending bit. The sum reaches a
+minimum, after which every slot is constant. If any work remains at
+that point, condition 1 fails. Settlement, once reached, persists.
+
+Lean constructs independent counterexamples. A funded owner can poll
+the same pending command forever. Alternatively the owner can submit,
+expire, leave and reacquire forever. The first execution satisfies only
+condition 2 and the second only condition 1. Neither execution requires
+loss of supervisor evidence. The polling loop omits observer counters
+that cannot affect the next decision.
+
+Quint checks a finite delay of 32 polls before submission, during work
+and after settlement. It also checks 16 changes of owner after evidence
+loss and six repeated expiry cycles. The infinite result is model-only.
+It imposes no scheduling guarantee on the OS. The guarded build including
+the progress dependency took 4.66 s at 697,680 KiB peak sampled RSS.
+The seven public results use only standard Lean axioms.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -579,7 +612,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 61 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 63 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -896,6 +929,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
   check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
+  check_isolation lake build HoiminOracle.EnvironmentLiveness
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity

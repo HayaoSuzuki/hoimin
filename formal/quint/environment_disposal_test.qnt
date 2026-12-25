@@ -107,6 +107,19 @@ module environment_disposal_test {
     .then(s' = s.with("cutoffs", 1)).expect(not(balance))
   run rejectionAsLaunchTest = init.then(start).then(rejectBeforeSpawn(1))
     .then(s' = s.with("localSteps", 2)).expect(not(balance))
+  // Polling has no fixed upper bound. A long gap is compatible with
+  // progress, while polling alone never submits a pending command.
+  run pollPlateauTest = init.then(begin).then(reap).then(drain)
+    .then(32.reps(_ => poll)).expect(s.grants == 0 and s.cutoffs == 0 and localWork == 4)
+    .then(register(false)).then(launch(0)).then(32.reps(_ => poll))
+    .expect(s.polls == 64 and localWork == 3 and Safety)
+    .then(finish(0, Unknown)).then(rejectBeforeSpawn(1))
+    .then(32.reps(_ => poll)).expect(localWork == 0 and not(pending) and not(busy) and Safety)
+  run lostEvidencePlateauTest = init.then(10.reps(_ => outputLossStep))
+    .then(16.reps(_ => poll.then(leave).then(begin)))
+    .expect(blockedRetry and s.grants == 1 and s.cutoffs == 1 and localWork == 2 and Safety)
+    .then(register(false).fail())
+
   run repeatedCutoffTest = init.then(begin).then(reap).then(drain)
     .then(6.reps(_ => retryCycle)).expect(remaining == 6 and pending and not(busy) and Safety)
     .expect(s.grants == 6 and s.cutoffs == 12 and s.localSteps == 0 and localWork == 4)
