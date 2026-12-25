@@ -3317,6 +3317,16 @@ MODELS = (
         test_suite=("managed_environment_test.qnt", "managed_environment_test"),
     ),
     Model(
+        "environment_contention.qnt",
+        "environment_contention",
+        "environment_contention",
+        scenarios=("reverseStep", "unreadStep", "retiredStep", "gapStep"),
+        scenario_steps=25,
+        simulation_only=True,
+        simulation_mutant_step="releaseOnDropStep",
+        test_suite=("environment_contention_test.qnt", "environment_contention_test"),
+    ),
+    Model(
         "environment_selection.qnt",
         "environment_selection",
         "environment_selection",
