@@ -117,6 +117,9 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Registration coverage of the pool | Each reservation has an active ticket until publication on normal task return | Project histories onto the lifecycle and reuse proofs, including the interval between publication and guard release | model-only |
 | Interrupted owned task | Guard loss before publishing the lease state | Stop a test runtime with no active child, preserve the handler, inspect join failure, reservation and destroy receipts | internal-fixture |
 | Effective state after interruption | A retained reservation with no surviving owner blocks reuse and can still owe a destroy | Compare reservation decisions and the drain table before and after projecting the lost publication | model-only |
+| Creation ownership and cleanup metadata | The first successful claimant supplies the retained hook request | Vary effect ID, run, limits and command directory across calls on the same private pool, compare the stored request and actual child receipts | internal-fixture |
+| Inherited names and binding order | Remove all variants of reserved keys before binding the current handle | Supply mixed-case names to worker metadata construction, inspect the resulting map and the child environment | internal-fixture |
+| Handle identity | A fresh name is assigned once per acquired worker | Check name preservation and attribution across resets and refreshed cleanup attempts, assume fresh draws are distinct | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -588,7 +591,8 @@ has acquired a lease. An unpolled future can release its guard directly.
 tickets for one worker and a fourth for its peer. Among 5,000 traces,
 552 reached detached ownership, 81 had both workers held, 20 overlapped
 a reset with the previous guard and four started a reset with an unread
-result. All 14 directed checks passed. Releasing a guard on waiter drop
+result. The 14 initial directed checks and four binding checks passed.
+Releasing a guard on waiter drop
 violated the count at step five. The [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentContentionITF.lean)
 matched eight traces and 172 transitions. It rejected six single-row
 corruptions. The guarded generator build took 5.07 s at 1,337,728 KiB
@@ -604,6 +608,42 @@ fourth uses `Pool::run` and the activity guard inside a test-owned task
 with barriers before claim and after publication. The eight cases passed
 20 repeated runs. These private interleavings do not imply that the CLI
 scheduler submits conflicting tests for a worker.
+
+### Which request supplies destroy
+
+Registration order does not decide which context survives. In the
+[claim proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentClaims.lean)
+a ticket contributes at most one successful claim. A refusal, a dropped
+unpolled request and a lost queued task contribute none. Every allocated
+worker in an authorized destroy batch has exactly one first claimant,
+including after an interrupted reservation.
+
+The [binding proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentBinding.lean)
+uses that first claim for the saved destroy command. A reset keeps the
+handle but reads the current effect, worker directory, run and resource
+limits. Each destroy attempt refreshes admission and keeps the original
+payload. Distinct handles for different workers assume distinct draws.
+The proof treats ASCII case classification as input. Writing identity
+after binding would remove the handle, and replacing one request with
+another must clear stale aliases while preserving unrelated names.
+
+The [Quint tests](../../../../formal/quint/environment_contention_test.qnt)
+include a control that overwrites the saved command on reset. The ordinary
+ownership invariant still holds, but the original issuer check fails.
+The [six Lean rows](../../../../formal/HoiminOracle/corpus/environment-binding.jsonl)
+vary the polling order of one baseline and two mutants registered in a
+fixed order. They deliberately vary the run and directory for a single
+worker in a private pool. This probes the source of each field. Normal
+CLI dispatch need not vary either field.
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/binding.rs)
+starts a private driver with stale canonical and mixed-case names. Each
+case observes the real ID, working directory, worker, run, mutant and an
+unrelated name on seven child processes. It checks the saved effect and
+limits after each reservation, cancels the first request's token and
+gate and forces a pre-spawn cutoff. The new cleanup deadline and fresh
+admission survive inspection. Two subsequent shutdown calls run destroy
+once in total. All six cases passed 12 consecutive replays.
 
 ### When the owned task itself is lost
 
@@ -1391,6 +1431,8 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentSealed
   check_isolation lake build HoiminOracle.ManagedEnvironmentInterruption
   check_isolation lake build HoiminOracle.ManagedEnvironmentReadback
+  check_isolation lake build HoiminOracle.ManagedEnvironmentClaims
+  check_isolation lake build HoiminOracle.ManagedEnvironmentBinding
   check_isolation lake build HoiminOracle.ManagedEnvironmentContentionITF
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
@@ -1407,6 +1449,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
   check_isolation lake exe generate_managed_environment -- --check-selection corpus/environment-selection.jsonl
   check_isolation lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
