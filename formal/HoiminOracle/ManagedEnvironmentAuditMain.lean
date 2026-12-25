@@ -1,5 +1,6 @@
 import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
+import HoiminOracle.ManagedEnvironmentIsolation
 import HoiminOracle.ManagedEnvironmentStickyITF
 import HoiminOracle.ManagedEnvironmentBinding
 import HoiminOracle.ManagedEnvironmentRoutingCases
@@ -57,7 +58,12 @@ def observations (worker : Nat) (es : List Event) : List (List String) := Id.run
       if !hook then baseline := false
   return rows.reverse
 
+private def receiptRow (row : Isolation.Receipt) : Json :=
+  Json.mkObj [("writer", toJson row.writer), ("before", toJson row.before),
+    ("after", toJson row.after)]
+
 def expected (c : Case) : Json := Id.run do
+  let some receipts := Isolation.receipts 1 c.workers | return .null
   let es := c.workers.flatten
   let baseline := es.find? Event.returned
   let code : Nat := if es.contains .reaped then 130
@@ -76,7 +82,7 @@ def expected (c : Case) : Json := Id.run do
   return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
     ("id", toJson c.name), ("exit", toJson code),
     ("calls", toJson (c.workers.zipIdx.map (fun (es, w) => observations w es))),
-    ("results", toJson statuses)]
+    ("receipts", toJson (receipts.map receiptRow)), ("results", toJson statuses)]
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
@@ -157,6 +163,18 @@ def poolSensitivity : Bool := Id.run do
     (Pool.next 2 released destroy).isNone &&
     (Pool.next 2 released (.worker 1 .destroy)).isSome
 
+-- Count the phase inside each command view. Comparing a whole view
+-- with the phase string used to skip every public database receipt.
+private def checkReceipts (c : Case) : Bool := Id.run do
+  let some rows := Isolation.receipts 1 c.workers | return false
+  let views := c.workers.zipIdx.flatMap fun (es, w) => observations w es
+  let launches := views.countP fun v => v.head? == some "test"
+  return rows == (List.range' 1 launches).map Isolation.clean &&
+    c.workers.all fun es =>
+      let count := es.count .launch
+      (Isolation.replay HoiminOracle.DatabaseIsolation.initial (List.range (count + 1)) es).isNone &&
+      (count == 0 || (Isolation.replay HoiminOracle.DatabaseIsolation.initial [] es).isNone)
+
 def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
   let hook := commandView "project" "worker" (some "mutant") true
@@ -173,6 +191,8 @@ def sensitivity : Bool :=
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
+  schedules.all checkReceipts && schedules.any (fun c =>
+    (Isolation.receipts 1 c.workers).any fun rows => rows.length > 1) &&
   schedules.all validSession && validSession ⟨"empty", []⟩ &&
   ([Event.outOfMemory, .processLimit].all fun e =>
     validSession ⟨"limit", [finish (base ++ reuse e ++ reuse .kill)]⟩ &&
