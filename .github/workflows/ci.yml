@@ -1229,6 +1229,7 @@ jobs:
             HoiminOracle.EnvironmentCleanupEvidence
             HoiminOracle.ManagedEnvironmentCompletion
             HoiminOracle.ManagedEnvironmentScoring
+            HoiminOracle.ManagedEnvironmentReuse
             HoiminOracle.EnvironmentDisposalBatch
             HoiminOracle.EnvironmentCleanupAdmission
             HoiminOracle.EnvironmentRetry

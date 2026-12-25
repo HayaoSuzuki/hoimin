@@ -320,7 +320,7 @@ matched [22 internal cases](../../../../formal/HoiminOracle/corpus/environment-a
 For both create and reset it seals before the first poll, at hook entry
 or at test entry. It also drops the future before and after ownership
 transfer. A barrier at each entry allows a token, gate or clock change.
-Only the selected hook has valid arguments for a real child. The fixture
+A reset case uses different child commands for create and reset. The fixture
 compares receipts in both working directories, failure codes, the lease
 state and one final destroy per allocated ID. It checks that a detached
 task retains its lifecycle guard and an unpolled drop releases it.
@@ -406,6 +406,38 @@ two consecutive limits followed by an ordinary kill. These are model-only
 checks. The completion fixture injects both limit terminations at the
 process boundary. The tests do not require an OS to exhaust resources.
 The guarded proof build took 3.32 s at 744,464 KiB peak sampled RSS.
+
+### Repeated reservations of one handle
+
+A count of successful tests alone cannot justify a reset. One return
+followed by two reset requests would reuse the same permission twice.
+The [history proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentReuse.lean)
+projects an arbitrary list of completed requests onto the local lease
+machine. A dropped unpolled request and a refused reservation contribute
+no events. Hook failure retires the lease during preparation. A denied
+test entry retires it before launch. A child that ran but supplied no
+usable result retires it from the running state. Once retired, any
+number of requests leave the lease unchanged.
+
+Erase everything except reusable returns and resets. For every worker
+in an accepted pool history the remaining list consists of return/reset
+pairs followed by at most one unpaired return. Before destruction that
+last return exists exactly when the lease needs reset. Destruction may
+consume the handle without using that last opportunity. The local
+projection assumes completed calls in reservation order and interprets
+a test attempt as reaching the child. It does not infer the scheduler's
+order from a registry seal.
+
+Quint runs 16 resets on one handle, alternating a nonzero exit and a
+timeout. It also rejects a second reset and a request after retirement.
+The Lean generator replays each of the 22 admission rows and checks
+its projected history and final slot. For all 11 reset cases the
+[Rust replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs)
+runs a real create and baseline first. Separate child commands record
+the original ID in both directories. The fixture checks the ID again
+after reset or refusal and counts the final destroy. The guarded proof
+build took 3.28 s with peak sampled RSS of 754,992 KiB. The six public
+results use only standard Lean axioms.
 
 ### From reservations to disposal
 
@@ -1083,6 +1115,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
+  check_isolation lake build HoiminOracle.ManagedEnvironmentReuse
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
@@ -1114,7 +1147,7 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 47 scenarios and 5,000 sampled
+For `managed_environment`, Quint passed 50 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 20 overlapping schedules,
 222 baseline failures by exit and 213 by timeout. Memory and process
 limits occurred in 331 and 280 traces respectively. In 123 traces a

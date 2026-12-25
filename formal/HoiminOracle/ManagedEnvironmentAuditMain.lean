@@ -1,6 +1,6 @@
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
-import HoiminOracle.ManagedEnvironmentScoring
+import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.EnvironmentSessionHandoff
 import Lean.Data.Json
 
@@ -193,20 +193,26 @@ def sample (signal : Signal) : Sample :=
   { requests := ⟨if signal == .gate then 1 else 0, if signal == .token then 1 else 0⟩
     clock := fun _ => if signal == .deadline then 1 else 0 }
 
-def policy (prior : Slot) (barrier : Barrier) (signal : Signal) (detach : Bool) : Option Outcome := do
+def request (barrier : Barrier) (signal : Signal) (detach : Bool) : Option Reuse.Request := do
   let first ← next .submitted (if barrier == .unpolled then .drop else .poll)
   let ticket ← if detach then next first .drop else some first
   let hook := sample (if barrier == .hook then signal else .live)
-  return decideRun ticket prior (barrier == .before) hook (sample signal) 1 true
+  return { ticket, sealed := barrier == .before, hook, test := sample signal, deadline := 1
+           receipt := some ⟨.exit 0, true⟩, result := .returned (.exit 0) }
+
+def policy (prior : Slot) (barrier : Barrier) (signal : Signal) (detach : Bool) : Option Outcome :=
+  (request barrier signal detach).map (Reuse.decideRequest prior)
 
 def reason : HoiminOracle.AdmissionReads.Point → String
   | .entryClock | .finalClock => "process.deadline.before_spawn"
   | _ => "process.cancelled.before_spawn"
 
 def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option Json := do
-  let prior := if reset then Slot.dirty else .unused
-  let outcome ← policy prior b signal detach
-  let phase := if reset then "environment.reset" else "environment.create"
+  let seed ← request .test .live false
+  let current ← request b signal detach
+  let prior := if reset then Reuse.finish .unused seed else .unused
+  let outcome := Reuse.decideRequest prior current
+  let phase := if Reuse.preparation prior == .reset then "environment.reset" else "environment.create"
   let (hook, code, detail) := match outcome with
     | .discarded => (false, "discarded", none)
     | .unavailable => (false, "environment.unavailable", none)
@@ -214,7 +220,12 @@ def row (reset : Bool) (b : Barrier) (signal : Signal) (detach : Bool) : Option 
     | .failedHook => (true, phase, none)
     | .deniedTest p => (true, reason p, none)
     | .attempted => (true, if detach then "detached" else "exit:0", none)
-  let lease ← match after prior true outcome with
+  let calls := if reset then [seed, current] else [current]
+  let log := Reuse.history .unused calls
+  let last := calls.foldl Reuse.finish .unused
+  guard (replay log == some last)
+  guard (log.filterMap Reuse.mark == Reuse.pairs (log.count .reset) ++ Reuse.pending last)
+  let lease ← match last with
     | .unused => some "unused"
     | .dirty => some "needs_reset"
     | .retired => some "quarantined"
@@ -234,8 +245,24 @@ def rows := [false, true].flatMap fun reset =>
 
 def corpus := String.join (rows.map fun r => r.compress ++ "\n")
 
+private def cycles : Bool := Id.run do
+  let some ok := request .test .live false | return false
+  let some dropped := request .unpolled .live false | return false
+  let ignored := { ok with sealed := true }
+  let cancel := { ok with result := .returned .cancelled }
+  let noReset := { ok with receipt := none }
+  let release := { ok with result := .returned .processLimit }
+  let script := [ok, dropped, release, cancel, ok]
+  let log := Reuse.history .unused script
+  return log == base ++ reuse .processLimit ++ [.reset, .seeded, .launch, .reaped] &&
+    script.foldl Reuse.finish .unused == .retired &&
+    Reuse.history .unused [ok, noReset, ok] == base ++ [.reset, .failed] &&
+    Reuse.history .unused [ok, ignored] == base &&
+    (replay (base ++ [.reset, .reset])).isNone &&
+    (replay (base ++ [.reset, .seeded, .launch, .reaped, .reset])).isNone
+
 def sensitivity : Bool :=
-  rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
+  cycles && rows.length == 22 && [Slot.unused, .dirty].all fun prior =>
     let live := policy prior .test .live false
     live == some .attempted && policy prior .hook .live false == live &&
     policy prior .test .live true == live && policy prior .before .live false != live &&

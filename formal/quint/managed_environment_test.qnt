@@ -34,6 +34,14 @@ module managed_environment_test {
   run baselineProcessTest = init.then(4.reps(_ => baselineProcessStep))
     .expect(processLimited and not(s.passed) and s.phase == Stopping and Safety)
     .then(reserve(0).fail())
+  run repeatedLeaseTest = init.then(base)
+    .then(8.reps(_ => begin(0).then(finish(0, Fail)).then(begin(0)).then(finish(0, Timeout))))
+    .expect(s.kills == 8 and s.creates.get(0) == 1 and outstanding == 1 and Safety)
+    .then(stop).then(drain).then(destroy(0)).then(disposed(0, true)).expect(clean and Safety)
+  run doubleResetTest = init.then(base).then(reserve(0)).then(reserve(0).fail())
+  run retiredAfterReuseTest = init.then(base).then(begin(0)).then(stop).then(reap(0))
+    .expect(quarantined and Safety).then(reserve(0).fail())
+
   run limitNeedsResetTest = init.then(base).then(begin(0)).then(finish(0, HitMemoryLimit))
     .then(launch(0).fail())
 

@@ -79,6 +79,9 @@ The [completion tests](../../docs/development/work/database-isolation/README.md#
 distinguish a nonzero test exit from a failed hook, and insert supervisor
 failures between the two checks for reuse. A late reap failure can
 affect the next call even if the first one already accepted the result.
+The [reuse proof](../../docs/development/work/database-isolation/README.md#repeated-reservations-of-one-handle)
+pairs resets with earlier returns in each worker history. The reset
+fixture starts with a real baseline on the same handle.
 
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown

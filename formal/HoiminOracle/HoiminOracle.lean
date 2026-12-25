@@ -406,6 +406,7 @@ import HoiminOracle.EnvironmentDisposalModel
 import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.ManagedEnvironmentCompletion
 import HoiminOracle.ManagedEnvironmentScoring
+import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.EnvironmentDisposalBatch
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentRetry

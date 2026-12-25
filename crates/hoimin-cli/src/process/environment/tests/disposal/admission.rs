@@ -26,6 +26,18 @@ struct Expected {
 }
 
 #[test]
+#[ignore = "records creation and the first test before a real reset"]
+fn seed_child() {
+    let mut receipt = std::fs::File::create_new("seed").unwrap();
+    write!(
+        receipt,
+        "{}",
+        std::env::var("HOIMIN_ENVIRONMENT_ID").unwrap()
+    )
+    .unwrap();
+}
+
+#[test]
 #[ignore = "records a single hook or test launch in its working directory"]
 fn record_child() {
     let name = std::env::var("HOIMIN_ENVIRONMENT_ID").unwrap();
@@ -54,17 +66,10 @@ pub(super) fn configure(
     test.process.limits.timeout = BUDGET;
     pool.hooks.destroy = child_command("destroy_child");
     pool.hooks.timeout = BUDGET;
-    // Keep the unselected preparation hook invalid.
     if reset {
+        // Different child commands make a second create observable.
+        pool.hooks.create = child_command("admission::seed_child");
         pool.hooks.reset.clone_from(&test.process.argv);
-        pool.reserve(0, &test).unwrap();
-        pool.registry
-            .lock()
-            .unwrap()
-            .leases
-            .get_mut(&0)
-            .unwrap()
-            .state = LeaseState::NeedsReset;
     } else {
         pool.hooks.create.clone_from(&test.process.argv);
     }
@@ -158,7 +163,17 @@ fn receipt(path: &Path, expected: Option<&str>) {
 
 async fn replay_admission(case: &Schedule) {
     let (root, mut handler, request) = setup();
-    let test = configure(&mut handler, &request, case.reset);
+    let mut test = configure(&mut handler, &request, case.reset);
+    if case.reset {
+        let mut baseline = test.clone();
+        baseline.process.argv = child_command("admission::seed_child");
+        let done = handler.run(baseline).await.unwrap();
+        assert_eq!(done.termination, ProcessTermination::Exit(0));
+        assert!(done.output_state.is_complete());
+        test.process.context = crate::process::tests::execution_context("mutant");
+        test.process.id = EffectId(2);
+        test = test.with_run_deadline(Instant::now() + BUDGET);
+    }
     drive(case, &handler, &test).await;
     let pool = handler.environments.as_ref().unwrap();
     let name = pool
@@ -191,6 +206,9 @@ async fn replay_admission(case: &Schedule) {
     };
     assert_eq!(lease, case.expected.lease, "{case:?}");
     let id = name.as_deref();
+    let seed = case.reset.then(|| id.unwrap());
+    receipt(&root.path().join("seed"), seed);
+    receipt(&root.path().join("worker-0/seed"), seed);
     receipt(
         &root.path().join("receipt"),
         case.expected.hook.then(|| id.unwrap()),
