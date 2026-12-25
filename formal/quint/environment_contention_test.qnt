@@ -1,5 +1,6 @@
 module environment_contention_test {
   import environment_contention.* from "./environment_contention"
+  import environment_orphan as D from "./environment_orphan"
 
   val done = s.active == 0 and s.sealed and tickets.forall(i => not(job(i).waiting)) and Safety
 
@@ -103,4 +104,42 @@ module environment_contention_test {
     .expect(overlap and original and saved.get(1) == { handle: 3, source: 3 } and Safety)
   run sealedBindingTest = bindingInit.then(register(0)).then(start(0)).then(all { seal, keep })
     .then(prepare(0, false)).expect(hook == absent and saved.get(0) == absent and Safety)
+
+  // The lower external worker key belongs to the independent peer.
+  // Use the first issuing ticket as a stable label across retries.
+  pure def externalKey(w: int): int = if (w == 0) 4294967295 else 7
+  pure val byKey = [1, 0]
+  val allocated = workers.filter(w => s.slot.get(w) != Unused)
+  def exactOrder(order: List[int]): bool = if (order.length() != D::workers.size()) false else all {
+    D::workers.map(i => order.nth(i)) == allocated,
+    externalKey(order.nth(0)) < externalKey(order.nth(1)),
+    allocated.forall(w => saved.get(w).handle == saved.get(w).source)
+  }
+  def rows(order: List[int]): List[(int, D::Issue)] =
+    [0, 1].foldl([], (out, i) => if (D::slot(i).issue == D::Clean) out
+      else out.append((saved.get(order.nth(i)).source, D::slot(i).issue)))
+  action handoff(order: List[int]): bool = all {
+    Safety, s.sealed, s.active == 0, exactOrder(order), keep, D::init
+  }
+  action unpolledPeer(overwrite: bool): bool = bindingInit.then(secondWins).then(prepare(0, overwrite))
+    .then(finish(0)).then(register(3)).then(start(3)).then(prepare(3, false))
+    .then(all { publish(3, true), keep }).then(all { release(3), keep }).then(all { seal, keep })
+  action twoKeys(overwrite: bool): bool = unpolledPeer(overwrite).then(all { leave(2), keep })
+  run unpolledTransferTest = unpolledPeer(false).expect(exactOrder(byKey) and s.active == 1)
+    .then(handoff(byKey).fail())
+  action transferred = twoKeys(false).expect(job(3).waiting and job(3).phase == Finished and s.active == 0)
+    .then(handoff(byKey)).then(all { keep, D::submit })
+    .then(all { keep, D::disappear(0, false) }).then(all { keep, D::cutoff(1) })
+  run keyOrderTest = transferred.expect(D::Safety and rows(byKey) == [(3, D::Awaiting), (1, D::Deferred)])
+    .expect(rows([0, 1]) != rows(byKey) and D::ready)
+  run retryKeyTest = transferred.then(all { keep, D::leave }).then(all { keep, D::acquire })
+    .then(all { keep, D::submit }).then(all { keep, D::start(1) })
+    .then(all { keep, D::finish(1, true) })
+    .expect(D::Safety and rows(byKey) == [(3, D::Awaiting)] and D::idleMissing)
+  run clippedTest = twoKeys(false)
+    .expect(allocated.filter(w => externalKey(w) < tickets.size()) == Set() and allocated.size() == 2)
+  run insertionOrderTest = twoKeys(false).then(handoff([0, 1]).fail())
+  run missingKeyTest = twoKeys(false).then(handoff([1]).fail())
+  run duplicateKeyTest = twoKeys(false).then(handoff([1, 1]).fail())
+  run overwrittenCleanupTest = twoKeys(true).then(handoff(byKey).fail())
 }
