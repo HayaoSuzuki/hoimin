@@ -11,7 +11,27 @@ sources:
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: fc830b1c5065abd49f03133339d3b4c952029ed2
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  working_tree: clean
+- id: environment-cleanup
+  resource: ../../../../crates/hoimin-cli/src/process/mod.rs
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  working_tree: clean
+- id: environment-admission
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupAdmission.lean
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  working_tree: clean
+- id: environment-retry
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetry.lean
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  working_tree: clean
+- id: environment-bounds
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  working_tree: clean
+- id: environment-simulation
+  resource: ../../../../formal/quint/environment_disposal.qnt
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
   working_tree: clean
 - id: environment-acknowledgement
   resource: ../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs
@@ -31,7 +51,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 6810e352fd19cb1ee68d04b24612f5aa7b936037
+  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -643,6 +663,27 @@ a cutoff affecting only one of two workers. Hook execution has its own
 context. An output close timeout preserves the known exit for both baseline
 and mutant origins.[^environment-disposal]
 
+Each shutdown caller can submit one batch. A new caller must still
+confirm reaping and output collection. If either confirmation fails
+during cleanup, registered peers can finish but returned commands stay
+deferred across later calls. A timeout while waiting for a peer leaves
+those confirmations unchanged.[^environment-retry][^environment-simulation]
+
+Each submission keeps the hook and environment ID, clears the worker's
+start gate and supplies a fresh cancellation token and shutdown deadline.
+Expiry at entry precedes argument validation. After successful setup a
+second clock read can still defer spawn. Invalid arguments consume the
+command even though no child starts.[^environment-cleanup][^environment-admission]
+
+In the batch model, a single grant registers every pending ID. For
+`n` IDs, at most `C` individual pre-spawn cutoffs and at most `I`
+lock, certification and observation steps (including waiter timeouts),
+every accepted history reaching `2 * n + 1 + 2 * C + I` commands has
+settled. Failures and missing receipts count as settled. Unbounded
+polling or expiry can leave work pending indefinitely. Revisit this
+bound if a batch can skip a pending ID or another event can return a
+command.[^environment-bounds]
+
 A workspace receipt permits preparation of an `environment.destroy`
 diagnostic. Outer finalization may still dispatch it if no write has
 started and time remains. Only the matching write and flush acknowledgement
@@ -671,6 +712,11 @@ destroy failures on two workers.[^environment-replay]
 [^environment-final-output]: Final record and cleanup fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics/summary.rs`.
 [^environment-acknowledgement]: Generated delivery cases and writer fault injection in `crates/hoimin-cli/src/shell/finalization/diagnostics.rs`.
 [^environment-disposal]: [Disposal replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs).
+[^environment-cleanup]: [Cleanup authorization and submission](../../../../crates/hoimin-cli/src/process/mod.rs).
+[^environment-admission]: [Admission checks around setup](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupAdmission.lean).
+[^environment-retry]: [Loss of supervisor evidence across retries](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetry.lean).
+[^environment-bounds]: [Settlement under bounded cutoffs and wait steps](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean).
+[^environment-simulation]: [Two-worker disposal simulation](../../../../formal/quint/environment_disposal.qnt).
 [^environment-pool]: [Worker environment pool](../../../../crates/hoimin-cli/src/process/environment.rs).
 [^environment-replay]: [Managed environment replay](../../../../tests/fixtures/database_isolation/managed.py).
 [^database-guide]: [Database and queue operating guide](../../../user/guides/usage.md#tests-that-use-a-database-or-queue).
