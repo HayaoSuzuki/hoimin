@@ -9,7 +9,7 @@ inductive Name where
   deriving DecidableEq, Repr
 
 inductive Phase where
-  | planning | planned | verified | loaded | copied | admitted | rejected | active | closing | closed
+  | planning | planned | verified | loaded | copied | validated | published | admitted | rejected | active | closing | closed
   deriving DecidableEq, Repr
 
 inductive File where
@@ -63,6 +63,8 @@ structure State where
   verified : Changes := {}
   projectAtReload : Bool := false
   copied : Changes := {}
+  live : Changes := {}
+  publication : Changes := {}
   reserved : Bool := false
   reaped : Bool := false
   output : Bool := false
@@ -70,7 +72,7 @@ structure State where
 
 inductive Command where
   | plan (name : Name) | conflict | change (file : File)
-  | verify | reload | capture | preflight | reserve | close | reap | drain | dispose
+  | verify | reload | capture | preflight | publish | originals | cancelCopy | reserve | close | reap | drain | dispose
   deriving DecidableEq, Repr
 
 def next (s : State) : Command → Option State
@@ -82,7 +84,8 @@ def next (s : State) : Command → Option State
         name := .database, conflict := true,
         phase := if consistent 0 [1,0] then .planned else .rejected } else none
   | .change f =>
-    if s.phase = .planned ∨ s.phase = .verified ∨ s.phase = .loaded ∨ s.phase = .copied
+    if s.phase = .planned ∨ s.phase = .verified ∨ s.phase = .loaded ∨
+        s.phase = .copied ∨ s.phase = .validated ∨ s.phase = .published
     then some { s with changed := toggle s.changed f } else none
   | .verify => if s.phase = .planned then
       some { s with
@@ -95,7 +98,19 @@ def next (s : State) : Command → Option State
   | .capture => if s.phase = .loaded then
       some { s with copied := s.changed, phase := .copied } else none
   | .preflight => if s.phase = .copied then
-      some { s with phase := if check s.name s.changed s.copied then .admitted else .rejected }
+      some { s with
+        live := s.changed
+        phase := if check s.name s.changed s.copied then .validated else .rejected }
+    else none
+  | .publish => if s.phase = .validated then
+      some { s with
+        publication := s.changed
+        phase := if s.changed = s.copied then .published else .rejected }
+    else none
+  | .originals => if s.phase = .published then
+      some { s with phase := if s.changed = s.copied then .admitted else .rejected }
+    else none
+  | .cancelCopy => if s.phase = .published then some { s with phase := .closing }
     else none
   | .reserve => if s.phase = .admitted ∧ s.name ≠ .plain then
       some { s with phase := .active, reserved := true } else none
@@ -113,8 +128,14 @@ def Evidence (s : State) : Prop :=
   | .planning | .planned | .rejected => True
   | .verified => verify s.name s.verified
   | .loaded | .copied => verify s.name s.verified ∧ load s.name s.projectAtReload
-  | .admitted | .active | .closing | .closed =>
-    verify s.name s.verified ∧ load s.name s.projectAtReload ∧ check s.name s.changed s.copied
+  | .validated =>
+    verify s.name s.verified ∧ load s.name s.projectAtReload ∧ check s.name s.live s.copied
+  | .published | .closing | .closed =>
+    verify s.name s.verified ∧ load s.name s.projectAtReload ∧ check s.name s.live s.copied ∧
+      s.publication = s.copied
+  | .admitted | .active =>
+    verify s.name s.verified ∧ load s.name s.projectAtReload ∧ check s.name s.live s.copied ∧
+      s.publication = s.copied ∧ s.changed = s.copied
 
 theorem preserve {s t : State} {c : Command} (ok : Evidence s) (h : next s c = some t) :
     Evidence t := by
@@ -126,8 +147,8 @@ theorem preserve {s t : State} {c : Command} (ok : Evidence s) (h : next s c = s
     cases Option.some.inj h
     simp only [Evidence] at ok ⊢
     first
-    | rcases cond with a | a | a | a <;> simp [a] at ok ⊢ <;> assumption
-    | rcases cond with a | a <;> simp [a] at ok ⊢ <;> assumption
+    | rcases cond with a | a | a | a | a | a <;> simp [a] at ok ⊢ <;> assumption
+    | rcases cond with a | a <;> simp [a] at ok ⊢ <;> grind
     | simp [cond.1] at ok ⊢ <;> assumption
     | simp [cond] at ok ⊢ <;> assumption
 
@@ -140,16 +161,35 @@ theorem evidence {s : State} (h : Reachable s) : Evidence s := by
   | initial => trivial
   | step _ moved ih => exact preserve ih moved
 
+-- Even a plain run must pass the post-materialization comparison.
+theorem publication_iff {s : State} (h : s.phase = .validated) :
+    next s .publish = some { s with phase := .published, publication := s.changed } ↔
+      s.changed = s.copied := by
+  by_cases same : s.changed = s.copied <;> simp [next, h, same]
+
+theorem originals_iff {s : State} (h : s.phase = .published) :
+    next s .originals = some { s with phase := .admitted } ↔ s.changed = s.copied := by
+  by_cases same : s.changed = s.copied <;> simp [next, h, same]
+
+theorem admitted_originals {s : State} (h : Reachable s) (a : s.phase = .admitted) :
+    s.publication = s.copied ∧ s.changed = s.copied := by
+  have ok := evidence h
+  simp [Evidence, a] at ok
+  exact ok.2.2.2
+
 theorem reservation {s t : State} (h : Reachable s) (step : next s .reserve = some t) :
     first (binding s.name) (read s.verified) (some (digest s.projectAtReload))
-      (some (records s.changed)) (snapshot s.copied) false = some .creating ∧ t.reserved := by
+      (some (records s.live)) (snapshot s.copied) (some (snapshot s.publication).toContents)
+        (some (snapshot s.changed).toContents) false =
+        some .creating ∧ t.reserved := by
   have ok := evidence h
   simp only [next] at step
   split at step
   · rename_i guard
     cases Option.some.inj step
     simp [Evidence, guard.1, verify, load, check, guard.2] at ok
-    simp only [first, ok.1, show (binding s.name).inputs = records {} from rfl, ok.2.1, ok.2.2]
+    simp only [first, ok.1, show (binding s.name).inputs = records {} from rfl, ok.2.1, ok.2.2.1,
+      ok.2.2.2.1, ok.2.2.2.2, decide_true]
     exact ⟨rfl, trivial⟩
   · contradiction
 
@@ -179,13 +219,13 @@ private theorem snapshot_clean (v : Changes) : copied (records {}) (snapshot v) 
 
 theorem observed_clean {s t : State} (h : Reachable s) (step : next s .reserve = some t) :
     (s.name = .database ∨ s.name = .queue) ∧ s.verified = {} ∧ s.projectAtReload = false ∧
-      s.copied = {} ∧ s.changed = {} := by
+      s.copied = {} ∧ s.live = {} ∧ s.publication = {} ∧ s.changed = {} := by
   have ok := evidence h
   simp only [next] at step
   split at step
   · rename_i g
     simp [Evidence, g.1, verify, load, check, g.2, verify_iff_bound, preflight] at ok
-    obtain ⟨verified, loaded, live, copy⟩ := ok
+    obtain ⟨verified, loaded, ⟨live, copy⟩, published, originals⟩ := ok
     have name : s.name = .database ∨ s.name = .queue := by
       cases hn : s.name <;> simp [hn, read, binding, selector] at verified g ⊢
     have saved : records s.verified = records {} := by
@@ -195,7 +235,9 @@ theorem observed_clean {s t : State} (h : Reachable s) (step : next s .reserve =
       · rfl
       · rw [hp] at loaded
         exact absurd loaded (by decide)
-    exact ⟨name, records_clean _ saved, p, snapshot_clean _ copy, records_clean _ live⟩
+    have savedCopy := snapshot_clean _ copy
+    exact ⟨name, records_clean _ saved, p, savedCopy, records_clean _ live,
+      published.trans savedCopy, originals.trans savedCopy⟩
   · contradiction
 
 -- Counting commands separately from the Boolean state rules out
@@ -216,7 +258,7 @@ theorem ownership_step {s t : State} {c : Command} (ok : Ownership s) (h : next 
   all_goals
     cases Option.some.inj h
     first
-    | rcases cond with a | a | a | a <;> simp_all [Ownership]
+    | rcases cond with a | a | a | a | a | a <;> simp_all [Ownership]
     | rcases cond with a | a <;> simp_all [Ownership]
     | simp [Ownership, cond.1] at ok ⊢ <;> simp_all
     | simp_all [Ownership]

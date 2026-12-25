@@ -94,10 +94,14 @@ disposal requires both process and output completion, in either order.
 The negative controls skip the seed or consult only the last observation
 of a restored file. The [selection proofs and fixtures](../../docs/development/work/database-isolation/README.md#selection-and-first-reservation)
 check repeated reads, snapshot selection and the exact admission gates.
-Lean replays every field of four sampled traces and nine directed ones.
-In this simulation managed runs copy all three inputs and plain runs
-have no explicit inputs. The Rust fixtures also exercise excluded
-dependencies and ordinary explicit fingerprint files.
+Lean replays every field of four sampled traces and 14 directed ones.
+The simulation copies the project, hook and seed for every selector.
+Plain runs omit explicit fingerprint inputs but still compare the
+original files to the copy before publication and again after worker
+creation. `plainDriftStep` reproduces a restored seed that differs from
+the pending copy. `restoredOriginalStep` restores the copied contents
+before publication. The Rust fixtures also exercise excluded dependencies
+and ordinary explicit fingerprint files.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,

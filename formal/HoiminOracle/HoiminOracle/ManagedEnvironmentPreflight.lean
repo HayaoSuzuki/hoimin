@@ -27,8 +27,15 @@ theorem reload_iff {xs prepared : Records} {digest : String} (parsed : Option St
     · rintro rfl
       exact saved
 
-structure Snapshot where
+-- Canonical manifest order. The finite projection holds directory and
+-- size observations fixed. The general gate compares them independently.
+structure Contents where
   entries : Records
+  directories : List String := []
+  sizes : List Nat := []
+  deriving DecidableEq
+
+structure Snapshot extends Contents where
   -- Paths matching an include pattern in this snapshot, after glob resolution.
   matched : List String := []
   required : List String := []
@@ -58,20 +65,25 @@ theorem preflight_iff (prepared : Records) (live : Option Records) (s : Snapshot
 -- With all other setup successful and the first ticket polled, these
 -- observations precede the registry's atomic reserve/seal decision.
 def first (b : Binding) (verified : ReadProject) (parsed : Option String)
-    (live : Option Records) (s : Snapshot) (sealed : Bool) : Option Slot :=
+    (live : Option Records) (s : Snapshot) (publication originals : Option Contents)
+    (sealed : Bool) : Option Slot :=
   if verifyEnvironment verified (.managed b) && reload b.inputs parsed &&
-      preflight b.inputs live s
+      preflight b.inputs live s && decide (publication = some s.toContents) &&
+      decide (originals = some s.toContents)
   then Admission.reserve .unused sealed else none
 
 theorem first_iff {b : Binding} {xs : Records} (verified : ReadProject)
-    (parsed : Option String) (live : Option Records) (s : Snapshot) (sealed : Bool)
+    (parsed : Option String) (live : Option Records) (s : Snapshot)
+    (publication originals : Option Contents) (sealed : Bool)
     (bound : Inputs.run [] (xs ++ [project b.project]) = .ok b.inputs) :
-    (first b verified parsed live s sealed).isSome ↔
+    (first b verified parsed live s publication originals sealed).isSome ↔
       verified b.name = some (b.project, b.inputs) ∧ parsed = some b.project ∧
-      live = some b.inputs ∧ Valid b.inputs s ∧ sealed = false := by
+      live = some b.inputs ∧ Valid b.inputs s ∧ publication = some s.toContents ∧
+      originals = some s.toContents ∧ sealed = false := by
   unfold first
   split <;> rename_i h <;>
-    simp only [Bool.and_eq_true, verify_iff_bound, reload_iff parsed bound, preflight_iff] at h <;>
+    simp only [Bool.and_eq_true, verify_iff_bound, reload_iff parsed bound, preflight_iff,
+      decide_eq_true_eq] at h <;>
     simp [Admission.reservation_iff] <;> grind
 
 -- In particular, restoring the live file cannot erase an observed

@@ -20,6 +20,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Plain",
           "value": {
@@ -34,6 +39,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -65,6 +75,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Missing",
           "value": {
@@ -79,6 +94,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {

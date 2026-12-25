@@ -20,6 +20,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Plain",
           "value": {
@@ -34,6 +39,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -65,6 +75,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -79,6 +94,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -110,6 +130,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -124,6 +149,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -155,6 +185,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -169,6 +204,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -200,6 +240,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -214,6 +259,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -245,6 +295,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -259,6 +314,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -290,6 +350,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -304,6 +369,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -335,6 +405,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -343,12 +418,17 @@
         },
         "output": false,
         "phase": {
-          "tag": "Admitted",
+          "tag": "Validated",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -380,6 +460,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -388,12 +473,17 @@
         },
         "output": false,
         "phase": {
-          "tag": "Closing",
+          "tag": "Published",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -425,13 +515,18 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
             "#tup": []
           }
         },
-        "output": true,
+        "output": false,
         "phase": {
           "tag": "Closing",
           "value": {
@@ -439,6 +534,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": false,
         "reserved": {
@@ -470,6 +570,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -484,8 +589,13 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
-        "reaped": true,
+        "reaped": false,
         "reserved": {
           "#bigint": "0"
         },
@@ -515,6 +625,66 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "name": {
+          "tag": "Database",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": true,
+        "phase": {
+          "tag": "Closing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "reads": true,
+        "reaped": true,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Database",
           "value": {
@@ -529,6 +699,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": true,
         "reaped": true,
         "reserved": {

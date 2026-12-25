@@ -20,6 +20,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Plain",
           "value": {
@@ -34,6 +39,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -65,6 +75,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Plain",
           "value": {
@@ -79,6 +94,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -102,10 +122,15 @@
         "changed": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         },
         "conflict": false,
         "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
           "hook": false,
           "project": false,
           "seed": false
@@ -118,12 +143,17 @@
         },
         "output": false,
         "phase": {
-          "tag": "Verified",
+          "tag": "Planned",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -147,10 +177,15 @@
         "changed": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         },
         "conflict": false,
         "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
           "hook": false,
           "project": false,
           "seed": false
@@ -163,12 +198,17 @@
         },
         "output": false,
         "phase": {
-          "tag": "Loaded",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -180,7 +220,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -190,12 +230,17 @@
       },
       "s": {
         "changed": {
-          "hook": true,
+          "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         },
         "conflict": false,
         "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
           "hook": false,
           "project": false,
           "seed": false
@@ -214,6 +259,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -225,7 +275,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -245,6 +295,11 @@
           "project": false,
           "seed": false
         },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "name": {
           "tag": "Plain",
           "value": {
@@ -259,6 +314,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -270,7 +330,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -282,10 +342,125 @@
         "changed": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         },
         "conflict": false,
         "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Loaded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": true
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "live": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Loaded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": true
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "live": {
           "hook": false,
           "project": false,
           "seed": false
@@ -304,6 +479,11 @@
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
         "reaped": false,
         "reserved": {
@@ -315,97 +495,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "changed": {
-          "hook": false,
-          "project": false,
-          "seed": false
-        },
-        "conflict": false,
-        "copied": {
-          "hook": false,
-          "project": false,
-          "seed": false
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": false,
-        "phase": {
-          "tag": "Admitted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "projectAtReload": false,
-        "reads": false,
-        "reaped": false,
-        "reserved": {
-          "#bigint": "0"
-        },
-        "submitted": {
-          "#bigint": "0"
-        },
-        "verified": {
-          "hook": false,
-          "project": false,
-          "seed": false
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 8
-      },
-      "s": {
-        "changed": {
-          "hook": false,
-          "project": false,
-          "seed": false
-        },
-        "conflict": false,
-        "copied": {
-          "hook": false,
-          "project": false,
-          "seed": false
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": false,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "projectAtReload": false,
-        "reads": false,
-        "reaped": false,
-        "reserved": {
-          "#bigint": "0"
-        },
-        "submitted": {
-          "#bigint": "0"
-        },
-        "verified": {
-          "hook": false,
-          "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -416,14 +506,19 @@
       "s": {
         "changed": {
           "hook": false,
-          "project": false,
-          "seed": false
+          "project": true,
+          "seed": true
         },
         "conflict": false,
         "copied": {
           "hook": false,
-          "project": false,
-          "seed": false
+          "project": true,
+          "seed": true
+        },
+        "live": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -433,14 +528,19 @@
         },
         "output": false,
         "phase": {
-          "tag": "Closing",
+          "tag": "Validated",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
-        "reaped": true,
+        "reaped": false,
         "reserved": {
           "#bigint": "0"
         },
@@ -450,7 +550,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -460,15 +560,20 @@
       },
       "s": {
         "changed": {
-          "hook": false,
-          "project": false,
-          "seed": false
+          "hook": true,
+          "project": true,
+          "seed": true
         },
         "conflict": false,
         "copied": {
           "hook": false,
-          "project": false,
-          "seed": false
+          "project": true,
+          "seed": true
+        },
+        "live": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -476,16 +581,21 @@
             "#tup": []
           }
         },
-        "output": true,
+        "output": false,
         "phase": {
-          "tag": "Closing",
+          "tag": "Validated",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
-        "reaped": true,
+        "reaped": false,
         "reserved": {
           "#bigint": "0"
         },
@@ -495,7 +605,7 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
         }
       }
     },
@@ -505,15 +615,20 @@
       },
       "s": {
         "changed": {
-          "hook": false,
+          "hook": true,
           "project": false,
-          "seed": false
+          "seed": true
         },
         "conflict": false,
         "copied": {
           "hook": false,
-          "project": false,
-          "seed": false
+          "project": true,
+          "seed": true
+        },
+        "live": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -521,16 +636,21 @@
             "#tup": []
           }
         },
-        "output": true,
+        "output": false,
         "phase": {
-          "tag": "Closed",
+          "tag": "Validated",
           "value": {
             "#tup": []
           }
         },
         "projectAtReload": false,
+        "publication": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
         "reads": false,
-        "reaped": true,
+        "reaped": false,
         "reserved": {
           "#bigint": "0"
         },
@@ -540,7 +660,62 @@
         "verified": {
           "hook": false,
           "project": false,
-          "seed": false
+          "seed": true
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "changed": {
+          "hook": true,
+          "project": false,
+          "seed": true
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "live": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "publication": {
+          "hook": true,
+          "project": false,
+          "seed": true
+        },
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": true
         }
       }
     }
