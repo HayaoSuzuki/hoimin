@@ -45,6 +45,15 @@ def run (n : Nat) (p : State) : List Command → Option State
   | [] => some p
   | c :: cs => (next n p c).bind fun q => run n q cs
 
+theorem append_run {p q r : State} {xs ys : List Command}
+    (h : run n p xs = some q) (g : run n q ys = some r) :
+    run n p (xs ++ ys) = some r := by
+  induction xs generalizing p with
+  | nil => simp [run] at h; exact h.symm ▸ g
+  | cons x xs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp h
+    simp [run, first, ih rest]
+
 def count (n : Nat) (slots : Nat → Slot) : Nat :=
   (List.range n).countP fun i => busy (slots i)
 

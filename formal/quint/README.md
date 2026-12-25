@@ -106,6 +106,10 @@ reject premature transfer, an unused second worker in the two-ID batch
 and a cutoff that consumes the abstract destroy. The
 [Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
 also covers empty batches and gaps in the worker numbering.
+The [whole-pool replay](../../docs/development/work/database-isolation/README.md#replaying-all-worker-ids-together)
+preserves interleaved publication order across all IDs. In
+`emptySelectionTest`, every destroy has started but neither has finished.
+The eligible list remains empty through a later missing receipt.
 The `repeatedCutoffTest` and `progressAfterDetachTest` schedules compare
 remaining work before and after retries. Lean proves a
 [bounded continuation](../../docs/development/work/database-isolation/README.md#conditions-for-shutdown-to-finish)

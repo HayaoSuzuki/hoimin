@@ -9,7 +9,11 @@ module environment_disposal_test {
   action transfer = all {
     Pool::Safety, workers.forall(w => Pool::canDestroy(Pool::s, w)), pool' = Pool::s, init
   }
-  val aligned = Safety and workers.forall(w => {
+  val emptySelection = workers.forall(w => not(Pool::canDestroy(pool, w)))
+  val complete = workers.forall(w => Set(Pool::Done, Pool::Leaked).contains(pool.slot.get(w)))
+  val clean = workers.forall(w => pool.slot.get(w) == Pool::Done)
+  val aligned = Safety and (complete iff (not(pending) and not(busy))) and
+    (clean iff issues == Set()) and workers.forall(w => {
     val phase = s.slots.get(w).phase
     val slot = pool.slot.get(w)
     all {
@@ -39,6 +43,19 @@ module environment_disposal_test {
   run unusedPeerTest = pairInit.then(5.reps(_ => all { Pool::baselineTimeoutStep, keepPool }))
     .then(transfer.fail())
   run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
+  action bothLive = fromPeers.then(all { launch(1), spend(1) }).then(all { launch(0), spend(0) })
+  action publish(w: int, result: Phase): bool = all {
+    finish(w, result), pool' = Pool::receipt(pool, w, result == Removed)
+  }
+  run emptySelectionTest = bothLive.expect(emptySelection and not(complete) and aligned)
+    .then(all { ownerTimeout, keepPool }).then(publish(0, Removed))
+    .expect(emptySelection and not(complete) and aligned)
+    .then(publish(1, Unknown)).expect(emptySelection and complete and not(clean) and aligned)
+  run allRemovedTest = bothLive.then(publish(1, Removed)).then(publish(0, Removed))
+    .expect(emptySelection and complete and clean and aligned)
+  run swappedWorkerTest = bothLive.then(all {
+    finish(1, Failed), pool' = Pool::receipt(pool, 0, false)
+  }).expect(not(aligned))
 
   action start = begin.then(drain).then(reap).then(register(false))
   pure val stale = {worker: 0, valid: true, cancelled: true, closed: true, deadline: 0}

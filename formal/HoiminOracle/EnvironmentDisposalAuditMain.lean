@@ -1,6 +1,6 @@
 import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.EnvironmentCleanupAdmission
-import HoiminOracle.EnvironmentHandoff
+import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
 
@@ -103,16 +103,41 @@ private def resetPair (n a b : Nat) (left right : Outcome) : Option Json := do
     [.submit true, .launch 1, .launch 0, .finish 1 right, .finish 0 left, .observe]
   let again := commands ++ [.acquire, .observe]
   let final ← Batch.execute (start 2) again
+  let whole ← Pool.run n drained (Global.translate [a, b] again)
+  guard (whole.gate == .drained && whole.active == 0 && (List.range n).all fun w =>
+    workers.contains w || whole.slots w == .unused)
   let receipts ← (List.finRange 2).mapM fun i => do
     let w ← workers[i.val]?
     let old := drained.slots w
     let localResult ← replay old (again.flatMap (events i))
-    guard (localResult == view old (final.slots i))
+    guard (localResult == view old (final.slots i) && localResult == whole.slots w)
     let first := [Input.admit false true]
     let hook := if i == 0 then left else right
     return workerRow (termination hook.termination) (some first)
       (commands.map (Batch.project i)) (again.map (Batch.project i))
   return row "peer_reset" receipts (ids := some workers)
+
+-- A new list after launch omits the live child. Empty eligibility
+-- also cannot distinguish successful publication from a lost receipt.
+open HoiminOracle.ManagedEnvironment HoiminOracle.EnvironmentHandoff in
+private def poolReplayControls : Bool := Id.run do
+  let some seed := Pool.run 1 {} [.worker 0 .create, .worker 0 .failed, .drain true true]
+    | return false
+  let some live := Pool.next 1 seed (.worker 0 .destroy) | return false
+  let some done := Pool.next 1 live (.worker 0 .removed) | return false
+  let some lost := Pool.next 1 live (.worker 0 .leak) | return false
+  let commands : List (Batch.Command 2) :=
+    [.submit true, .launch 1, .cutoff 0, .loseReceipt 1, .leave, .acquire, .submit true, .reject 0]
+  let worker := Pool.Command.worker
+  let expected := [worker 7 .destroy, worker 7 .leak, worker 1 .destroy, worker 1 .leak]
+  return ids 1 seed == [0] && [live, done, lost].all (fun p => (ids 1 p).isEmpty) &&
+    live.slots 0 == .destroying && done.slots 0 == .done && lost.slots 0 == .leaked &&
+    (Batch.execute (start 2) commands).isSome &&
+    Global.translate [1, 7] commands == expected &&
+    Global.translate [7, 1] commands != expected &&
+    Global.translate [1, 1] commands != expected &&
+    Global.translate [1, 7] (commands.take 3) == [worker 7 .destroy] &&
+    Global.translate [1, 7] (commands.take 7) != expected
 
 private def peerReset := resetPair 2 0 1 pass fail
 private def sparseReset := resetPair 8 1 7 fail pass
@@ -451,7 +476,7 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  lostCases.all Option.isSome && freshCases.all Option.isSome && detectsStale &&
+  poolReplayControls && lostCases.all Option.isSome && freshCases.all Option.isSome && detectsStale &&
   (freshAttempt "invalid_setup" false false).isNone &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
   (resetPair 8 1 1 pass fail).isNone &&

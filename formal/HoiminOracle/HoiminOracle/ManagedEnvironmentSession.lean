@@ -47,15 +47,6 @@ theorem transition (h : next n s c = some t) :
   obtain ⟨ok, p, accepted, rfl⟩ := h
   exact ⟨ok, accepted, rfl, rfl⟩
 
-private theorem append_run {p q r : State} {xs ys : List Command}
-    (h : Pool.run n p xs = some q) (g : Pool.run n q ys = some r) :
-    Pool.run n p (xs ++ ys) = some r := by
-  induction xs generalizing p with
-  | nil => simp [Pool.run] at h; exact h.symm ▸ g
-  | cons x xs ih =>
-    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp h
-    simp [Pool.run, first, ih rest]
-
 -- Every scheduled session inherits the arbitrary-pool accounting and
 -- admission theorems, including the stop paired with a failed baseline.
 theorem refines (h : run n s cs = some t) :

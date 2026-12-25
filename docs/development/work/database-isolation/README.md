@@ -366,6 +366,40 @@ child starts and repeated reports. The Lean generator rejects swapped
 or duplicated worker numbers. The fixture seeds dirty leases directly.
 The scheduler's choice of workers is outside this comparison.
 
+### Replaying all worker IDs together
+
+An empty list of eligible IDs cannot certify completion. Start with one
+worker, fail its create hook and drain the pool. A single destroy moves
+it from retired to destroying and clears the eligible list. Removal and
+receipt loss both leave that list empty. The model-only search tried
+the empty suffix, then all three single events and all nine ordered
+pairs of destroy, removal and leak. One single event and two pairs were
+accepted. The guarded runs took 3.11 s and 0.47 s, peaking at 648,016
+and 213,920 KiB. The generator retains the three distinct observations
+in `poolReplayControls`. This is a counterexample to rebuilding the
+batch from eligibility. The Rust registry retains the submitted IDs.
+
+The [global replay](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolReplay.lean)
+keeps the first index table. It translates interleaved events to one
+accepted pool history in the original order. It preserves every worker
+outside that table. The [lifecycle theorem](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolSettlement.lean)
+starts with an arbitrary reachable prefix and an accepted drain, then
+handles every accepted retry history, including evidence loss. For
+every configured worker, being unused, done or leaked is equivalent
+collectively to settlement. All allocated IDs are done exactly when
+the current registry has no issues. The argument covers empty pools,
+gaps in the numbering and registered children with no waiter.
+
+| Observation | Correspondence | Mode |
+| --- | --- | --- |
+| IDs 1 and 7 with different outcomes | The generator checks one ordered pool replay, each local projection and the unchanged unused IDs against the same Rust fixture rows. | internal-fixture |
+| Waiter expiry with both children running | Quint compares the pooled and individual results through loss of a receipt and through two successful removals. | model-only |
+| Swapped or duplicate IDs, premature destroy, lost rejection | Controls reject a misdirected publication, a command consumed at cutoff and an omitted final rejection. | model-only |
+
+The guarded replay and settlement builds took 0.68 s and 1.35 s,
+peaking at 690,304 and 709,088 KiB. The axiom audit reported only
+`propext`, `Classical.choice` and `Quot.sound`.
+
 ### Conditions for shutdown to finish
 
 For a valid closed pool with `a` active reservations, `Pool.drain_path`
@@ -497,7 +531,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 58 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 61 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -810,6 +844,8 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build HoiminOracle.EnvironmentRetry
+  check_isolation lake build HoiminOracle.EnvironmentPoolReplay
+  check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build generate_environment_disposal

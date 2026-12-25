@@ -408,5 +408,7 @@ import HoiminOracle.EnvironmentDisposalBatch
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentRetry
 import HoiminOracle.EnvironmentHandoff
+import HoiminOracle.EnvironmentPoolReplay
+import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentProgress
 import HoiminOracle.EnvironmentRetryBounds
