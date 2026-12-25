@@ -2,6 +2,7 @@
 //! controls admission, process evidence and a barrier inside the child.
 mod admission;
 mod completion;
+mod contention;
 
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause};
