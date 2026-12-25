@@ -1,4 +1,5 @@
 import HoiminOracle.EnvironmentDisposalITF
+import HoiminOracle.EnvironmentOrphanITF
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentReachability
@@ -675,14 +676,17 @@ def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity || !TestCompletion.sensitivity then return 1
   match args with
-  | ["--check-quint", dir] => Batch.ITF.check dir
+  | ["--check-quint", dir] =>
+    if (← Batch.ITF.check dir) != 0 then return 1
+    Orphan.ITF.check dir
   | ["--output-completion", path] => IO.FS.writeFile path TestCompletion.corpus *> pure 0
   | ["--check-completion", path] =>
     if (← IO.FS.readFile path) == TestCompletion.corpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    if !Batch.ITF.sensitivity || !continuations.all checkContinuation then return 1
+    if !Batch.ITF.sensitivity || !Orphan.ITF.sensitivity || !continuations.all checkContinuation then
+      return 1
     IO.println s!"continuations={continuations.length} feasible={continuations.countP (fun s => decide (Retry.CanFinish s))}"
     IO.println s!"delivery={boundaryCases.length}"
     IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
