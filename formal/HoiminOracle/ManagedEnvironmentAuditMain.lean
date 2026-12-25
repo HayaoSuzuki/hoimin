@@ -9,7 +9,7 @@ import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.ManagedEnvironmentDrain
 import HoiminOracle.EnvironmentSessionHandoff
-import Lean.Data.Json
+import HoiminOracle.MutationScoreExitPolicyJson
 
 open Lean HoiminOracle.ManagedEnvironment
 
@@ -58,31 +58,34 @@ def observations (worker : Nat) (es : List Event) : List (List String) := Id.run
       if !hook then baseline := false
   return rows.reverse
 
-private def receiptRow (row : Isolation.Receipt) : Json :=
+private def receiptRow (row : Isolation.Receipt) (result : Event) : Json :=
+  -- The probe deliberately uses exit 75 for a failing baseline. A
+  -- timed-out probe records its intended zero before the sleep.
+  let intrinsic := if result == .kill then (if row.writer == 1 then 75 else 1) else 0
+  let code := HoiminOracle.DatabaseIsolation.probeCode row.writer row.before row.after intrinsic
   Json.mkObj [("writer", toJson row.writer), ("before", toJson row.before),
-    ("after", toJson row.after)]
+    ("after", toJson row.after), ("code", toJson code)]
 
+open HoiminOracle.MutationScoreExitPolicy in
 def expected (c : Case) : Json := Id.run do
   let some receipts := Isolation.receipts 1 c.workers | return .null
   let es := c.workers.flatten
-  let baseline := es.find? Event.returned
-  let code : Nat := if es.contains .reaped then 130
-    else if es.contains .failed || es.contains .leak then 2
-    else if baseline.any (· != .pass) then 3
-    else if es.any (fun e => [.timeout, .outOfMemory, .processLimit].contains e) then 4 else 0
-  let results := es.filterMap fun e => match e with
-    | .pass => some "survived" | .kill => some "killed"
-    | .timeout => some "timeout" | .outOfMemory => some "out_of_memory"
-    | .processLimit => some "process_limit" | _ => none
+  let exits := es.filter Event.returned
+  if receipts.length != exits.length then return .null
   -- In this two-candidate fixture, SIGINT drains the remaining selection.
   -- A fatal reset only closes the already announced mutant.
-  let statuses := if es.contains .reaped then ["not_run", "not_run"]
-    else if es.contains .failed && es.contains .reset then ["not_run"]
-    else results.drop 1
-  return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
-    ("id", toJson c.name), ("exit", toJson code),
+  let pending := if es.contains .reaped then 2
+    else if es.contains .failed && es.contains .reset then 1 else 0
+  let statuses := (exits.drop 1).filterMap Scoring.status ++ List.replicate pending .notRun
+  let flags : RunFlags := {
+    interrupted := es.contains .reaped
+    infrastructureError := es.contains .failed || es.contains .leak
+    baselineFailed := exits.head?.any (· != .pass) }
+  let report := observe statuses flags
+  return Json.mkObj [("schema", toJson 3), ("mode", toJson "strict"),
+    ("id", toJson c.name), ("exit", toJson report.exitCode), ("counts", Wire.countsWithScore report),
     ("calls", toJson (c.workers.zipIdx.map (fun (es, w) => observations w es))),
-    ("receipts", toJson (receipts.map receiptRow)), ("results", toJson statuses)]
+    ("receipts", toJson (receipts.zipWith receiptRow exits)), ("results", Wire.statusesJson statuses)]
 
 def corpus := String.join (schedules.map fun c => (expected c).compress ++ "\n")
 
@@ -191,7 +194,7 @@ def sensitivity : Bool :=
   !verifyEnvironment read (.managed ⟨"database", "project", [("seed", "new")]⟩) &&
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
-  schedules.all checkReceipts && schedules.any (fun c =>
+  schedules.all (fun c => expected c != .null && checkReceipts c) && schedules.any (fun c =>
     (Isolation.receipts 1 c.workers).any fun rows => rows.length > 1) &&
   schedules.all validSession && validSession ⟨"empty", []⟩ &&
   ([Event.outOfMemory, .processLimit].all fun e =>

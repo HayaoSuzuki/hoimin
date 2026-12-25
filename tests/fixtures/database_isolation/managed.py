@@ -7,12 +7,20 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections import Counter
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from probe import wait_for
-from replay import CORPUS, invocation, plan, postgres, require
+from replay import (
+    CORPUS,
+    check_report,
+    invocation,
+    plan,
+    postgres,
+    receipt_names,
+    require,
+)
 
 
 def replay(binary, schedule, directory, container, disposal=None):
@@ -121,21 +129,12 @@ def replay(binary, schedule, directory, container, disposal=None):
         len(by_root) == jobs and sorted(calls) == sorted(schedule["calls"]),
         (case, calls, stderr),
     )
-    finished = [e for e in events if e["kind"] == "mutant_finished"]
-    if case in ("baselineFailure", "baselineTimeout"):
-        (baseline,) = [e for e in events if e["kind"] == "baseline_finished"]
-        termination = "Timeout" if case == "baselineTimeout" else {"Exit": 75}
-        require(baseline["termination"] == termination, (case, events))
-        require(not any(e["kind"] == "mutant_started" for e in events), events)
-    results = {e["candidate"]["id"]: e["status"] for e in finished}
-    expected = schedule["results"]
-    for event in finished:
-        if event["status"] == "not_run":
-            require(event["outcome"] == "not_run", event)
-    require(
-        len(finished) == len(expected)
-        and results == dict(zip(ids[1 : 1 + len(expected)], expected, strict=True)),
-        (case, results, events),
+    results = check_report(
+        events,
+        ids,
+        schedule,
+        schedule["results"],
+        [row["code"] for row in schedule["receipts"]],
     )
     baseline = check_receipts(
         directory, schedule["receipts"], ids, summary["run_id"], tests
@@ -161,7 +160,7 @@ def replay(binary, schedule, directory, container, disposal=None):
 
 def check_receipts(directory, expected, ids, run_id, tests):
     # Discover files independently of both the hook log and Lean's rows.
-    files = {p.name for p in directory.glob("*.json") if p.stem.isdecimal()}
+    files = receipt_names(directory)
     names = {f"{row['writer']}.json" for row in expected}
     require(
         files == names and len(names) == len(expected) == len(tests),
@@ -175,14 +174,26 @@ def check_receipts(directory, expected, ids, run_id, tests):
             receipt["run"] == run_id
             and receipt["mutant"] == ids[owner - 1]
             and receipt["before"] == row["before"]
-            and receipt["after"] == row["after"],
+            and receipt["after"] == row["after"]
+            and receipt["code"] == row["code"],
             ("database receipt", row, receipt),
         )
         root = str(Path(receipt["root"]).resolve())
         if receipt["mutant"] is None:
             baseline = root
         observed.append((root, receipt["mutant"]))
-    require(Counter(observed) == Counter(tests), ("worker receipts", tests, observed))
+
+    def per_worker(rows):
+        # Preserve serial launch order within a worker. Logs for different
+        # workers are read independently and have no common file order.
+        groups = defaultdict(list)
+        for worker, mutant in rows:
+            groups[worker].append(mutant)
+        return groups
+
+    require(
+        per_worker(observed) == per_worker(tests), ("worker receipts", tests, observed)
+    )
     return baseline
 
 
@@ -287,7 +298,7 @@ def run(binary, container=None):
     require(len(lines) == 10, "unexpected corpus size")
     schedules = list(map(json.loads, lines))
     for schedule in schedules:
-        require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)
+        require(schedule["mode"] == "strict" and schedule["schema"] == 3, schedule)
         if os.name == "nt" and schedule["id"] == "cancel":
             continue
         if container and schedule["id"] not in ("serial", "parallel", "reset"):

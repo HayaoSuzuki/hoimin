@@ -127,6 +127,22 @@ class RunEvidence(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "score|run counts"):
                 check_counts({**counts, "score": bad}, case["counts"])
 
+    def test_no_executed_candidate_means_absent_score(self):
+        for case in corpus("managed-environment"):
+            if case["id"] in (
+                "cancel",
+                "reset",
+                "create",
+                "baselineTimeout",
+                "baselineFailure",
+            ):
+                with self.subTest(case=case["id"]):
+                    counts = case["counts"]
+                    self.assertIsNone(counts["score"])
+                    self.assertEqual(counts["not_run"], len(case["results"]))
+                    with self.assertRaisesRegex(RuntimeError, "run counts"):
+                        check_counts({**counts, "score": 0}, counts)
+
 
 class ManagedEvidence(unittest.TestCase):
     def setUp(self):
@@ -145,6 +161,7 @@ class ManagedEvidence(unittest.TestCase):
                 "mutant": self.ids[writer - 1],
                 "before": row["before"],
                 "after": row["after"],
+                "code": row["code"],
             }
             (self.root / f"{writer}.json").write_text(json.dumps(record))
 
@@ -172,11 +189,19 @@ class ManagedEvidence(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "worker receipts"):
             self.read()
 
+    def test_same_worker_preserves_order_but_files_are_unordered(self):
+        self.tests = [("b", "right"), ("a", None), ("a", "left")]
+        self.assertEqual(self.read(), str(self.root / "a"))
+        self.tests.reverse()
+        with self.assertRaisesRegex(RuntimeError, "worker receipts"):
+            self.read()
+
     def test_contaminated_or_misattributed_record(self):
         path = self.root / "2.json"
         actual = json.loads(path.read_text())
         for key, value in [
             ("before", 1),
+            ("code", 75),
             ("after", 3),
             ("run", "other"),
             ("mutant", "right"),
