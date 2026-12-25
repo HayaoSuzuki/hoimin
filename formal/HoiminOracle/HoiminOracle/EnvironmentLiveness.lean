@@ -187,7 +187,7 @@ theorem idle_example :
   have poll := (poll_iff (s := start 1) (t := start 1)).mpr ⟨by decide, rfl⟩
   simp [advance, intact, poll]
 
-private def cycleState (k : Nat) : Model 1 :=
+def cycleState (k : Nat) : Model 1 :=
   let pool := start 1
   match k % 4 with
   | 0 => { pool }
@@ -195,7 +195,7 @@ private def cycleState (k : Nat) : Model 1 :=
   | 2 => { pool := { pool with owner := .spent } }
   | _ => { pool := { pool with owner := .absent } }
 
-private def cycleEvent (k : Nat) : Event 1 :=
+def cycleEvent (k : Nat) : Event 1 :=
   .batch (match k % 4 with
     | 0 => .submit true
     | 1 => .cutoff 0
