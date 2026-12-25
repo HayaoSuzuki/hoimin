@@ -1,0 +1,66 @@
+// The owned task can disappear while holding a reservation. The guard
+// is dropped on unwind, even if Pool::run never publishes its result.
+module environment_interruption {
+  import environment_contention as C from "./environment_contention"
+  var lost: int -> bool
+  action init = all { C::init, lost' = C::workers.mapBy(_ => false) }
+
+  action interrupt(i: int): bool = all {
+    C::job(i).phase == C::Holding,
+    val w = C::worker(i)
+    all {
+      C::update(i, { ...C::job(i), phase: C::Finished, reply: C::Retired }, -1, C::s.slot.get(w)),
+      lost' = lost.set(w, true)
+    }
+  }
+
+  def reserved(w: int): bool = Set(C::Creating, C::Resetting).contains(C::s.slot.get(w))
+  val effective = C::workers.mapBy(w => if (lost.get(w)) C::Quarantined else C::s.slot.get(w))
+  def authorized(w: int, reap: bool, output: bool): bool = all {
+    C::s.sealed, C::s.active == 0, reap, output, C::s.slot.get(w) != C::Unused
+  }
+  val Safety = all {
+    C::consistent(effective),
+    C::workers.forall(w => all {
+      lost.get(w) iff (reserved(w) and C::holders(w).size() == 0),
+      (effective.get(w) == C::Unused) iff (C::s.slot.get(w) == C::Unused),
+      (effective.get(w) == C::Dirty) iff (C::s.slot.get(w) == C::Dirty),
+      authorized(w, true, true) implies Set(C::Dirty, C::Quarantined).contains(effective.get(w))
+    })
+  }
+  val interrupted = C::workers.exists(w => lost.get(w))
+  val staleReset = C::workers.exists(w => lost.get(w) and C::s.slot.get(w) == C::Resetting)
+  val owed = C::workers.exists(w => lost.get(w) and authorized(w, true, true))
+  val blocked = interrupted and C::s.sealed and C::s.active > 0
+  action step = any {
+    all { C::step, lost' = lost },
+    interrupt(0), interrupt(1), interrupt(2), interrupt(3)
+  }
+
+  // Replace just the failing publication. No grant or release is needed
+  // to uncover the missing writer. Other requests continue normally.
+  action inject(before: List[C::Op], i: int, after: List[C::Op]): bool =
+    if (C::s.index == before.length()) interrupt(i)
+    else all { C::schedule(before.concat([C::Retire(i)]).concat(after)), lost' = lost }
+
+  action lostCreateStep = inject([C::Submit(0), C::Poll(0), C::Claim(0)], 0,
+    [C::Leave(0), C::Submit(1), C::Poll(1), C::Claim(1), C::Release(1), C::Leave(1),
+     C::Submit(2), C::Leave(2), C::Submit(3), C::Seal, C::Leave(3)])
+  action lostResetStep = inject([
+    C::Submit(0), C::Poll(0), C::Claim(0), C::Accept(0), C::Release(0), C::Leave(0),
+    C::Submit(1), C::Poll(1), C::Claim(1), C::Leave(1)], 1,
+    [C::Submit(2), C::Poll(2), C::Claim(2), C::Release(2), C::Leave(2),
+     C::Submit(3), C::Seal, C::Leave(3)])
+  action lostPeerStep = inject([
+    C::Submit(0), C::Poll(0), C::Claim(0), C::Submit(3), C::Poll(3), C::Claim(3),
+    C::Submit(1), C::Submit(2), C::Seal], 3,
+    [C::Leave(3), C::Leave(2), C::Poll(1), C::Claim(1), C::Release(1), C::Leave(1),
+     C::Accept(0), C::Release(0), C::Leave(0)])
+
+  action reuseOnLossStep =
+    if (C::s.index < 3) lostCreateStep
+    else all {
+      C::update(0, { ...C::job(0), phase: C::Finished, reply: C::Retired }, -1, C::Dirty),
+      lost' = lost.set(0, true)
+    }
+}

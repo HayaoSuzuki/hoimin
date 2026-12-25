@@ -64,7 +64,7 @@ module environment_contention {
       if (replied(w, Reusable)) Resetting else Creating
     }
     else if (replied(w, Reusable)) Dirty else Unused
-  val Safety = all {
+  def consistent(slots: int -> Slot): bool = all {
     s.active == tickets.filter(i => Set(Submitted, Queued, Holding, Returning).contains(job(i).phase)).size(),
     tickets.forall(i => all {
       job(i).phase == Submitted implies job(i).waiting,
@@ -72,11 +72,13 @@ module environment_contention {
       (job(i).reply != Pending) iff Set(Returning, Finished).contains(job(i).phase)
     }),
     workers.forall(w => all {
-      s.slot.get(w) == expected(w),
+      slots.get(w) == expected(w),
       holders(w).size() <= (if (replied(w, Retired)) 0 else 1),
       tickets.filter(i => worker(i) == w and job(i).reply == Retired).size() <= 1
     })
   }
+
+  val Safety = consistent(s.slot)
 
   val detached = tickets.exists(i => job(i).phase == Holding and not(job(i).waiting))
   val refused = tickets.exists(i => job(i).reply == Unavailable)

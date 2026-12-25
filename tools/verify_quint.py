@@ -3327,6 +3327,16 @@ MODELS = (
         test_suite=("environment_contention_test.qnt", "environment_contention_test"),
     ),
     Model(
+        "environment_interruption.qnt",
+        "environment_interruption",
+        "environment_interruption",
+        scenarios=("lostCreateStep", "lostResetStep", "lostPeerStep"),
+        scenario_steps=19,
+        simulation_only=True,
+        simulation_mutant_step="reuseOnLossStep",
+        test_suite=("environment_interruption_test.qnt", "environment_interruption_test"),
+    ),
+    Model(
         "environment_selection.qnt",
         "environment_selection",
         "environment_selection",
