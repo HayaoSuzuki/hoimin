@@ -93,17 +93,60 @@ module database_isolation {
     phase == Baseline implies (slots.get(1) == Ready and kills == 0),
   }
 
-  action skipBaselineResetStep =
+  action baselineStep(skip: bool): bool =
     if (phase == Preparing) provision(true)
     else if (slots.get(0) == Ready) start(0, false)
     else if (slots.get(0) == Reading) finish(0, Pass)
-    else restore(0, true, true)
+    else restore(0, true, skip)
+
+  action skipBaselineResetStep = baselineStep(true)
+  val beforeTests = phase == Preparing or phase == Baseline
+
+  // Either return in reverse order or lose the first worker's reset
+  // while the second still holds a committed row.
+  action peerStep(loseReset: bool): bool =
+    if (beforeTests) baselineStep(false)
+    else if (phase == Testing) {
+      if (slots.get(0) == Ready) start(0, false)
+      else if (slots.get(1) == Ready) start(1, false)
+      else if (not(loseReset) and slots.get(1) == Reading) finish(1, Detected)
+      else if (slots.get(0) == Reading) finish(0, Pass)
+      else if (loseReset) restore(0, false, false)
+      else stop
+    }
+    else if (slots.get(1) == Reading) drain(1)
+    else dispose(not(loseReset))
+  action overlapStep = peerStep(false)
+  action resetFailureStep = peerStep(true)
+
+  // Keep the peer reading across restoration and reuse of the timed-out cell.
+  action timeoutRetryStep =
+    if (beforeTests) baselineStep(false)
+    else if (phase == Testing) {
+      if (detected) stop
+      else if (slots.get(0) == Ready) start(0, false)
+      else if (slots.get(0) == Reading) finish(0, if (overlap) Detected else Expired)
+      else if (slots.get(1) == Ready) start(1, false)
+      else restore(0, true, false)
+    }
+    else if (slots.get(1) == Reading) drain(1)
+    else dispose(true)
+
+  action provisioningFailureStep =
+    if (phase == Preparing) provision(false) else dispose(true)
+  action stopBaseline(result: Result): bool =
+    if (started) finish(0, result)
+    else if (beforeTests) baselineStep(false)
+    else dispose(true)
+  action failedBaselineStep = stopBaseline(Detected)
+  action baselineTimeoutStep = stopBaseline(Expired)
 
   action step = any {
     provision(true), provision(false),
     start(0, false), start(1, false),
     finish(0, Pass), finish(1, Pass),
-    all { phase == Testing, nondet r = Set(Detected, Expired).oneOf()
+    // A failed or expired baseline stops the run without scoring.
+    { nondet r = Set(Detected, Expired).oneOf()
       any { finish(0, r), finish(1, r) } },
     restore(0, true, false), restore(1, true, false),
     any { restore(0, false, false), restore(1, false, false) },
