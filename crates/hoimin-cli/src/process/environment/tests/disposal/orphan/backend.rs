@@ -7,27 +7,6 @@ use tokio::sync::Notify;
 
 const EXPIRED: &str = "process.resource.close: process resource close exceeded shutdown budget";
 
-async fn expire_both(handler: &ProcessHandler) -> ProcessDrainReport {
-    let mut owner = handler.clone();
-    let entry = owner.pause_entry_for_tests();
-    let drain = owner.drain_for_shutdown(BUDGET);
-    tokio::pin!(drain);
-    tokio::select! {
-        () = entry.entered.notified() => (),
-        report = &mut drain => panic!("missed initial registration {report:?}"),
-    }
-    assert_eq!(owner.active_lifecycles_for_tests(), 2);
-    tokio::time::pause();
-    tokio::time::advance(BUDGET * 2).await;
-    for remaining in [1, 0] {
-        entry.release.notify_one();
-        wait_until(&owner, remaining).await;
-    }
-    let report = drain.await;
-    assert_eq!(report.secondary_errors, [EXPIRED]);
-    report
-}
-
 struct Probe<'a> {
     root: &'a Path,
     names: &'a [String; 2],
@@ -137,7 +116,8 @@ fn replay_close(schedule: &str) {
     handler.close_pause = Some(Arc::clone(&pause));
     let host = runtime();
     if schedule == "cutoff" {
-        let expired = host.block_on(expire_both(&handler));
+        let (_, expired) = host.block_on(registered_batch(&handler, 2, true));
+        assert_eq!(expired.secondary_errors, [EXPIRED]);
         compare(&handler, root.path(), &names, &expired, &rows[4]);
     } else {
         let (held, _) = host.block_on(hold_one(&handler, &mut names, schedule.starts_with("join")));

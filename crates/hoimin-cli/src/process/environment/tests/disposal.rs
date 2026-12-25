@@ -5,6 +5,7 @@ mod binding;
 mod completion;
 mod contention;
 mod orphan;
+mod sparse;
 
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause};

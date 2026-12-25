@@ -38,6 +38,37 @@ async fn wait_until(handler: &ProcessHandler, active: usize) {
     assert_eq!(handler.active_lifecycles_for_tests(), active);
 }
 
+// Observe all synchronous registrations before allowing any publication.
+pub(super) async fn registered_batch(
+    handler: &ProcessHandler,
+    count: usize,
+    expire: bool,
+) -> (Vec<EnvironmentIssue>, ProcessDrainReport) {
+    let mut owner = handler.clone();
+    let entry = owner.pause_entry_for_tests();
+    let drain = owner.drain_for_shutdown(BUDGET);
+    tokio::pin!(drain);
+    tokio::select! {
+        () = entry.entered.notified() => (),
+        report = &mut drain => panic!("missed initial registration {report:?}"),
+    }
+    assert_eq!(owner.active_lifecycles_for_tests(), count);
+    let held = owner.environments.as_ref().unwrap().errors();
+    if expire {
+        tokio::time::pause();
+        tokio::time::advance(BUDGET * 2).await;
+    }
+    for remaining in (0..count).rev() {
+        entry.release.notify_one();
+        wait_until(&owner, remaining).await;
+    }
+    let report = drain.await;
+    if expire {
+        tokio::time::resume();
+    }
+    (held, report)
+}
+
 // The two commands are identical. Normalize their IDs by the first
 // observed cutoff, independently of task polling order.
 async fn hold_one(
