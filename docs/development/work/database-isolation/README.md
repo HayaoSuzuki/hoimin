@@ -132,6 +132,7 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Cleanup task loss while retaining the handler | The runtime owning a destroy is dropped at a controlled entry or post-reap barrier | Observe the retained issue, guard and child counts, a deferred peer, and subsequent funded drains | internal-fixture |
 | Backend close and cleanup registration | A funded close follows a quiet observation after a complete registry walk or loss of supervisor evidence | Connect the refreshed cutoff, the owner's clock and authorization of any subsequent destroy | model-only |
 | Close still running after a waiter leaves | The close permit can outlive the shutdown owner | Hold a real backend close in a private pool, inspect registrations, pending issues and further close attempts | internal-fixture |
+| Report stability on infinite retries | A cutoff changes one waiting entry back to deferred, even when a later caller sees the same report | Compare the payload at every transition with sparse observations and distinguish physical settlement from lack of live work | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -1132,6 +1133,32 @@ It imposes no scheduling guarantee on the OS. The guarded build including
 the progress dependency took 4.66 s at 697,680 KiB peak sampled RSS.
 The seven public results use only standard Lean axioms.
 
+### Which infinite histories have a stable report
+
+[The extension for lost callbacks](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanLiveness.lean)
+observes the full ordered list of names and issues at *every* transition
+of a sound history. It proves the following for any fixed pool size.
+
+| Eventual outcome | Necessary and sufficient conditions |
+| --- | --- |
+| Constant error list | Pre-spawn cutoffs eventually stop. |
+| No work in the retry projection | The list becomes constant and every unfinished state has a future phase change. |
+| No deferred or awaiting entry | Both preceding conditions hold and no callback is ever missing. |
+| Empty list | The list becomes constant, unfinished work gets a future change and no permanent issue occurs anywhere in the history. |
+
+A cutoff changes one present row from awaiting receipt to deferred.
+The proof works even when two IDs share a display name. In the other
+direction, after the last cutoff the work bound eventually stops
+decreasing. A task cannot disappear without changing the underlying
+phase, so the visible list is then fixed.
+
+The sampling qualification matters. `sparse` observes every fourth
+state of the expiry cycle above and always sees one deferred entry.
+The full list keeps changing. In `lost_callback` the last task has
+disappeared, the owner keeps polling and there is no remaining live
+work. The list still contains an awaiting receipt. Neither result
+infers progress from two identical CLI reports.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -1750,6 +1777,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentOrphan
   check_isolation lake build HoiminOracle.EnvironmentOrphanSettlement
   check_isolation lake build HoiminOracle.EnvironmentOrphanStability
+  check_isolation lake build HoiminOracle.EnvironmentOrphanLiveness
   check_isolation lake build HoiminOracle.EnvironmentOrphanITF
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.EnvironmentBackendClose
