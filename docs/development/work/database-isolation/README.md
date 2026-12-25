@@ -261,6 +261,26 @@ at manifest validation. Twelve passed, including two without hooks.
 A plain run skips environment lookup but still checks explicit inputs.
 The fixture does not start processes.
 
+The [selection model](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelection.lean)
+tracks a single handle. Each of three managed files has two byte
+versions. A plain run has no explicit inputs in this projection.
+`observed_clean` proves that reaching reservation requires valid
+observations at verification, reload, capture and live recheck for
+any finite history. Dependencies may change at reload if restored
+before capture. The observation window ends at preflight.
+`closed_count` equates submissions for disposal with the number of
+reservations in the command list, at most one and zero for plain runs.
+Completion and retry belong to the disposal model.
+
+[Lean replay](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelectionITF.lean)
+matched all 102 transitions in four sampled and nine directed Quint
+histories. It requires a unique move for each complete row and the
+specified path for each directed history. Ten corrupted rows check
+sensitivity to skipped gates, early reservation, spurious or missing
+submissions and accidental provisioning of a plain run. The guarded
+generator build took 7.28 s with dependencies available and peaked at
+778,912 KiB.
+
 ### Baseline admission
 
 The [scheduler](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSession.lean)
@@ -1163,7 +1183,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses plain stale unknown pending released
+    --witnesses plain stale unknown pending released staleCopy emptyClose
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1224,14 +1244,13 @@ cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::fi
 cargo test --locked -p hoimin-cli --lib -- process::tests::output_join_evidence_matches_lean --exact
 ```
 
-For `environment_selection`, Quint passed eleven scenarios and 5,000 samples.
-All five observations occurred. Omitting the seed digest violated Safety.
-Lean proves independence of plain runs from the environment lookup,
-rejection of unknown names and changed file records, the exact criteria
-for a drain certificate and irreversible closure of admission. The
-fingerprint corpus checks 40 preimages, including two names with identical
-other inputs. Only selected environments add tag 14. These proofs assume
-canonical file records and accurate process observations.
+For `environment_selection`, Quint passed 16 tests. Among 5,000 sampled
+traces, 38 observed a stale copy after the live files were restored,
+85 closed a named run without reserving a worker and 215 submitted a
+handle for disposal. All seven observations occurred. Ignoring the seed
+at verification violated Safety. The fingerprint corpus checks 40
+preimages, including two names with identical other inputs. Only selected
+environments add tag 14.
 
 For `managed_environment`, Quint passed 54 scenarios and 5,000 sampled
 traces through 24 steps. Observations included 20 overlapping schedules,

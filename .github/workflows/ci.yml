@@ -1223,9 +1223,11 @@ jobs:
             HoiminOracle.ManagedEnvironmentInputs
             HoiminOracle.ManagedEnvironmentAdmission
             HoiminOracle.ManagedEnvironmentPreflight
+            HoiminOracle.ManagedSelection
             HoiminOracle.ManagedEnvironmentPool
             HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
+            HoiminOracle.ManagedSelectionITF
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentCleanupEvidence

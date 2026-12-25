@@ -87,14 +87,17 @@ release an unpolled registration between shutdown loads, then compare
 an expired poll with a funded one. A detached task or a live destructor
 can still block a quiet pool.
 
-The `environment_selection` simulation covers plain and named plans,
-project and dependency drift, rejection before provisioning and shutdown
-with either order of process and output completion. Its negative control
-ignores a changed seed. A second control accepts a restored file by
-checking only its last digest. The model remembers any observed conflict
-within a single preparation. The Lean model checks arbitrary selection names
-and file records. The run fingerprint corpus binds the name separately
-from the file digests.
+The `environment_selection` simulation separates plan verification,
+project reload, capture of the working copy and live recheck from the
+first reservation. It can close without a handle. Submission for
+disposal requires both process and output completion, in either order.
+The negative controls skip the seed or consult only the last observation
+of a restored file. The [selection proofs and fixtures](../../docs/development/work/database-isolation/README.md#selection-and-first-reservation)
+check repeated reads, snapshot selection and the exact admission gates.
+Lean replays every field of four sampled traces and nine directed ones.
+In this simulation managed runs copy all three inputs and plain runs
+have no explicit inputs. The Rust fixtures also exercise excluded
+dependencies and ordinary explicit fingerprint files.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,

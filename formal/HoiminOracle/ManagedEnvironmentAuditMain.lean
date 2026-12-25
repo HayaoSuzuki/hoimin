@@ -1,4 +1,4 @@
-import HoiminOracle.ManagedEnvironmentPreflight
+import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
@@ -387,7 +387,9 @@ def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity || !SelectionCases.sensitivity then return 1
   match args with
-  | ["--check-quint", dir] => Pool.ITF.check dir
+  | ["--check-quint", dir] =>
+    if (← Pool.ITF.check dir) != 0 then return 1
+    ManagedSelection.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
   | ["--output-selection", path] => IO.FS.writeFile path SelectionCases.corpus *> pure 0
   | ["--check-selection", path] =>
@@ -398,5 +400,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--check-inputs", path] => if (← IO.FS.readFile path) == inputCorpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
-  | ["--sensitivity"] => return if Pool.ITF.sensitivity && Reservation.sensitivity then 0 else 1
+  | ["--sensitivity"] =>
+    return if Pool.ITF.sensitivity && Reservation.sensitivity && ManagedSelection.ITF.sensitivity
+      then 0 else 1
   | _ => return 2

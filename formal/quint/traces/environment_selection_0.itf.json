@@ -10,14 +10,15 @@
       },
       "s": {
         "changed": {
-          "#set": []
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -32,8 +33,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -42,14 +55,15 @@
       },
       "s": {
         "changed": {
-          "#set": []
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -64,8 +78,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -74,21 +100,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -98,13 +118,25 @@
         },
         "output": false,
         "phase": {
-          "tag": "Planned",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -113,27 +145,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -143,13 +163,25 @@
         },
         "output": false,
         "phase": {
-          "tag": "Planned",
+          "tag": "Loaded",
           "value": {
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -158,27 +190,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": true,
+          "project": false,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -188,13 +208,25 @@
         },
         "output": false,
         "phase": {
-          "tag": "Planned",
+          "tag": "Loaded",
           "value": {
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -203,27 +235,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": true,
+          "project": true,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -233,13 +253,25 @@
         },
         "output": false,
         "phase": {
-          "tag": "Planned",
+          "tag": "Loaded",
           "value": {
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -248,27 +280,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": true,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
         },
         "name": {
           "tag": "Plain",
@@ -278,13 +298,25 @@
         },
         "output": false,
         "phase": {
-          "tag": "Active",
+          "tag": "Loaded",
           "value": {
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -293,27 +325,195 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "conflict": false,
-        "destroyed": {
+        "copied": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Loaded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "reads": false,
+        "reaped": false,
+        "reserved": {
           "#bigint": "0"
         },
-        "launches": {
+        "submitted": {
           "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Copied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": false
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Copied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": false
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
+        },
+        "name": {
+          "tag": "Plain",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": false,
+        "phase": {
+          "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "projectAtReload": false,
+        "reads": false,
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "changed": {
+          "hook": false,
+          "project": true,
+          "seed": false
+        },
+        "conflict": false,
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -328,188 +528,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 8
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
+        "reaped": false,
+        "reserved": {
           "#bigint": "0"
         },
-        "launches": {
+        "submitted": {
           "#bigint": "0"
         },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 9
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 11
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -518,27 +550,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": true,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -553,8 +573,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": true
+        "reaped": false,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -563,27 +595,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": true,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -598,8 +618,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": true
+        "reaped": true,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     },
     {
@@ -608,432 +640,15 @@
       },
       "s": {
         "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "hook": false,
+          "project": true,
+          "seed": false
         },
         "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 15
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 16
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 17
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 18
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 19
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 20
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 21
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 22
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
-        },
-        "name": {
-          "tag": "Plain",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": true,
-        "phase": {
-          "tag": "Closing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": false,
-        "reaped": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 23
-      },
-      "s": {
-        "changed": {
-          "#set": [
-            {
-              "tag": "Hook",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Project",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "conflict": false,
-        "destroyed": {
-          "#bigint": "0"
-        },
-        "launches": {
-          "#bigint": "0"
+        "copied": {
+          "hook": false,
+          "project": true,
+          "seed": true
         },
         "name": {
           "tag": "Plain",
@@ -1048,8 +663,20 @@
             "#tup": []
           }
         },
+        "projectAtReload": false,
         "reads": false,
-        "reaped": true
+        "reaped": true,
+        "reserved": {
+          "#bigint": "0"
+        },
+        "submitted": {
+          "#bigint": "0"
+        },
+        "verified": {
+          "hook": false,
+          "project": false,
+          "seed": false
+        }
       }
     }
   ],
