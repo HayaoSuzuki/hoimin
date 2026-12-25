@@ -1,3 +1,5 @@
+import HoiminOracle.ManagedEnvironmentInputs
+
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
@@ -107,17 +109,30 @@ private def validSession (c : Case) : Bool := Id.run do
     done.kills == (HoiminOracle.MutationScoreExitPolicy.summarize counted).killed &&
     (List.range n).all fun i => [Slot.done, .leaked].contains (done.pool.slots i)
 
-def inputCorpus : String := Id.run do
-  let mut rows := []
-  for path in ["pyproject.toml", "seed.sql"] do
-    for a in [0, 1] do
-      for b in [0, 1] do
-        for c in [0, 1] do
-          let row := Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
-            ("path", toJson path), ("reads", toJson [a,b,c]),
-            ("accepted", toJson (consistent a [b,c]))]
-          rows := (row.compress ++ "\n") :: rows
-  return String.join rows.reverse
+-- The definition is parsed first but merged last. Exact reads alternate
+-- between paths so an earlier conflict takes precedence over the merge.
+def versions : List (Nat × Nat × Nat) :=
+  [0, 1].flatMap fun a => [0, 1].flatMap fun b => [0, 1].map fun c => (a,b,c)
+
+def inputCase (p s : Nat × Nat × Nat) : String × Inputs.Records :=
+  let (p₀, p₁, p₂) := p
+  let (s₀, s₁, s₂) := s
+  let project := fun n : Nat => ("pyproject.toml", toString n)
+  let seed := fun n : Nat => ("seed.sql", toString n)
+  match Inputs.run [] [seed s₀, project p₁, seed s₁, project p₂, seed s₂] with
+  | .error path => (path, [])
+  | .ok exacts =>
+    match Inputs.run exacts [project p₀] with
+    | .error _ => ("definition", [])
+    | .ok records => ("ok", records)
+
+def inputCorpus : String := String.join <| versions.flatMap fun p => versions.map fun s =>
+  let (outcome, records) := inputCase p s
+  let triple := fun t : Nat × Nat × Nat => toJson [t.1, t.2.1, t.2.2]
+  let row := Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
+    ("project", triple p), ("seed", triple s), ("outcome", toJson outcome),
+    ("records", toJson records)]
+  row.compress ++ "\n"
 
 -- The baseline handle is idle, but another worker has a live reservation.
 -- Losing that reservation from the counter would allow premature disposal.
@@ -143,6 +158,10 @@ def sensitivity : Bool :=
   let read : ReadProject := fun _ => some ("project", [("seed", "old")])
   let hook := commandView "project" "worker" (some "mutant") true
   let lastOnly := fun (first : Nat) (later : List Nat) => later.getLast? == some first
+  (inputCase (0,1,1) (0,0,0)).1 == "definition" &&
+  (inputCase (0,1,1) (0,1,0)).1 == "seed.sql" &&
+  (inputCase (0,1,0) (0,0,1)).1 == "pyproject.toml" &&
+  (inputCase (1,1,1) (0,0,0)).2 == [("pyproject.toml","1"), ("seed.sql","0")] &&
   poolSensitivity && consistent 0 [0,0] && (consistent 0 [1,0] != lastOnly 0 [1,0]) &&
   decide (hook ≠ {hook with root := hook.cwd}) &&
   decide (hook ≠ {hook with mutant := some "mutant"}) &&

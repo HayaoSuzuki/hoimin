@@ -220,6 +220,31 @@ test. Reset failure closed the announced candidate as `not_run`. Cancellation
 closed both selected IDs as `not_run`. Destroy failure retained both verdicts and exited 2. SIGINT during
 reset exited 130 after destruction. Windows CI skips the Unix signal case.
 
+### Selection and first reservation
+
+The audit separates the following observations. A fixture failure to read a
+file or construct a workspace unexpectedly is an infrastructure error.
+
+| Production decision | Lean representation | Observation and scope |
+| --- | --- | --- |
+| Exact inputs in resolver order, then the parsed project record | Ordered records keyed by normalized path | `internal-fixture` compares the first conflicting path, the error variant and all successful records. Digests stand for observed bytes. |
+| Load the selected hooks | Parsed project record in the prepared inputs | `internal-fixture` distinguishes a changed project from a changed dependency. |
+| Recheck live inputs and the initial workspace | Live records, selected entries and paths copied at start | `internal-fixture` varies the snapshot independently of the current files. |
+| Request the first managed lease | Selection gates and the registry reservation | `model-only` for the composition. The separate admission fixture exercises the actual registry. |
+
+The model starts after path normalization and successful file reads.
+It does not assume a filesystem snapshot across observations. An edit
+restored before the next observation is invisible.
+
+[Input resolution](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInputs.lean)
+succeeds exactly when all observations at each path agree. Successful
+resolutions have equal output exactly when their sets of observations
+are equal. The fixture interleaves the aliases of two paths and merges
+the project parsed at the start after all five exact reads. Among 64
+histories the first conflict was a seed read in 40, a project read in
+16 and the final definition check in four. Four produced both sorted
+records. Rust agreed in all cases.
+
 ### Baseline admission
 
 The [scheduler](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSession.lean)
@@ -1556,7 +1581,7 @@ observation before reporting any other failure.
 | Complete, timed-out or failed output for any termination | Hook evidence and acceptance | `internal-fixture` observes setup admission or destroy classification after combining process and output evidence |
 | Arbitrary exit values | Integer and completion flag | `model-only` proves acceptance exactly on complete exit zero |
 | Subsequent machine observation around archive and close failures | Machine policy and independent evidence | `internal-fixture` checks retained details and both exit projections on either side of a repeated observation |
-| Three reads of one normalized path | Two byte versions across a parsed project or a seed and its aliases | `internal-fixture` compares acceptance and the unique fingerprint against 16 Lean rows in `environment-inputs.jsonl` |
+| Interleaved reads of two normalized paths | Three observations each of the parsed project and seed, each with two byte versions | `internal-fixture` compares the first error and the complete sorted fingerprints against 64 Lean rows in `environment-inputs.jsonl` |
 | Arbitrary read histories | Equality of digests for one path | `model-only` proves a differing read survives every suffix. Edits between observations are outside the model. |
 
 These checks exclude service readiness and OS process scheduling. Missing
