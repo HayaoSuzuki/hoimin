@@ -401,6 +401,7 @@ import HoiminOracle.DatabaseIsolationModel
 import HoiminOracle.ManagedEnvironmentModel
 import HoiminOracle.ManagedEnvironmentInputs
 import HoiminOracle.ManagedEnvironmentAdmission
+import HoiminOracle.ManagedEnvironmentPreflight
 import HoiminOracle.ManagedEnvironmentPool
 import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel

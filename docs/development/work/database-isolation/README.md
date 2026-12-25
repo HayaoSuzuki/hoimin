@@ -245,6 +245,22 @@ histories the first conflict was a seed read in 40, a project read in
 16 and the final definition check in four. Four produced both sorted
 records. Rust agreed in all cases.
 
+[Preflight](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentPreflight.lean)
+relates the parsed project to that ordered result. A selected name needs
+a matching project when hooks load. At preflight the live records must
+match, selected entries in the initial manifest must agree, and all
+paths selected for copying at the start must be present. Restoring live
+bytes cannot repair a stale copy. An excluded dependency still needs
+to pass the live check. With a polled ticket and successful unrelated
+setup, `first_iff` gives the conditions for reserving an unused slot.
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs)
+uses the actual copy selection and manifest builder. Of 43 cases, one
+failed at preparation, four at hook reload, 15 at live recheck and 11
+at manifest validation. Twelve passed, including two without hooks.
+A plain run skips environment lookup but still checks explicit inputs.
+The fixture does not start processes.
+
 ### Baseline admission
 
 The [scheduler](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSession.lean)
@@ -1198,6 +1214,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_managed_environment -- --check-quint ../quint/traces
   check_isolation lake exe generate_managed_environment -- --check corpus/managed-environment.jsonl
   check_isolation lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+  check_isolation lake exe generate_managed_environment -- --check-selection corpus/environment-selection.jsonl
   check_isolation lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
   check_isolation lake build generate_database_isolation
   check_isolation lake exe generate_database_isolation -- --sensitivity

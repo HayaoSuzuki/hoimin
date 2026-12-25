@@ -2259,6 +2259,11 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         ),
         (
             "generate_managed_environment",
+            "--check-selection",
+            "corpus/environment-selection.jsonl",
+        ),
+        (
+            "generate_managed_environment",
             "--check-admission",
             "corpus/environment-admission.jsonl",
         ),

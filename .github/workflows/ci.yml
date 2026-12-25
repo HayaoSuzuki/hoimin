@@ -1222,6 +1222,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentModel
             HoiminOracle.ManagedEnvironmentInputs
             HoiminOracle.ManagedEnvironmentAdmission
+            HoiminOracle.ManagedEnvironmentPreflight
             HoiminOracle.ManagedEnvironmentPool
             HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
@@ -1587,6 +1588,8 @@ jobs:
             lake exe generate_environment_fingerprint -- --check-target-path corpus/target-path.jsonl
           run_guard check-environment-inputs \
             lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+          run_guard check-environment-selection \
+            lake exe generate_managed_environment -- --check-selection corpus/environment-selection.jsonl
           run_guard check-environment-admission \
             lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
           run_guard check-environment-completion \

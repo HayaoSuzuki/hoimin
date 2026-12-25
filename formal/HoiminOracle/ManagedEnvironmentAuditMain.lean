@@ -1,5 +1,4 @@
-import HoiminOracle.ManagedEnvironmentInputs
-
+import HoiminOracle.ManagedEnvironmentPreflight
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
@@ -190,6 +189,72 @@ def sensitivity : Bool :=
   (step .closed .ready .launch).isNone && (step .closed .dirty .destroy).isNone &&
   (step .drained .running .destroy).isNone
 
+namespace SelectionCases
+open Inputs Preflight
+
+-- Edits at three separate observations. Each is relative to the
+-- original bytes, so a later "stable" explicitly restores prior edits.
+abbrev Case := String × String × String × String
+
+def casesToRun : List Case :=
+  [("missing","stable","stable","stable"), ("plain","invalid","project","seed"),
+   ("explicit","invalid","stable","stable"), ("explicit","stable","stable","project"),
+   ("explicit","stable","project","stable")] ++
+  ["database","queue"].flatMap fun n =>
+    [(n,"stable","stable","stable"), (n,"seed","seed","seed")] ++
+    (["project","invalid","hook","seed"].map fun e => (n,e,"stable","stable")) ++
+    (["project","hook","seed","missing","excluded","extra","unrelated"].map fun e =>
+      (n,"stable",e,"stable")) ++
+    (["project","invalid","hook","seed","missing","extra"].map fun e => (n,"stable","stable",e))
+
+def files (edit : String) : Records :=
+  let value := fun key => if edit == key then "new" else "old"
+  [project (value "project"), ("seed.sql", value "seed")] ++
+    (if edit == "missing" || edit == "excluded" then [] else [("hook.py", value "hook")]) ++
+    (if edit == "extra" then [("extra.sql", "new")] else []) ++
+    (if edit == "unrelated" then [("note.txt", "new")] else [])
+
+def resolve (n edit : String) : Option Records := do
+  if n == "plain" then return []
+  if n == "explicit" then return [(project (if edit == "project" then "new" else "old"))]
+  guard (n != "missing" && edit != "invalid" && edit != "missing")
+  (Inputs.run [] (files edit)).toOption
+
+def outcome (c : Case) : String := Id.run do
+  let (n, load, copy, now) := c
+  let some prepared := resolve n "stable" | return "prepare"
+  let managed := n != "plain" && n != "explicit"
+  let parsed := if load == "invalid" then none else some (if load == "project" then "new" else "old")
+  if managed && !reload prepared parsed then return "reload"
+  let snapshot : Snapshot := {
+    entries := files copy
+    matched := if managed then ["seed.sql", "extra.sql"] else []
+    required := (prepared.map Prod.fst).filter fun path => copy != "excluded" || path != "hook.py" }
+  let live := resolve n now
+  if live != some prepared then return "live"
+  if !preflight prepared live snapshot then return "snapshot"
+  return if managed then n else "plain"
+
+def corpus : String := String.join <| casesToRun.map fun c =>
+  let (n, load, copy, now) := c
+  let row := Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+    ("selection", toJson n), ("reload", toJson load), ("copy", toJson copy),
+    ("live", toJson now), ("outcome", toJson (outcome c))]
+  row.compress ++ "\n"
+
+def sensitivity : Bool :=
+  casesToRun.length == 43 &&
+  outcome ("database","seed","stable","stable") == "database" &&
+  outcome ("database","project","stable","stable") == "reload" &&
+  outcome ("database","seed","seed","seed") == "live" &&
+  outcome ("database","stable","seed","stable") == "snapshot" &&
+  outcome ("queue","stable","excluded","stable") == "queue" &&
+  outcome ("queue","stable","missing","stable") == "snapshot" &&
+  outcome ("queue","stable","extra","stable") == "snapshot" &&
+  outcome ("plain","invalid","project","seed") == "plain"
+
+end SelectionCases
+
 namespace Reservation
 
 open Admission HoiminOracle.DispatchRegistration
@@ -320,10 +385,13 @@ end Reservation
 
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
-  if !sensitivity then return 1
+  if !sensitivity || !SelectionCases.sensitivity then return 1
   match args with
   | ["--check-quint", dir] => Pool.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
+  | ["--output-selection", path] => IO.FS.writeFile path SelectionCases.corpus *> pure 0
+  | ["--check-selection", path] =>
+    if (← IO.FS.readFile path) == SelectionCases.corpus then return 0 else return 1
   | ["--output-admission", path] => IO.FS.writeFile path Reservation.corpus *> pure 0
   | ["--check-admission", path] =>
     if (← IO.FS.readFile path) == Reservation.corpus then return 0 else return 1

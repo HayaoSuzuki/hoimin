@@ -452,6 +452,8 @@ fn build_override(root: &Utf8Path, pattern: &str) -> Result<Override, Fingerprin
 
 #[cfg(test)]
 mod tests {
+    mod selection;
+
     use super::*;
 
     #[derive(serde::Deserialize)]
