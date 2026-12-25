@@ -230,7 +230,8 @@ file or construct a workspace unexpectedly is an infrastructure error.
 | Exact inputs in resolver order, then the parsed project record | Ordered records keyed by normalized path | `internal-fixture` compares the first conflicting path, the error variant and all successful records. Digests stand for observed bytes. |
 | Load the selected hooks | Parsed project record in the prepared inputs | `internal-fixture` distinguishes a changed project from a changed dependency. |
 | Recheck live inputs and the initial workspace | Live records, selected entries and paths copied at start | `internal-fixture` varies the snapshot independently of the current files. |
-| Request the first managed lease | Selection gates and the registry reservation | `model-only` for the composition. The separate admission fixture exercises the actual registry. |
+| Publish the snapshot and verify the originals after creating workers | Two independent comparisons with the captured manifest | `internal-fixture` observes whether the workspace was published when the original changed. |
+| Request the first managed lease | Selection gates and the registry reservation | `internal-fixture` checks the real shell, worker registry, hook calls and disposal receipt against the Quint histories. |
 
 The model starts after path normalization and successful file reads.
 It does not assume a filesystem snapshot across observations. An edit
@@ -251,8 +252,24 @@ a matching project when hooks load. At preflight the live records must
 match, selected entries in the initial manifest must agree, and all
 paths selected for copying at the start must be present. Restoring live
 bytes cannot repair a stale copy. An excluded dependency still needs
-to pass the live check. With a polled ticket and successful unrelated
-setup, `first_iff` gives the conditions for reserving an unused slot.
+to pass the live check.
+
+The [workspace](../../../../crates/hoimin-cli/src/workspace/copy.rs)
+compares the pending snapshot against the original tree before publishing
+it. The [run machine](../../../../crates/hoimin-core/src/machine.rs)
+requests another comparison after all workers have materialized and
+before it dispatches the baseline. Both comparisons cover directories,
+paths, file sizes and digests. A plain run can therefore fail with
+`workspace.original.changed` even with no explicit fingerprint inputs.
+
+For a named environment with successful lookup, a polled ticket and
+successful unrelated setup, `first_from_observations` characterizes
+reservation of an unused slot. The verification and live reads must
+each yield the same set of path and digest pairs as the plan. Order and
+multiplicity may differ. The project must match at reload, the selected
+snapshot checks and both original comparisons must pass, and the
+registry must still be open. `first_conflict` proves that no suffix of
+a failed read sequence changes the first reported path.
 
 The [Rust fixture](../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs)
 uses the actual copy selection and manifest builder. Of 43 cases, one
@@ -262,24 +279,52 @@ A plain run skips environment lookup but still checks explicit inputs.
 The fixture does not start processes.
 
 The [selection model](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelection.lean)
-tracks a single handle. Each of three managed files has two byte
-versions. A plain run has no explicit inputs in this projection.
-`observed_clean` proves that reaching reservation requires valid
-observations at verification, reload, capture and live recheck for
-any finite history. Dependencies may change at reload if restored
-before capture. The observation window ends at preflight.
-`closed_count` equates submissions for disposal with the number of
-reservations in the command list, at most one and zero for plain runs.
-Completion and retry belong to the disposal model.
+tracks a single handle. Every run copies the project, hook and seed,
+each with two byte versions. Directory and size observations remain
+fixed in this projection. A plain run has no explicit fingerprint inputs.
+`admitted_originals` covers both comparisons for every selector.
+`observed_clean` covers all observations before a managed reservation
+for any finite history. A dependency can change at reload if restored
+before capture. `closed_count` equates submissions for disposal with the
+number of reservations in the command list, at most one and zero for
+plain runs. Completion and retry belong to the disposal model.
 
 [Lean replay](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelectionITF.lean)
-matched all 102 transitions in four sampled and nine directed Quint
-histories. It requires a unique move for each complete row and the
-specified path for each directed history. Ten corrupted rows check
-sensitivity to skipped gates, early reservation, spurious or missing
-submissions and accidental provisioning of a plain run. The guarded
-generator build took 7.28 s with dependencies available and peaked at
-778,912 KiB.
+matched 159 transitions in four sampled and 14 directed Quint histories.
+It requires a unique move for each complete row and the specified path
+for each directed history. Fourteen corrupted rows check skipped or
+spurious rejections, early reservation, incorrect disposal counts and
+accidental provisioning. The guarded generator build took 5.08 s with
+dependencies available and peaked at 774,096 KiB.
+
+The [shell replay](../../../../crates/hoimin-cli/src/shell/tests/selection_trace.rs)
+reads the same 18 histories. It applies the file versions visible at
+each observation. It checks the stage of rejection, snapshot publication,
+peak process tasks, retained leases and successful disposal. The conflict
+case uses the resolver's per-read callback. All other cases start with
+plan creation. Accepted plans go through saved-plan verification and
+shell setup. The replay schedules cancellation during materialization
+or just after the second original comparison. It does not prescribe
+the order in which the supervisor joins output and process tasks.
+
+| Observed result | Histories |
+| --- | ---: |
+| Unknown selector or conflicting exact reads | 2 |
+| Rejected during saved-plan verification | 1 |
+| Rejected at hook reload | 1 |
+| Live or selected snapshot mismatch | 3 |
+| Original mismatch before publication | 3 |
+| Original mismatch after worker creation | 1 |
+| Cancelled before reservation | 2 |
+| Plain execution without a managed lease | 3 |
+| Named execution with create, reset and destroy on the same ID | 2 |
+
+The first plain counterexample restored a seed between capture and
+validation. The fingerprint check passed, then publication failed.
+Restoring the captured bytes before publication succeeds. Editing a
+managed project after publication blocks the baseline at the second
+comparison. These histories distinguish the two checks even though
+they report the same diagnostic.
 
 ### Baseline admission
 
@@ -1183,7 +1228,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses plain stale unknown pending released staleCopy emptyClose
+    --witnesses plain stale unknown pending released staleCopy emptyClose plainDrift
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1241,13 +1286,15 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
 cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization fingerprint_inputs::tests
+cargo test --locked -p hoimin-cli --lib -- shell::tests::selection_trace::selection_traces_match_real_reservations --exact
 cargo test --locked -p hoimin-cli --lib -- process::tests::output_join_evidence_matches_lean --exact
 ```
 
-For `environment_selection`, Quint passed 16 tests. Among 5,000 sampled
-traces, 38 observed a stale copy after the live files were restored,
-85 closed a named run without reserving a worker and 215 submitted a
-handle for disposal. All seven observations occurred. Ignoring the seed
+For `environment_selection`, Quint passed 20 tests. Among 5,000 sampled
+traces, 37 detected a stale managed copy after the live files were
+restored, 698 rejected a plain run after an original changed, 70 closed
+a named run without reserving a worker and 65 submitted a handle for
+disposal. All eight observations occurred. Ignoring the seed
 at verification violated Safety. The fingerprint corpus checks 40
 preimages, including two names with identical other inputs. Only selected
 environments add tag 14.
