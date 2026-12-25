@@ -37,6 +37,34 @@ sources:
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean
   revision: d759320bc1006e94471f5f38a06ec56089fd9b18
   working_tree: clean
+- id: managed-inputs
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInputs.lean
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-preflight
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentPreflight.lean
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-selection
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedSelection.lean
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-selection-replay
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedSelectionITF.lean
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-selection-fixture
+  resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-input-fixture
+  resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs.rs
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
+- id: managed-selection-simulation
+  resource: ../../../../formal/quint/environment_selection.qnt
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  working_tree: clean
 - id: managed-completion
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean
   revision: 044290079e4de967c346517e8628bf95f3f6bc05
@@ -103,7 +131,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -704,6 +732,25 @@ destruction. A deferred drain can be observed again. Tracked cleanup work
 must settle before backend close. External writers and resources that
 outlive a crash require project-side recovery.[^environment-pool]
 
+All reads of a normalized input path must agree. The resolver checks
+the parsed project record after processing the exact inputs. Changing
+a file back cannot undo an observed conflict. A fixture interleaves
+two paths across 64 histories and checks which conflict appears first
+or which sorted records remain.[^managed-inputs][^managed-input-fixture]
+
+Hook reload checks the selected project. Preflight then checks the
+live inputs and the initial workspace manifest. A dependency excluded
+from copying still participates in the live check. Restoring the live
+file after capture leaves a stale copy detectable. The 43 fixture
+cases exercise these decisions before any child runs.[^managed-preflight][^managed-selection-fixture]
+
+In the single-handle model, shutdown may precede the first reservation.
+On closure the number of submissions for disposal equals the number of
+reservations, either zero or one. Lean replays each observation in the
+Quint histories. This projection assumes all three managed inputs are
+copied and ends file observation at preflight. The separate disposal
+model covers the outcome of a submitted command.[^managed-selection][^managed-selection-simulation][^managed-selection-replay]
+
 After a managed test, the handler checks output completeness and reads
 the shared process and output failure flags in that order. Another
 worker can publish a reap failure after the first read. A subsequent
@@ -836,6 +883,13 @@ destroy failures on two workers.[^environment-replay]
 [^environment-bounds]: [Settlement under bounded cutoffs and wait steps](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean).
 [^environment-handoff]: [Settlement and clean removal for the original worker table](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentPoolSettlement.lean).
 [^environment-session]: [Scheduler results across shutdown](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentSessionHandoff.lean).
+[^managed-inputs]: [Path agreement and canonical records](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInputs.lean).
+[^managed-preflight]: [Hook reload, snapshot validation and reservation](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentPreflight.lean).
+[^managed-selection]: [Reachable reservations and submission counts](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelection.lean).
+[^managed-selection-replay]: [Full transition replay and sensitivity controls](../../../../formal/HoiminOracle/HoiminOracle/ManagedSelectionITF.lean).
+[^managed-selection-fixture]: [Live and copied files at preflight](../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs).
+[^managed-input-fixture]: [Resolver and repeated read fixture](../../../../crates/hoimin-cli/src/fingerprint_inputs.rs).
+[^managed-selection-simulation]: [Checkpoints before the first reservation](../../../../formal/quint/environment_selection.qnt).
 [^managed-completion]: [Completion checks and lease eligibility](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean).
 [^managed-completion-fixture]: [Handler evidence and managed child results](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/completion.rs).
 [^managed-scoring]: [Resource limits and the summary of delivered results](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean).
