@@ -438,5 +438,6 @@ import HoiminOracle.ManagedEnvironmentBound
 import HoiminOracle.ManagedEnvironmentSampling
 import HoiminOracle.ManagedEnvironmentDispatch
 import HoiminOracle.ManagedEnvironmentQuiescence
+import HoiminOracle.ManagedEnvironmentRouting
 import HoiminOracle.EnvironmentLiveness
 import HoiminOracle.EnvironmentReachability

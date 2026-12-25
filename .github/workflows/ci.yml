@@ -1261,6 +1261,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentSampling
             HoiminOracle.ManagedEnvironmentDispatch
             HoiminOracle.ManagedEnvironmentQuiescence
+            HoiminOracle.ManagedEnvironmentRouting
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF
