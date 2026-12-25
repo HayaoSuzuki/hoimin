@@ -56,7 +56,7 @@ theorem result (r : Reserved s) (e : Evidence) :
     simp [Reuse.finish, Reuse.decideRequest, Evidence.request, prior, Admission.decideRun,
       Admission.reserve, step] <;> split <;> simp [Admission.after] <;> grind [Admission.after]
 
-private theorem no_publication (h : next a p c = some q) (no : publication a w c = none) :
+theorem no_publication (h : next a p c = some q) (no : publication a w c = none) :
     prior (q.slots w) = prior (p.slots w) := by
   cases c with
   | close =>
