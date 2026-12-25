@@ -1718,6 +1718,8 @@ Repeated observations and other workers cannot change a terminal result.
 | Rejection before spawn | `rejectBeforeSpawn` and a retained `preSpawnFailure` | All three empty-argument schedules matched. Only deferred IDs reached the retry barrier. | internal-fixture |
 | Known loss after launch | `loseReceipt` and a retained `missingReceipt` | The model supplies the prior launch. The public error gives no such guarantee. | model-only |
 | Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
+| Order of the two visible issues | Filter the registry in worker order for either assignment of handle names | Identify worker zero from the baseline test receipt and compare the full CLI diagnostic with Lean's ordered indices | strict |
+| Order after an issue disappears | Reversing worker assignments can preserve a report with at most one issue | Inspect both name assignments for each receipt pair and reject a reversal when both rows are present | model-only |
 | Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
 | Arbitrary peers and histories | Pointwise publication and repeated observation | Model proofs, including histories outside fixture schedules | model-only |
 | Missing fixture, invalid data or harness timeout | No semantic result | Fail the replay before comparing outcomes | infrastructure-error |

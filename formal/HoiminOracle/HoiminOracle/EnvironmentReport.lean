@@ -62,6 +62,52 @@ theorem persists (distinct : Distinct name) (h : execute s cs = some t)
   · rintro rfl
     exact ⟨_, rfl, kept.trans eq⟩
 
+-- The public two-worker fixture assigns outcomes by sorted handle
+-- name. Its baseline receipt identifies the rank belonging to worker 0.
+namespace Pair
+
+def rank (baseline worker : Fin 2) : Fin 2 :=
+  if worker = 0 then baseline else if baseline = 0 then 1 else 0
+
+def pool (byRank : Fin 2 → State) (baseline : Fin 2) : Registry 2 :=
+  { slots := byRank ∘ rank baseline }
+
+def order (byRank : Fin 2 → State) (baseline : Fin 2) : List (Fin 2) :=
+  (rows (pool byRank baseline)).map fun row => rank baseline row.1
+
+-- Use the same indices to attach names and receipts. A filtered row
+-- cannot shift a surviving receipt to the other handle.
+theorem reconstruct (byRank : Fin 2 → State) (baseline : Fin 2) (label : Fin 2 → String) :
+    (order byRank baseline).filterMap
+      (fun i => (observe (byRank i)).map fun result => (label i, result)) =
+    collect (label ∘ rank baseline) (pool byRank baseline) := by
+  unfold order collect rows
+  generalize List.finRange 2 = workers
+  induction workers with
+  | nil => rfl
+  | cons i rest ih =>
+    cases h : observe (byRank (rank baseline i)) <;>
+      simp [Batch.snapshot, pool, h] at ih ⊢ <;> exact ih
+
+-- A reversed order is detectable exactly when both rows survive.
+-- Distinct handles matter even for two identical causes.
+theorem reverse_iff (byRank : Fin 2 → State) :
+    order byRank 0 = order byRank 1 ↔
+      observe (byRank 0) = none ∨ observe (byRank 1) = none := by
+  have two : List.finRange 2 = [0, 1] := rfl
+  cases left : observe (byRank 0) <;> cases right : observe (byRank 1) <;>
+    simp [order, rows, two, Batch.snapshot, pool, rank, left, right]
+
+theorem visible_iff (byRank : Fin 2 → State) (baseline i : Fin 2) :
+    i ∈ order byRank baseline ↔ (observe (byRank i)).isSome := by
+  have two : List.finRange 2 = [0, 1] := rfl
+  have casesTwo (x : Fin 2) : x = 0 ∨ x = 1 := by omega
+  rcases casesTwo baseline with rfl | rfl <;> rcases casesTwo i with rfl | rfl <;>
+    cases left : observe (byRank 0) <;> cases right : observe (byRank 1) <;>
+    simp [order, rows, two, Batch.snapshot, pool, rank, left, right]
+
+end Pair
+
 -- Empty corresponds to none. A send while empty carries no environment
 -- diagnostic. Only the first send with a pending batch counts here.
 inductive Signal where

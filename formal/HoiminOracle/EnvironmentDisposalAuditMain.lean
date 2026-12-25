@@ -290,14 +290,23 @@ def projection (o : Outcome) : Json :=
     ("termination", toJson (termination o.termination)), ("complete", toJson o.complete),
     ("result", toJson (report (.terminal o)))]
 
+-- Each hook takes its outcome from the position of its own sorted
+-- name. Index the ordered, filtered report by the baseline name's rank.
+private def issueOrder (left right : State) : List (List Nat) :=
+  let byRank := fun (i : Fin 2) => if i = 0 then left else right
+  (List.finRange 2).map fun base => (Report.Pair.order byRank base).map Fin.val
+
 -- A public run has one final diagnostic. Repeated internal observations
 -- and injected barriers are tested separately through the process handler.
 def publicRun (a b : Outcome) : Json :=
   let outcomes := [a, b]
-  let states := outcomes.map fun o => run .owed (events .normal o)
+  let left := run .owed (events .normal a)
+  let right := run .owed (events .normal b)
+  let states := [left, right]
   Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
     ("hooks", toJson (outcomes.map fun o => termination o.termination)),
     ("results", toJson (states.map report)),
+    ("orderByBaseline", toJson (issueOrder left right)),
     ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
 
 private def outcomes :=
@@ -442,11 +451,14 @@ def collectorPair (a b : Bool) : Json :=
     ("collectors", toJson [a,b]), ("results", toJson (pipeResults a b)),
     ("cleanup", toJson (ds.foldl HoiminOracle.ProcessOutput.Drain.record true))]
 
-def pipePair : Json :=
+def pipePair : Json := Id.run do
+  let some left := Cleanup.receipt (.exit 75) (Cleanup.heldPipes true) | return .null
+  let some right := Cleanup.receipt (.exit 75) (Cleanup.heldPipes false) | return .null
   let count := fun joined => Cleanup.reasons true [Cleanup.heldPipes true, Cleanup.heldPipes joined]
-  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
+  return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
     ("deferrals", Json.mkObj [("clean", toJson (count true)), ("deferred", toJson (count false))]),
     ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
+    ("orderByBaseline", toJson (issueOrder (.terminal left) (.terminal right))),
     ("results", toJson (pipeResults true false))]
 
 def runCases : List (Bool × Bool × Bool × Response) :=
@@ -634,6 +646,9 @@ def sensitivity : Bool :=
   detects (fun s e => if e == .finish timeout then .terminal pass else step s e) &&
   evidence (fun o => if o == timeout then .running else .terminal o) &&
   evidence (fun o => .terminal {o with complete := true}) &&
+  pipePair != .null && issueOrder (.terminal fail) (.terminal fail) == [[0, 1], [1, 0]] &&
+  issueOrder (.terminal pass) (.terminal timeout) == [[1], [1]] &&
+  issueOrder (.terminal pass) (.terminal pass) == [[], []] &&
   pairs.any (fun (a,b) => snapshot a b != snapshot b a) &&
   pairs.any (fun (a,b) => snapshot a b != snapshot b b)
 
