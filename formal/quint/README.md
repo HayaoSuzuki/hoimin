@@ -73,6 +73,10 @@ waiter leaves. Three tests withdraw permission between the hook and
 test. The [admission proof](../HoiminOracle/HoiminOracle/ManagedEnvironmentAdmission.lean)
 uses the two sets of lock and clock observations. An internal Rust
 fixture checks the [22 cases](../HoiminOracle/corpus/environment-admission.jsonl).
+The [completion tests](../../docs/development/work/database-isolation/README.md#when-a-managed-test-leaves-a-reusable-lease)
+distinguish a nonzero test exit from a failed hook, and insert supervisor
+failures between the two checks for reuse. A late reap failure can
+affect the next call even if the first one already accepted the result.
 
 The `environment_selection` simulation covers plain and named plans,
 project and dependency drift, rejection before provisioning and shutdown

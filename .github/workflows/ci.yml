@@ -1227,6 +1227,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentCleanupEvidence
+            HoiminOracle.ManagedEnvironmentCompletion
             HoiminOracle.EnvironmentDisposalBatch
             HoiminOracle.EnvironmentCleanupAdmission
             HoiminOracle.EnvironmentRetry
@@ -1584,6 +1585,8 @@ jobs:
             lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
           run_guard check-environment-admission \
             lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
+          run_guard check-environment-completion \
+            lake exe generate_environment_disposal -- --check-completion corpus/environment-completion.jsonl
           run_guard check-changed-config \
             lake exe generate_changed_context -- --check-config corpus/changed-config.jsonl
           run_guard check-selector-syntax \

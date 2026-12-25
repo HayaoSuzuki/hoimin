@@ -31,9 +31,16 @@ fn record_child() {
     let name = std::env::var("HOIMIN_ENVIRONMENT_ID").unwrap();
     let mut receipt = std::fs::File::create_new("receipt").unwrap();
     write!(receipt, "{name}").unwrap();
+    if Path::new("fail-test").exists() {
+        std::process::exit(75);
+    }
+    if Path::new("hold-test").exists() {
+        std::fs::write("running", "").unwrap();
+        std::thread::sleep(BUDGET * 2);
+    }
 }
 
-fn configure(
+pub(super) fn configure(
     handler: &mut ProcessHandler,
     request: &ProcessRequest,
     reset: bool,

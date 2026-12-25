@@ -333,6 +333,54 @@ the first call changes the result. A cold dependency build exceeded the
 The incremental generator build took 5.56 s with peak sampled RSS of
 810,528 KiB. See the [formal checks](#formal-checks) for reproduction.
 
+### When a managed test leaves a reusable lease
+
+| Premise and observation | Model | Evidence | Mode |
+| --- | --- | --- | --- |
+| Known test termination and output, with either supervisor failure flag | `combine` and the flags read by the handler | The process fixture supplies the receipt and flags to Rust. The CLI cannot inject them independently. | internal-fixture |
+| A reservation and two admission calls | `Admission.decideRun` and the completion decision | Arbitrary monotone clock samples and process outcomes | model-only |
+| A task registered before seal, or a waiter lost during a test | A dispatch ticket, a worker slot and independent supervisor counters | Internal entry barriers and shutdown observations | internal-fixture |
+| Arbitrary interleavings of supervisor loads | `DrainAccounting.Walk` with dispatch stopped | The timing of individual loads is outside the CLI | model-only |
+
+In [Pool.run](../../../../crates/hoimin-cli/src/process/environment.rs)
+a hook needs exit zero. A test can exit 75 and still leave a lease
+ready for reset. The [completion proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean)
+connects the two admission checks, hook receipt and test output to
+`Admission.after`. Once reserved, a worker needs a successful hook,
+both permissions, complete test output, both supervisor checks and
+a non-cancelled result to become reusable. This says nothing about
+whether the scheduler requests another run. With no prior spool error
+all three output tasks must complete. On pipe timeout, the baseline
+has an output error. A mutant retains its termination at the process
+boundary and fails the managed check with `environment.drain`.
+
+The [handler](../../../../crates/hoimin-cli/src/process/mod.rs) reads
+the reap failure flag before the output failure flag. The test's own
+registration is still live. Requiring an idle supervisor here would
+reject a complete test even with a single queued guard. A peer can
+publish a reap failure between the two reads. In the shortest model
+witness, one failed reap moves a spawned peer to the joined state.
+The first check can succeed and a fresh check must fail. A join
+failure between those same reads affects the first check. Lean proves
+the exact condition for any observed prefix and intervening events.
+The model assumes ordered observations of sticky flags. It does not
+prove a memory ordering guarantee for concurrent atomic loads.
+Quint detects both swapping the loads and reusing the first observation.
+
+For [36 receipts](../../../../formal/HoiminOracle/corpus/environment-completion.jsonl)
+the [adapter](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/completion.rs)
+checks both origins, six terminations and three output classes against
+all four pairs of failure flags. It exercises the production output
+combiner and confirmation predicate on 144 inputs. In 24 of these
+cases the adapter also runs a real hook and test, checks the return
+value, lease and destroy calls, and tries to reuse quarantined leases.
+The child exits zero, exits 75 or receives cancellation after recording
+its ID. A confirmed cancellation prevents reuse but still allows
+destruction. Either injected supervisor failure blocks both. These
+cases hold the flags fixed. Only the models insert a failure between
+loads. The guarded proof build took 2.88 s at 729,712 KiB peak sampled
+RSS. All seven results use only standard Lean axioms.
+
 ### From reservations to disposal
 
 The [Lean handoff](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
@@ -1007,10 +1055,12 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentLiveness
   check_isolation lake build HoiminOracle.EnvironmentReachability
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
+  check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
   check_isolation lake exe generate_environment_disposal -- --check corpus/environment-disposal.jsonl
+  check_isolation lake exe generate_environment_disposal -- --check-completion corpus/environment-completion.jsonl
   check_isolation lake build HoiminOracle.WorkerSettlementRecovery
   check_isolation lake build HoiminOracle.DispatchRegistration
   check_isolation lake build HoiminOracle.ManagedEnvironmentAdmission

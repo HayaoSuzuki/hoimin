@@ -5,6 +5,7 @@ import HoiminOracle.EnvironmentReachability
 import HoiminOracle.EnvironmentRegistration
 import HoiminOracle.EnvironmentReport
 import HoiminOracle.EnvironmentCleanupEvidence
+import HoiminOracle.ManagedEnvironmentCompletion
 import Lean.Data.Json
 
 open Lean HoiminOracle.EnvironmentDisposal
@@ -298,11 +299,17 @@ def publicRun (a b : Outcome) : Json :=
     ("results", toJson (states.map report)),
     ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
 
+private def outcomes :=
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
+  [Output.complete, .closeTimeout, .failed].map fun o => (t, o)
+
+private def outputName : Output → String
+  | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed"
+
 def hookCases : List (Origin × Hook × Termination × Output) :=
   [Origin.baseline, .mutant].flatMap fun a =>
   [Hook.create, .reset, .destroy].flatMap fun h =>
-  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
-  [Output.complete, .closeTimeout, .failed].map fun o => (a, h, t, o)
+  outcomes.map fun (t, o) => (a, h, t, o)
 
 def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
   let result := match combine (purpose a h) t o with
@@ -314,9 +321,50 @@ def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
     ("admitted", toJson (admitted (combine (purpose a h) t o))),
     ("diagnostic", toJson (diagnostic h (combine (purpose a h) t o))),
     ("termination", toJson (termination t)),
-    ("output", toJson (match o with
-      | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
+    ("output", toJson (outputName o)),
     ("result", toJson result)]
+
+namespace TestCompletion
+
+open HoiminOracle.ManagedEnvironment.Completion
+
+def flags : List Reads := [⟨false, false⟩, ⟨true, false⟩, ⟨false, true⟩, ⟨true, true⟩]
+
+-- Each call observes a fresh handler. The receipt and both failure
+-- flags are controlled independently of any wall clock.
+def rows : List Json := [Origin.baseline, .mutant].flatMap fun a =>
+  outcomes.map fun (t, o) =>
+    let checks := flags.map fun r =>
+      let verdict := test r a t o
+      let value := match verdict with
+        | .failed => if o == Output.failed then "process.stdout.read" else "process.output.close.timeout"
+        | .drain => "environment.drain"
+        | .returned status => termination status
+      Json.mkObj [("lost_reap", toJson r.reapFailed), ("lost_join", toJson r.joinFailed),
+        ("result", toJson value), ("reusable", toJson (reusable verdict))]
+    Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+      ("origin", toJson (if a == .baseline then "baseline" else "mutant")),
+      ("termination", toJson (termination t)), ("output", toJson (outputName o)),
+      ("checks", toJson checks)]
+
+def corpus := String.join (rows.map fun row => row.compress ++ "\n")
+
+def sensitivity : Bool :=
+  let ok : Reads := ⟨false, false⟩
+  let t := Termination.exit 75
+  let late := reads {} [] [.reap false]
+  let next := reads {} [.reap false] []
+  let good := fun r => test r .mutant t .complete
+  rows.length == 36 && flags.length == 4 &&
+    reusable (good ok) && !admitted (combine (.hook .reset) t .complete) &&
+    !reusable (test ok .mutant .cancelled .complete) &&
+    test ok .baseline t .closeTimeout == .failed &&
+    test ok .mutant t .closeTimeout == .drain &&
+    reusable (good late) && good next == .drain &&
+    good (reads {} [] [.join false]) == .drain &&
+    flags.all (fun r => reusable (good r) == (r == ok))
+
+end TestCompletion
 
 def routeCases : List (Bool × Bool × Response) :=
   [false, true].flatMap fun r =>
@@ -625,9 +673,12 @@ private def checkContinuation (s : Retry.Model 2) : Bool := Id.run do
 
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
-  if !sensitivity then return 1
+  if !sensitivity || !TestCompletion.sensitivity then return 1
   match args with
   | ["--check-quint", dir] => Batch.ITF.check dir
+  | ["--output-completion", path] => IO.FS.writeFile path TestCompletion.corpus *> pure 0
+  | ["--check-completion", path] =>
+    if (← IO.FS.readFile path) == TestCompletion.corpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>

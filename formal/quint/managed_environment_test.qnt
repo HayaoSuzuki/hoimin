@@ -107,6 +107,38 @@ module managed_environment_test {
   run stalePermissionTest = held.then(hook).then(deny(Deadline))
     .then(all { launch(0), keep }).expect(started and control.signal != Permit)
 
+  // Completion observes two sticky flags while its own registration is
+  // still live. Only shutdown waits for the whole supervisor to go idle.
+  type Loss = NoLoss | LostReap | LostJoin
+  type TestEnd = Zero | Nonzero | Expiry | Memory | ProcessLimit | Cancelled
+  pure def reusableLease(t: TestEnd, complete: bool, first: Set[Loss], second: Set[Loss]): bool =
+    complete and t != Cancelled and not(first.contains(LostReap)) and not(second.contains(LostJoin))
+  pure def failures(l: Loss): Set[Loss] = if (l == NoLoss) Set() else Set(l)
+  pure def readsSafe(swap: bool, stale: bool): bool =
+    Set(NoLoss, LostReap, LostJoin).forall(a =>
+      Set(NoLoss, LostReap, LostJoin).forall(b => {
+        val initialLoss = failures(a)
+        val laterLoss = initialLoss.union(failures(b))
+        val accepted = reusableLease(Nonzero, true,
+          if (swap) laterLoss else initialLoss, if (swap or stale) initialLoss else laterLoss)
+        accepted iff (a == NoLoss and b != LostJoin)
+      }))
+  run orderedFlagsTest = init
+    .expect(readsSafe(false, false))
+    .expect(not(readsSafe(true, false)) and not(readsSafe(false, true)))
+    .expect(Set(Zero, Nonzero, Expiry, Memory, ProcessLimit, Cancelled).forall(t =>
+      not(reusableLease(t, false, Set(), Set())) and (reusableLease(t, true, Set(), Set()) iff t != Cancelled)))
+  action deliverResult(w: int, first: Set[Loss], second: Set[Loss]): bool =
+    if (reusableLease(Nonzero, true, first, second)) finish(w, Fail)
+    else stop.then(reap(w))
+  run lostReapAfterReadTest = init.then(base).then(begin(0))
+    .then(deliverResult(0, Set(), Set(LostReap))).expect(s.kills == 1 and Safety)
+    .then(begin(0)).then(deliverResult(0, Set(LostReap), Set(LostReap)))
+    .expect(quarantined and s.kills == 1 and Safety).then(reserve(0).fail())
+  run lostJoinBeforeReadTest = init.then(base).then(begin(1))
+    .then(deliverResult(1, Set(), Set(LostJoin)))
+    .expect(quarantined and s.kills == 0 and Safety).then(reserve(1).fail())
+
   // Negative control: a local-only drain ignores the running peer.
   run localDrainTest = init.then(failedReset)
     .then(s' = s.with("phase", Drained)).expect(not(Safety))
