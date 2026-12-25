@@ -1257,6 +1257,7 @@ jobs:
             HoiminOracle.EnvironmentSessionHandoff
             HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentRetryBounds
+            HoiminOracle.ManagedEnvironmentBound
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF

@@ -68,7 +68,9 @@ theorem grants (h : execute s cs = some t) :
     simp only [List.count_cons, List.countP_cons]
     cases h₁ : c == .submit true <;> cases h₂ : cutoff c <;> simp [h₁, h₂] at one ⊢ <;> omega
 
-private theorem one_slot (f g : Fin n → Nat) (i : Fin n) (d : Nat)
+-- A single update can consume several local steps at once. This also
+-- applies to the outer lifecycle before a disposal batch is constructed.
+theorem one_slot (f g : Fin n → Nat) (i : Fin n) (d : Nat)
     (atId : g i + d = f i) (other : ∀ j, j ≠ i → g j = f j) :
     ((List.finRange n).map g).sum + d = ((List.finRange n).map f).sum := by
   have unique : (List.finRange n).Nodup := by

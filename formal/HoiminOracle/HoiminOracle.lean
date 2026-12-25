@@ -434,5 +434,6 @@ import HoiminOracle.ManagedEnvironmentContentionITF
 import HoiminOracle.EnvironmentSessionHandoff
 import HoiminOracle.EnvironmentProgress
 import HoiminOracle.EnvironmentRetryBounds
+import HoiminOracle.ManagedEnvironmentBound
 import HoiminOracle.EnvironmentLiveness
 import HoiminOracle.EnvironmentReachability
