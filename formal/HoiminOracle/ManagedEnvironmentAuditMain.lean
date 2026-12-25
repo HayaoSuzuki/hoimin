@@ -2,6 +2,7 @@ import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentContentionITF
 import HoiminOracle.ManagedEnvironmentBinding
+import HoiminOracle.ManagedEnvironmentRoutingCases
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.ManagedEnvironmentDrain
@@ -477,6 +478,9 @@ def main (args : List String) : IO UInt32 := do
   | ["--output-selection", path] => IO.FS.writeFile path SelectionCases.corpus *> pure 0
   | ["--check-selection", path] =>
     if (← IO.FS.readFile path) == SelectionCases.corpus then return 0 else return 1
+  | ["--output-routing", path] => IO.FS.writeFile path Routing.Cases.corpus *> pure 0
+  | ["--check-routing", path] =>
+    if (← IO.FS.readFile path) == Routing.Cases.corpus then return 0 else return 1
   | ["--output-binding", path] => IO.FS.writeFile path BindingCases.corpus *> pure 0
   | ["--check-binding", path] =>
     if (← IO.FS.readFile path) == BindingCases.corpus then return 0 else return 1
@@ -488,6 +492,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
     return if Pool.ITF.sensitivity && Contention.ITF.sensitivity &&
-        BindingCases.sensitivity && Reservation.sensitivity && ManagedSelection.ITF.sensitivity
+        BindingCases.sensitivity && Routing.Cases.sensitivity &&
+        Reservation.sensitivity && ManagedSelection.ITF.sensitivity
       then 0 else 1
   | _ => return 2

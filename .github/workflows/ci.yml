@@ -1262,6 +1262,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentDispatch
             HoiminOracle.ManagedEnvironmentQuiescence
             HoiminOracle.ManagedEnvironmentRouting
+            HoiminOracle.ManagedEnvironmentRoutingCases
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF
@@ -1612,6 +1613,8 @@ jobs:
             lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
           run_guard check-environment-binding \
             lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
+          run_guard check-environment-routing \
+            lake exe generate_managed_environment -- --check-routing corpus/environment-routing.jsonl
           run_guard check-environment-completion \
             lake exe generate_environment_disposal -- --check-completion corpus/environment-completion.jsonl
           run_guard check-changed-config \
