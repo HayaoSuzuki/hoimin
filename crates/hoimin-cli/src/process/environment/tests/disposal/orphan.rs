@@ -1,5 +1,7 @@
 //! Drop the runtime owning a registered destroy with a handler clone
 //! still alive. Stop before spawn or after reap, never with a live child.
+mod backend;
+
 use super::contention::{history, lookup, tag};
 use super::*;
 use crate::quint_itf::{number, states};
@@ -109,6 +111,15 @@ fn slot(row: &Value, i: usize) -> &Value {
     lookup(&row["s"]["slots"], i)
 }
 
+fn registrations(from: &Value, to: &Value) -> usize {
+    (0..2)
+        .map(|i| {
+            let delta = number(&slot(to, i)["registered"]) - number(&slot(from, i)["registered"]);
+            usize::try_from(delta).unwrap()
+        })
+        .sum()
+}
+
 fn compare(
     handler: &ProcessHandler,
     root: &Path,
@@ -166,13 +177,7 @@ fn replay(schedule: &str, launched: bool, interrupted: bool) {
     let control = runtime();
     let idle = control.block_on(handler.drain_for_shutdown(Duration::ZERO));
     check(&idle, after);
-    let count = (0..2)
-        .map(|i| {
-            let delta =
-                number(&slot(last, i)["registered"]) - number(&slot(after, i)["registered"]);
-            usize::try_from(delta).unwrap()
-        })
-        .sum();
+    let count = registrations(after, last);
     for attempts in [count, 0] {
         let report = control.block_on(retry(&handler, attempts));
         check(&report, last);
