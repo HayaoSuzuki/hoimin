@@ -4,6 +4,7 @@ mod admission;
 mod binding;
 mod completion;
 mod contention;
+mod orphan;
 
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause};
