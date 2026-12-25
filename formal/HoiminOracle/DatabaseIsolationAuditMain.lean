@@ -1,4 +1,4 @@
-import HoiminOracle.DatabaseIsolationModel
+import HoiminOracle.DatabaseIsolationITF
 import Lean.Data.Json
 
 open HoiminOracle.DatabaseIsolation Lean
@@ -89,7 +89,8 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) = corpus then return 0
     IO.eprintln s!"stale database isolation corpus: {path}"
     return 1
-  | ["--sensitivity"] => if sensitivity then explore 4 else pure 1
+  | ["--check-quint", dir] => ITF.check dir
+  | ["--sensitivity"] => if sensitivity && ITF.sensitivity then explore 4 else pure 1
   | ["--depth", n] =>
     match n.toNat? with
     | some d => if d ≤ 4 then explore d else pure 2
