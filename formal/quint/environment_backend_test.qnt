@@ -24,8 +24,25 @@ module environment_backend_test {
   run skipScanTest = init.then(queue(false).fail())
   action queued = init.then(blocked.length().reps(_ => joinLossStep)).then(queue(false))
   run expiredInQueueTest = queued.then(expire).expect(late and Safety).then(begin.fail())
-  run cancelledTest = queued.then(drop).expect(b.attempts == 0 and b.phase == Free and Safety)
+  action cancelled = queued.then(drop).expect(b.attempts == 0 and heldAfterCancel and Safety)
+  run cancelledTest = cancelled.then(discard).expect(b.phase == Free and b.discards == 1 and Safety)
     .then(enter).then(queue(false)).then(begin).then(release).expect(b.done == 1 and Safety)
+  run noQueuedStartTest = cancelled.then(begin.fail())
+  run retainsPermitTest = cancelled.then(enter).then(queue(false).fail())
+  run forgottenClosureTest = queued.then(forgetQueued).expect(not(Safety))
+  run doubleDiscardTest = cancelled.then(discard).then(discard.fail())
+  val retriedOnce = all {
+    b.done == 1, b.submissions == 2, b.discards == 1, ranAfterDiscard,
+    O::blocked, O::pending(1), not(owns), Safety
+  }
+  run cancelMissTest = init.then((blocked.length() + 4).reps(_ => cancelCloseStep))
+    .expect(blockedByCancel and Safety)
+    .then(5.reps(_ => cancelCloseStep)).expect(retriedOnce and waited)
+  run expiredMissTest = init.then((blocked.length() + 5).reps(_ => expiryCloseStep))
+    .expect(blockedByCancel and Safety)
+    .then(5.reps(_ => expiryCloseStep)).expect(retriedOnce and waited)
+  run freedInTimeTest = init.then((blocked.length() + 7).reps(_ => freedCloseStep))
+    .expect(retriedOnce and not(waited))
   action overlap = queued.then(begin).then(drop).then(enter).expect(detached and mayClose and Safety)
   run busyTest = overlap.then(queue(false).fail())
   run forgetTest = overlap.then(miss(true)).expect(not(Safety))

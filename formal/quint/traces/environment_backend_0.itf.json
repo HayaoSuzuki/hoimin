@@ -12,6 +12,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -24,6 +27,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -98,6 +104,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -110,6 +119,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -184,6 +196,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -196,6 +211,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -270,10 +288,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -282,6 +303,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -303,12 +327,12 @@
                 "#bigint": "0"
               },
               {
-                "active": true,
+                "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Awaiting",
+                  "tag": "Deferred",
                   "value": {
                     "#tup": []
                   }
@@ -326,12 +350,12 @@
                 "#bigint": "1"
               },
               {
-                "active": false,
+                "active": true,
                 "cutoffs": {
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Awaiting",
                   "value": {
                     "#tup": []
                   }
@@ -356,10 +380,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -368,6 +395,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -389,6 +419,29 @@
                 "#bigint": "0"
               },
               {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
                 "active": true,
                 "cutoffs": {
                   "#bigint": "0"
@@ -406,29 +459,6 @@
                   "#bigint": "1"
                 }
               }
-            ],
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "active": false,
-                "cutoffs": {
-                  "#bigint": "0"
-                },
-                "issue": {
-                  "tag": "Rejected",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "registered": {
-                  "#bigint": "1"
-                },
-                "starts": {
-                  "#bigint": "0"
-                }
-              }
             ]
           ]
         }
@@ -442,10 +472,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -454,6 +487,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -477,10 +513,10 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Deferred",
                   "value": {
                     "#tup": []
                   }
@@ -489,7 +525,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -503,7 +539,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -512,7 +548,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -528,6 +564,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -540,6 +579,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -563,10 +605,10 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Deferred",
                   "value": {
                     "#tup": []
                   }
@@ -575,7 +617,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -589,7 +631,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -598,7 +640,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -614,6 +656,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -627,6 +672,9 @@
             "#tup": []
           }
         },
+        "submissions": {
+          "#bigint": "0"
+        },
         "waiting": false
       },
       "s": {
@@ -635,7 +683,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Absent",
+          "tag": "Spent",
           "value": {
             "#tup": []
           }
@@ -647,21 +695,21 @@
                 "#bigint": "0"
               },
               {
-                "active": false,
+                "active": true,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Awaiting",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -675,7 +723,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -684,7 +732,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -700,10 +748,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -713,6 +764,9 @@
             "#tup": []
           }
         },
+        "submissions": {
+          "#bigint": "0"
+        },
         "waiting": false
       },
       "s": {
@@ -721,7 +775,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Ready",
+          "tag": "Spent",
           "value": {
             "#tup": []
           }
@@ -733,21 +787,21 @@
                 "#bigint": "0"
               },
               {
-                "active": false,
+                "active": true,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Awaiting",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -761,7 +815,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -770,7 +824,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -786,10 +840,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -798,6 +855,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -819,21 +879,21 @@
                 "#bigint": "0"
               },
               {
-                "active": false,
+                "active": true,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Awaiting",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -847,7 +907,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -856,7 +916,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -872,10 +932,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
@@ -885,6 +948,9 @@
             "#tup": []
           }
         },
+        "submissions": {
+          "#bigint": "0"
+        },
         "waiting": false
       },
       "s": {
@@ -893,7 +959,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Ready",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -907,19 +973,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -933,7 +999,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -942,7 +1008,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -958,10 +1024,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": true,
+        "expired": false,
         "misses": {
           "#bigint": "0"
         },
@@ -970,6 +1039,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -993,19 +1065,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1019,7 +1091,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1028,7 +1100,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1044,10 +1116,13 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": true,
+        "expired": false,
         "misses": {
           "#bigint": "0"
         },
@@ -1056,6 +1131,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -1079,19 +1157,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1105,7 +1183,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1114,7 +1192,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1130,6 +1208,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -1142,6 +1223,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -1165,19 +1249,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1191,7 +1275,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1200,7 +1284,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1216,6 +1300,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -1228,6 +1315,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -1251,19 +1341,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1277,7 +1367,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1286,7 +1376,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1302,6 +1392,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -1314,6 +1407,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -1337,19 +1433,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1363,7 +1459,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1372,7 +1468,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1388,20 +1484,26 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Queued",
+          "tag": "Free",
           "value": {
             "#tup": []
           }
         },
-        "waiting": true
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
       },
       "s": {
         "index": {
@@ -1423,19 +1525,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1449,7 +1551,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1458,7 +1560,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1472,22 +1574,28 @@
       },
       "b": {
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
         },
         "done": {
           "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Running",
+          "tag": "Free",
           "value": {
             "#tup": []
           }
         },
-        "waiting": true
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
       },
       "s": {
         "index": {
@@ -1495,7 +1603,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Ready",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -1509,19 +1617,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1535,7 +1643,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1544,7 +1652,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1558,22 +1666,28 @@
       },
       "b": {
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
         },
         "done": {
           "#bigint": "0"
         },
-        "expired": true,
+        "expired": false,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Running",
+          "tag": "Free",
           "value": {
             "#tup": []
           }
         },
-        "waiting": true
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
       },
       "s": {
         "index": {
@@ -1595,19 +1709,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1621,7 +1735,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1630,7 +1744,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1644,22 +1758,28 @@
       },
       "b": {
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
-        "expired": true,
+        "expired": false,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Free",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
         },
-        "waiting": false
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": true
       },
       "s": {
         "index": {
@@ -1667,7 +1787,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Absent",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -1681,19 +1801,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1707,7 +1827,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1716,7 +1836,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1730,22 +1850,28 @@
       },
       "b": {
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
-        "expired": false,
+        "expired": true,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Free",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
         },
-        "waiting": false
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": true
       },
       "s": {
         "index": {
@@ -1767,19 +1893,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1793,7 +1919,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1802,7 +1928,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1816,20 +1942,26 @@
       },
       "b": {
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "expired": true,
         "misses": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Free",
+          "tag": "Cancelled",
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -1839,7 +1971,7 @@
         },
         "lostOutput": false,
         "owner": {
-          "tag": "Ready",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -1853,19 +1985,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1879,7 +2011,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1888,7 +2020,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1902,10 +2034,13 @@
       },
       "b": {
         "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
           "#bigint": "1"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "expired": true,
         "misses": {
@@ -1916,6 +2051,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -1939,19 +2077,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -1965,7 +2103,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -1974,7 +2112,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1988,10 +2126,13 @@
       },
       "b": {
         "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
           "#bigint": "1"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "expired": false,
         "misses": {
@@ -2002,6 +2143,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -2025,19 +2169,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -2051,7 +2195,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -2060,7 +2204,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -2074,10 +2218,13 @@
       },
       "b": {
         "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
           "#bigint": "1"
         },
         "done": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "expired": false,
         "misses": {
@@ -2088,6 +2235,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "2"
         },
         "waiting": true
       },
@@ -2111,19 +2261,19 @@
               {
                 "active": false,
                 "cutoffs": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 },
                 "issue": {
-                  "tag": "Failed",
+                  "tag": "Rejected",
                   "value": {
                     "#tup": []
                   }
                 },
                 "registered": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "starts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -2137,7 +2287,7 @@
                   "#bigint": "0"
                 },
                 "issue": {
-                  "tag": "Rejected",
+                  "tag": "Clean",
                   "value": {
                     "#tup": []
                   }
@@ -2146,7 +2296,7 @@
                   "#bigint": "1"
                 },
                 "starts": {
-                  "#bigint": "0"
+                  "#bigint": "1"
                 }
               }
             ]

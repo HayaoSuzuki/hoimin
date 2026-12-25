@@ -12,6 +12,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -24,6 +27,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -98,6 +104,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -110,6 +119,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -184,6 +196,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -196,6 +211,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -270,6 +288,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -282,6 +303,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -356,6 +380,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -368,6 +395,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -442,6 +472,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -454,6 +487,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -528,6 +564,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -540,6 +579,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "0"
         },
         "waiting": false
       },
@@ -614,6 +656,9 @@
         "attempts": {
           "#bigint": "0"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -626,6 +671,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": true
       },
@@ -700,6 +748,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -712,6 +763,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": true
       },
@@ -786,6 +840,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -798,6 +855,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -872,6 +932,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -884,6 +947,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -958,6 +1024,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "0"
         },
@@ -970,6 +1039,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -1044,6 +1116,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "1"
         },
@@ -1056,6 +1131,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -1130,6 +1208,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "1"
         },
@@ -1142,6 +1223,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "1"
         },
         "waiting": false
       },
@@ -1216,6 +1300,9 @@
         "attempts": {
           "#bigint": "1"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "1"
         },
@@ -1228,6 +1315,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "2"
         },
         "waiting": true
       },
@@ -1302,6 +1392,9 @@
         "attempts": {
           "#bigint": "2"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "1"
         },
@@ -1314,6 +1407,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "2"
         },
         "waiting": true
       },
@@ -1388,6 +1484,9 @@
         "attempts": {
           "#bigint": "2"
         },
+        "discards": {
+          "#bigint": "0"
+        },
         "done": {
           "#bigint": "2"
         },
@@ -1400,6 +1499,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "submissions": {
+          "#bigint": "2"
         },
         "waiting": false
       },
