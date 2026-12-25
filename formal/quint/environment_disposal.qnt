@@ -9,13 +9,15 @@ module environment_disposal {
   // the individual command without renewing that owner's grant.
   var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, batches: int, detached: bool,
           lostReap: bool, lostOutput: bool,
-          slots: int -> Slot, unsafe: bool, expired: bool, observed: bool,
+          slots: int -> Slot, unsafe: bool, observed: bool,
+          grants: int, cutoffs: int, localSteps: int,
           polls: int, timeouts: int, last: int -> Phase}
   action init = s' = {
     sealed: false, reaped: false, drained: false, owner: false, batches: 0, detached: false,
     lostReap: false, lostOutput: false,
     slots: workers.mapBy(_ => {phase: Owed, registrations: 0, launches: 0, failed: false}),
-    unsafe: false, expired: false, observed: false, polls: 0, timeouts: 0, last: workers.mapBy(_ => Owed)
+    grants: 0, cutoffs: 0, localSteps: 0,
+    unsafe: false, observed: false, polls: 0, timeouts: 0, last: workers.mapBy(_ => Owed)
   }
   val quiet = s.sealed and s.reaped and s.drained
   val intact = not(s.lostReap or s.lostOutput)
@@ -41,32 +43,36 @@ module environment_disposal {
       if (x.phase == Owed) x.with("phase", Registered).with("registrations", x.registrations+1)
       else x
     })).with("unsafe", s.unsafe or not(quiet and intact)).with("batches", s.batches + 1)
+      .with("grants", s.grants + 1)
   }
   action register(skipProof: bool): bool = submit(skipProof, false)
   action cutoff(w: int): bool = all {
     s.slots.get(w).phase == Registered,
-    s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Owed))).with("expired", true)
+    s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Owed))).with("cutoffs", s.cutoffs + 1)
   }
   // Only a deadline returns the command. A supervisor can reject argv
   // before spawn and publish a permanent error with zero launches.
   action rejectBeforeSpawn(w: int): bool = all {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Rejected).with("failed", true)))
+      .with("localSteps", s.localSteps + 1)
   }
   action launch(w: int): bool = all {
     s.slots.get(w).phase == Registered,
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", Running).with("launches", x.launches+1)))
+      .with("localSteps", s.localSteps + 1)
   }
   action finish(w: int, result: Phase): bool = all {
     s.slots.get(w).phase == Running, Set(Removed, Failed, Unknown, TimedOut, Incomplete).contains(result),
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", result).with("failed", result != Removed)))
+      .with("localSteps", s.localSteps + 1)
   }
   action observe(forget: bool): bool = all {
     s.owner, not(busy),
     s' = s.with("owner", false).with("batches", 0).with("observed", true)
       .with("slots", if (forget) s.slots.setBy(0, x => x.with("phase", Removed)) else s.slots)
   }
-  val retry = s.expired and s.slots.get(0).registrations > 1
+  val retry = s.cutoffs > 0 and s.slots.get(0).registrations > 1
   val lostWaiter = s.detached and not(s.owner) and busy
   val mixed = s.slots.get(0).failed and s.slots.get(1).phase == Removed
   val retained = s.observed and s.slots.get(0).phase == Unknown
@@ -106,7 +112,7 @@ module environment_disposal {
   val sincePublished = reportedBusy and workers.exists(w =>
     s.last.get(w) == Awaiting and s.slots.get(w).failed)
   val differentCauses = issues.contains((0, Failed)) and issues.contains((1, TimedOut))
-  val partialCutoff = issues == Set((1, Owed)) and s.expired
+  val partialCutoff = issues == Set((1, Owed)) and s.cutoffs > 0
   val retainedPeer = retry and s.slots.get(1).phase == Failed and s.slots.get(1).registrations == 1
   val retryWithDetach = retainedPeer and s.detached and s.slots.get(0).phase == Removed
   val rejectedPeer = s.slots.get(0).phase == Rejected and s.slots.get(1).registrations > 1
@@ -266,7 +272,24 @@ module environment_disposal {
           all { status(combined) == status(expected), combined.errors == expected.errors }
         })))
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
+  // One grant can register both IDs. Rejection settles the command
+  // without a separate launch, so it pays two units in a single step.
+  val localWork = workers.fold(0, (n, w) => {
+    val p = s.slots.get(w).phase
+    n + (if (p == Owed or p == Registered) 2 else if (p == Running) 1 else 0)
+  })
+  val rejected = workers.filter(w => s.slots.get(w).phase == Rejected).size()
+  val balance = all {
+    s.grants + (if (pending) 1 else 0) <= 1 + s.cutoffs,
+    localWork + s.localSteps + rejected == 2 * workers.size(),
+    (localWork == 0) iff (not(busy) and not(pending)),
+    s.cutoffs == workers.fold(0, (n, w) => {
+      val x = s.slots.get(w)
+      n + x.registrations - (if (x.phase == Owed) 0 else 1)
+    })
+  }
   val Safety = all {
+    balance,
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
     not(intact) implies quiet,
     s.timeouts > 0 implies (s.detached and quiet and (s.polls > 0 or reportedBusy)),
@@ -278,7 +301,7 @@ module environment_disposal {
         x.phase != Awaiting,
         not(Set(Owed, Awaiting).contains(last)) implies last == x.phase,
         last == Awaiting implies x.registrations > 0,
-        x.launches <= 1, x.launches <= x.registrations,
+        x.launches <= 1, x.launches <= x.registrations, x.registrations <= s.grants,
         x.failed iff Set(Rejected, Failed, Unknown, TimedOut, Incomplete).contains(x.phase),
         (x.launches == 0) iff Set(Owed, Registered, Rejected).contains(x.phase),
         x.phase == Rejected implies (x.registrations > 0 and quiet)
@@ -303,7 +326,7 @@ module environment_disposal {
     else if (s.slots.get(1).phase == Owed) register(false)
     else if (s.slots.get(1).phase == Registered) launch(1)
     else if (s.slots.get(1).phase == Running) finish(1, Failed)
-    else if (not(s.expired)) cutoff(0)
+    else if (s.cutoffs == 0) cutoff(0)
     else if (awaitingNextOwner) leave
     else if (s.slots.get(0).phase == Owed) {
       if (s.owner) register(false) else begin
@@ -349,7 +372,7 @@ module environment_disposal {
     if (not(s.sealed)) begin
     else if (not(s.reaped)) reap
     else if (not(s.drained)) drain
-    else if (repeatedTimeout and not(s.expired)) cutoff(1)
+    else if (repeatedTimeout and s.cutoffs == 0) cutoff(1)
     else if (not(s.owner)) begin
     else if (pending) register(false)
     else if (s.slots.get(0).phase == Registered) launch(0)

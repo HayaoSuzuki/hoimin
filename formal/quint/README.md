@@ -105,7 +105,10 @@ The `repeatedCutoffTest` and `progressAfterDetachTest` schedules compare
 remaining work before and after retries. Lean proves a
 [bounded continuation](../../docs/development/work/database-isolation/README.md#conditions-for-shutdown-to-finish)
 when funding and results are available, and a repeatable cycle if
-every grant expires.
+every grant expires. A separate [bound for all prefixes](../../docs/development/work/database-isolation/README.md#a-bound-for-every-accepted-prefix)
+counts each batch grant once. The simulation tracks grants, individual
+cutoffs and local steps. A rejection settles an ID in one local step.
+The Lean replay reconstructs all three counters from the ITF histories.
 The `pipePairTest` checks that identical incomplete receipts can accompany
 different workspace cleanup decisions. It compares the join of each
 output collector independently of the pipe timeout. See the

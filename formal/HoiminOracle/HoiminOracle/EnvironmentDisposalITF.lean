@@ -1,4 +1,4 @@
-import HoiminOracle.EnvironmentRetry
+import HoiminOracle.EnvironmentRetryBounds
 import HoiminOracle.EnvironmentTrace
 
 namespace HoiminOracle.EnvironmentDisposal.Batch.ITF
@@ -8,6 +8,8 @@ open TransitionTrace
 
 private structure Snapshot extends Retry.Model 2 where
   cutoffs : Fin 2 → Nat := fun _ => 0
+  grants : Nat := 0
+  localSteps : Nat := 0
   detached : Bool := false
   observed : Bool := false
   polls : Nat := 0
@@ -33,6 +35,8 @@ private def advance (s : Snapshot) (event : Retry.Event 2) : Option Snapshot := 
   return {
     toModel := model
     cutoffs := fun i => s.cutoffs i + if c == .cutoff i then 1 else 0
+    grants := s.grants + (c == .submit true).toNat
+    localSteps := s.localSteps + (Bounds.localStep c).toNat
     polls := s.polls + if c == .poll then 1 else 0
     timeouts := s.timeouts + if c == .ownerTimeout then 1 else 0
     last := if c == .poll || c == .ownerTimeout then snapshot s.pool else s.last
@@ -78,7 +82,8 @@ private def row (index : Nat) (s : Snapshot) : Json :=
     ("lostReap", toJson s.lostReap), ("lostOutput", toJson s.lostOutput),
     ("owner", toJson (p.owner != .absent)), ("batches", number (if p.owner == .spent then 1 else 0)),
     ("slots", slots), ("unsafe", toJson false), ("detached", toJson s.detached),
-    ("observed", toJson s.observed), ("expired", toJson (s.cutoffs 0 + s.cutoffs 1 != 0))]
+    ("observed", toJson s.observed), ("cutoffs", number (s.cutoffs 0 + s.cutoffs 1)),
+    ("grants", number s.grants), ("localSteps", number s.localSteps)]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
 
 private def trace : EnvironmentTrace Snapshot (Retry.Event 2) :=
@@ -135,6 +140,13 @@ private def detectsRetryErrors : Bool :=
     | .observe => some { t with cutoffs := fun _ => 0 }
     | _ => none
 
+private def detectsCountErrors : Bool :=
+  detects rejection 5 fun _ c t =>
+    match c with
+    | .submit _ => some { t with grants := t.grants + 1 }
+    | .reject _ => some { t with localSteps := t.localSteps + 1 }
+    | _ => none
+
 private def detectsRejectionErrors : Bool :=
   detects rejection 5 fun s c t =>
     let replace := fun (i : Fin 2) (x : State) =>
@@ -157,7 +169,7 @@ private def detectsPollErrors : Bool :=
     | _ => some s
 
 def sensitivity : Bool :=
-  detectsRetryErrors && detectsRejectionErrors && detectsPollErrors &&
+  detectsRetryErrors && detectsCountErrors && detectsRejectionErrors && detectsPollErrors &&
   detectsLoss .loseReap && detectsLoss .loseOutput &&
   detects handoff 4 fun s c t =>
     match c with

@@ -393,6 +393,43 @@ are model-only checks. They give no wall-clock bound or guarantee of
 funding, process reaping or publication. The guarded incremental proof
 build took 2.88 s and peaked at 698,960 KiB sampled RSS.
 
+### A bound for every accepted prefix
+
+The [retry bounds](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetryBounds.lean)
+count each batch submission once, even when it registers several IDs.
+For any initial registry of `n` IDs, let `C` bound the number of
+individual pre-spawn cutoffs. Let `I` bound all lock, certification,
+observation, polling and waiter timeout steps. For every accepted
+prefix within those budgets, `settled_by` proves that reaching
+`2 * n + 1 + 2 * C + I` commands implies settlement. Losing supervisor
+evidence is an external event. Apply the bound to the batch commands
+after erasing those markers with `Retry.refines`.
+
+The proof separates two counts.
+
+* Each owed or registered ID still needs two local steps, launch and
+  publication. A running ID needs one. Pre-spawn rejection completes
+  both in one step. The final work plus local steps plus rejections
+  equals the initial work. Zero work means no pending or busy IDs.
+* A single bit records whether any ID is pending. Submitting the batch
+  clears it, and only a cutoff can restore it. There are at most
+  `1 + C` submissions. After loss, `after_loss` rules out the extra
+  submission cost for every later cutoff.
+
+For two IDs, `singleCutoffBoundTest` reaches the bound with one cutoff,
+six overhead steps and seven other commands. The final two reports
+record a missing receipt and a failure. Settlement says nothing about
+successful removal. A history stuck polling with lost evidence can
+exhaust the overhead budget and remain pending indefinitely.
+
+Quint checks both counts at each step. Three controls corrupt the grant
+count, count a waiter timeout as a cutoff or charge an extra step for
+rejection. Lean replays the counters from the commands in each ITF
+history and detects extra grants and local steps. The guarded proof
+build took 3.53 s at 713,888 KiB peak sampled RSS. The axiom audit of
+all six public theorems reported only `propext`, `Classical.choice`
+and `Quot.sound`. These are model-only checks.
+
 ## Disposal replay
 
 A lease starts with one pending command. A funded drain may submit that
@@ -460,7 +497,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 50 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 55 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -736,6 +773,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build HoiminOracle.EnvironmentRetry
+  check_isolation lake build HoiminOracle.EnvironmentRetryBounds
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
