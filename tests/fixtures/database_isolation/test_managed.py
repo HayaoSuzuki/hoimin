@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from itertools import permutations
 from pathlib import Path
 
 from managed import CORPUS, check_display, check_receipts
@@ -68,6 +69,29 @@ class RunEvidence(unittest.TestCase):
                         self.compare(self.stream(starts, finishes)),
                         {"left": "survived", "right": "killed"},
                     )
+
+    def test_all_announcement_and_return_permutations(self):
+        events = self.stream([1, 2], [1, 2])
+        serial = next(c for c in corpus("database-isolation") if c["id"] == "serial")
+        for order in permutations(range(4)):
+            body = [events[2 + i] for i in order]
+            stream = [
+                dict(e, sequence=i)
+                for i, e in enumerate([*events[:2], *body, events[-1]], 1)
+            ]
+            # Indices 0 and 1 denote starts, 2 and 3 their respective finishes.
+            for case, valid in [
+                (self.schedule, set(order[:2]) == {0, 1}),
+                (serial, order == (0, 2, 1, 3)),
+            ]:
+                with self.subTest(case=case["id"], order=order):
+                    if valid:
+                        check_report(stream, self.ids, case, self.statuses, self.codes)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "candidate order"):
+                            check_report(
+                                stream, self.ids, case, self.statuses, self.codes
+                            )
 
     def test_summary_only_mutation(self):
         for key, value in [

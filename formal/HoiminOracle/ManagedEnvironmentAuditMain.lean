@@ -1,6 +1,7 @@
 import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentIsolation
+import HoiminOracle.ManagedEnvironmentOutcomes
 import HoiminOracle.ManagedEnvironmentStickyITF
 import HoiminOracle.ManagedEnvironmentBinding
 import HoiminOracle.ManagedEnvironmentRoutingCases
@@ -76,7 +77,8 @@ def expected (c : Case) : Json := Id.run do
   -- A fatal reset only closes the already announced mutant.
   let pending := if es.contains .reaped then 2
     else if es.contains .failed && es.contains .reset then 1 else 0
-  let statuses := (exits.drop 1).filterMap Scoring.status ++ List.replicate pending .notRun
+  let os := Notifications.outcomes (exits.drop 1) pending
+  let statuses := os.map HoiminOracle.DatabaseIsolation.Report.score
   let flags : RunFlags := {
     interrupted := es.contains .reaped
     infrastructureError := es.contains .failed || es.contains .leak
@@ -84,6 +86,7 @@ def expected (c : Case) : Json := Id.run do
   let report := observe statuses flags
   return Json.mkObj [("schema", toJson 3), ("mode", toJson "strict"),
     ("id", toJson c.name), ("exit", toJson report.exitCode), ("counts", Wire.countsWithScore report),
+    ("candidateEvents", HoiminOracle.DatabaseIsolation.Report.orderJson (c.workers.length == 2) os),
     ("calls", toJson (c.workers.zipIdx.map (fun (es, w) => observations w es))),
     ("receipts", toJson (receipts.zipWith receiptRow exits)), ("results", Wire.statusesJson statuses)]
 

@@ -1,4 +1,5 @@
 import HoiminOracle.DatabaseIsolationITF
+import HoiminOracle.DatabaseIsolationReport
 import HoiminOracle.MutationScoreExitPolicyJson
 
 open HoiminOracle.DatabaseIsolation Lean
@@ -41,15 +42,16 @@ def expected (s : Schedule) : Json :=
   -- already written its intended exit but never returns that status.
   let ca := if s == .setup then 75 else probeCode 2 a.row seen 0
   let cb := probeCode 3 b.row last.row 1
-  let ordinary := fun n => if n == 0 then Status.survived else Status.killed
-  let ra := if s == .timeout then Status.timeout else ordinary ca
-  let rb := ordinary cb
-  let summary := observe [ra, rb] {}
+  let ra := Report.executed ca (s == .timeout)
+  let rb := Report.executed cb false
+  let summary := observe ([ra, rb].map Report.score) {}
   Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("id", toJson (label s)),
     ("jobs", toJson (if parallel then 2 else 1)),
     ("exit", toJson summary.exitCode), ("counts", Wire.countsWithScore summary),
+    ("candidateEvents", Report.orderJson parallel [ra, rb]),
     ("observations", toJson [receipt initial.row base.row 0 "passed",
-      receipt a.row seen ca (Wire.statusName ra), receipt b.row last.row cb (Wire.statusName rb)])]
+      receipt a.row seen ca (Wire.statusName (Report.score ra)),
+      receipt b.row last.row cb (Wire.statusName (Report.score rb))])]
 
 def corpus : String := String.join (schedules.map fun s => (expected s).compress ++ "\n")
 

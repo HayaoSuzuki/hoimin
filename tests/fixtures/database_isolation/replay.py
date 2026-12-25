@@ -141,6 +141,15 @@ def check_report(events, ids, schedule, statuses, codes):
             "Timeout" if schedule["id"] == "baselineTimeout" else {"Exit": codes[0]}
         )
         require(baseline[0]["termination"] == result, ("baseline", baseline, result))
+    # A parallel probe waits for the peer. Both announcements must
+    # precede either return. A serial worker can run only one at a time.
+    notices = []
+    for event in events:
+        if event["kind"] == "mutant_started":
+            notices.append([event["kind"], event["mutant_sequence"]])
+        elif event["kind"] == "mutant_finished":
+            notices.append([event["kind"], event["candidate"]["sequence"]])
+    require(notices in schedule["candidateEvents"], ("candidate order", notices))
     # Parallel workers may announce their candidates in either order.
     started = sorted(
         (e for e in events if e["kind"] == "mutant_started"),
