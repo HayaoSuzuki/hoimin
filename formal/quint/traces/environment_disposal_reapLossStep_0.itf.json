@@ -1,0 +1,1547 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": false,
+        "sealed": false,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": false,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": false,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "batches": {
+          "#bigint": "1"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "batches": {
+          "#bigint": "1"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Running",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "batches": {
+          "#bigint": "1"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": false,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "batches": {
+          "#bigint": "1"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": false,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Registered",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "batches": {
+          "#bigint": "1"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": false,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": true,
+        "polls": {
+          "#bigint": "0"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Failed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": true,
+        "polls": {
+          "#bigint": "1"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Failed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": true,
+        "polls": {
+          "#bigint": "2"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Failed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "2"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Failed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": true,
+        "polls": {
+          "#bigint": "2"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "batches": {
+          "#bigint": "0"
+        },
+        "detached": false,
+        "drained": true,
+        "expired": true,
+        "last": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Failed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Owed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "lostOutput": false,
+        "lostReap": true,
+        "observed": true,
+        "owner": false,
+        "polls": {
+          "#bigint": "2"
+        },
+        "reaped": true,
+        "sealed": true,
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "failed": true,
+                "launches": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "failed": false,
+                "launches": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Owed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registrations": {
+                  "#bigint": "1"
+                }
+              }
+            ]
+          ]
+        },
+        "timeouts": {
+          "#bigint": "0"
+        },
+        "unsafe": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

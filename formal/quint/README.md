@@ -89,6 +89,12 @@ while another caller submits the deferred command and leaves before
 launch. In `rejectionStep` one command fails before spawn and the other
 hits two deadlines before failing the same way. Both commands finish
 with zero launches and only the expired command is resubmitted.
+The `faultStep` simulation allows a registered task to invalidate
+reaping or output evidence. The `reapLossStep` and `outputLossStep`
+schedules leave one failed and one deferred command. Further observations
+and a new lock owner cannot restore the missing evidence. The
+[Lean retry proof](../HoiminOracle/HoiminOracle/EnvironmentRetry.lean)
+covers arbitrary continuations, including publication by an admitted peer.
 The joint `transferTest` takes a drained `managed_environment` state
 through a cutoff, a rejected peer and a successful retry. Its controls
 reject premature transfer, an unused second worker in the two-ID batch

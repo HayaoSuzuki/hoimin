@@ -139,20 +139,25 @@ async fn at_registration(
         () = pause.entered.notified() => (),
         report = &mut drain => panic!("missed entry barrier: {report:?}"),
     }
-    // Only held_cutoff keeps the original waiter through the cutoff.
-    // Dropping it in the other schedules leaves the children registered.
-    let held = (schedule == "held_cutoff").then_some(drain);
-    if matches!(schedule, "partial_cutoff" | "held_cutoff") {
+    // Dropping the waiter leaves the children registered. The held
+    // cases keep it until the deadline, with or without lost evidence.
+    let keep_waiter = matches!(
+        schedule,
+        "held_cutoff" | "cutoff_lost_reap" | "cutoff_lost_output"
+    );
+    let held = keep_waiter.then_some(drain);
+    if keep_waiter || schedule == "partial_cutoff" {
         // Release exactly one task before advancing the other task's clock.
         pause.release.notify_one();
         while handler.active_lifecycles_for_tests() > 1 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
+        assert_eq!(handler.active_lifecycles_for_tests(), 1);
+        if let Some(loss) = schedule.strip_prefix("cutoff_") {
+            inject_loss(handler, loss);
+        }
     }
-    if matches!(
-        schedule,
-        "registered_cutoff" | "partial_cutoff" | "held_cutoff"
-    ) {
+    if keep_waiter || matches!(schedule, "registered_cutoff" | "partial_cutoff") {
         tokio::time::pause();
         tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
         pause.release.notify_one();
@@ -169,6 +174,16 @@ async fn at_registration(
     }
     pause.release.notify_one();
     None
+}
+
+fn inject_loss(handler: &ProcessHandler, loss: &str) {
+    match loss {
+        "lost_reap" => handler.inject_process_reap_failure(),
+        "lost_output" => handler
+            .output_drain_failed
+            .store(true, std::sync::atomic::Ordering::Release),
+        _ => panic!("unexpected loss: {loss}"),
+    }
 }
 
 fn worker_request(request: &ProcessRequest, worker: u32) -> ProcessRequest {
@@ -496,18 +511,11 @@ async fn run_schedule(
             Some(report)
         }
         "lost_reap" | "lost_output" => {
-            if case.schedule == "lost_reap" {
-                handler.inject_process_reap_failure();
-            } else {
-                handler
-                    .output_drain_failed
-                    .store(true, std::sync::atomic::Ordering::Release);
-            }
+            inject_loss(handler, &case.schedule);
             Some(handler.drain_for_shutdown(BUDGET).await)
         }
-        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" => {
-            at_registration(handler, &case.schedule).await
-        }
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" | "cutoff_lost_reap"
+        | "cutoff_lost_output" => at_registration(handler, &case.schedule).await,
         "rejected_cutoff" => {
             let report = at_registration(handler, "held_cutoff").await.unwrap();
             // Neither task launches. Put the deferred ID second and keep
@@ -522,13 +530,18 @@ async fn run_schedule(
         }
         _ => panic!("unknown schedule: {case:?}"),
     };
-    if matches!(case.schedule.as_str(), "partial_cutoff" | "held_cutoff") {
+    if matches!(
+        case.schedule.as_str(),
+        "partial_cutoff" | "held_cutoff" | "cutoff_lost_reap" | "cutoff_lost_output"
+    ) {
         // Both commands are identical. Index zero denotes whichever started.
         names.sort_by_key(|name| std::cmp::Reverse(starts(root, name)));
     }
     check_first(case, root, names, first.as_ref());
     if case.schedule == "rejected_cutoff" {
         check_retry(handler, Some(&names[1])).await
+    } else if case.schedule.starts_with("cutoff_lost_") {
+        check_retry(handler, None).await
     } else {
         handler.drain_for_shutdown(BUDGET).await
     }
@@ -539,8 +552,19 @@ async fn replay(case: &Case) {
     let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
     let mut names = reserve_workers(pool, &request, temp.path(), case);
     let result = run_schedule(case, &mut handler, request, temp.path(), &mut names).await;
+    let repeated = check_retry(&handler, None).await;
+    if let Some(loss) = case.schedule.strip_prefix("cutoff_") {
+        for report in [&result, &repeated] {
+            assert_eq!(report.all_reaped, loss != "lost_reap", "{case:?}");
+            assert_eq!(
+                report.output_drains_joined,
+                loss != "lost_output",
+                "{case:?}"
+            );
+        }
+    }
     let result = snapshot(&result, &names);
-    let again = snapshot(&check_retry(&handler, None).await, &names);
+    let again = snapshot(&repeated, &names);
     for (i, worker) in case.workers.iter().enumerate() {
         assert_eq!(result[i], worker.result, "{case:?}");
         assert_eq!(again[i], worker.again, "{case:?}");
@@ -794,5 +818,5 @@ async fn shutdown_matches_lean() {
         counts.0 += 1;
     }
     assert_eq!(pairs, [[0, 1], [1, 7]]);
-    assert_eq!(counts, (42, 12, 10));
+    assert_eq!(counts, (44, 12, 10));
 }

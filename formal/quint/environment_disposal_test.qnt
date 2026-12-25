@@ -41,6 +41,18 @@ module environment_disposal_test {
   run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
 
   action start = begin.then(drain).then(reap).then(register(false))
+  run noRetryAfterReapLossTest = init.then(10.reps(_ => reapLossStep))
+    .expect(blockedRetry and s.lostReap and Safety).then(register(false).fail())
+  run noRetryAfterOutputLossTest = init.then(10.reps(_ => outputLossStep))
+    .expect(blockedRetry and s.lostOutput and Safety).then(register(false).fail())
+  run staleGrantTest = init.then(10.reps(_ => outputLossStep))
+    .then(register(true)).expect(not(Safety))
+  run admittedPeerTest = init.then(start).then(loseOutput).then(loseReap)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave).then(begin)
+    .expect(blockedRetry and s.lostReap and s.lostOutput and Safety)
+  run newOwnerWithEvidenceTest = init.then(start).then(ownerTimeout)
+    .then(cutoff(0)).then(cutoff(1)).then(begin).then(register(false))
+    .expect(intact and busy and retry and Safety)
   val remaining = workers.fold(0, (n, w) => {
     val p = s.slots.get(w).phase
     n + (if (p == Owed) 3 else if (p == Registered) 2 else if (p == Running) 1 else 0)

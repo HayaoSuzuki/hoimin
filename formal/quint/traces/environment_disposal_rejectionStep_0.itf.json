@@ -41,6 +41,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -135,6 +137,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -229,6 +233,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -323,6 +329,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -417,6 +425,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -511,6 +521,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -605,6 +617,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -699,6 +713,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -793,6 +809,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -887,6 +905,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -981,6 +1001,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1075,6 +1097,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1169,6 +1193,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1263,6 +1289,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1357,6 +1385,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1451,6 +1481,8 @@
             ]
           ]
         },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": true,
         "owner": false,
         "polls": {

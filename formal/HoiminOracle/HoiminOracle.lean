@@ -405,5 +405,6 @@ import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel
 import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.EnvironmentDisposalBatch
+import HoiminOracle.EnvironmentRetry
 import HoiminOracle.EnvironmentHandoff
 import HoiminOracle.EnvironmentProgress

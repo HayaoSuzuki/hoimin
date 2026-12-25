@@ -131,6 +131,21 @@ private def heldCutoff (name hook : String) (settle : Fin 2 → List (Batch.Comm
 private def failedCutoff :=
   heldCutoff "held_cutoff" (termination fail.termination) fun i => [.launch i, .finish i fail]
 
+-- Keep the registration history of held_cutoff. Lose one supervisor
+-- certificate after the first publication, before the second cutoff.
+private def blockedCutoff (name : String) (loss : Retry.Event 2) : Option Json := do
+  let history := Batch.ITF.lossPath loss
+  let retry ← Retry.run {} (history.take 10)
+  guard ((Batch.next retry.pool (.submit true)).isSome &&
+    (Retry.advance retry (.batch (.submit true))).isNone)
+  let _ ← Retry.run {} history
+  let select := fun k i => (Retry.commands (history.take k)).map (Batch.project i)
+  return row name ([0, 1].map fun i =>
+    workerRow (termination fail.termination) (some (select 9 i)) (select 13 i) (select 15 i))
+
+private def lostCases := [blockedCutoff "cutoff_lost_reap" .loseReap,
+  blockedCutoff "cutoff_lost_output" .loseOutput]
+
 private def rejectedCutoff :=
   heldCutoff "rejected_cutoff" "empty_argv" fun i => [.reject i]
 
@@ -195,7 +210,7 @@ def schedules : List Json :=
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ sparseReset.toList ++
+  peerReset.toList ++ sparseReset.toList ++ lostCases.filterMap id ++
   failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
   (contendedCases ++ handoffCases).filterMap id
 
@@ -395,6 +410,7 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  lostCases.all Option.isSome &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
   (resetPair 8 1 1 pass fail).isNone &&
   failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&

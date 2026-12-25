@@ -1,4 +1,4 @@
-import HoiminOracle.EnvironmentDisposalBatch
+import HoiminOracle.EnvironmentRetry
 import HoiminOracle.EnvironmentTrace
 
 namespace HoiminOracle.EnvironmentDisposal.Batch.ITF
@@ -6,8 +6,7 @@ namespace HoiminOracle.EnvironmentDisposal.Batch.ITF
 open Lean (Json toJson)
 open TransitionTrace
 
-private structure Snapshot where
-  pool : Registry 2 := {}
+private structure Snapshot extends Retry.Model 2 where
   cutoffs : Fin 2 → Nat := fun _ => 0
   detached : Bool := false
   observed : Bool := false
@@ -25,13 +24,14 @@ private def commands : List (Command 2) :=
     [.cutoff i, .reject i, .launch i, .finish i ⟨.exit 0, true⟩, .finish i failed,
      .loseReceipt i, .finish i ⟨.timeout, true⟩, .finish i ⟨.exit 75, false⟩]
 
-private def advance (s : Snapshot) (c : Command 2) : Option Snapshot := do
+private def advance (s : Snapshot) (event : Retry.Event 2) : Option Snapshot := do
+  let model ← Retry.advance s.toModel event
+  let .batch c := event | return { s with toModel := model }
   -- Once observed is sticky, an idle observation and leaving the lock
   -- have identical rows and successor states. Use leave for both.
   guard (!(s.observed && c == .observe))
-  let pool ← next s.pool c
   return {
-    pool
+    toModel := model
     cutoffs := fun i => s.cutoffs i + if c == .cutoff i then 1 else 0
     polls := s.polls + if c == .poll then 1 else 0
     timeouts := s.timeouts + if c == .ownerTimeout then 1 else 0
@@ -75,13 +75,37 @@ private def row (index : Nat) (s : Snapshot) : Json :=
   let fields := Json.mkObj [
     ("polls", number s.polls), ("timeouts", number s.timeouts), ("last", last),
     ("sealed", toJson p.sealed), ("reaped", toJson p.reaped), ("drained", toJson p.drained),
+    ("lostReap", toJson s.lostReap), ("lostOutput", toJson s.lostOutput),
     ("owner", toJson (p.owner != .absent)), ("batches", number (if p.owner == .spent then 1 else 0)),
     ("slots", slots), ("unsafe", toJson false), ("detached", toJson s.detached),
     ("observed", toJson s.observed), ("expired", toJson (s.cutoffs 0 + s.cutoffs 1 != 0))]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
 
-private def trace : EnvironmentTrace Snapshot (Command 2) :=
-  { start := {}, commands, advance, row }
+private def trace : EnvironmentTrace Snapshot (Retry.Event 2) :=
+  { start := {}, commands := commands.map .batch ++ [.loseReap, .loseOutput], advance, row }
+
+private def detects (path : List (Command 2)) (count : Nat)
+    (corrupt : Snapshot → Command 2 → Snapshot → Option Snapshot) : Bool :=
+  trace.detects (path.map .batch) count fun s e t =>
+    match e with
+    | .batch c => corrupt s c t
+    | _ => none
+
+def lossPath (loss : Retry.Event 2) : List (Retry.Event 2) :=
+  let first : List (Command 2) :=
+    [.acquire, .reap, .drain, .submit true, .launch 0, .finish 0 failed]
+  let rest : List (Command 2) :=
+    [.cutoff 1, .observe, .acquire, .poll, .poll, .leave, .acquire, .leave]
+  first.map .batch ++ [loss] ++ rest.map .batch
+
+private def detectsLoss (loss : Retry.Event 2) : Bool :=
+  trace.detects (lossPath loss) 3 fun _ e t =>
+    match e with
+    | .batch .observe => some { t with lostReap := false, lostOutput := false }
+    | .batch .acquire =>
+      if Retry.intact t.toModel then none
+      else some { t with pool := { t.pool with slots := fun _ => .registered } }
+    | _ => none
 
 private def partialRetry : List (Command 2) :=
   [.acquire, .reap, .drain, .submit true, .launch 1, .finish 1 failed, .cutoff 0, .leave,
@@ -101,7 +125,7 @@ private def handoff : List (Command 2) :=
    .finish 1 ⟨.exit 0, true⟩, .observe]
 
 private def detectsRetryErrors : Bool :=
-  trace.detects partialRetry 4 fun s c t =>
+  detects partialRetry 4 fun s c t =>
     match c with
     | .cutoff _ => some { t with pool := { t.pool with owner := .ready } }
     | .submit _ =>
@@ -112,7 +136,7 @@ private def detectsRetryErrors : Bool :=
     | _ => none
 
 private def detectsRejectionErrors : Bool :=
-  trace.detects rejection 5 fun s c t =>
+  detects rejection 5 fun s c t =>
     let replace := fun (i : Fin 2) (x : State) =>
       some { t with pool := { t.pool with slots := fun j => if j == i then x else t.pool.slots j } }
     match c with
@@ -122,7 +146,7 @@ private def detectsRejectionErrors : Bool :=
     | _ => none
 
 private def detectsPollErrors : Bool :=
-  trace.detects polls 6 fun s c t =>
+  detects polls 6 fun s c t =>
     if c != .poll then none else
     match t.polls with
     | 1 => some { t with last := fun _ => some .missingReceipt }
@@ -134,7 +158,8 @@ private def detectsPollErrors : Bool :=
 
 def sensitivity : Bool :=
   detectsRetryErrors && detectsRejectionErrors && detectsPollErrors &&
-  trace.detects handoff 4 fun s c t =>
+  detectsLoss .loseReap && detectsLoss .loseOutput &&
+  detects handoff 4 fun s c t =>
     match c with
     | .ownerTimeout =>
       if s.pool.owner == .spent then
@@ -146,7 +171,8 @@ def sensitivity : Bool :=
 
 def check (dir : System.FilePath) : IO UInt32 :=
   trace.check dir "environment_disposal"
-    [("partialRetryStep_0", partialRetry), ("rejectionStep_0", rejection),
-     ("pollStep_0", polls), ("handoffStep_0", handoff)] 15
+    [("partialRetryStep_0", partialRetry.map .batch), ("rejectionStep_0", rejection.map .batch),
+     ("pollStep_0", polls.map .batch), ("handoffStep_0", handoff.map .batch),
+     ("reapLossStep_0", lossPath .loseReap), ("outputLossStep_0", lossPath .loseOutput)] 15
 
 end HoiminOracle.EnvironmentDisposal.Batch.ITF

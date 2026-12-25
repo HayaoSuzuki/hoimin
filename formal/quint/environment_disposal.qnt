@@ -8,14 +8,17 @@ module environment_disposal {
   // Pool.shutdown calls submit_pending once per owner. A cutoff returns
   // the individual command without renewing that owner's grant.
   var s: {sealed: bool, reaped: bool, drained: bool, owner: bool, batches: int, detached: bool,
+          lostReap: bool, lostOutput: bool,
           slots: int -> Slot, unsafe: bool, expired: bool, observed: bool,
           polls: int, timeouts: int, last: int -> Phase}
   action init = s' = {
     sealed: false, reaped: false, drained: false, owner: false, batches: 0, detached: false,
+    lostReap: false, lostOutput: false,
     slots: workers.mapBy(_ => {phase: Owed, registrations: 0, launches: 0, failed: false}),
     unsafe: false, expired: false, observed: false, polls: 0, timeouts: 0, last: workers.mapBy(_ => Owed)
   }
   val quiet = s.sealed and s.reaped and s.drained
+  val intact = not(s.lostReap or s.lostOutput)
   val busy = workers.exists(w => Set(Registered, Running).contains(s.slots.get(w).phase))
   action begin = all {not(s.owner), s' = s.with("owner", true).with("sealed", true)}
   action reap = all {s.sealed, not(s.reaped), s' = s.with("reaped", true)}
@@ -25,14 +28,19 @@ module environment_disposal {
     s' = s.with("owner", false).with("batches", 0).with("detached", s.detached or busy)
   }
   val pending = workers.exists(w => s.slots.get(w).phase == Owed)
+  // A registered cleanup may lose evidence after the original grant.
+  // Already registered siblings keep their work. New grants recheck both flags.
+  action loseReap = all { busy, not(s.lostReap), s' = s.with("lostReap", true) }
+  action loseOutput = all { busy, not(s.lostOutput), s' = s.with("lostOutput", true) }
+  val blockedRetry = s.owner and s.batches == 0 and quiet and not(intact) and not(busy) and pending
   val awaitingNextOwner = s.owner and s.batches == 1 and not(busy) and pending
   action submit(skipProof: bool, reuseGrant: bool): bool = all {
-    s.owner, s.batches == 0 or reuseGrant, quiet or skipProof, not(busy), pending,
+    s.owner, s.batches == 0 or reuseGrant, (quiet and intact) or skipProof, not(busy), pending,
     s' = s.with("slots", workers.mapBy(w => {
       val x = s.slots.get(w)
       if (x.phase == Owed) x.with("phase", Registered).with("registrations", x.registrations+1)
       else x
-    })).with("unsafe", not(quiet)).with("batches", s.batches + 1)
+    })).with("unsafe", s.unsafe or not(quiet and intact)).with("batches", s.batches + 1)
   }
   action register(skipProof: bool): bool = submit(skipProof, false)
   action cutoff(w: int): bool = all {
@@ -260,6 +268,7 @@ module environment_disposal {
   val bothIncomplete = workers.forall(w => s.slots.get(w).phase == Incomplete)
   val Safety = all {
     faithful(s.slots, issues), not(s.unsafe), busy implies quiet,
+    not(intact) implies quiet,
     s.timeouts > 0 implies (s.detached and quiet and (s.polls > 0 or reportedBusy)),
     s.batches == 0 or (s.batches == 1 and s.owner and quiet),
     workers.forall(w => {
@@ -349,6 +358,23 @@ module environment_disposal {
     else if (s.slots.get(1).phase == Registered) launch(1)
     else if (s.slots.get(1).phase == Running) finish(1, Removed)
     else observe(false)
+  // The first child has published. Lose one certificate while the
+  // second registration is held, then let that command expire.
+  action lostEvidenceStep(reapFailed: bool): bool =
+    if (not(s.sealed)) begin
+    else if (not(s.reaped)) reap
+    else if (not(s.drained)) drain
+    else if (s.slots.get(0).phase == Owed) register(false)
+    else if (s.slots.get(0).phase == Registered) launch(0)
+    else if (s.slots.get(0).phase == Running) finish(0, Failed)
+    else if (intact) { if (reapFailed) loseReap else loseOutput }
+    else if (busy) cutoff(1)
+    else if (not(s.observed)) observe(false)
+    else if (not(s.owner)) begin
+    else if (s.polls < 2) poll
+    else leave
+  action reapLossStep = lostEvidenceStep(true)
+  action outputLossStep = lostEvidenceStep(false)
   action advance(w: int): bool = any {
     cutoff(w), rejectBeforeSpawn(w), launch(w), finish(w, Removed), finish(w, Failed), finish(w, Unknown),
     finish(w, TimedOut), incompleteHook(w, Failed)
@@ -356,4 +382,5 @@ module environment_disposal {
   action step = any {
     begin, reap, drain, leave, register(false), advance(0), advance(1), observe(false), poll, ownerTimeout
   }
+  action faultStep = any { step, loseReap, loseOutput }
 }

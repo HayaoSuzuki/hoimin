@@ -460,17 +460,43 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 45 tests passed. | model-only |
-| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 156 transitions across four sampled traces and four 15-step schedules. It checks all fields against 24 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 50 tests passed. | model-only |
+| Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
 
 The [formal checks](#formal-checks) reject a renewed grant, resubmission
 of a failed peer, lost detachment evidence and an erased cutoff. The
-guarded incremental build took 6.88 s at 761,200 KiB peak sampled RSS.
-Replay took 0.23 s, within the 20 s and 2 GiB limits. The model treats
+guarded incremental build took 5.96 s at 789,664 KiB peak sampled RSS.
+Replay took 0.24 s, within the 20 s and 2 GiB limits. The model treats
 deadline decisions and process evidence as inputs. It makes no claim
 about elapsed wall time or the cause of a missing receipt.
+
+### Losing evidence between batches
+
+[Cleanup authorization](../../../../crates/hoimin-cli/src/process/mod.rs)
+checks supervisor evidence again for each grant. The first drain can
+establish quiescence, register two commands and publish a failure for
+one. If reaping or output collection then fails while the other command
+is registered, its pre-spawn cutoff leaves work pending. The original
+batch model alone would admit a funded retry by the next owner.
+
+The [retry proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRetry.lean)
+projects each accepted history onto the batch model. Once either flag
+is set, `no_resubmit` excludes every later submission. For each returned
+ID, `deferred_forever` preserves the deferred report and proves zero
+subsequent launches. An already admitted peer can still finish. A
+waiter's timeout alone leaves both flags unchanged.
+
+In 5,000 seeded 24-step simulations, `faultStep` reached a blocked
+retry in 2,068 traces and a valid retry in 16. The model-only
+`staleGrantTest` bypasses the evidence check and violates safety.
+The Lean checker also rejects histories that clear a flag on observation.
+In the Rust internal fixture, `cutoff_lost_reap` and `cutoff_lost_output`
+inject the corresponding supervisor flag while the second task is paused.
+Two further funded drains retain the failed and deferred reports,
+the exact missing evidence and the original launch counts. The fixture
+injects the observation directly. It does not induce an OS reaping error.
 
 ### Zero launches and retry permission
 
@@ -638,8 +664,8 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 63 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 42 shutdown schedules and 12 receipt classifications. The schedules preserve the
+The first 65 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 44 shutdown schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup, expire just one registration
 with and without the original waiter, hold a peer reset through the
@@ -679,6 +705,9 @@ repository root. Use the same resource guard as CI for Lean.
         awaitingNextOwner retainedPeer retryWithDetach rejectedPeer rejectedAfterRetry \
         reportedBusy reportedMixed sincePublished repeatedTimeout
   done
+  "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --step=faultStep --invariant=Safety \
+    --verbosity=2 --witnesses blockedRetry retry repeatedTimeout
   "$q" typecheck environment_selection.qnt
   "$q" test environment_selection_test.qnt --backend=typescript
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
@@ -706,6 +735,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_run_fingerprint -- --sensitivity
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build HoiminOracle.EnvironmentProgress
+  check_isolation lake build HoiminOracle.EnvironmentRetry
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
@@ -827,7 +857,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 338 rows. The 275 cases beyond the 63 per-ID rows cover the following checks.
+now has 340 rows. The 275 cases beyond the 65 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |

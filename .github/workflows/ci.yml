@@ -1228,6 +1228,7 @@ jobs:
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentCleanupEvidence
             HoiminOracle.EnvironmentDisposalBatch
+            HoiminOracle.EnvironmentRetry
             HoiminOracle.EnvironmentHandoff
             HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentDisposalITF
