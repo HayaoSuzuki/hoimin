@@ -126,6 +126,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Dispatch and registration identity | Match the ordered insertions of the cancellation gate to submitted tickets by effect ID | Use the shell scheduler audit for both finalization paths, check when publication rules out a late registration | model-only |
 | Context routing | A configured pool receives only baseline and mutant worker requests | Compare actual registrations, direct child receipts, managed errors, reservations and shutdown outcomes for the same contexts | internal-fixture |
 | Selection to disposal | Project each assigned worker separately after admission | Associate the first actual issuer and the funded destroy table with one selection history, keeping other supervisor activity as additional evidence | model-only |
+| Reuse after a sticky supervisor failure | Two ordered completion loads per holder, with failures interleaved across workers | Bound later reservations per worker and track the last possible reusable reply | model-only |
+| Loss before a reset or a first create | A failed supervisor flag is independent of registry admission | Inject loss across real hook and test barriers, check child starts, later refusals and repeated shutdown | internal-fixture |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -536,6 +538,60 @@ destruction. Either injected supervisor failure blocks both. These
 cases hold the flags fixed. Only the models insert a failure between
 loads. The guarded proof build took 2.88 s at 729,712 KiB peak sampled
 RSS. All seven results use only standard Lean axioms.
+
+### Reservations after a supervisor failure
+
+The failure flags belong to the handler. A later claim inspects the
+seal and lease state only. Even after a peer loses evidence, an open
+worker can still start a create or reset and then run a test. A fresh
+completion check prevents reuse. The shell's decision to dispatch
+further work is a separate question.
+
+The [monitor](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSticky.lean)
+keeps the two observations for each reservation. It projects onto the
+ordinary contention history, allowing early failures without requiring
+a successful hook. When a failure becomes visible, fill in any missing
+reads with the current bits. For each worker, at most one old holder
+can still publish a reusable result. With complete non-cancelled output
+and no further failure, `finish_now` characterizes exactly when this
+can happen. A reap failure after the first load can go unseen. A join
+failure before the second load cannot.
+
+For any finite suffix after either failure, `per_worker` bounds new
+successful claims by one per worker. The bound counts neither an old
+holder's publication nor refused claims. Distinct ticket identities
+and the unique final holder or retirement give the bound even when
+old waiters are still present. A witness attains both limits on the
+same worker. The old holder publishes success, a subsequent reset ends
+in quarantine, and the third claim fails. The same sticky evidence
+prevents a later grant for destruction under the ordered drain loads.
+
+The [Quint projection](../../../../formal/quint/environment_sticky.qnt)
+uses complete non-cancelled receipts and one occurrence of each possible
+failure. [Lean](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentStickyBound.lean)
+proves its exact upper bound of `8k + 3` steps for any assignment of
+`k` tickets. Each ticket adds at most two reads to the earlier bound.
+Reaching the limit requires every ticket to receive a grant, complete
+both reads and finish without a waiter. The registry must be sealed
+and both failures recorded. These conditions also suffice.
+
+All 11 tests passed. Among 5,000 sampled histories, 138 crossed a reap
+failure with a prior successful read and one had two late successes.
+All settled. Directed histories reached both limits on one worker and
+the full 35 steps for four tickets. Using stale output violated Safety.
+The [replay](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentStickyITF.lean)
+matched all 280 transitions in ten histories and rejected six altered
+rows, including a lost failure and a stale read.
+
+The [Rust replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention/sticky.rs)
+drops a peer completion guard without confirming it. Four directed
+schedules run at each of two barriers, before the hook or before the
+test. Both children exit zero. The replay checks the actual handle,
+the calls on each worker, `environment.drain`, later refusals and
+deferred disposal over two funded drains. With zero budget, an idle
+observation still preserves each bit separately. A busy observation
+masks both. The two schedules interleaving changes within synchronous
+loads remain model-only. No real child is abandoned.
 
 ### Resource limits, reuse and scoring
 
@@ -1515,6 +1571,11 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
     --step=ownerStep --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses interrupted staleReset owed blocked settled bothLost
+  "$q" typecheck environment_sticky.qnt
+  "$q" test environment_sticky_test.qnt --backend=typescript --seed=1172
+  "$q" run environment_sticky.qnt --backend=typescript --seed=1172 \
+    --max-steps=35 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses splitRead bothLate saturated afterLoss bothFailed settled longest
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1526,7 +1587,7 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_disposal")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_sticky","environment_disposal")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
@@ -1565,6 +1626,9 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentDispatch
   check_isolation lake build HoiminOracle.ManagedEnvironmentQuiescence
   check_isolation lake build HoiminOracle.ManagedEnvironmentContentionITF
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSticky
+  check_isolation lake build HoiminOracle.ManagedEnvironmentStickyBound
+  check_isolation lake build HoiminOracle.ManagedEnvironmentStickyITF
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
