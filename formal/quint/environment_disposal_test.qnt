@@ -78,6 +78,43 @@ module environment_disposal_test {
     decision(retryHook, 3, 3, false) == Rejected
   })
 
+  // One registry walk against the atomic grant in s. A task may start
+  // as soon as its own command is registered. Reading or publishing a
+  // receipt takes the same mutex as the walk.
+  var walk: {left: Set[int], phase: int -> Phase}
+  action openWalk = all {
+    register(false),
+    walk' = {left: workers, phase: workers.mapBy(w => s.slots.get(w).phase)}
+  }
+  action visit(w: int): bool = all {
+    walk.left.contains(w), s' = s,
+    walk' = {left: walk.left.exclude(Set(w)), phase: walk.phase.setBy(w,
+      p => if (p == Owed) Registered else p)}
+  }
+  action startEarly(w: int): bool = all {
+    walk.phase.get(w) == Registered, launch(w),
+    walk' = walk.with("phase", walk.phase.set(w, Running))
+  }
+  action readWalk(ignoreLock: bool): bool = all {
+    walk.left == Set() or ignoreLock, poll, walk' = walk
+  }
+  action publishEarly(w: int): bool = all {
+    walk.left == Set(), finish(w, Failed),
+    walk' = walk.with("phase", walk.phase.set(w, Failed))
+  }
+  val sameReport = workers.forall(w => issue(walk.phase.get(w)) == s.last.get(w))
+  action walkInit = all { init, walk' = {left: Set(), phase: workers.mapBy(_ => Owed)} }
+  action partialWalk = walkInit.then(all { begin, walk' = walk })
+    .then(all { reap, walk' = walk }).then(all { drain, walk' = walk })
+    .then(openWalk).then(visit(0))
+  run splitGrantTest = partialWalk.then(startEarly(0)).then(all { loseOutput, walk' = walk })
+    .then(visit(1)).then(readWalk(false)).expect(sameReport and s.lostOutput and Safety)
+    .then(publishEarly(0)).then(readWalk(false)).expect(sameReport and reportedMixed and Safety)
+  run tornReadTest = partialWalk.then(readWalk(true)).expect(not(sameReport))
+  run lockedReadTest = partialWalk.then(readWalk(false).fail())
+  run lockedPublicationTest = partialWalk.then(startEarly(0)).then(publishEarly(0).fail())
+  run unvisitedWorkerTest = partialWalk.then(startEarly(1).fail())
+
   run noRetryAfterReapLossTest = init.then(10.reps(_ => reapLossStep))
     .expect(blockedRetry and s.lostReap and Safety).then(register(false).fail())
   run noRetryAfterOutputLossTest = init.then(10.reps(_ => outputLossStep))

@@ -87,7 +87,10 @@ The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,
 completion and loss of a waiter. One acquisition of the shutdown lock
 permits a single batch. A cutoff restores the individual command for a
-later caller. The `partialRetryStep` schedule preserves a failed peer
+later caller. The [registration proof](../../docs/development/work/database-isolation/README.md#why-one-grant-can-represent-a-registry-walk)
+allows the first child to launch while the caller registers the
+second ID. `tornReadTest` observes the partial batch if a reader
+bypasses the registry mutex. The `partialRetryStep` schedule preserves a failed peer
 while another caller submits the deferred command and leaves before
 launch. In `rejectionStep` one command fails before spawn and the other
 hits two deadlines before failing the same way. Both commands finish

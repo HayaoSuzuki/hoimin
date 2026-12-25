@@ -407,6 +407,7 @@ import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.EnvironmentDisposalBatch
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentRetry
+import HoiminOracle.EnvironmentRegistration
 import HoiminOracle.EnvironmentHandoff
 import HoiminOracle.EnvironmentPoolReplay
 import HoiminOracle.EnvironmentPoolSettlement

@@ -150,6 +150,29 @@ theorem submit_iff (funded : Bool) :
       busy s = false ∧ pending s := by
   simp [next, enabled, and_assoc]
 
+theorem submit_effect (can : enabled s (.submit true)) :
+    next s (.submit true) = some { s with
+      owner := .spent
+      slots := fun i => step (s.slots i) (.admit true true) } := by
+  simp [next, can, advance, project, ownerAfter,
+    show (@Command.submit n true == .acquire) = false from rfl,
+    show (@Command.submit n true == .reap) = false from rfl,
+    show (@Command.submit n true == .drain) = false from rfl]
+
+theorem launch_effect (i : Fin n) :
+    next s (.launch i) = if s.slots i = .registered then
+      some { s with slots := fun j => if j = i then .running else s.slots j }
+    else none := by
+  split <;> rename_i held <;> simp [next, enabled, advance, project, ownerAfter, held,
+    show (Command.launch i == .acquire) = false from rfl,
+    show (Command.launch i == .reap) = false from rfl,
+    show (Command.launch i == .drain) = false from rfl]
+  funext j
+  by_cases same : j = i
+  · subst j
+    simp [held, step]
+  · simp [same, step]
+
 theorem registers_iff_owed (accepted : next s (.submit true) = some t) (i : Fin n) :
     t.slots i = .registered ↔ s.slots i = .owed := by
   have guard := (submit_iff (s := s) true).mp (by simp [accepted])

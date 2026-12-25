@@ -2,6 +2,7 @@ import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentReachability
+import HoiminOracle.EnvironmentRegistration
 import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
 
@@ -446,6 +447,35 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
 
+open Registration in
+private def scanSensitivity : Bool := Id.run do
+  let initial : Retry.Model 2 := { pool := HoiminOracle.EnvironmentHandoff.start 2 }
+  let some first := enter initial | return false
+  let some half := nextScan first .visit | return false
+  let some live := nextScan half (.event (.batch (.launch 0))) | return false
+  -- Without the mutex this would report just one awaiting child.
+  let torn := Batch.snapshot half.current.pool
+  let some lost := nextScan live (.event .loseOutput) | return false
+  let some full := nextScan lost .visit | return false
+  let some report := nextScan full (.event (.batch .poll)) | return false
+  let some result := nextScan report (.event (.batch (.finish 0 fail))) | return false
+  let some returned := nextScan result (.event (.batch (.cutoff 1))) | return false
+  let some observed := nextScan returned (.event (.batch .observe)) | return false
+  let some peer := nextScan observed (.event (.batch .acquire)) | return false
+  return torn 0 == some .awaitingReceipt && torn 1 == some .deferred &&
+    Batch.snapshot (complete half).pool 1 == some .awaitingReceipt &&
+    (nextScan first (.event (.batch (.launch 0)))).isNone &&
+    (nextScan half (.event (.batch (.launch 1)))).isNone &&
+    (nextScan half (.event (.batch .poll))).isNone &&
+    (nextScan half (.event (.batch (.cutoff 0)))).isNone &&
+    (nextScan live (.event (.batch (.finish 0 fail)))).isNone &&
+    (nextScan live (.event (.batch .ownerTimeout))).isNone &&
+    (nextScan full .visit).isNone && full.todo.isEmpty &&
+    (List.finRange 2).all (fun i => Batch.snapshot report.current.pool i == some .awaitingReceipt) &&
+    Batch.snapshot peer.current.pool 0 == some (.failed 75) &&
+    Batch.snapshot peer.current.pool 1 == some .deferred &&
+    (nextScan peer (.event (.batch (.submit true)))).isNone
+
 private def batchSensitivity : Bool := Id.run do
   let start : List (Batch.Command 2) := [.acquire, .drain, .reap, .submit true]
   let some busy := Batch.execute {} (start ++ [.cutoff 0, .launch 1]) | return false
@@ -477,7 +507,8 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  poolReplayControls && lostCases.all Option.isSome && freshCases.all Option.isSome && detectsStale &&
+  scanSensitivity && poolReplayControls && lostCases.all Option.isSome &&
+  freshCases.all Option.isSome && detectsStale &&
   (freshAttempt "invalid_setup" false false).isNone &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
   (resetPair 8 1 1 pass fail).isNone &&

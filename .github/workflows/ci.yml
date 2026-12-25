@@ -1230,6 +1230,7 @@ jobs:
             HoiminOracle.EnvironmentDisposalBatch
             HoiminOracle.EnvironmentCleanupAdmission
             HoiminOracle.EnvironmentRetry
+            HoiminOracle.EnvironmentRegistration
             HoiminOracle.EnvironmentHandoff
             HoiminOracle.EnvironmentPoolReplay
             HoiminOracle.EnvironmentPoolSettlement

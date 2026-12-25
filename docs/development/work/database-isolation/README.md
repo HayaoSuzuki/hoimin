@@ -612,7 +612,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 66 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 71 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -623,6 +623,41 @@ guarded incremental build took 5.96 s at 789,664 KiB peak sampled RSS.
 Replay took 0.24 s, within the 20 s and 2 GiB limits. The model treats
 deadline decisions and process evidence as inputs. It makes no claim
 about elapsed wall time or the cause of a missing receipt.
+
+### Why one grant can represent a registry walk
+
+[Pool.submit_pending](../../../../crates/hoimin-cli/src/process/environment.rs)
+holds the registry mutex while walking the leases. A child registered
+early can start before a later lease is visited. Publishing a result,
+returning a command and taking a snapshot all need the same mutex.
+The shutdown owner cannot hand off the lock during this synchronous
+walk. A process or output failure can still affect the next grant.
+
+The [registration refinement](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean)
+represents a funded call by a list of indices left to visit. Its abstract
+state completes registration of every pending ID on that list. A visit
+therefore changes no abstract state. Child starts and loss of either
+certificate commute with completing the remaining registrations.
+`atomic` erases the visits from every accepted execution that releases
+the lock. The resulting retry history has exactly the same final state.
+`visit_count` accounts for the remaining indices, and `realize` constructs
+a walk of exactly one visit per ID for any accepted atomic grant.
+
+The smallest partial snapshot needs two pending commands. After one
+visit a reader bypassing the mutex sees one awaiting and one deferred
+ID. A reader after unlock sees two awaiting IDs if no publication
+intervenes. Quint's `tornReadTest` detects the difference. The other
+controls block a premature read, publication and launch of an unvisited
+ID. The Lean generator also loses output evidence after the first
+launch, then checks the second registration, publication, cutoff,
+observer handoff and refusal of a new grant.
+
+These are model-only checks of the locking discipline. The model
+records results when published under the mutex and does not predict
+when an OS child exits. It assumes the walk runs to completion without
+a panic or poisoned lock. The guarded proof build took 2.86 s at
+694,304 KiB peak sampled RSS. The nine public results use only
+`propext` and `Quot.sound`.
 
 ### Losing evidence between batches
 
@@ -963,6 +998,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_run_fingerprint -- --check corpus/run-fingerprint.jsonl
   check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build HoiminOracle.EnvironmentRetry
+  check_isolation lake build HoiminOracle.EnvironmentRegistration
   check_isolation lake build HoiminOracle.EnvironmentPoolReplay
   check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
   check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
