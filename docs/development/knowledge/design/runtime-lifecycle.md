@@ -7,7 +7,7 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
@@ -39,19 +39,19 @@ sources:
   working_tree: clean
 - id: managed-inputs
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInputs.lean
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: managed-preflight
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentPreflight.lean
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: managed-selection
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedSelection.lean
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: managed-selection-replay
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedSelectionITF.lean
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: managed-selection-fixture
   resource: ../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs
@@ -63,7 +63,19 @@ sources:
   working_tree: clean
 - id: managed-selection-simulation
   resource: ../../../../formal/quint/environment_selection.qnt
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
+  working_tree: clean
+- id: selection-execution
+  resource: ../../../../crates/hoimin-cli/src/shell/tests/selection_trace.rs
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
+  working_tree: clean
+- id: selection-copy
+  resource: ../../../../crates/hoimin-cli/src/workspace/copy.rs
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
+  working_tree: clean
+- id: selection-baseline
+  resource: ../../../../crates/hoimin-core/src/machine.rs
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: managed-completion
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean
@@ -131,7 +143,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: b4a5cdcd15816271df10df645ef59bad25975f1a
+  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -744,12 +756,26 @@ from copying still participates in the live check. Restoring the live
 file after capture leaves a stale copy detectable. The 43 fixture
 cases exercise these decisions before any child runs.[^managed-preflight][^managed-selection-fixture]
 
+The pending workspace must still match the originals after fingerprint
+validation. Once the workers have been created, the scheduler requests
+a second comparison before dispatching the baseline. Either check can
+reject a plain run. A seed restored between capture and validation can
+leave different bytes in the copy, even if no environment was selected.
+Both comparisons include directory names, paths, sizes and digests.[^selection-copy][^selection-baseline]
+
 In the single-handle model, shutdown may precede the first reservation.
 On closure the number of submissions for disposal equals the number of
-reservations, either zero or one. Lean replays each observation in the
-Quint histories. This projection assumes all three managed inputs are
-copied and ends file observation at preflight. The separate disposal
-model covers the outcome of a submitted command.[^managed-selection][^managed-selection-simulation][^managed-selection-replay]
+reservations, either zero or one. Lean replays each observation in 18
+Quint histories. The model copies all three files for every selector
+and observes originals through the check before the baseline.
+The separate disposal model covers the outcome of a submitted command.[^managed-selection][^managed-selection-simulation][^managed-selection-replay]
+
+The Rust replay uses the same histories at the corresponding observation
+points. Conflicting reads use the resolver callback. Other histories
+start with plan creation. For executions that reach the run loop the
+fixture checks publication, process dispatch and retained leases.
+The database and queue cases each observed one ID through create,
+reset and destroy.[^selection-execution]
 
 After a managed test, the handler checks output completeness and reads
 the shared process and output failure flags in that order. Another
@@ -890,6 +916,9 @@ destroy failures on two workers.[^environment-replay]
 [^managed-selection-fixture]: [Live and copied files at preflight](../../../../crates/hoimin-cli/src/fingerprint_inputs/tests/selection.rs).
 [^managed-input-fixture]: [Resolver and repeated read fixture](../../../../crates/hoimin-cli/src/fingerprint_inputs.rs).
 [^managed-selection-simulation]: [Checkpoints before the first reservation](../../../../formal/quint/environment_selection.qnt).
+[^selection-execution]: [Shell and registry replay of selection histories](../../../../crates/hoimin-cli/src/shell/tests/selection_trace.rs).
+[^selection-copy]: [Snapshot publication and fresh manifest comparisons](../../../../crates/hoimin-cli/src/workspace/copy.rs).
+[^selection-baseline]: [Original verification before baseline dispatch](../../../../crates/hoimin-core/src/machine.rs).
 [^managed-completion]: [Completion checks and lease eligibility](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCompletion.lean).
 [^managed-completion-fixture]: [Handler evidence and managed child results](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/completion.rs).
 [^managed-scoring]: [Resource limits and the summary of delivered results](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean).
