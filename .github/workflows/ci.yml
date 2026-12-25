@@ -1265,6 +1265,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentRoutingCases
             HoiminOracle.ManagedEnvironmentSticky
             HoiminOracle.ManagedEnvironmentStickyBound
+            HoiminOracle.ManagedEnvironmentStickyITF
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF

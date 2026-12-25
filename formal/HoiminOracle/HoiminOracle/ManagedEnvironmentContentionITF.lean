@@ -7,8 +7,8 @@ namespace HoiminOracle.ManagedEnvironment.Contention.ITF
 open Lean (Json toJson)
 open TransitionTrace
 
-private def worker (i : Fin 4) : Nat := if i = 3 then 1 else 0
-private def commands : List (Command 4) :=
+def worker (i : Fin 4) : Nat := if i = 3 then 1 else 0
+def commands : List (Command 4) :=
   .close :: (List.finRange 4).flatMap fun i =>
     [.submit, .poll, .leave, .claim, .publish true, .publish false, .release].map (Command.act i)
 
@@ -29,13 +29,15 @@ private def job (j : Job) : Json :=
   Json.mkObj [("phase", tag (phase j.phase)), ("waiting", toJson j.waiting),
     ("reply", tag (reply j.reply))]
 
-private def row (index : Nat) (p : State 4) : Json :=
+def rowAt (index localStep : Nat) (p : State 4) : Json :=
   let jobs := (List.finRange 4).map fun i => [number i.val, job (p.jobs i)]
   let slots := [0, 1].map fun w => [number w, tag (slot (p.slots w))]
   let fields := Json.mkObj [
     ("jobs", Json.mkObj [("#map", toJson jobs)]), ("slot", Json.mkObj [("#map", toJson slots)]),
-    ("sealed", toJson p.sealed), ("active", number (frame p).counts.tasks), ("index", number index)]
+    ("sealed", toJson p.sealed), ("active", number (frame p).counts.tasks), ("index", number localStep)]
   Json.mkObj [("#meta", Json.mkObj [("index", toJson index)]), ("s", fields)]
+
+private def row (index : Nat) := rowAt index index
 
 private def trace : EnvironmentTrace (State 4) (Command 4) :=
   { start := {}, commands, advance := next worker, row }
