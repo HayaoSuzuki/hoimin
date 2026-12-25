@@ -42,6 +42,12 @@ module environment_interruption {
   val staleReset = C::workers.exists(w => lost.get(w) and C::s.slot.get(w) == C::Resetting)
   val owed = C::workers.exists(w => lost.get(w) and authorized(w, true, true))
   val blocked = interrupted and C::s.sealed and C::s.active > 0
+  // Also sample with interruption restricted to owners. Otherwise the
+  // early fault can end most calls before even the initial seed.
+  action ownerStep = any {
+    all { C::step, lost' = lost },
+    interrupt(0), interrupt(1), interrupt(2), interrupt(3)
+  }
   action step = any {
     all { C::step, lost' = lost },
     interrupt(0), interrupt(1), interrupt(2), interrupt(3),

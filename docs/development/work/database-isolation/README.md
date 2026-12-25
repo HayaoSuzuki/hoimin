@@ -115,6 +115,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Same-worker contention | Claim under the registry lock, publish before releasing the lifecycle | Pause a real hook or test, race a second request, compare effect IDs, receipts and lease states | internal-fixture |
 | Registration order and ownership | A waiting future can leave before or after transfer | Poll in reverse order, detach a winner, keep an old result unread through reset, compare the live count | internal-fixture |
 | Registration coverage of the pool | Each reservation has an active ticket until publication on normal task return | Project histories onto the lifecycle and reuse proofs, including the interval between publication and guard release | model-only |
+| Interrupted owned task | Guard loss before publishing the lease state | Stop a test runtime with no active child, preserve the handler, inspect join failure, reservation and destroy receipts | internal-fixture |
+| Effective state after interruption | A retained reservation with no surviving owner blocks reuse and can still owe a destroy | Compare reservation decisions and the drain table before and after projecting the lost publication | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -602,6 +604,54 @@ fourth uses `Pool::run` and the activity guard inside a test-owned task
 with barriers before claim and after publication. The eight cases passed
 20 repeated runs. These private interleavings do not imply that the CLI
 scheduler submits conflicting tests for a worker.
+
+### When the owned task itself is lost
+
+A count of zero lifecycle guards does not imply that every raw
+`Reserved` marker has been cleared. Register a request, poll it, reserve
+the worker and then stop the runtime hosting the owned task before the
+hook starts. The guard drops without a write to the registry. The waiter
+gets `process.lifecycle.join`. A later request for that worker gets
+`environment.unavailable`. The pending destroy command still belongs to
+the original handle.
+
+The same join error before reservation has a different effect. A worker
+without a handle still owes no destroy. An existing handle retains its
+permission to reset. This distinction is independent of whether anyone
+is still waiting to collect the error.
+
+The [interruption proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInterruption.lean)
+shows that the four operations above form a shortest history leaving a
+reservation without an owner. It preserves the raw marker and projects
+the lost publication onto retirement and guard release. This projection
+preserves the result of every reservation attempt and membership in
+the first authorized destroy table. The [readback proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentReadback.lean)
+reconstructs this effective state from the tickets. A refusal and an
+unstarted task contribute no new permission. At most one ticket can
+retire each worker.
+
+The [Quint model](../../../../formal/quint/environment_interruption.qnt)
+passed 11 tests. With interruption permitted immediately after the first
+poll, 21,640 of 25,000 traces contained an unstarted call and 1,262 lost
+a reservation owner. None interrupted a reset. Restricting the fault
+to reservation holders reached seven interrupted resets in 5,000 traces.
+A directed test also covers this path. Returning the handle to the dirty
+state on task loss violated safety. Lean replayed nine traces and 156
+transitions and rejected five corrupted rows. The guarded generator
+build took 7.37 s with 854,080 KiB peak sampled RSS.
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention/interruption.rs)
+runs the affected request on a separate current-thread runtime. It
+retains the handler and any peer on the control runtime. The five
+directed histories cover an empty worker, a pending reset, a create and
+a reset in progress, and a peer lost after seal. Two barrier settings
+and three evidence settings give 30 cases. A missing reap or output
+confirmation leaves every destroy deferred across both shutdown calls.
+With intact evidence every allocated ID has one destroy receipt.
+All cases passed 12 repetitions. No child was running on the runtime
+that was stopped. This injection exercises task cancellation inside
+the test harness. It makes no claim about a CLI crash, poisoned locks,
+OS child recovery or external writers.
 
 ### From supervisor registration to the first destroy batch
 
@@ -1292,6 +1342,14 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses detached refused overlap lateRelease unread
+  "$q" typecheck environment_interruption.qnt
+  "$q" test environment_interruption_test.qnt --backend=typescript --seed=1172
+  "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=25000 --invariant=Safety --verbosity=2 \
+    --witnesses unstarted interrupted staleReset owed blocked
+  "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
+    --step=ownerStep --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses interrupted staleReset owed blocked
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1303,7 +1361,7 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_disposal")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_interruption","environment_disposal")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
@@ -1331,6 +1389,8 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentReuse
   check_isolation lake build HoiminOracle.ManagedEnvironmentSerialization
   check_isolation lake build HoiminOracle.ManagedEnvironmentSealed
+  check_isolation lake build HoiminOracle.ManagedEnvironmentInterruption
+  check_isolation lake build HoiminOracle.ManagedEnvironmentReadback
   check_isolation lake build HoiminOracle.ManagedEnvironmentContentionITF
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
