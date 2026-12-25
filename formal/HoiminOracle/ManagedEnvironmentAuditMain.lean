@@ -1,5 +1,6 @@
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentAdmission
+import HoiminOracle.ManagedEnvironmentScoring
 import HoiminOracle.EnvironmentSessionHandoff
 import Lean.Data.Json
 
@@ -52,14 +53,15 @@ def observations (worker : Nat) (es : List Event) : List (List String) := Id.run
 
 def expected (c : Case) : Json := Id.run do
   let es := c.workers.flatten
-  let baseline := es.find? fun e => [.pass, .kill, .timeout].contains e
+  let baseline := es.find? Event.returned
   let code : Nat := if es.contains .reaped then 130
     else if es.contains .failed || es.contains .leak then 2
-    else if baseline == some .kill || baseline == some .timeout then 3
-    else if es.contains .timeout then 4 else 0
+    else if baseline.any (· != .pass) then 3
+    else if es.any (fun e => [.timeout, .outOfMemory, .processLimit].contains e) then 4 else 0
   let results := es.filterMap fun e => match e with
     | .pass => some "survived" | .kill => some "killed"
-    | .timeout => some "timeout" | _ => none
+    | .timeout => some "timeout" | .outOfMemory => some "out_of_memory"
+    | .processLimit => some "process_limit" | _ => none
   -- In this two-candidate fixture, SIGINT drains the remaining selection.
   -- A fatal reset only closes the already announced mutant.
   let statuses := if es.contains .reaped then ["not_run", "not_run"]
@@ -83,6 +85,7 @@ private def validSession (c : Case) : Bool := Id.run do
     | .worker _ e => gate e == g
     | _ => false
   let some active := Pool.Session.run n {} (atGate .accepting) | return false
+  let some counted := Scoring.results n {} (atGate .accepting) | return false
   let stop := if active.pool.gate == .accepting then [Pool.Command.stop] else []
   let some drained := Pool.Session.run n active (stop ++ atGate .closed ++ [.drain true true])
     | return false
@@ -95,10 +98,12 @@ private def validSession (c : Case) : Bool := Id.run do
   let some final := execute (start ws.length) commands | return false
   let replayed := Global.translate ws commands
   let some done := Pool.Session.run n drained replayed | return false
-  let exits := c.workers.flatten.filter fun e => [.pass, .kill, .timeout].contains e
+  if Scoring.results n drained replayed != some [] then return false
+  let exits := c.workers.flatten.filter Event.returned
   return !pending final && !busy final && replayed == atGate .drained &&
     done.passed == active.passed && done.kills == active.kills &&
-    done.kills == (exits.drop 1).count .kill &&
+    counted == (exits.drop 1).filterMap Scoring.status &&
+    done.kills == (HoiminOracle.MutationScoreExitPolicy.summarize counted).killed &&
     (List.range n).all fun i => [Slot.done, .leaked].contains (done.pool.slots i)
 
 def inputCorpus : String := Id.run do
@@ -146,6 +151,12 @@ def sensitivity : Bool :=
   decide (certify .closed 0 true false = .closed) &&
   decide (certify .closed 0 true true = .drained) &&
   schedules.all validSession && validSession ⟨"empty", []⟩ &&
+  ([Event.outOfMemory, .processLimit].all fun e =>
+    validSession ⟨"limit", [finish (base ++ reuse e ++ reuse .kill)]⟩ &&
+    !validSession ⟨"after_limit_baseline", [finish [.create, .seeded, .launch, e], finish base]⟩) &&
+  Scoring.result (.returned .outOfMemory) == some .outOfMemory &&
+  Scoring.result (.returned .processLimit) == some .processLimit &&
+  Scoring.result (.returned .cancelled) == none &&
   !validSession ⟨"unfinished", [base ++ [.destroy]]⟩ &&
   !validSession ⟨"duplicate", [finish base ++ [.destroy]]⟩ &&
   !validSession ⟨"baseline_peer", [finish [.create, .failed], finish base]⟩ &&

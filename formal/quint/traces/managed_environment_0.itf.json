@@ -509,9 +509,9 @@
         "nonzero": {
           "#bigint": "0"
         },
-        "passed": false,
+        "passed": true,
         "phase": {
-          "tag": "Stopping",
+          "tag": "Testing",
           "value": {
             "#tup": []
           }
@@ -539,7 +539,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Running",
+                "tag": "Dirty",
                 "value": {
                   "#tup": []
                 }
@@ -584,7 +584,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "0"
+                "#bigint": "1"
               }
             ]
           ]
@@ -616,14 +616,14 @@
           "#bigint": "0"
         },
         "late": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "nonzero": {
           "#bigint": "0"
         },
-        "passed": false,
+        "passed": true,
         "phase": {
-          "tag": "Stopping",
+          "tag": "Testing",
           "value": {
             "#tup": []
           }
@@ -651,7 +651,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Expired",
+                "tag": "Dirty",
                 "value": {
                   "#tup": []
                 }
@@ -662,7 +662,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Unused",
+                "tag": "Creating",
                 "value": {
                   "#tup": []
                 }
@@ -696,7 +696,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "0"
+                "#bigint": "1"
               }
             ]
           ]
@@ -728,14 +728,14 @@
           "#bigint": "0"
         },
         "late": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "nonzero": {
           "#bigint": "0"
         },
-        "passed": false,
+        "passed": true,
         "phase": {
-          "tag": "Drained",
+          "tag": "Testing",
           "value": {
             "#tup": []
           }
@@ -763,7 +763,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Expired",
+                "tag": "Resetting",
                 "value": {
                   "#tup": []
                 }
@@ -774,7 +774,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Unused",
+                "tag": "Creating",
                 "value": {
                   "#tup": []
                 }
@@ -808,7 +808,455 @@
                 "#bigint": "1"
               },
               {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
                 "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Resetting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "0"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Resetting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "1"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "1"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
               }
             ]
           ]
@@ -834,18 +1282,18 @@
           ]
         },
         "errors": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "kills": {
           "#bigint": "0"
         },
         "late": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "nonzero": {
           "#bigint": "0"
         },
-        "passed": false,
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -886,7 +1334,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Unused",
+                "tag": "Quarantined",
                 "value": {
                   "#tup": []
                 }
@@ -902,7 +1350,7 @@
     },
     {
       "#meta": {
-        "index": 8
+        "index": 12
       },
       "s": {
         "creates": {
@@ -920,7 +1368,7 @@
                 "#bigint": "1"
               },
               {
-                "#bigint": "0"
+                "#bigint": "1"
               }
             ]
           ]
@@ -946,18 +1394,18 @@
           ]
         },
         "errors": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "kills": {
           "#bigint": "0"
         },
         "late": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "nonzero": {
           "#bigint": "0"
         },
-        "passed": false,
+        "passed": true,
         "phase": {
           "tag": "Drained",
           "value": {
@@ -987,7 +1435,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Done",
+                "tag": "Leaked",
                 "value": {
                   "#tup": []
                 }
@@ -998,7 +1446,231 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Unused",
+                "tag": "Quarantined",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "2"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Leaked",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Destroying",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "stale": false,
+        "unscored": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "creates": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "destroys": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "errors": {
+          "#bigint": "2"
+        },
+        "kills": {
+          "#bigint": "0"
+        },
+        "late": {
+          "#bigint": "0"
+        },
+        "nonzero": {
+          "#bigint": "0"
+        },
+        "passed": true,
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seeded": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              false
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              false
+            ]
+          ]
+        },
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Leaked",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Done",
                 "value": {
                   "#tup": []
                 }

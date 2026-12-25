@@ -19,10 +19,11 @@ def busy : Slot → Bool
   | .creating | .resetting | .ready | .running => true
   | _ => false
 
-def activity (count : Nat) : Event → Nat
-  | .create | .reset => count + 1
-  | .pass | .kill | .timeout | .failed | .reaped => count - 1
-  | _ => count
+def release (e : Event) : Bool := e.returned || e == .failed || e == .reaped
+
+def activity (count : Nat) (e : Event) : Nat :=
+  if e == .create || e == .reset then count + 1
+  else if release e then count - 1 else count
 
 def update (p : State) (w : Nat) (e : Event) (d : Slot) : State :=
   { gate := if e = .failed then closeGate p.gate else p.gate
@@ -96,7 +97,7 @@ private theorem update_valid (h : Valid n p) (hw : w < n)
   rw [balance] at change
   unfold step at localStep
   split at localStep <;> simp at localStep <;> subst d <;>
-    simp [Valid, busy, update, activity, closeGate] at change ⊢ <;> grind
+    simp [Valid, busy, update, activity, release, Event.returned, closeGate] at change ⊢ <;> grind
 
 theorem preserves (h : Valid n p) (accepted : next n p c = some q) : Valid n q := by
   cases c with
@@ -174,8 +175,7 @@ theorem no_new_work (closed : p.gate ≠ .accepting) (accepted : run n p cs = so
   cases hg : q.gate <;> simp_all [next, step]
 
 def settles : Command → Bool
-  | .worker _ .pass | .worker _ .kill | .worker _ .timeout
-  | .worker _ .failed | .worker _ .reaped => true
+  | .worker _ e => release e
   | _ => false
 
 private theorem closed_delta (valid : Valid n p) (closed : p.gate ≠ .accepting)
@@ -185,7 +185,8 @@ private theorem closed_delta (valid : Valid n p) (closed : p.gate ≠ .accepting
   · obtain ⟨hw, d, localStep, rfl⟩ := h
     have idle := fun zero => (zero_iff_quiet valid).mp zero _ hw
     unfold step at localStep
-    split at localStep <;> simp [busy, update, activity, settles] at idle localStep ⊢ <;> grind
+    split at localStep <;>
+      simp [busy, update, activity, settles, release, Event.returned] at idle localStep ⊢ <;> grind
   · obtain ⟨_, rfl⟩ := h
     simp [settles]
 

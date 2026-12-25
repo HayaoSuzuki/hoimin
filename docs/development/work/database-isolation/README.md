@@ -260,7 +260,7 @@ that worker has more creates than destroys. Each count is at most one.
 | Premise or observation | Model and evidence | Mode |
 | --- | --- | --- |
 | Arbitrary interleavings | `Pool.run` projects each worker through `ManagedEnvironment.step`. Process and output evidence are inputs. | model-only |
-| Two-worker shutdown | The [ITF checker](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentITF.lean) requires exactly one of 26 commands to produce each complete Quint snapshot. A Quint drain supplies both certificates. | model-only |
+| Two-worker shutdown | The [ITF checker](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentITF.lean) requires exactly one of 30 commands to produce each complete Quint snapshot. A Quint drain supplies both certificates. | model-only |
 | Failure during a peer reset | The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs) seeds two dirty leases, holds reset 1 before spawn and fails reset 0. The first funded observation must defer both IDs. | internal-fixture |
 | Hook calls, results and diagnostics | The [managed replay](#managed-replay) checks ten CLI runs and ten paired diagnostic cases on macOS with SQLite. | strict |
 
@@ -380,6 +380,32 @@ destruction. Either injected supervisor failure blocks both. These
 cases hold the flags fixed. Only the models insert a failure between
 loads. The guarded proof build took 2.88 s at 729,712 KiB peak sampled
 RSS. All seven results use only standard Lean axioms.
+
+### Resource limits, reuse and scoring
+
+The [classifier](../../../../crates/hoimin-core/src/report.rs) distinguishes
+memory exhaustion and a process limit from an ordinary nonzero exit.
+The earlier scheduler model could represent neither limit. A baseline
+that hits either limit closes admission. A confirmed mutant result
+leaves a lease requiring reset. A late result still releases the active
+reservation but cannot affect the recorded score.
+
+The [scoring proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean)
+maps each reusable completion to a pool event and checks that it leaves
+the running slot dirty. For any accepted session history, the increase
+in kills equals the killed count in the summary of delivered mutant
+results before stop. Timeout and both resource limits leave the exact
+score unchanged and set the incomplete flag. Infrastructure failures,
+cancellation and remaining selections have separate finalization rules.
+
+Quint retains the three distinct causes until the worker resets or
+starts disposal. The Lean trace reader checks the cause using the last
+event for each worker. It rejects a kill credited to a failed baseline
+or an incorrectly passed baseline at drain. The mixed schedule covers
+two consecutive limits followed by an ordinary kill. These are model-only
+checks. The completion fixture injects both limit terminations at the
+process boundary. The tests do not require an OS to exhaust resources.
+The guarded proof build took 3.32 s at 744,464 KiB peak sampled RSS.
 
 ### From reservations to disposal
 
@@ -1027,7 +1053,7 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors partlyUsed clean
+    --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors partlyUsed clean memoryLimited processLimited
   "$q" typecheck database_isolation.qnt
   "$q" test database_isolation_test.qnt --backend=typescript
   "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
@@ -1056,6 +1082,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentReachability
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
+  check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
@@ -1087,20 +1114,21 @@ fingerprint corpus checks 40 preimages, including two names with identical
 other inputs. Only selected environments add tag 14. These proofs assume
 canonical file records and accurate process observations.
 
-For `managed_environment`, Quint passed 39 scenarios and 5,000 sampled
-traces through 24 steps. Observations included 18 overlapping schedules,
-341 baseline failures by exit and 341 by timeout. In 191 traces a worker
-awaited destruction while a peer was still active during shutdown. Of
-these, 94 involved preparation failure. Late test results occurred
-in 304 traces and two failed preparations in 20. Settlement occurred
-in 4,990 traces, including 3,498 with exactly one allocated worker.
-In 3,078 traces the drained pool had no outstanding or failed disposal.
+For `managed_environment`, Quint passed 47 scenarios and 5,000 sampled
+traces through 24 steps. Observations included 20 overlapping schedules,
+222 baseline failures by exit and 213 by timeout. Memory and process
+limits occurred in 331 and 280 traces respectively. In 123 traces a
+worker awaited destruction while a peer was still active during shutdown.
+Of these, 64 involved preparation failure. Late test results occurred in
+336 traces and two failed preparations in 13. Settlement occurred in
+4,994 traces, including 3,623 with exactly one allocated worker. In
+3,082 traces the drained pool had no outstanding or failed disposal.
 Skipping the baseline reset violated Safety. The [worker shutdown](#worker-shutdown)
-checker replayed 92 transitions across four sampled histories and five
-directed schedules. The guarded incremental build took 5.95 s
-with peak sampled RSS of 792,272 KiB. Replay took 0.24 s. Each command
+checker replayed 115 transitions across four sampled histories and seven
+directed schedules. The guarded incremental generator build took 3.30 s
+with peak sampled RSS of 815,696 KiB. Replay took 0.23 s. Each command
 had a 20 s and 2 GiB limit. These checks assume accurate evidence and
-distinct IDs. They establish neither scheduler fairness nor crash recovery.
+distinct IDs. Scheduling fairness and crash recovery remain external.
 
 For the original `database_isolation` model, Quint passed 10 scenarios and sampled 5,000 traces through at most 24 steps.
 The seven observations above occurred in 1,255, 43, 24, 260, 704, 5,000

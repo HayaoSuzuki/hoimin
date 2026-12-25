@@ -3308,6 +3308,8 @@ MODELS = (
             "lateExitStep",
             "baselineFailureStep",
             "baselineTimeoutStep",
+            "baselineMemoryStep",
+            "baselineProcessStep",
         ),
         scenario_steps=17,
         simulation_only=True,

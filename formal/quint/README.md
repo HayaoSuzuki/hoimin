@@ -56,9 +56,11 @@ setup, quarantine and destruction failure. Its negative control admits
 an unseeded handle after the baseline. The `peerFailureStep` schedule
 fails a reset while another worker is running. `lateExitStep` records
 a nonzero exit from that worker after stop. `peerResetStep` fails two
-concurrent resets on opposite sides of stop. Two baseline schedules
-cover a nonzero exit and a timeout before the first mutant. Lean checks
-all nine ITF histories against the scheduler and pool, including every intermediate
+concurrent resets on opposite sides of stop. Four baseline schedules
+cover nonzero exit, timeout, memory exhaustion and a process limit before
+the first mutant. The [scoring proof](../../docs/development/work/database-isolation/README.md#resource-limits-reuse-and-scoring)
+connects resource limits, reuse and the exact score. Lean checks
+all eleven ITF histories against the scheduler and pool, including every intermediate
 snapshot. A drained pool with unused slots can settle. A destroy still
 waiting for its receipt prevents settlement even after every command has
 been spent. See [unused workers](../../docs/development/work/database-isolation/README.md#unused-workers-and-scheduler-results)

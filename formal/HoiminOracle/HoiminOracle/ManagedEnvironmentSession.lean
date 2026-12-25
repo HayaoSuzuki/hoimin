@@ -14,7 +14,10 @@ def allowed (s : Model) : Command → Bool
   | _ => true
 
 def baselineFailure (s : Model) (c : Command) : Bool :=
-  !s.passed && s.pool.gate == .accepting && (c == .worker 0 .kill || c == .worker 0 .timeout)
+  !s.passed && s.pool.gate == .accepting &&
+    match c with
+    | .worker 0 e => e.returned && e != .pass
+    | _ => false
 
 def expand (s : Model) (c : Command) : List Command :=
   if baselineFailure s c then [c, .stop] else [c]
@@ -91,7 +94,9 @@ theorem failure_closes (h : next n s c = some t) (bad : baselineFailure s c) :
   simp [Pool.run, Pool.next] at tail
   have closed := congrArg State.gate tail.2
   simp [baselineFailure] at bad
-  rcases bad with ⟨⟨base, _⟩, rfl | rfl⟩ <;> simp_all [score]
+  obtain ⟨⟨base, _⟩, failed⟩ := bad
+  have diff : c ≠ .worker 0 .pass := by intro eq; subst c; simp at failed
+  exact ⟨closed.symm, by simp [pass, base, diff], by simp [hits, base, score]⟩
 
 -- Once the scheduler stops, late results still settle leases. They
 -- cannot pass a pending baseline or affect an already reported score.

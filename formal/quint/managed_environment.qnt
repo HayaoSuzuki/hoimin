@@ -4,7 +4,7 @@
 module managed_environment {
   type Phase = Baseline | Testing | Stopping | Drained
   type Slot = Unused | Creating | Resetting | Ready | Running | Dirty
-            | Expired | Quarantined | Destroying | Done | Leaked
+            | Expired | MemoryLimited | ProcessLimited | Quarantined | Destroying | Done | Leaked
   type State = { phase: Phase, slot: int -> Slot, seeded: int -> bool,
     creates: int -> int, destroys: int -> int, errors: int, kills: int,
     nonzero: int, unscored: int, late: int, stale: bool, passed: bool }
@@ -21,12 +21,14 @@ module managed_environment {
   val quiet = workers.forall(w => not(busy(s.slot.get(w))))
   def openFor(w: int): bool = s.phase == Testing or (s.phase == Baseline and w == 0)
   def at(w: int, t: Slot): State = s.with("slot", s.slot.set(w, t))
+  pure def needsReset(t: Slot): bool = Set(Dirty, Expired, MemoryLimited, ProcessLimited).contains(t)
+  pure def owed(t: Slot): bool = t == Quarantined or needsReset(t)
 
   action reserve(w: int): bool = all {
     openFor(w),
     val t = s.slot.get(w)
     all {
-      Set(Unused, Dirty, Expired).contains(t),
+      t == Unused or needsReset(t),
       s' = if (t == Unused) at(w, Creating).with("creates", s.creates.set(w, s.creates.get(w)+1))
            else at(w, Resetting)
     }
@@ -42,11 +44,18 @@ module managed_environment {
     s' = at(w, Running).with("stale", s.stale or not(s.seeded.get(w)))
       .with("seeded", s.seeded.set(w, false))
   }
-  type Result = Pass | Fail | Timeout
+  type Result = Pass | Fail | Timeout | HitMemoryLimit | HitProcessLimit
+  pure def returned(result: Result): Slot =
+    match result {
+      | Timeout => Expired
+      | HitMemoryLimit => MemoryLimited
+      | HitProcessLimit => ProcessLimited
+      | _ => Dirty
+    }
   action finish(w: int, result: Result): bool = all {
     openFor(w) or s.phase == Stopping, s.slot.get(w) == Running,
     val hit = s.phase == Testing and result == Fail
-    s' = at(w, if (result == Timeout) Expired else Dirty)
+    s' = at(w, returned(result))
       .with("passed", s.passed or (s.phase == Baseline and result == Pass))
       .with("phase", if (s.phase == Stopping or (s.phase == Baseline and result != Pass)) Stopping else Testing)
       .with("kills", if (hit) s.kills+1 else s.kills)
@@ -62,7 +71,7 @@ module managed_environment {
   }
   action drain = all { s.phase == Stopping, quiet, s' = s.with("phase", Drained) }
   pure def canDestroy(p: State, w: int): bool =
-    p.phase == Drained and Set(Quarantined, Dirty, Expired).contains(p.slot.get(w))
+    p.phase == Drained and owed(p.slot.get(w))
   pure def destroying(p: State, w: int): State =
     p.with("slot", p.slot.set(w, Destroying)).with("destroys", p.destroys.set(w, p.destroys.get(w)+1))
   pure def receipt(p: State, w: int, ok: bool): State =
@@ -98,12 +107,14 @@ module managed_environment {
   val detected = s.kills > 0
   val baselineFailure = not(s.passed) and s.late == 0 and s.phase == Stopping and s.slot.get(0) == Dirty
   val baselineTimeout = not(s.passed) and s.late == 0 and s.phase == Stopping and s.slot.get(0) == Expired
+  val memoryLimited = workers.exists(w => s.slot.get(w) == MemoryLimited)
+  val processLimited = workers.exists(w => s.slot.get(w) == ProcessLimited)
   val lateExit = s.late > 0
   val peerErrors = s.phase == Stopping and s.errors == 2
   // A failed preparation still owes a destroy. Count reservations from
   // the hook ledger independently of the slots that gate global drain.
   val active = workers.filter(w => busy(s.slot.get(w))).size()
-  val waiting = workers.filter(w => Set(Dirty, Expired, Quarantined).contains(s.slot.get(w))).size()
+  val waiting = workers.filter(w => owed(s.slot.get(w))).size()
   val outstanding = workers.fold(0, (n, w) => n + s.creates.get(w) - s.destroys.get(w))
   val peerBlocked = s.phase == Stopping and active > 0 and waiting > 0
   val failureWithPeer = peerBlocked and s.errors > 0
@@ -158,6 +169,8 @@ module managed_environment {
     else disposed(0, true)
   action baselineFailureStep = stopBaseline(Fail)
   action baselineTimeoutStep = stopBaseline(Timeout)
+  action baselineMemoryStep = stopBaseline(HitMemoryLimit)
+  action baselineProcessStep = stopBaseline(HitProcessLimit)
 
   // Fail reset while the peer is running or has reserved its own reset.
   // Both handles remain owed until the last reservation settles.
@@ -192,7 +205,7 @@ module managed_environment {
 
   action advance(w: int): bool = any {
     reserve(w), prepared(w, true, false), prepared(w, false, false), prepared(w, true, false), launch(w),
-    finish(w, Pass), finish(w, Fail), finish(w, Timeout),
+    finish(w, Pass), finish(w, Fail), finish(w, Timeout), finish(w, HitMemoryLimit), finish(w, HitProcessLimit),
     reap(w), destroy(w), disposed(w, true), disposed(w, false)
   }
   action step = any { advance(0), advance(1), advance(0), advance(1), advance(0), advance(1), stop, drain }
