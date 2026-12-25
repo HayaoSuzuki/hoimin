@@ -47,8 +47,15 @@ contract in [#1268](../../docs/development/work/database-isolation/README.md).
 It separates startup, commit, readback, reset, drain and disposal. The
 negative control skips the baseline reset. Deterministic tests also share
 a cell and retain a timed-out write. Terminal cleanup success and reported
-leaks intentionally end the trace. The independent Lean model proves
-per-cell preservation and noninterference for arbitrary peer updates.
+leaks intentionally end the trace. A baseline failure or timeout stops
+without scoring. Six directed schedules and four samples feed the
+[Lean session replay](../../docs/development/work/database-isolation/README.md#database-phase-and-private-rows).
+The proof covers fresh starts, private reads, closure after a failed
+reset and quiescence at release. The paired tests compare preallocated
+cells with managed handles when worker zero resets before peer admission.
+A separate test shows why early peer admission cannot be projected
+onto the preallocated model.
+
 The companion `managed_environment` simulation separates reservation,
 hook completion, admission, child exit, global drain and per-handle
 destruction. It covers lazy allocation, shared shutdown after partial
@@ -69,6 +76,13 @@ for the proof boundary and the paired reset fixture. Keep these checks
 aligned with reservation, shutdown and cleanup authorization in
 `crates/hoimin-cli/src/process/{environment,mod}.rs`.
 
+The [joint report tests](../../docs/development/work/database-isolation/README.md#candidate-events-and-the-final-summary)
+pair managed activations with `ReportModel`. Both announcement orders
+and both return orders are possible for the overlapping probes.
+Reporting the wrong worker can leave both models individually safe.
+The CLI fixture checks each candidate, committed row, termination and
+summary against the [Lean projection](../HoiminOracle/HoiminOracle/ManagedEnvironmentOutcomes.lean).
+
 The managed tests separate registry sealing from process admission.
 `sealedOwnerTest` keeps an already reserved worker alive after its
 waiter leaves. Three tests withdraw permission between the hook and
@@ -86,6 +100,29 @@ The [first batch checks](../../docs/development/work/database-isolation/README.m
 release an unpolled registration between shutdown loads, then compare
 an expired poll with a funded one. A detached task or a live destructor
 can still block a quiet pool.
+
+Three simulations follow competing calls on two workers.
+
+- [`environment_contention`](../../docs/development/work/database-isolation/README.md#competing-reservations-and-unread-results)
+  separates registration, first poll, claim, publication and guard
+  release. Four tickets include a peer and two competitors for one
+  owner. Tests also compare the original destroy request and the
+  worker-ordered handoff of sparse keys.
+- [`environment_interruption`](../../docs/development/work/database-isolation/README.md#when-the-owned-task-itself-is-lost)
+  distinguishes dropping a waiter from losing the task that must
+  publish its result. A lost publication can block reuse at zero activity.
+- [`environment_sticky`](../../docs/development/work/database-isolation/README.md#reservations-after-a-supervisor-failure)
+  inserts a permanent supervisor failure between the two loads that
+  determine reuse. Directed schedules reach the simultaneous late
+  successes and the longest prefix omitted by random sampling.
+
+Two more simulations extend shutdown. [`environment_orphan`](../../docs/development/work/database-isolation/README.md#when-the-destroy-task-disappears)
+allows cleanup to outlive its waiter. Losing the task itself can
+leave a registration permanently unresolved.
+[`environment_backend`](../../docs/development/work/database-isolation/README.md#when-a-queued-close-retains-the-permit)
+checks the shared deadline and the separate lifetimes of a shutdown
+owner, a queued job and a running backend call. Lean replays every
+recorded intermediate state of all five simulations.
 
 The `environment_selection` simulation separates plan verification,
 project reload, capture of the working copy and live recheck from the
@@ -7263,8 +7300,11 @@ cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_windo
 
 `process_close_cutoff.qnt` starts after the process and output tasks settle.
 Backend close checks the original cutoff before submission and again in the
-blocking worker. Cancelling the wait discards a queued job. The previous
-ordering permits late backend work in `ProcessCloseWithoutCutoff`.
+blocking worker. Cancelling a queued job prevents backend entry. Its
+closure may retain the permit until the blocking queue discards it.
+[`environment_backend`](../../docs/development/work/database-isolation/README.md#when-a-queued-close-retains-the-permit)
+tracks the resulting delay across shutdown owners. The previous ordering
+permits late backend work in `ProcessCloseWithoutCutoff`.
 
 Reap and output-drain evidence remain available when close is skipped or
 times out. The Rust replay checks whether the backend actually ran using a
