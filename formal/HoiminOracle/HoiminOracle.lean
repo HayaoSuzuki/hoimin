@@ -411,6 +411,9 @@ import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.ManagedEnvironmentCompletion
 import HoiminOracle.ManagedEnvironmentScoring
 import HoiminOracle.ManagedEnvironmentReuse
+import HoiminOracle.ManagedEnvironmentContention
+import HoiminOracle.ManagedEnvironmentOrder
+import HoiminOracle.ManagedEnvironmentSerialization
 import HoiminOracle.EnvironmentDisposalBatch
 import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentRetry

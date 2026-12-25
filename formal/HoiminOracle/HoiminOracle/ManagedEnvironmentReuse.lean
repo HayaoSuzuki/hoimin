@@ -79,7 +79,7 @@ theorem one (s : Slot) (r : Request) :
   | false =>
     rcases refused claim with h | h <;> rw [h] <;> exact .nil _
 
-private theorem append {u : Slot} {more : List Event}
+theorem append {u : Slot} {more : List Event}
     (h : Trace s es t) (tail : Trace t more u) : Trace s (es ++ more) u := by
   induction h with
   | nil => exact tail

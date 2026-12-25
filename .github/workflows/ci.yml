@@ -1234,6 +1234,9 @@ jobs:
             HoiminOracle.ManagedEnvironmentCompletion
             HoiminOracle.ManagedEnvironmentScoring
             HoiminOracle.ManagedEnvironmentReuse
+            HoiminOracle.ManagedEnvironmentContention
+            HoiminOracle.ManagedEnvironmentOrder
+            HoiminOracle.ManagedEnvironmentSerialization
             HoiminOracle.EnvironmentDisposalBatch
             HoiminOracle.EnvironmentCleanupAdmission
             HoiminOracle.EnvironmentRetry
