@@ -7,15 +7,15 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: environment-pool
   resource: ../../../../crates/hoimin-cli/src/process/environment.rs
-  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: environment-disposal
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal.rs
-  revision: 044290079e4de967c346517e8628bf95f3f6bc05
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: environment-cleanup
   resource: ../../../../crates/hoimin-cli/src/process/mod.rs
-  revision: 6f723b8a7b4bc4134f16936d79060311c6361859
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: environment-admission
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupAdmission.lean
@@ -97,6 +97,86 @@ sources:
   resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDrain.lean
   revision: 044290079e4de967c346517e8628bf95f3f6bc05
   working_tree: clean
+- id: managed-routing
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRouting.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-dispatch
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDispatch.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-serial
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSerialization.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-binding
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentBinding.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-interruption
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInterruption.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-sticky
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSticky.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-sparse
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparse.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-table
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparseHandoff.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-competing
+  resource: ../../../../formal/quint/environment_contention.qnt
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-race-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention.rs
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: managed-sparse-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/sparse.rs
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-notification
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphan.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-recovery
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanSettlement.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-walk
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanRegistration.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-convergence
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanLiveness.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-orphan-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan.rs
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-stability
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanStability.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-close
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentBackendClose.lean
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-close-model
+  resource: ../../../../formal/quint/environment_backend.qnt
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
+- id: cleanup-close-fixture
+  resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan/backend.rs
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  working_tree: clean
 - id: managed-lease-fixture
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs
   revision: 044290079e4de967c346517e8628bf95f3f6bc05
@@ -107,11 +187,11 @@ sources:
   working_tree: clean
 - id: environment-registration
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean
-  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: environment-liveness
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentLiveness.lean
-  revision: d759320bc1006e94471f5f38a06ec56089fd9b18
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: environment-reachability
   resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReachability.lean
@@ -143,7 +223,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 634ba800bbe61ad99cc5a1ad104189b011a4e31c
+  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -777,8 +857,9 @@ fixture checks publication, process dispatch and retained leases.
 The database and queue cases each observed one ID through create,
 reset and destroy.[^selection-execution]
 
-After a managed test, the handler checks output completeness and reads
-the shared process and output failure flags in that order. Another
+For a managed test receipt, the handler first reads the shared reap
+failure flag and then the output failure flag. It checks both readings
+together with the completeness of the test output. Another
 worker can publish a reap failure after the first read. A subsequent
 check can then reject a complete test even if the earlier check passed.
 The ordering argument assumes the observed sequence of flag values.
@@ -792,14 +873,35 @@ handle. Even a retired handle still needs destruction. The replay
 uses the original ID from creation to destruction across a baseline
 and a later reset request.[^managed-reuse][^managed-lease-fixture]
 
+Only baseline and mutant requests with a configured pool try to reserve
+a worker. A plain test can report a worker number without acquiring a
+handle. Probes and hooks run directly.[^managed-routing] The shell
+registers a request before its first poll. The registry mutex orders claims.
+A second request during a reservation is refused even if the first
+waiter has left. Once the owner publishes and releases its guard, an
+unread result no longer blocks shutdown.[^managed-serial][^managed-competing][^managed-race-fixture]
+
+The first successful claim supplies the handle and saved destroy request.
+A reset uses the current run, directory and limits without changing
+the saved request. Losing an owned task before its claim leaves the
+worker unchanged. Losing it after the claim and before publication can
+leave a raw `Reserved` entry with no owner. For reuse and destruction
+this has the same effect as retirement.[^managed-binding][^managed-interruption]
+
+After a permanent supervisor failure, at most one prior holder per
+worker can still publish a reusable result using an earlier observation.
+At most one further claim can succeed per worker. A later drain that sees the
+failure cannot authorize a new cleanup batch.[^managed-sticky]
+
 A baseline that exceeds a memory or process limit closes admission.
 For an admitted mutant, either limit or a timeout leaves the exact
 score unchanged and marks the run incomplete. In the scheduler model
 only delivered mutant results before stop contribute to the kill
 count. Late results can still release reservations.[^managed-scoring]
 
-Shutdown assumes that dispatch has stopped and a lifecycle guard
-covers each busy reservation. An unpolled request or a supervisor
+Shutdown assumes that dispatch has stopped with no outstanding right to
+insert a registration.[^managed-dispatch] Each live reservation must have
+a lifecycle guard. An unpolled request or a supervisor
 still being destroyed can keep shutdown waiting even when the worker
 pool is idle. Dropping the last registration after the first load
 requires a fresh poll. An expired poll can confirm both forms of
@@ -809,12 +911,21 @@ handle.[^managed-drain][^managed-lease-fixture]
 
 The first confirmed drain fixes the list of acquired worker IDs.
 Later observations keep the same IDs, including those already submitted
-for destruction. Shutdown has settled when every configured worker is
-unused, removed or recorded as a terminal failure. All acquired handles
-have confirmed removal exactly when the issue list is empty.
+for destruction. In the ordinary retry model, settlement means every
+configured worker is unused, removed or recorded as a terminal failure.
+All acquired handles have confirmed removal exactly when the issue list is empty.
 These rules include an empty pool and gaps in worker numbers.
 Cleanup preserves the baseline result and the number of kills in every
 reachable scheduler history.[^environment-handoff][^environment-session][^managed-simulation]
+
+The registry walks allocated keys in ascending order. A model that scans
+a range agrees with that walk exactly when the range covers every worker
+that acquired a handle. Counting entries can miss a sparse key. Unique
+display names on the issuing requests suffice to identify deferred
+workers in every report. A collision can make two different retry
+decisions indistinguishable by name.[^managed-sparse][^managed-table]
+Six Rust cases exercise keys up to the largest `u32`, reverse the claim
+order on that key and check the retained requests and filtered errors.[^managed-sparse-fixture]
 
 The in-memory registry retains failures across shutdown observations.
 Dropping a waiter leaves registered tasks running. Only confirmed expiry
@@ -840,6 +951,19 @@ walk has the same observable effect as one batch submission. Recheck
 this equivalence if a reader can see a partial walk, a publication can
 interleave with it or a panic can interrupt it.[^environment-registration]
 
+A task can lose its guard while the caller still holds the registry lock.
+The activity count can briefly reach zero before the next registration.
+The batch equivalence includes such losses at the end of a complete
+walk. A zero sampled partway through cannot certify completion.[^cleanup-walk]
+
+If the task disappears before publishing its result, the registry keeps
+an awaiting receipt. That issue reveals neither a live guard nor a
+child start. The missing callback cannot return the command for retry.
+A deferred peer can still retry if supervisor evidence survives.[^cleanup-notification]
+Private Rust tests interrupt a task before launch or after reap and also
+submit to a stopped runtime. Loss of output evidence after reap prevents
+a further grant for either worker.[^cleanup-orphan-fixture]
+
 Each submission keeps the hook and environment ID, clears the worker's
 start gate and supplies a fresh cancellation token and shutdown deadline.
 Expiry at entry precedes argument validation. After successful setup a
@@ -862,12 +986,30 @@ only finitely often. The model admits endless polling and repeated
 expiry as independent ways to prevent settlement. It makes no timing
 guarantee for the OS or the hooks.[^environment-liveness]
 
-After the initial drain, a path to settlement exists exactly when both
-supervisor confirmations remain intact or no command needs submission.
+In the ordinary retry model after the initial drain, settlement is
+reachable exactly when both supervisor confirmations remain intact
+or no command needs submission.
 That path assumes sufficient time and successful execution of the
 remaining hooks. Every published failure persists on every path.
 A path to an empty issue list also requires that no failure has been
 published. Workspace removal still needs its own evidence.[^environment-reachability]
+
+With callback loss, exhausting the work can still leave an awaiting
+receipt. Clearing all waiting entries also requires that no callback
+has been lost.[^cleanup-recovery] Along an infinite history the ordered
+issue list eventually becomes constant exactly when pre-spawn cutoffs
+eventually stop. This compares the list at every transition. Repeated
+snapshots can miss every cutoff and still look identical.[^cleanup-convergence]
+
+Once dispatch has stopped, reaching backend close at zero activity
+with time remaining fixes the issue list and rules out new destroy
+launches. This relies on a complete walk when authorized, a shared
+deadline and ordered clock reads. A cutoff consumes the remaining
+close budget. Permanent loss of supervisor evidence can leave a deferred
+entry that can never run.[^cleanup-stability][^cleanup-close] Dropping the shutdown
+waiter can release ownership while the blocking job keeps its close
+permit. Quint checks a counterexample with separate deadlines. A Rust
+fixture holds the job across a second owner's timeout.[^cleanup-close-model][^cleanup-close-fixture]
 
 The shell lists outstanding causes in worker order. Each handle occurs
 at most once if the assigned names are distinct. Until the first write
@@ -924,6 +1066,26 @@ destroy failures on two workers.[^environment-replay]
 [^managed-scoring]: [Resource limits and the summary of delivered results](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentScoring.lean).
 [^managed-reuse]: [Per-worker reservation histories](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentReuse.lean).
 [^managed-drain]: [Supervisor loads and the first funded disposal batch](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDrain.lean).
+[^managed-routing]: [Which registered requests reach a managed slot](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRouting.lean).
+[^managed-dispatch]: [Dispatch ownership and ordered registration](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDispatch.lean).
+[^managed-serial]: [Sequential histories for competing reservations](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSerialization.lean).
+[^managed-binding]: [Retained and refreshed request fields](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentBinding.lean).
+[^managed-interruption]: [Loss of an owned lifecycle before publication](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentInterruption.lean).
+[^managed-sticky]: [Bounds after supervisor failure](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSticky.lean).
+[^managed-sparse]: [Worker key order and sufficient bounds](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparse.lean).
+[^managed-table]: [From the issuing ticket to the final pool and report](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparseHandoff.lean).
+[^managed-competing]: [Competing reservation schedules](../../../../formal/quint/environment_contention.qnt).
+[^managed-race-fixture]: [Replay at hook and test barriers](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention.rs).
+[^managed-sparse-fixture]: [Real hook and destroy outcomes on sparse workers](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/sparse.rs).
+[^cleanup-notification]: [Retry rights and outstanding receipts](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphan.lean).
+[^cleanup-recovery]: [Settlement with lost callbacks](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanSettlement.lean).
+[^cleanup-walk]: [Task loss during the registration walk](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanRegistration.lean).
+[^cleanup-convergence]: [Stable reports and sparse sampling](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanLiveness.lean).
+[^cleanup-orphan-fixture]: [Stopped host and lost publication tests](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan.rs).
+[^cleanup-stability]: [Conditions for permanently fixed issues](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphanStability.lean).
+[^cleanup-close]: [One deadline for cleanup and backend close](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentBackendClose.lean).
+[^cleanup-close-model]: [Close permit and shutdown owner interleavings](../../../../formal/quint/environment_backend.qnt).
+[^cleanup-close-fixture]: [Close across a shutdown owner handoff](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/orphan/backend.rs).
 [^managed-lease-fixture]: [Admission and shutdown barriers with a real baseline](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/admission.rs).
 [^managed-simulation]: [Worker admission, resource limits and disposal](../../../../formal/quint/managed_environment.qnt).
 [^environment-registration]: [Registration under the registry mutex](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentRegistration.lean).
