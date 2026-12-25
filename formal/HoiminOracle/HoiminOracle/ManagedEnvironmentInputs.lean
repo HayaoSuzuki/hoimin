@@ -167,4 +167,30 @@ theorem run_append (seen xs ys : Records) :
     · apply ih
     · rfl
 
+-- An accepted plan supplies the reference set. A second run over any
+-- interleaving of aliases must both succeed and return the same map.
+theorem matches_iff {plan saved : Records} (bound : run [] plan = .ok saved)
+    (reads : Records) :
+    (run [] reads).toOption = some saved ↔ ∀ z, z ∈ reads ↔ z ∈ plan := by
+  constructor
+  · intro h
+    cases r : run [] reads with
+    | error e => simp [r, Except.toOption] at h
+    | ok out =>
+      simp [r, Except.toOption] at h
+      exact (canonical r bound).mp h
+  · intro same
+    have ok := (success_iff plan).mp ⟨saved, bound⟩
+    have agree : Agrees reads := fun x hx y hy =>
+      ok x ((same x).mp hx) y ((same y).mp hy)
+    obtain ⟨out, r⟩ := (success_iff reads).mpr agree
+    rw [r, (canonical r bound).mpr same]
+    rfl
+
+theorem first_conflict {seen xs : Records} {path : String}
+    (failed : run seen xs = .error path) (later : Records) :
+    run seen (xs ++ later) = .error path := by
+  rw [run_append, failed]
+  rfl
+
 end HoiminOracle.ManagedEnvironment.Inputs

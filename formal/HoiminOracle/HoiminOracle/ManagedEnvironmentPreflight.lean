@@ -86,6 +86,45 @@ theorem first_iff {b : Binding} {xs : Records} (verified : ReadProject)
       decide_eq_true_eq] at h <;>
     simp [Admission.reservation_iff] <;> grind
 
+-- The resolver parses the project first and binds those bytes last.
+-- A successful re-read supplies both its own project digest and the map.
+def reread (name digest : String) (xs : Records) : ReadProject := fun n =>
+  if n = name then
+    (Inputs.run [] (xs ++ [project digest])).toOption.map (digest, ·)
+  else none
+
+theorem reread_iff {b : Binding} {xs : Records} (digest : String) (reads : Records)
+    (bound : Inputs.run [] (xs ++ [project b.project]) = .ok b.inputs) :
+    reread b.name digest reads b.name = some (b.project, b.inputs) ↔
+      ∀ z, z ∈ reads ++ [project digest] ↔ z ∈ xs ++ [project b.project] := by
+  have m := matches_iff bound (reads ++ [project digest])
+  constructor
+  · intro h
+    apply m.mp
+    simpa [reread] using congrArg (Option.map Prod.snd) h
+  · intro same
+    have observed := (same (project digest)).mp (by simp)
+    have ok := (success_iff _).mp ⟨_, bound⟩
+    have eq : digest = b.project := congrArg Prod.snd
+      (ok _ observed (project b.project) (by simp) rfl)
+    unfold reread
+    rw [if_pos rfl, m.mpr same, Option.map_some, eq]
+
+-- The selector has resolved at each read. Alias order and multiplicity
+-- may differ across planning, verification and live validation.
+theorem first_from_observations {b : Binding} {xs : Records}
+    (verifyDigest liveDigest : String) (verification live : Records) (parsed : Option String)
+    (s : Snapshot) (publication originals : Option Contents) (sealed : Bool)
+    (bound : Inputs.run [] (xs ++ [project b.project]) = .ok b.inputs) :
+    (first b (reread b.name verifyDigest verification) parsed
+      (Inputs.run [] (live ++ [project liveDigest])).toOption s publication originals sealed).isSome ↔
+      (∀ z, z ∈ verification ++ [project verifyDigest] ↔ z ∈ xs ++ [project b.project]) ∧
+      parsed = some b.project ∧
+      (∀ z, z ∈ live ++ [project liveDigest] ↔ z ∈ xs ++ [project b.project]) ∧
+      Valid b.inputs s ∧ publication = some s.toContents ∧ originals = some s.toContents ∧
+        sealed = false := by
+  rw [first_iff _ _ _ _ _ _ _ bound, reread_iff _ _ bound, matches_iff bound]
+
 -- In particular, restoring the live file cannot erase an observed
 -- mismatch in the workspace that will be used to launch the worker.
 theorem stale_copy {prepared : Records} {s : Snapshot} {x y : Record}
