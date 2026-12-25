@@ -28,6 +28,20 @@ module environment_contention_test {
 
   action own = submit(0).then(poll(0)).then(claim(0))
   action detachedOwner = own.then(leave(0)).expect(detached and s.active == 1 and Safety)
+  // Mix an owner, a queued call, an unpolled request and a peer that
+  // has already published. Six operations suffice to clear four guards.
+  action mixed = own.then(submit(1)).then(poll(1)).then(submit(2))
+    .then(submit(3)).then(poll(3)).then(claim(3)).then(publish(3, true)).then(seal)
+  run quietTest = init.then(mixed).expect(toQuiet == 6 and s.active == 4 and Safety)
+    .then(leave(2)).then(claim(1)).expect(toQuiet == 4 and job(1).reply == Unavailable)
+    .then(publish(0, false)).then(release(0)).then(release(1))
+    .expect(toQuiet == 1 and s.active == 1 and Safety)
+    .then(release(3)).expect(toQuiet == 0 and s.active == 0 and not(settled) and Safety)
+    .then(leave(3)).then(leave(1)).then(leave(0)).expect(settled and done)
+  run delayedPollTest = init.then(submit(0)).then(seal).expect(toQuiet == 1)
+    .then(poll(0)).expect(toQuiet == 2).then(claim(0)).then(release(0))
+    .expect(toQuiet == 0 and job(0).waiting and Safety)
+
   run detachedTest = init.then(detachedOwner).then(publish(0, true)).then(release(0))
     .expect(s.active == 0 and Safety).then(release(0).fail())
   run doubleDropTest = init.then(detachedOwner).then(leave(0).fail())

@@ -437,5 +437,6 @@ import HoiminOracle.EnvironmentRetryBounds
 import HoiminOracle.ManagedEnvironmentBound
 import HoiminOracle.ManagedEnvironmentSampling
 import HoiminOracle.ManagedEnvironmentDispatch
+import HoiminOracle.ManagedEnvironmentQuiescence
 import HoiminOracle.EnvironmentLiveness
 import HoiminOracle.EnvironmentReachability

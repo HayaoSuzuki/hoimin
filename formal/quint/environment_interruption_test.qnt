@@ -47,9 +47,9 @@ module environment_interruption_test {
   action own = all { C::submit(0), keep }.then(all { C::poll(0), keep })
     .then(all { C::claim(0), keep })
   val sampled = C::s.sealed and quiet and C::s.slot.get(0) != C::Unused
-  run ownerLostBetweenLoadsTest = observeInit.then(own).then(take)
+  run ownerLostBetweenLoadsTest = observeInit.then(own).then(take).expect(C::toQuiet == 2)
     .then(all { interrupt(0), quiet' = quiet })
-    .expect(not(sampled) and authorized(0, true, true) and Safety)
+    .expect(not(sampled) and C::toQuiet == 0 and authorized(0, true, true) and Safety)
   run lateRegistrationTest = observeInit.then(own).then(all { C::publish(0, true), keep })
     .then(all { C::release(0), keep }).then(all { C::leave(0), keep }).then(take)
     // Negative control. This insertion violates the stopped-dispatch premise.

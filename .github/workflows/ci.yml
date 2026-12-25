@@ -1260,6 +1260,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentBound
             HoiminOracle.ManagedEnvironmentSampling
             HoiminOracle.ManagedEnvironmentDispatch
+            HoiminOracle.ManagedEnvironmentQuiescence
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF

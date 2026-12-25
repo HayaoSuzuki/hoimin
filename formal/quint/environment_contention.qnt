@@ -96,6 +96,12 @@ module environment_contention {
     if (t.phase == Discarded) 4 else if (t.reply == Unstarted) 2
     else if (t.reply == Unavailable) 1 else 0
 
+  // Ordinary work to zero guards after sealing, allowing an unpolled
+  // future to be dropped. Unread results do not keep guards alive.
+  pure def due(t: Ticket): int =
+    if (Set(Queued, Holding).contains(t.phase)) 2
+    else if (Set(Submitted, Returning).contains(t.phase)) 1 else 0
+  val toQuiet = tickets.fold(0, (n, i) => n + due(job(i)))
   val limit = 6 * tickets.size() + 1
   val settled = s.sealed and tickets.forall(i =>
     Set(Finished, Discarded).contains(job(i).phase) and not(job(i).waiting))
@@ -105,6 +111,8 @@ module environment_contention {
   def accounted(losses: int): bool = {
     val units = tickets.fold(0, (n, i) => n + remaining(job(i)) + skipped(job(i)))
     all {
+      s.active <= toQuiet and toQuiet <= 2 * s.active,
+      settled implies toQuiet == 0,
       s.index + losses + units + (if (s.sealed) 0 else 1) == limit,
       (s.index == limit) iff (complete and losses == 0)
     }
