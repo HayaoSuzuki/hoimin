@@ -1233,12 +1233,14 @@ jobs:
             HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
             HoiminOracle.DatabaseIsolationITF
+            HoiminOracle.DatabaseIsolationReport
             HoiminOracle.ManagedSelectionITF
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentCleanupEvidence
             HoiminOracle.ManagedEnvironmentCompletion
             HoiminOracle.ManagedEnvironmentScoring
+            HoiminOracle.ManagedEnvironmentOutcomes
             HoiminOracle.ManagedEnvironmentReuse
             HoiminOracle.ManagedEnvironmentContention
             HoiminOracle.ManagedEnvironmentOrder

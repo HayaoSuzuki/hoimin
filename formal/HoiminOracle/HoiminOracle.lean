@@ -401,6 +401,7 @@ import HoiminOracle.MetricsValidationModel
 import HoiminOracle.DatabaseIsolationModel
 import HoiminOracle.DatabaseIsolationSession
 import HoiminOracle.DatabaseIsolationITF
+import HoiminOracle.DatabaseIsolationReport
 import HoiminOracle.ManagedEnvironmentModel
 import HoiminOracle.ManagedEnvironmentInputs
 import HoiminOracle.ManagedEnvironmentAdmission
@@ -414,6 +415,7 @@ import HoiminOracle.EnvironmentDisposalModel
 import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.ManagedEnvironmentCompletion
 import HoiminOracle.ManagedEnvironmentScoring
+import HoiminOracle.ManagedEnvironmentOutcomes
 import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.ManagedEnvironmentContention
 import HoiminOracle.ManagedEnvironmentOrder
