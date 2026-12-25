@@ -307,6 +307,7 @@ enum RunPreparationCheckpoint {
     AfterSnapshot,
     AfterInputs,
     AfterRoots,
+    AfterOriginals,
 }
 
 #[derive(Clone, Debug)]
@@ -4646,6 +4647,12 @@ async fn run_loop_context(
             let accepted_mutant = matches!(&event, RunEvent::MutantFinished(_));
             let targets_resolved = matches!(&event, RunEvent::TargetsResolved(_));
             let preflight_completed = matches!(&event, RunEvent::PreflightCompleted(_));
+            #[cfg(test)]
+            if matches!(&event, RunEvent::OriginalsVerified(v)
+                if v.checkpoint == hoimin_core::IntegrityCheckpoint::PostMaterialization)
+            {
+                control.preparation_checkpoint(RunPreparationCheckpoint::AfterOriginals);
+            }
             let cleanup_finished = matches!(&event, RunEvent::CleanupFinished(_));
             event = context.environment_report.cleanup_event(event);
             #[cfg(test)]
@@ -5873,6 +5880,7 @@ mod tests {
     pub(super) mod effect_queue;
     mod fingerprint_preflight_oracle;
     pub(super) mod recovery_scheduler;
+    mod selection_trace;
     mod session_artifacts_oracle;
     pub(super) mod shell_drain;
     mod shutdown_window;
