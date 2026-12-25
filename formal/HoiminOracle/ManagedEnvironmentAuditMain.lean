@@ -1,6 +1,7 @@
 import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
 import HoiminOracle.ManagedEnvironmentContentionITF
+import HoiminOracle.ManagedEnvironmentBinding
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.ManagedEnvironmentDrain
@@ -384,6 +385,86 @@ def sensitivity : Bool :=
 
 end Reservation
 
+namespace BindingCases
+
+open Contention (Command)
+open HoiminOracle.EnvironmentDisposal.CleanupAdmission (Request refresh classify)
+
+-- Register in one fixed order. Poll one at a time so that the first
+-- successful reservation, including a mutant, need not be ticket zero.
+abbrev Ticket := Fin 3
+def ids := List.finRange 3
+def orders := ids.flatMap fun i => (ids.erase i).flatMap fun j =>
+  ((ids.erase i).erase j).map fun l => [i, j, l]
+
+def context (i : Ticket) : Binding.Context :=
+  ⟨81 + i.val, s!"worker-{i.val}", s!"run-{i.val}",
+    if i == 0 then none else some s!"mutant-{i.val}", (256 + i.val) * 1024 * 1024, 8 + i.val⟩
+
+def script (order : List Ticket) : List (Command 3) :=
+  ids.map (fun i => .act i .submit) ++ (order.flatMap fun i =>
+    [.act i .poll, .act i .claim, .act i (.publish true), .act i .release, .act i .leave]) ++ [.close]
+
+def inherited : Binding.Env
+  | .other "HOIMIN_RUN_ID_EXTRA" => some "preserved"
+  | _ => some "stale"
+
+def receipt (name phase : String) (h : Binding.Hook) : Option Json := do
+  let v := Binding.install inherited h.payload (some h.handle)
+  guard (v (.canonical .handle) == some name)
+  guard ([Binding.Field.worker, .runId, .mutant, .handle].all fun f =>
+    (v (.variant f "mixed")).isNone)
+  return Json.mkObj [("phase", toJson phase), ("cwd", toJson h.payload.cwd),
+    ("worker", toJson (v (.canonical .worker))), ("run", toJson (v (.canonical .runId))),
+    ("mutant", toJson (v (.canonical .mutant))), ("extra", toJson (v (.other "HOIMIN_RUN_ID_EXTRA")))]
+
+def row (order : List Ticket) : Option Json := do
+  let cmds := script order
+  let worker := fun (_ : Ticket) => 0
+  let last ← Contention.run worker {} cmds
+  guard (last.sealed && last.slots 0 == .dirty && Contention.claims worker 0 {} cmds == order)
+  let first ← order.head?
+  let draw := fun i : Ticket => s!"lease-{i.val}"
+  let saved ← Binding.saved worker "project" context draw 0 cmds
+  guard (saved.handle == draw first && saved.payload == Binding.prepare "project" (context first) true)
+  let pairs ← order.mapM fun i => do
+    let hook := if i == first then saved else Binding.reset saved "project" (context i)
+    let phase := if i == first then "create" else "reset"
+    let before ← receipt saved.handle phase hook
+    let test ← receipt saved.handle "test" ⟨Binding.prepare "project" (context i) false, hook.handle⟩
+    return [before, test]
+  -- Closed token and gate from the original request. Cross one cutoff
+  -- at entry and fund a second attempt while the original is expired.
+  let original : Request Binding.Hook := ⟨saved, ⟨1, 1⟩, 1⟩
+  let late := refresh original 2
+  let retry := refresh late 4
+  let clock := fun _ => 3
+  guard (classify original clock true true == .reject && classify late clock true true == .defer &&
+    classify retry clock true true == .launch)
+  let p := late.payload.payload
+  let destroy ← receipt saved.handle "destroy" retry.payload
+  let pending := Json.mkObj [("effect", toJson p.effect), ("memory", toJson p.memory),
+    ("processes", toJson p.processes)]
+  return Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+    ("order", toJson (order.map Fin.val)), ("pending", pending),
+    ("calls", toJson (pairs.flatten ++ [destroy]))]
+
+def rows := orders.filterMap row
+def corpus := String.join (rows.map fun r => r.compress ++ "\n")
+
+def sensitivity : Bool :=
+  rows.length == 6 && orders.eraseDups.length == 6 &&
+  (row [0, 1, 1]).isNone && (row [1, 2, 0] != row [0, 2, 1]) &&
+  ids.all fun i =>
+    let p := Binding.prepare "project" (context i) true
+    let h : Binding.Hook := ⟨p, "first"⟩
+    (receipt "second" "reset" h).isNone &&
+    (Binding.identity (Binding.bind inherited "first") p (.canonical .handle)).isNone &&
+    (ids.erase i).all fun j =>
+      receipt "first" "destroy" h != receipt "first" "destroy" (Binding.reset h "project" (context j))
+
+end BindingCases
+
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
   if !sensitivity || !SelectionCases.sensitivity then return 1
@@ -396,6 +477,9 @@ def main (args : List String) : IO UInt32 := do
   | ["--output-selection", path] => IO.FS.writeFile path SelectionCases.corpus *> pure 0
   | ["--check-selection", path] =>
     if (← IO.FS.readFile path) == SelectionCases.corpus then return 0 else return 1
+  | ["--output-binding", path] => IO.FS.writeFile path BindingCases.corpus *> pure 0
+  | ["--check-binding", path] =>
+    if (← IO.FS.readFile path) == BindingCases.corpus then return 0 else return 1
   | ["--output-admission", path] => IO.FS.writeFile path Reservation.corpus *> pure 0
   | ["--check-admission", path] =>
     if (← IO.FS.readFile path) == Reservation.corpus then return 0 else return 1
@@ -404,6 +488,6 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
     return if Pool.ITF.sensitivity && Contention.ITF.sensitivity &&
-        Reservation.sensitivity && ManagedSelection.ITF.sensitivity
+        BindingCases.sensitivity && Reservation.sensitivity && ManagedSelection.ITF.sensitivity
       then 0 else 1
   | _ => return 2

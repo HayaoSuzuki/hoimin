@@ -39,4 +39,48 @@ module environment_contention_test {
   run staleReleaseTest = init.then(7.reps(_ => gapStep))
     .then(update(0, job(0).with("phase", Finished), -1, Dirty)).expect(not(Safety))
   run earlyReleaseTest = init.then(5.reps(_ => releaseOnDropStep)).expect(not(Safety))
+
+  // A ticket also stands for its distinct effect, run, root and limits.
+  // The first claimant supplies the handle and destroy request. Record
+  // the current hook separately so stale resets cannot pass by accident.
+  type Hook = { handle: int, source: int }
+  pure val absent = { handle: -1, source: -1 }
+  var saved: int -> Hook
+  var hook: Hook
+  action bindingInit = all { init, saved' = workers.mapBy(_ => absent), hook' = absent }
+  action keep = all { saved' = saved, hook' = hook }
+  action prepare(i: int, overwrite: bool): bool = all {
+    claim(i),
+    val w = worker(i)
+    val slot = s.slot.get(w)
+    val owner = if (slot == Unused) i else saved.get(w).handle
+    val current = { handle: owner, source: i }
+    if (s.sealed or not(Set(Unused, Dirty).contains(slot))) all { saved' = saved, hook' = absent }
+    else all {
+      saved' = if (slot == Unused or overwrite) saved.set(w, current) else saved,
+      hook' = current
+    }
+  }
+  action register(i: int): bool = all { submit(i), keep }
+  action start(i: int): bool = all { poll(i), keep }
+  action finish(i: int): bool = all { publish(i, true), keep }
+    .then(all { release(i), keep }).then(all { leave(i), keep })
+  action secondWins = register(0).then(register(1)).then(register(2)).then(start(1))
+    .then(prepare(1, false)).expect(hook == { handle: 1, source: 1 } and Safety)
+    .then(finish(1)).then(start(0))
+  val original = saved.get(0) == { handle: 1, source: 1 }
+  run bindingTest = bindingInit.then(secondWins).then(prepare(0, false))
+    .expect(original and hook == { handle: 1, source: 0 } and Safety)
+    .then(finish(0)).then(start(2)).then(prepare(2, false))
+    .expect(original and hook == { handle: 1, source: 2 } and Safety)
+    .then(finish(2)).then(all { seal, keep }).expect(original and done)
+  run overwriteTest = bindingInit.then(secondWins).then(prepare(0, true))
+    .expect(not(original) and hook == { handle: 1, source: 0 } and Safety)
+  run refusalTest = bindingInit.then(secondWins).then(prepare(0, false))
+    .then(start(2)).then(prepare(2, false))
+    .expect(original and job(2).reply == Unavailable and hook == absent and Safety)
+    .then(register(3)).then(start(3)).then(prepare(3, false))
+    .expect(overlap and original and saved.get(1) == { handle: 3, source: 3 } and Safety)
+  run sealedBindingTest = bindingInit.then(register(0)).then(start(0)).then(all { seal, keep })
+    .then(prepare(0, false)).expect(hook == absent and saved.get(0) == absent and Safety)
 }
