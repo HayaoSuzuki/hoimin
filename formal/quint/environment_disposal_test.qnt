@@ -41,6 +41,26 @@ module environment_disposal_test {
   run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
 
   action start = begin.then(drain).then(reap).then(register(false))
+  pure val stale = {worker: 0, valid: true, cancelled: true, closed: true, deadline: 0}
+  pure val firstHook = refresh(stale, 2)
+  pure val retryHook = refresh(firstHook.with("cancelled", true), 4)
+  run freshAdmissionTest = init.then(start).then(leave).then(admitHook(firstHook, 1, 2, true))
+    .expect(pending and s.cutoffs == 1 and Safety)
+    .then(rejectBeforeSpawn(1)).then(begin).then(register(false))
+    .then(admitHook(retryHook, 3, 3, true)).then(finish(0, Removed))
+    .expect(s.grants == 2 and s.slots.get(0).launches == 1 and localWork == 0 and Safety)
+  run validationOrderTest = init.then(start)
+    .then(admitHook(firstHook.with("valid", false), 2, 2, false))
+    .then(admitHook(firstHook.with("worker", 1).with("valid", false), 1, 2, false))
+    .expect(issues == Set((0, Owed), (1, Rejected)) and Safety)
+  run staleInputsTest = init.expect(all {
+    decision(retryHook, 3, 3, true) == Running,
+    decision(retryHook.with("cancelled", true), 3, 3, true) == Rejected,
+    decision(retryHook.with("closed", true), 3, 3, true) == Rejected,
+    decision(firstHook, 3, 3, true) == Owed,
+    decision(retryHook, 3, 3, false) == Rejected
+  })
+
   run noRetryAfterReapLossTest = init.then(10.reps(_ => reapLossStep))
     .expect(blockedRetry and s.lostReap and Safety).then(register(false).fail())
   run noRetryAfterOutputLossTest = init.then(10.reps(_ => outputLossStep))

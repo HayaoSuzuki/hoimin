@@ -1,4 +1,5 @@
 import HoiminOracle.EnvironmentDisposalITF
+import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentHandoff
 import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
@@ -146,6 +147,46 @@ private def blockedCutoff (name : String) (loss : Retry.Event 2) : Option Json :
 private def lostCases := [blockedCutoff "cutoff_lost_reap" .loseReap,
   blockedCutoff "cutoff_lost_output" .loseOutput]
 
+-- The original worker is stopped, its gate is closed and its deadline
+-- has passed. Pause the first cleanup at entry or after argv validation.
+open CleanupAdmission in
+private def freshAttempt (name : String) (atEntry valid : Bool) : Option Json := do
+  let hook := if valid then termination pass.termination else "empty_argv"
+  let old : Request String := ⟨hook, ⟨1, 1⟩, 0⟩
+  let first := refresh old 2
+  let clock : HoiminOracle.AdmissionReads.Clock := fun p =>
+    if atEntry || p.index ≥ HoiminOracle.AdmissionReads.Point.finalClock.index then 2 else 1
+  let expired := classify first clock valid true
+  let second := refresh { first with signals := ⟨0, 1⟩ } 4
+  let now := fun _ => 3
+  let resumed := classify second now valid true
+  guard (expired == .defer && classify first now valid true == .defer &&
+    resumed == (if valid then .launch else .reject))
+  let i : Fin 1 := 0
+  let before : List (Batch.Command 1) :=
+    [.acquire, .reap, .drain, .submit true, .leave, command i expired, .acquire, .observe]
+  let after := before ++ [.acquire, .submit true, command i resumed] ++
+    (if resumed == .launch then [.finish i pass] else []) ++ [.observe]
+  let again := after ++ [.acquire, .observe]
+  let _ ← Batch.execute {} again
+  let select := Batch.project i
+  return row name [workerRow second.payload (some (before.map select))
+    (after.map select) (again.map select)]
+
+private def freshCases := [freshAttempt "fresh_entry" true true,
+  freshAttempt "fresh_setup" false true, freshAttempt "fresh_invalid" true false]
+
+open CleanupAdmission in
+private def detectsStale : Bool :=
+  let now := fun _ => 3
+  let old : Request Unit := ⟨(), ⟨1, 1⟩, 0⟩
+  let live := refresh old 4
+  classify live now true true == .launch &&
+  classify { live with signals := ⟨1, 0⟩ } now true true == .reject &&
+  classify { live with signals := ⟨0, 1⟩ } now true true == .reject &&
+  classify { live with deadline := old.deadline } now true true == .defer &&
+  classify live now true false == .reject
+
 private def rejectedCutoff :=
   heldCutoff "rejected_cutoff" "empty_argv" fun i => [.reject i]
 
@@ -210,7 +251,7 @@ def schedules : List Json :=
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ sparseReset.toList ++ lostCases.filterMap id ++
+  peerReset.toList ++ sparseReset.toList ++ lostCases.filterMap id ++ freshCases.filterMap id ++
   failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
   (contendedCases ++ handoffCases).filterMap id
 
@@ -410,7 +451,8 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  lostCases.all Option.isSome &&
+  lostCases.all Option.isSome && freshCases.all Option.isSome && detectsStale &&
+  (freshAttempt "invalid_setup" false false).isNone &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
   (resetPair 8 1 1 pass fail).isNone &&
   failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&

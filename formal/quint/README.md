@@ -95,6 +95,11 @@ schedules leave one failed and one deferred command. Further observations
 and a new lock owner cannot restore the missing evidence. The
 [Lean retry proof](../HoiminOracle/HoiminOracle/EnvironmentRetry.lean)
 covers arbitrary continuations, including publication by an admitted peer.
+The `freshAdmissionTest` and `validationOrderTest` schedules exercise
+the two deadline reads around argument validation. A new cleanup grant
+replaces the old token, start gate and deadline. See the
+[admission fixtures](../../docs/development/work/database-isolation/README.md#refreshing-admission-on-each-cleanup-attempt)
+for the corresponding Rust barriers and Lean proof.
 The joint `transferTest` takes a drained `managed_environment` state
 through a cutoff, a rejected peer and a successful retry. Its controls
 reject premature transfer, an unused second worker in the two-ID batch

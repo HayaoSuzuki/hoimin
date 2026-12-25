@@ -67,6 +67,28 @@ module environment_disposal {
     s' = s.with("slots", s.slots.setBy(w, x => x.with("phase", result).with("failed", result != Removed)))
       .with("localSteps", s.localSteps + 1)
   }
+  // A returned hook keeps its payload. Every cleanup submission
+  // replaces the worker's token, external start gate and deadline.
+  type Hook = {worker: int, valid: bool, cancelled: bool, closed: bool, deadline: int}
+  pure def refresh(h: Hook, deadline: int): Hook =
+    h.with("cancelled", false).with("closed", false).with("deadline", deadline)
+  pure def decision(h: Hook, entry: int, last: int, spawned: bool): Phase =
+    if (h.cancelled) Rejected
+    else if (entry >= h.deadline) Owed
+    else if (not(h.valid) or h.closed) Rejected
+    else if (last >= h.deadline) Owed
+    else if (spawned) Running
+    else Rejected
+  action admitHook(h: Hook, entry: int, last: int, spawned: bool): bool = all {
+    entry <= last, workers.contains(h.worker),
+    {
+      val outcome = decision(h, entry, last, spawned)
+      if (outcome == Owed) cutoff(h.worker)
+      else if (outcome == Rejected) rejectBeforeSpawn(h.worker)
+      else launch(h.worker)
+    }
+  }
+
   action observe(forget: bool): bool = all {
     s.owner, not(busy),
     s' = s.with("owner", false).with("batches", 0).with("observed", true)

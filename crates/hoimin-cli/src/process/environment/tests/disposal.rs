@@ -290,6 +290,11 @@ fn reserve_workers(
             .worker_ids
             .map_or_else(|| u32::try_from(index).unwrap(), |ids| ids[index]);
         let test = worker_request(request, index);
+        let test = if case.schedule.starts_with("fresh_") {
+            stopped_worker(test)
+        } else {
+            test
+        };
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
         // reserve snapshots this command. Empty argv fails inside run_owned
@@ -472,6 +477,63 @@ async fn timeout_handoff(
     check_retry(handler, before_spawn.then_some(names[1].as_str())).await
 }
 
+// Start with a cancelled worker. The destroy request retains its payload
+// but must replace all three admission inputs on submission.
+fn stopped_worker(request: ProcessRequest) -> ProcessRequest {
+    let gate = crate::process::ProcessStartGate::new();
+    gate.cancel();
+    request.cancellation.cancel();
+    request
+        .with_start_gate(gate)
+        .with_run_deadline(Instant::now())
+}
+
+async fn fresh_cutoff(handler: &ProcessHandler, at_setup: bool, id: &str) -> ProcessDrainReport {
+    let mut owner = handler.clone();
+    let pause = if at_setup {
+        owner.pause_setup_for_tests()
+    } else {
+        owner.pause_entry_for_tests()
+    };
+    tokio::time::pause();
+    let deadline = Instant::now() + BUDGET;
+    // Drop the waiter while its registered child is paused.
+    tokio::select! {
+        () = pause.entered.notified() => (),
+        report = owner.drain_until(deadline) => panic!("missed cleanup barrier: {report:?}"),
+    }
+    tokio::time::advance(BUDGET).await;
+    pause.release.notify_one();
+    let start = std::time::Instant::now();
+    while handler.active_lifecycles_for_tests() > 0 {
+        assert!(start.elapsed() < BUDGET, "cutoff did not publish");
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(Instant::now(), deadline);
+    tokio::time::resume();
+    {
+        let registry = handler
+            .environments
+            .as_ref()
+            .unwrap()
+            .registry
+            .lock()
+            .unwrap();
+        let lease = &registry.leases[&0];
+        assert_eq!(lease.name, id);
+        let Disposal::Pending(request) = &lease.disposal else {
+            panic!("cutoff failed to return request: {lease:?}");
+        };
+        assert_eq!(request.run_deadline, Some(deadline));
+        assert!(request.start_gate.is_none());
+        assert!(!request.cancellation.is_cancelled());
+        // Inject cancellation of the returned token. It must not
+        // prevent the next owner from using a fresh cleanup budget.
+        request.cancellation.cancel();
+    }
+    handler.drain_for_shutdown(Duration::ZERO).await
+}
+
 async fn run_schedule(
     case: &Case,
     handler: &mut ProcessHandler,
@@ -481,6 +543,9 @@ async fn run_schedule(
 ) -> ProcessDrainReport {
     let first = match case.schedule.as_str() {
         "normal" => None,
+        "fresh_entry" | "fresh_setup" | "fresh_invalid" => {
+            Some(fresh_cutoff(handler, case.schedule == "fresh_setup", &names[0]).await)
+        }
         "handoff_entry" | "handoff_join" => {
             return timeout_handoff(case, handler, root, names).await;
         }
@@ -538,7 +603,9 @@ async fn run_schedule(
         names.sort_by_key(|name| std::cmp::Reverse(starts(root, name)));
     }
     check_first(case, root, names, first.as_ref());
-    if case.schedule == "rejected_cutoff" {
+    if case.schedule.starts_with("fresh_") {
+        check_retry(handler, Some(&names[0])).await
+    } else if case.schedule == "rejected_cutoff" {
         check_retry(handler, Some(&names[1])).await
     } else if case.schedule.starts_with("cutoff_lost_") {
         check_retry(handler, None).await
@@ -818,5 +885,5 @@ async fn shutdown_matches_lean() {
         counts.0 += 1;
     }
     assert_eq!(pairs, [[0, 1], [1, 7]]);
-    assert_eq!(counts, (44, 12, 10));
+    assert_eq!(counts, (47, 12, 10));
 }

@@ -497,7 +497,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 55 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 58 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -576,6 +576,43 @@ a real child exiting zero. The entry barrier detects a repeated attempt
 even if no child would write a receipt. Other supervisor errors remain
 fixture failures. A generic supervisor error alone cannot establish
 whether a child started.
+
+### Refreshing admission on each cleanup attempt
+
+[Cleanup.submit](../../../../crates/hoimin-cli/src/process/mod.rs) replaces
+the cancellation token, removes the worker's start gate and installs
+the current shutdown deadline. The [Lean admission model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentCleanupAdmission.lean)
+keeps the hook payload abstract. It reuses the entry and spawn reads
+from `AdmissionReads`. Replacing the inputs twice has the same effect
+as supplying the last deadline directly.
+
+For a registered ID, `retry_iff` proves that exactly two paths return
+the command. The entry read can reach the deadline, or setup can succeed
+and the final read can reach it. Equality expires the grant. With a
+monotone clock, launch requires successful setup, a final read strictly
+before the deadline and a successful OS spawn. Setup failure between
+the reads consumes the command. This result allows a detached waiter
+and preserves every other ID.
+
+The internal fixtures start with a cancelled worker, a closed gate
+and an expired run deadline. They drop the waiter, advance Tokio time
+to the exact cleanup deadline, inspect the returned request and cancel
+its token before the next grant. These private inputs let the fixture
+distinguish renewing the deadline from reusing the first request.
+
+| Case | Paused before | First report | Funded retry | Total launches |
+| --- | --- | --- | --- | --- |
+| `fresh_entry` | Entry token read | Deferred | Clean | 1 |
+| `fresh_setup` | Resource setup after argv validation | Deferred | Clean | 1 |
+| `fresh_invalid` | Entry token read with empty argv | Deferred | Rejected before spawn | 0 |
+
+The Rust adapter matched all three cases and verified that the final
+observation starts no task. The model-only controls distinguish each
+stale input and a failed spawn. The generator rejects a proposed
+setup pause with empty argv because validation fails before that point.
+The axiom audit of all six admission theorems found only standard Lean
+axioms. OS error classification beyond the exercised cases remains
+an input to the model.
 
 ### Observations during shutdown
 
@@ -668,7 +705,7 @@ Repeated observations and other workers cannot change a terminal result.
 | --- | --- | --- | --- |
 | Distinct worker allocations | Independent slots indexed by ID | The Rust fixture reserves leases and compares the IDs in child receipts and drain reports | internal-fixture |
 | Deadline, waiter loss and missing evidence | Admission, cutoff, drop and observe | Paused registration, child barriers and injected supervisor evidence | internal-fixture |
-| Rejection before spawn | `rejectBeforeSpawn` and a retained `preSpawnFailure` | Both empty-argument schedules matched. Only the deferred ID reached the retry barrier. | internal-fixture |
+| Rejection before spawn | `rejectBeforeSpawn` and a retained `preSpawnFailure` | All three empty-argument schedules matched. Only deferred IDs reached the retry barrier. | internal-fixture |
 | Known loss after launch | `loseReceipt` and a retained `missingReceipt` | The model supplies the prior launch. The public error gives no such guarantee. | model-only |
 | Exit and timeout in either order | Per-ID terminal receipts | Public parallel run with project hooks and CLI diagnostics | strict |
 | Termination and output combinations | Typed receipt projection | Direct classification of process evidence without OS scheduling | internal-fixture |
@@ -701,8 +738,8 @@ erased cause, ignored output, swapped IDs and overwriting a peer.
 These proofs concern the model. The corpus checks selected observations
 of the implementation.
 
-The first 65 rows of the version 2 corpus cover per-ID disposal.
-The Rust adapter matched 44 shutdown schedules and 12 receipt classifications. The schedules preserve the
+The first 68 rows of the version 2 corpus cover per-ID disposal.
+The Rust adapter matched 47 shutdown schedules and 12 receipt classifications. The schedules preserve the
 original 19, add all nine ordered pairs of success, exit 75 and timeout,
 drop a waiter during paired cleanup, expire just one registration
 with and without the original waiter, hold a peer reset through the
@@ -774,6 +811,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build HoiminOracle.EnvironmentRetry
   check_isolation lake build HoiminOracle.EnvironmentRetryBounds
+  check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
@@ -895,7 +933,7 @@ generation and checking each took under 0.25 s. Each command had a 20 s
 and 2 GiB limit. No larger search was required.
 
 The [disposal corpus](#disposal-replay)
-now has 340 rows. The 275 cases beyond the 65 per-ID rows cover the following checks.
+now has 343 rows. The 275 cases beyond the 68 per-ID rows cover the following checks.
 
 | Cases | Premises and observed result |
 | --- | --- |
