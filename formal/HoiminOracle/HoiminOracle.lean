@@ -440,5 +440,6 @@ import HoiminOracle.ManagedEnvironmentDispatch
 import HoiminOracle.ManagedEnvironmentQuiescence
 import HoiminOracle.ManagedEnvironmentRouting
 import HoiminOracle.ManagedEnvironmentRoutingCases
+import HoiminOracle.ManagedEnvironmentSticky
 import HoiminOracle.EnvironmentLiveness
 import HoiminOracle.EnvironmentReachability

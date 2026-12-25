@@ -1263,6 +1263,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentQuiescence
             HoiminOracle.ManagedEnvironmentRouting
             HoiminOracle.ManagedEnvironmentRoutingCases
+            HoiminOracle.ManagedEnvironmentSticky
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentDisposalITF
