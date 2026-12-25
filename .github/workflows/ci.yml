@@ -1249,6 +1249,7 @@ jobs:
             HoiminOracle.ManagedEnvironmentRegistration
             HoiminOracle.ManagedEnvironmentCoverage
             HoiminOracle.ManagedEnvironmentSealed
+            HoiminOracle.ManagedEnvironmentContentionITF
             HoiminOracle.EnvironmentSessionHandoff
             HoiminOracle.EnvironmentProgress
             HoiminOracle.EnvironmentRetryBounds

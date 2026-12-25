@@ -1,5 +1,6 @@
 import HoiminOracle.ManagedSelectionITF
 import HoiminOracle.ManagedEnvironmentITF
+import HoiminOracle.ManagedEnvironmentContentionITF
 import HoiminOracle.ManagedEnvironmentAdmission
 import HoiminOracle.ManagedEnvironmentReuse
 import HoiminOracle.ManagedEnvironmentDrain
@@ -389,6 +390,7 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | ["--check-quint", dir] =>
     if (← Pool.ITF.check dir) != 0 then return 1
+    if (← Contention.ITF.check dir) != 0 then return 1
     ManagedSelection.ITF.check dir
   | ["--output-inputs", path] => IO.FS.writeFile path inputCorpus *> pure 0
   | ["--output-selection", path] => IO.FS.writeFile path SelectionCases.corpus *> pure 0
@@ -401,6 +403,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    return if Pool.ITF.sensitivity && Reservation.sensitivity && ManagedSelection.ITF.sensitivity
+    return if Pool.ITF.sensitivity && Contention.ITF.sensitivity &&
+        Reservation.sensitivity && ManagedSelection.ITF.sensitivity
       then 0 else 1
   | _ => return 2
