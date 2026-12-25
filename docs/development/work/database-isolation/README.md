@@ -104,6 +104,9 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Independent fresh resources | Private cells | Copied database or preallocated files, same IDs and statuses | strict |
 | Interrupted dirty writer | Timeout, reset, next start | One worker, committed row, CLI timeout, next row | strict |
 | Nonzero setup exit | Raw observation | Wrapper exits before testing, JSONL status | strict |
+| Reported results and raw terminations | Distinguish the probe's intended exit from a timeout. A failed baseline and a synthetic result have no mutant exit | Compare run identity, baseline, candidate events, probe exits and recorded terminations | strict |
+| Run summary after teardown | Only delivered results and scheduler closures count. Failed cleanup can change the exit without changing a score | Check every count and the score from the two-candidate fixture, including an absent denominator, timeout, failure and interruption | strict |
+| Scheduler closures and completion order | The logged statuses permute the delivered statuses plus a stated number of unexecuted selections | Prove the score, kill count, total and effect of closures for arbitrary accepted histories, assuming that correspondence | model-only |
 | Explicit selection | Plain, absent or named | Unselected run with invalid TOML, unknown name rejected before provisioning | strict |
 | Replay identity | Project, hook and seed digests | Change each independently, verify rejects all three before dispatch | strict |
 | Managed setup and reuse | Reserve, seed, launch, dirty | Ordered per-ID hook calls and committed rows, serial and parallel | strict |

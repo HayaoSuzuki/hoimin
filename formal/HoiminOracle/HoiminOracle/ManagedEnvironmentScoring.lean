@@ -93,4 +93,50 @@ theorem recorded {n : Nat} {s t : Session.Model} {cs : List Command}
     · intro closed
       simp [contribution, closed, sealed (stays_closed closed one.2.1)]
 
+-- The scheduler closes announced or cancelled candidates separately.
+-- None of the delivered process results generates a synthetic not_run.
+theorem delivered {n : Nat} {s : Session.Model} {cs : List Command} {vs : List Status}
+    (logged : results n s cs = some vs) : Status.notRun ∉ vs := by
+  induction cs generalizing s vs with
+  | nil => simp [results] at logged; subst vs; simp
+  | cons c cs ih =>
+    obtain ⟨t, _, rest⟩ := Option.bind_eq_some_iff.mp logged
+    obtain ⟨tail, accepted, eq⟩ := Option.bind_eq_some_iff.mp rest
+    cases Option.some.inj eq
+    cases c with
+    | worker _ e => cases e <;> simp [ih accepted, contribution, status]
+    | _ => simp [ih accepted, contribution]
+
+-- Keep the emission premise explicit. The number of synthetic closures
+-- comes from the scheduler and need not equal the number of active leases.
+theorem reported {n pending : Nat} {s t : Session.Model} {cs : List Command}
+    {vs rows : List Status} (accepted : Session.run n s cs = some t)
+    (logged : results n s cs = some vs)
+    (emitted : rows.Perm (vs ++ List.replicate pending .notRun)) (flags : RunFlags) :
+    let report := observe rows flags
+    t.kills = s.kills + report.counts.killed ∧ report.counts.notRun = pending ∧
+    total report.counts = vs.length + pending ∧ report.score = exactScore (summarize vs) ∧
+    (0 < pending → report.complete = false) := by
+  obtain ⟨_, resultEq, hits, _⟩ := recorded accepted
+  cases Option.some.inj (resultEq.symm.trans logged)
+  let allRows := vs ++ List.replicate pending Status.notRun
+  have killed : (summarize allRows).killed = (summarize vs).killed := by
+    change countStatus _ .killed = countStatus _ .killed
+    simp [summarize_counts_each_status, allRows, List.count_replicate]
+  have survived : (summarize allRows).survived = (summarize vs).survived := by
+    change countStatus _ .survived = countStatus _ .survived
+    simp [summarize_counts_each_status, allRows, List.count_replicate]
+  have stopped : (summarize allRows).notRun = pending := by
+    change countStatus _ .notRun = pending
+    simp [summarize_counts_each_status, allRows, List.count_eq_zero.mpr (delivered logged)]
+  rw [observation_order_invariant emitted]
+  change t.kills = s.kills + (summarize allRows).killed ∧ _
+  refine ⟨by rw [killed, hits], stopped, ?_, ?_, ?_⟩
+  · simp [observe, summarize_total]
+  · change exactScore (summarize allRows) = _
+    simp [exactScore, MutationScoreExitPolicy.decidable, killed, survived]
+  · intro pos
+    change complete (composePolicy (summarize allRows) flags) = false
+    simp [← Bool.not_eq_true, composed_complete_iff, stopped, Nat.ne_of_gt pos]
+
 end HoiminOracle.ManagedEnvironment.Scoring
