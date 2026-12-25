@@ -216,6 +216,44 @@ fn replay(schedule: &str, launched: bool, interrupted: bool) {
     }
 }
 
+// The stopped runtime accepts the shutdown future through its retained
+// handle, but never polls the spawned cleanup tasks. No waiter is dropped.
+#[test]
+fn stopped_host_during_registration() {
+    let (root, handler, names) = pair();
+    let host = runtime();
+    let handle = host.handle().clone();
+    host.shutdown_background();
+
+    let cut = handle.block_on(handler.drain_for_shutdown(Duration::ZERO));
+    assert_eq!(snapshot(&cut, &names), ["deferred", "deferred"]);
+    assert!(cut.all_reaped && cut.output_drains_joined);
+
+    let first = handle.block_on(handler.drain_for_shutdown(BUDGET));
+    assert_eq!(handler.active_lifecycles_for_tests(), 0);
+    assert!(first.all_reaped && first.output_drains_joined);
+    assert_eq!(
+        snapshot(&first, &names),
+        ["awaiting_receipt", "awaiting_receipt"]
+    );
+    assert_eq!(first.secondary_errors.len(), 1);
+    assert!(first.secondary_errors[0].contains("process resource close task failed"));
+    let pool = handler.environments.as_ref().unwrap();
+    assert!(pool.shutdown_owner.try_lock().is_ok());
+    assert!(handler.backend_close.try_lock().is_ok());
+
+    let live = runtime();
+    for _ in 0..2 {
+        let later = live.block_on(retry(&handler, 0));
+        assert_eq!(later.environment_errors, first.environment_errors);
+        assert!(later.all_reaped && later.output_drains_joined);
+        assert!(later.secondary_errors.is_empty(), "{later:?}");
+    }
+    for id in &names {
+        assert_eq!(starts(root.path(), id), 0);
+    }
+}
+
 #[test]
 fn missing_publication_and_retry() {
     replay("entryLoss", false, true);
