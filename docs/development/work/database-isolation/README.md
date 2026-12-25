@@ -112,6 +112,9 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Destruction failure | Leaked | Nonzero destroy exit after releasing the fixture, incomplete report | strict |
 | Lost drain evidence | Quiescence prerequisite | Injected missing reap or output evidence, no child receipt across drains | internal-fixture |
 | Lost observer | Independent task ownership | Drop waiter before and after child startup, compare successive reports | internal-fixture |
+| Same-worker contention | Claim under the registry lock, publish before releasing the lifecycle | Pause a real hook or test, race a second request, compare effect IDs, receipts and lease states | internal-fixture |
+| Registration order and ownership | A waiting future can leave before or after transfer | Poll in reverse order, detach a winner, keep an old result unread through reset, compare the live count | internal-fixture |
+| Registration coverage of the pool | Each reservation has an active ticket until publication on normal task return | Project histories onto the lifecycle and reuse proofs, including the interval between publication and guard release | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -544,6 +547,61 @@ the original ID in both directories. The fixture checks the ID again
 after reset or refusal and counts the final destroy. The guarded proof
 build took 3.28 s with peak sampled RSS of 754,992 KiB. The six public
 results use only standard Lean axioms.
+
+### Competing reservations and unread results
+
+Register A, then B for the same worker. Poll B first and let it reserve
+the worker. Dropping B's waiter now leaves two live registrations. A
+must receive `environment.unavailable` if it attempts to reserve before
+B publishes the result. Once B publishes a reusable result a new caller
+can reset the same handle. It need not wait for B's guard to drop or its
+caller to collect the result.
+
+The [registry model](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentContention.lean)
+distinguishes these events for any finite number of tickets and any
+assignment to worker numbers. It models ordinary task returns, including
+failed hooks, refused spawns, cancellations and detached waiters. It
+assumes the task publishes its result before releasing its guard once it
+has acquired a lease. An unpolled future can release its guard directly.
+
+- [Reservation order](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentOrder.lean)
+  proves that each worker's successful claims, in order, are exactly the
+  publishing ticket IDs followed by its current holder, if any.
+- [Serialization](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSerialization.lean)
+  recovers the reuse history for every assignment of admission and
+  completion evidence matching those publications. It includes the
+  outstanding create or reset and proves the return/reset alternation.
+- [Registration](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRegistration.lean)
+  maps the same execution onto dispatch tickets. The projection counts
+  outer guards. [Coverage](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentCoverage.lean)
+  derives a distinct ticket for each busy worker and permits additional
+  process, output and destructor evidence.
+- [Sealed histories](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSealed.lean)
+  keep the allocated set fixed even when an owner completes between
+  supervisor loads. With dispatch stopped, the first lifecycle reading
+  still governs the poll. A later clean reading cannot retroactively
+  authorize the batch.
+
+[Quint](../../../../formal/quint/environment_contention.qnt) uses three
+tickets for one worker and a fourth for its peer. Among 5,000 traces,
+552 reached detached ownership, 81 had both workers held, 20 overlapped
+a reset with the previous guard and four started a reset with an unread
+result. All 14 directed checks passed. Releasing a guard on waiter drop
+violated the count at step five. The [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentContentionITF.lean)
+matched eight traces and 172 transitions. It rejected six single-row
+corruptions. The guarded generator build took 5.07 s at 1,337,728 KiB
+peak sampled RSS. The public proofs use only standard Lean axioms.
+
+The [Rust fixture](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention.rs)
+replays all four directed traces twice, at hook and test entry. It maps
+the workers to 0 and 65,537, checks effect IDs and errors, reads real
+child receipts and verifies one destroy per handle across two shutdowns.
+Three schedules use `register_run`. Publication and release can occur in
+the same poll, so these schedules observe their combined effect. The
+fourth uses `Pool::run` and the activity guard inside a test-owned task
+with barriers before claim and after publication. The eight cases passed
+20 repeated runs. These private interleavings do not imply that the CLI
+scheduler submits conflicting tests for a worker.
 
 ### From supervisor registration to the first destroy batch
 
@@ -1229,6 +1287,11 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses plain stale unknown pending released staleCopy emptyClose plainDrift
+  "$q" typecheck environment_contention.qnt
+  "$q" test environment_contention_test.qnt --backend=typescript --seed=1172
+  "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
+    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses detached refused overlap lateRelease unread
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1240,7 +1303,7 @@ repository root. Use the same resource guard as CI for Lean.
     --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
-python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_disposal")]'
+python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify(update=False,simulate_only=True,shard=(i,n)) for i,m in enumerate(MODELS,1) if m.main in ("database_isolation","managed_environment","environment_selection","environment_contention","environment_disposal")]'
 (
   cd formal/HoiminOracle
   check_isolation() {
@@ -1266,6 +1329,9 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring
   check_isolation lake build HoiminOracle.ManagedEnvironmentReuse
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSerialization
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSealed
+  check_isolation lake build HoiminOracle.ManagedEnvironmentContentionITF
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
   check_isolation lake exe generate_environment_disposal -- --check-quint ../quint/traces
