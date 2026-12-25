@@ -174,18 +174,18 @@
 {"admitted":false,"diagnostic":"environment.destroy","mode":"internal-fixture","origin":"mutant","output":"complete","phase":"destroy","result":"unconfirmed:process_limit:true","schema":2,"termination":"process_limit"}
 {"admitted":false,"diagnostic":"environment.destroy","mode":"internal-fixture","origin":"mutant","output":"close_timeout","phase":"destroy","result":"unconfirmed:process_limit:false","schema":2,"termination":"process_limit"}
 {"admitted":false,"diagnostic":"environment.destroy","mode":"internal-fixture","origin":"mutant","output":"failed","phase":"destroy","result":"output_error","schema":2,"termination":"process_limit"}
-{"mode":"internal-fixture","pending":false,"receipt":false,"response":"success","route":"silent","schema":2,"writes":0}
-{"mode":"internal-fixture","pending":true,"receipt":false,"response":"success","route":"outer","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":false,"response":"write_error","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":false,"response":"flush_error","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":false,"response":"dropped","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":false,"response":"unrelated","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":false,"receipt":true,"response":"success","route":"silent","schema":2,"writes":0}
-{"mode":"internal-fixture","pending":true,"receipt":true,"response":"success","route":"inner","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":true,"response":"write_error","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":true,"response":"flush_error","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":true,"response":"dropped","route":"retained","schema":2,"writes":1}
-{"mode":"internal-fixture","pending":true,"receipt":true,"response":"unrelated","route":"retained","schema":2,"writes":1}
+{"mode":"internal-fixture","pending":false,"receipt":false,"response":"success","route":"silent","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn",null],"writes":0}
+{"mode":"internal-fixture","pending":true,"receipt":false,"response":"success","route":"outer","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":false,"response":"write_error","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":false,"response":"flush_error","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":false,"response":"dropped","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":false,"response":"unrelated","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":false,"receipt":true,"response":"success","route":"silent","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn",null],"writes":0}
+{"mode":"internal-fixture","pending":true,"receipt":true,"response":"success","route":"inner","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":true,"response":"write_error","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":true,"response":"flush_error","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":true,"response":"dropped","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
+{"mode":"internal-fixture","pending":true,"receipt":true,"response":"unrelated","route":"retained","schema":2,"snapshots":["environment.destroy: h2 unconfirmed, environment.destroy: h1 unconfirmed","environment.destroy: h1 deferred before spawn","environment.destroy for h1: Exit(75), output Complete"],"writes":1}
 {"cleaned":false,"deferrals":0,"inner":false,"mode":"internal-fixture","outer":false,"schema":2}
 {"cleaned":false,"deferrals":1,"inner":false,"mode":"internal-fixture","outer":true,"schema":2}
 {"cleaned":false,"deferrals":1,"inner":true,"mode":"internal-fixture","outer":false,"schema":2}

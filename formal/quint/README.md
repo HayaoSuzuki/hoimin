@@ -140,7 +140,7 @@ call waits for the lock. `Awaiting` covers registration through publication.
 observation count and the last snapshot. In `handoffStep` two successive
 lock owners time out on the same registration. Only the task's own
 pre-spawn cutoff returns that command to the next batch. Lean replays
-all eight ITF histories. For arbitrary finite pools it proves that
+all ten ITF histories. For arbitrary finite pools it proves that
 competing reads preserve the registry and that every pending receipt
 must settle before the next submission. Keep these checks aligned
 with `Pool.shutdown` and `Pool.submit_pending` in
@@ -151,6 +151,9 @@ exchanged IDs, erased causes and a hook that inherits the first test's
 output policy. The diagnostic tests enumerate two effect IDs, a missing
 reply and both matching and unrelated replies. They reject early release,
 a second attempt after a lost reply and duplicate deferral reasons.
+The [report tests](../../docs/development/work/database-isolation/README.md#from-the-registry-to-the-diagnostic)
+follow the same workers through retry, replace the pending issues
+before dispatch and reject changes to a message awaiting a reply.
 The [finalization cases](../../docs/development/work/database-isolation/README.md#cancellation-and-finalization)
 check that accepted cancellation survives archive and diagnostic failures.
 They also check that library errors remain observable and that an earlier

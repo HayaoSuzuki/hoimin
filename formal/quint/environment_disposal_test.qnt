@@ -295,6 +295,45 @@ module environment_disposal_test {
     .expect(canRemove(workers, workers, false) and not(canRemove(Set(1), workers, false)))
     .expect(collectorSafe(false) and not(collectorSafe(true)))
 
+  // Keep the actual worker/cause pairs across refresh and dispatch.
+  type Snapshot = Set[(int, Phase)]
+  type Report = (Batch, Snapshot)
+  pure def replaceIssues(r: Report, latest: Snapshot, overwrite: bool): Report =
+    if (r._1.effect == 0 or overwrite) (r._1.with("held", latest != Set()), latest)
+    else r
+  pure def acknowledgeReport(r: Report, id: int): Report = {
+    val b = settle(r._1, id, false)
+    (b, if (b.held) r._2 else Set())
+  }
+  pure val waiting = Set((0, Awaiting), (1, Awaiting))
+  pure val deferred = Set((1, Owed))
+  pure val beforeRetry = replaceIssues(({held: true, effect: 0, writes: 0}, waiting), deferred, false)
+  pure def sentReport(latest: Snapshot): Report = {
+    val r = replaceIssues(beforeRetry, latest, false)
+    (send(r._1, 1, false), r._2)
+  }
+  pure def frozenReport(latest: Snapshot, overwrite: bool): bool = {
+    val sent = sentReport(latest)
+    val lost = replaceIssues(acknowledgeReport(sent, 2), Set(), overwrite)
+    val closed = replaceIssues(acknowledgeReport(sent, 1), waiting, overwrite)
+    all {
+      lost == ({held: true, effect: 1, writes: 1}, latest),
+      send(lost._1, 2, false) == lost._1,
+      closed == ({held: false, effect: 1, writes: 1}, Set())
+    }
+  }
+  run refreshToEmptyTest = init.then(start).expect(issues == waiting)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave)
+    .expect(issues == beforeRetry._2)
+    .then(begin).then(register(false)).then(launch(1)).then(finish(1, Removed)).then(observe(false))
+    .expect(sentReport(issues) == ({held: false, effect: 0, writes: 0}, Set()))
+  run refreshToFailureTest = init.then(start).expect(issues == waiting)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave)
+    .expect(issues == beforeRetry._2)
+    .then(begin).then(register(false)).then(launch(1)).then(finish(1, Failed)).then(observe(false))
+    .expect(issues == Set((1, Failed)) and frozenReport(issues, false))
+    .expect(not(frozenReport(issues, true)))
+
   run acknowledgementTest = init
     .expect(deliverySafe(false, false))
     .expect(not(deliverySafe(false, true)))

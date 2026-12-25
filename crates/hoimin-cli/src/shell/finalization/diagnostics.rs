@@ -235,6 +235,39 @@ fn issues() -> Vec<EnvironmentIssue> {
     }]
 }
 
+// Feed the three locked observations before the first write. Worker
+// order is h2, h1. A successful peer disappears from later snapshots.
+fn refreshed_batch(row: &Value) -> EnvironmentReport {
+    let issue = |id: &str, kind| EnvironmentIssue {
+        id: id.to_owned(),
+        kind,
+    };
+    let inputs = [
+        vec![
+            issue("h2", DisposalIssue::AwaitingReceipt),
+            issue("h1", DisposalIssue::AwaitingReceipt),
+        ],
+        vec![issue("h1", DisposalIssue::Deferred)],
+        if row["pending"] == true {
+            issues()
+        } else {
+            vec![]
+        },
+    ];
+    let messages = row["snapshots"].as_array().unwrap();
+    assert_eq!(messages.len(), inputs.len());
+    let mut batch = EnvironmentReport::default();
+    for (snapshot, expected) in inputs.into_iter().zip(messages) {
+        batch.snapshot(snapshot);
+        match &batch {
+            EnvironmentReport::Empty => assert!(expected.is_null(), "{row}"),
+            EnvironmentReport::Pending(text) => assert_eq!(expected, text.as_str(), "{row}"),
+            _ => panic!("snapshot dispatched before begin: {row}"),
+        }
+    }
+    batch
+}
+
 fn diagnostic(id: EffectId, message: &str) -> EmitOutput {
     EmitOutput {
         id,
@@ -252,10 +285,7 @@ fn diagnostic(id: EffectId, message: &str) -> EmitOutput {
 async fn disposal_routing_matches_lean() {
     let mut count = 0;
     for row in cases().filter(|r| r["route"].is_string()) {
-        let mut batch = EnvironmentReport::default();
-        if row["pending"] == true {
-            batch.snapshot(issues());
-        }
+        let mut batch = refreshed_batch(&row);
         let response = row["response"].as_str().unwrap();
         let lost = matches!(response, "unrelated" | "dropped");
         let (entered, ready) = tokio::sync::oneshot::channel();

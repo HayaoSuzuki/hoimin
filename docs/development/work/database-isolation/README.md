@@ -612,7 +612,7 @@ outcome.
 
 | Check | Evidence and boundary | Mode |
 | --- | --- | --- |
-| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 71 tests passed. | model-only |
+| Same owner, repeated attempt | Quint counted 465 traces where a submitted batch settled with a deferred command before the owner left. All 73 tests passed. | model-only |
 | Cross-model replay | The [checker](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalITF.lean) matched 186 transitions across four sampled traces and six 15-step schedules. It checks all fields against 26 possible inputs. Once observation is recorded, leaving an idle pool and observing it again have the same snapshot. | model-only |
 | Held waiter and two commands | `held_cutoff` lets one child exit 75, advances the clock before its peer starts and keeps the original waiter. Its report retains the failure and defers the peer. Two more drains retain both failures, with one launch per ID. | internal-fixture |
 | Public results | The SQLite CLI replay covers ten managed runs and ten paired diagnostics. The private admission barrier and clock are outside that interface. | strict |
@@ -999,6 +999,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentProgress
   check_isolation lake build HoiminOracle.EnvironmentRetry
   check_isolation lake build HoiminOracle.EnvironmentRegistration
+  check_isolation lake build HoiminOracle.EnvironmentReport
   check_isolation lake build HoiminOracle.EnvironmentPoolReplay
   check_isolation lake build HoiminOracle.EnvironmentPoolSettlement
   check_isolation lake build HoiminOracle.EnvironmentSessionHandoff
@@ -1157,11 +1158,45 @@ guaranteed. Other backends can end the entire process tree before the
 output grace expires. The PostgreSQL comparison includes a timeout
 alongside exit 75. It does not inject inherited pipes.
 
+### From the registry to the diagnostic
+
+A worker can be awaiting a receipt at the first observation and absent
+after a successful removal. Keeping the first snapshot would report a
+stale ID. An empty observation after a write starts has the opposite
+risk. Replacing the message then would lose the IDs of an unconfirmed
+write. The output effect ID distinguishes the two cases.
+
+The [report proof](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentReport.lean)
+lists the current issues in worker order. For any finite registry the
+list contains exactly the observed ID and cause pairs. It is empty
+exactly when every slot is clear. Given distinct handle names, no name
+occurs twice and a published failure keeps its cause through any
+accepted batch history. Allocation of distinct names is a premise.
+The guarded proof build took 3.34 s at 694,064 KiB peak sampled RSS.
+The ten public results use only `propext`, `Classical.choice` and
+`Quot.sound`.
+
+Before dispatch, each observation replaces the pending message and an
+empty observation clears it. A send with no pending issues consumes no
+environment write. For any sequence of refreshes, sends and replies,
+at most one environment write can start. Once started, the original
+text survives exactly until a matching acknowledgement. Later refreshes
+cannot reopen the batch. The proof treats the renderer as a parameter.
+
+| Observation | Comparison | Mode |
+| --- | --- | --- |
+| Both workers awaiting, then one deferred, then success or exit 75 | Lean executes the retry history. Quint checks both paths and detects an overwrite after dispatch. | model-only |
+| Three observations on each of 12 delivery routes | The [Rust fixture](../../../../crates/hoimin-cli/src/shell/finalization/diagnostics.rs) feeds typed issues to `snapshot` and checks the text against Lean, including worker order `h2, h1`, then `h1`, then `h1` or no message. | internal-fixture |
+| Lost waiter, unrelated acknowledgement and another snapshot | The fixture checks the retained text, actual write count and final status. An empty snapshot here deliberately challenges the delivery state independent of registry reachability. | internal-fixture |
+
+The fixture renders awaiting, deferred and complete exit failures.
+The public CLI comparison cannot observe the intermediate snapshots.
+
 ### Diagnostic acknowledgement
 
-A workspace receipt can prepare a diagnostic. Only the matching output
-acknowledgement can release its evidence. Once an attempt starts, losing
-the acknowledgement must not cause another destroy diagnostic. The
+A workspace receipt can prepare a diagnostic. Once an attempt starts,
+only the matching output acknowledgement can release its evidence.
+Losing that acknowledgement must not cause another destroy diagnostic. The
 finalization error retains the unconfirmed IDs. Two observations of the
 same quiescence failure contribute one reason to that error.
 

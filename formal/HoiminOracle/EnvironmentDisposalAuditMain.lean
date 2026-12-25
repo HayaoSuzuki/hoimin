@@ -3,6 +3,7 @@ import HoiminOracle.EnvironmentCleanupAdmission
 import HoiminOracle.EnvironmentPoolSettlement
 import HoiminOracle.EnvironmentReachability
 import HoiminOracle.EnvironmentRegistration
+import HoiminOracle.EnvironmentReport
 import HoiminOracle.EnvironmentCleanupEvidence
 import Lean.Data.Json
 
@@ -322,6 +323,40 @@ def routeCases : List (Bool × Bool × Response) :=
     [(false, r, Response.success)] ++
     [Response.success, .writeError, .flushError, .dropped, .unrelated].map fun d => (true, r, d)
 
+-- The fixture observes workers in registry order, deliberately opposite
+-- to lexical name order. Only these three issue classes are rendered.
+private def renderReport (rows : Report.Payload) : String :=
+  String.intercalate ", " (rows.map fun (name, issue) =>
+    match issue with
+    | .deferred => s!"environment.destroy: {name} deferred before spawn"
+    | .awaitingReceipt => s!"environment.destroy: {name} unconfirmed"
+    | .failed code => s!"environment.destroy for {name}: Exit({code}), output Complete"
+    | _ => "unsupported fixture issue")
+
+private def refreshCases (failed : Bool) : Option (List (Option String)) := do
+  let start := HoiminOracle.EnvironmentHandoff.start 2
+  let registered ← Batch.execute start [.submit true]
+  let retry ← Batch.execute registered [.launch 0, .finish 0 pass, .cutoff 1, .leave]
+  let final ← Batch.execute retry [.acquire, .submit true, .launch 1,
+    .finish 1 (if failed then fail else pass), .observe]
+  let names := fun (i : Fin 2) => if i == 0 then "h2" else "h1"
+  let messages := [registered, retry, final].map fun s =>
+    Report.message renderReport (Report.collect names s)
+  guard (messages.map Option.isSome == [true, true, failed])
+  return messages
+
+private def refreshControls : Bool := Id.run do
+  let some [some first, some second, some final] := refreshCases true | return false
+  let some [_, _, none] := refreshCases false | return false
+  let refresh := Report.Signal.refresh
+  let send := fun i => Report.Signal.output (.send i)
+  let ack := fun i => Report.Signal.output (.ack i)
+  let log := [refresh (some first), refresh (some second), refresh (some final),
+    send 1, refresh none, ack 2, send 2]
+  return first != second && second != final && Report.writes none log == 1 &&
+    log.foldl Report.update none == some (.awaiting 1 final) &&
+    (log ++ [ack 1, refresh (some first)]).foldl Report.update none == some .acknowledged
+
 def routeRow (p r : Bool) (d : Response) : Json :=
   let path := match route p r d with
     | .silent => "silent" | .inner => "inner" | .outer => "outer" | .retained => "retained"
@@ -329,10 +364,13 @@ def routeRow (p r : Bool) (d : Response) : Json :=
     | .success => "success" | .writeError => "write_error" | .flushError => "flush_error"
     | .dropped => "dropped" | .unrelated => "unrelated"
   let i := if r then 1 else 2
-  let writes := if p then attempts (.pending "batch") [.send i, reply i d, .send 2] else 0
+  let snapshots := (refreshCases p).getD []
+  let signals := snapshots.map Report.Signal.refresh ++
+    [.output (.send i), .output (reply i d), .output (.send 2)]
+  let writes := Report.writes none signals
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("pending", toJson p), ("receipt", toJson r), ("response", toJson response),
-    ("writes", toJson writes), ("route", toJson path)]
+    ("snapshots", toJson snapshots), ("writes", toJson writes), ("route", toJson path)]
 
 def observations := [false, true].flatMap fun a => [false, true].map fun b => (a,b)
 
@@ -507,7 +545,7 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
-  scanSensitivity && poolReplayControls && lostCases.all Option.isSome &&
+  refreshControls && scanSensitivity && poolReplayControls && lostCases.all Option.isSome &&
   freshCases.all Option.isSome && detectsStale &&
   (freshAttempt "invalid_setup" false false).isNone &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
