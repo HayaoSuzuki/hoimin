@@ -155,13 +155,16 @@ def sensitivity : Bool :=
     if c = .interrupt 3 then some { q with lost := fun w => w == 0 } else none
 
 def check (dir : System.FilePath) : IO UInt32 := do
+  -- Bound.tight includes the one-time seal, even with all four
+  -- tickets targeting the same worker. Reject short active prefixes.
+  let limit := 6 * 4 + 1
   let normal ← trace.check dir "environment_contention" [
     ("reverseStep_0", reverseOrder), ("unreadStep_0", unread),
-    ("retiredStep_0", retired), ("gapStep_0", gapOrder)] 25
+    ("retiredStep_0", retired), ("gapStep_0", gapOrder)] limit (sampleLimit := limit)
   if normal != 0 then return normal
   lossTrace.check dir "environment_interruption" [
     ("emptyQueueStep_0", emptyQueue), ("dirtyQueueStep_0", dirtyQueue),
     ("lostCreateStep_0", lostCreate), ("lostResetStep_0", lostReset),
-    ("lostPeerStep_0", lostPeer)] 19 ["s", "lost"]
+    ("lostPeerStep_0", lostPeer)] 19 ["s", "lost"] limit
 
 end HoiminOracle.ManagedEnvironment.Contention.ITF

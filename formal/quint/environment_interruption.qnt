@@ -30,6 +30,8 @@ module environment_interruption {
   }
   val Safety = all {
     C::consistent(effective),
+    // One interruption replaces both a publication and a release.
+    C::accounted(C::workers.filter(w => lost.get(w)).size()),
     C::workers.forall(w => all {
       lost.get(w) iff (reserved(w) and C::holders(w).size() == 0),
       (effective.get(w) == C::Unused) iff (C::s.slot.get(w) == C::Unused),
@@ -39,6 +41,8 @@ module environment_interruption {
   }
   val unstarted = C::tickets.exists(i => C::job(i).reply == C::Unstarted)
   val interrupted = C::workers.exists(w => lost.get(w))
+  val bothLost = C::workers.forall(w => lost.get(w))
+  val settled = C::settled
   val staleReset = C::workers.exists(w => lost.get(w) and C::s.slot.get(w) == C::Resetting)
   val owed = C::workers.exists(w => lost.get(w) and authorized(w, true, true))
   val blocked = interrupted and C::s.sealed and C::s.active > 0

@@ -51,7 +51,8 @@ def detects (path : List E) (expected : Nat) (breakRow : S → E → S → Optio
     changes.all fun (i, bad) => !(p.replay (rows.set! i bad) path.length).isOk
 
 def check (dir : System.FilePath) (stem : String) (scenarios : List (String × List E))
-    (scenarioLimit : Nat := 24) (variables : List String := ["s"]) : IO UInt32 := do
+    (scenarioLimit : Nat := 24) (variables : List String := ["s"])
+    (sampleLimit : Nat := 24) : IO UInt32 := do
   let files := ["0", "1", "2", "3"] ++ scenarios.map Prod.fst
   let names := files.map fun suffix => s!"{stem}_{suffix}.itf.json"
   for entry in ← dir.readDir do
@@ -68,7 +69,7 @@ def check (dir : System.FilePath) (stem : String) (scenarios : List (String × L
         ("vars", toJson variables), ("states", .arr rows)] do
       throw (IO.userError s!"{file}: bad ITF envelope")
     let required := scenarios.lookup suffix
-    let limit := if required.isSome then scenarioLimit else 24
+    let limit := if required.isSome then scenarioLimit else sampleLimit
     let history ← IO.ofExcept ((p.replay rows limit).mapError fun reason => s!"{file}: {reason}")
     if let some path := required then
       unless history == path do throw (IO.userError s!"{file}: wrong {suffix} history")

@@ -47,6 +47,7 @@ class Model:
     verification_main: str | None = None
     tlc_config: str = "tlc.json"
     apalache_heap_mib: int | None = None
+    sample_steps: int = 24
 
 
 MODELS = (
@@ -3322,6 +3323,7 @@ MODELS = (
         "environment_contention",
         scenarios=("reverseStep", "unreadStep", "retiredStep", "gapStep"),
         scenario_steps=25,
+        sample_steps=6 * 4 + 1,
         simulation_only=True,
         simulation_mutant_step="releaseOnDropStep",
         test_suite=("environment_contention_test.qnt", "environment_contention_test"),
@@ -3338,9 +3340,13 @@ MODELS = (
             "lostPeerStep",
         ),
         scenario_steps=19,
+        sample_steps=6 * 4 + 1,
         simulation_only=True,
         simulation_mutant_step="reuseOnLossStep",
-        test_suite=("environment_interruption_test.qnt", "environment_interruption_test"),
+        test_suite=(
+            "environment_interruption_test.qnt",
+            "environment_interruption_test",
+        ),
     ),
     Model(
         "environment_selection.qnt",
@@ -3598,6 +3604,9 @@ def simulate_model(
     """Use model actions for both random and deliberately scheduled inputs."""
     model = str(FORMAL / specification.source)
     count = 4 if step == "step" else 1
+    steps = (
+        specification.sample_steps if step == "step" else specification.scenario_steps
+    )
     prefix = (
         specification.prefix if step == "step" else f"{specification.prefix}_{step}"
     )
@@ -3611,7 +3620,7 @@ def simulate_model(
                 f"--main={specification.main}",
                 "--invariant=Safety",
                 "--seed=1172",
-                f"--max-steps={24 if step == 'step' else specification.scenario_steps}",
+                f"--max-steps={steps}",
                 f"--max-samples={20 if step == 'step' else 1}",
                 f"--n-traces={count}",
                 f"--step={step}",

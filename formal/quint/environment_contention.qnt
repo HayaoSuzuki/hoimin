@@ -78,7 +78,39 @@ module environment_contention {
     })
   }
 
-  val Safety = consistent(s.slot)
+  // Allow up to six actions per ticket, plus seal. A discarded ticket
+  // omits four actions, a queued cancellation two, a refusal one.
+  pure def remaining(t: Ticket): int = {
+    val leaveCost = if (t.waiting) 1 else 0
+    match t.phase {
+      | Free => 6
+      | Submitted => 5
+      | Queued => 3 + leaveCost
+      | Holding => 2 + leaveCost
+      | Returning => 1 + leaveCost
+      | Finished => leaveCost
+      | Discarded => 0
+    }
+  }
+  pure def skipped(t: Ticket): int =
+    if (t.phase == Discarded) 4 else if (t.reply == Unstarted) 2
+    else if (t.reply == Unavailable) 1 else 0
+
+  val limit = 6 * tickets.size() + 1
+  val settled = s.sealed and tickets.forall(i =>
+    Set(Finished, Discarded).contains(job(i).phase) and not(job(i).waiting))
+  val complete = s.sealed and tickets.forall(i => all {
+    job(i).phase == Finished, not(job(i).waiting), Set(Reusable, Retired).contains(job(i).reply)
+  })
+  def accounted(losses: int): bool = {
+    val units = tickets.fold(0, (n, i) => n + remaining(job(i)) + skipped(job(i)))
+    all {
+      s.index + losses + units + (if (s.sealed) 0 else 1) == limit,
+      (s.index == limit) iff (complete and losses == 0)
+    }
+  }
+
+  val Safety = consistent(s.slot) and accounted(0)
 
   val detached = tickets.exists(i => job(i).phase == Holding and not(job(i).waiting))
   val refused = tickets.exists(i => job(i).reply == Unavailable)

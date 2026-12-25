@@ -20,6 +20,12 @@ module environment_contention_test {
     .then(7.reps(_ => gapStep)).expect(lateRelease and detached and s.active == 2 and Safety)
     .then(11.reps(_ => gapStep)).expect(done and s.slot.get(0) == Quarantined and s.slot.get(1) == Dirty)
 
+  run maximumTest = init.then((limit - 1).reps(_ => gapStep))
+    .expect(not(complete) and Safety).then(gapStep).expect(complete and s.index == limit and Safety)
+    .then(step.fail())
+  run stutterTest = init.then(submit(0)).then(s' = { ...s, index: s.index + 1 })
+    .expect(consistent(s.slot) and not(Safety))
+
   action own = submit(0).then(poll(0)).then(claim(0))
   action detachedOwner = own.then(leave(0)).expect(detached and s.active == 1 and Safety)
   run detachedTest = init.then(detachedOwner).then(publish(0, true)).then(release(0))

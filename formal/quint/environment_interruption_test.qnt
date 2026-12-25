@@ -34,5 +34,7 @@ module environment_interruption_test {
   run reservedTest = init.then(3.reps(_ => lostCreateStep)).then(beforeClaim(0).fail())
   run staleWriterTest = init.then(4.reps(_ => lostCreateStep))
     .then(all { C::publish(0, true), lost' = lost }.fail())
+  run twoLossesTest = init.then(6.reps(_ => lostPeerStep)).then(interrupt(3)).then(interrupt(0))
+    .expect(C::accounted(2) and not(C::accounted(1)) and C::s.active == 0 and Safety)
   run erroneousResetTest = init.then(4.reps(_ => reuseOnLossStep)).expect(not(Safety))
 }
