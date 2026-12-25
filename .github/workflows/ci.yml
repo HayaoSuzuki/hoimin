@@ -1271,6 +1271,7 @@ jobs:
             HoiminOracle.EnvironmentReachability
             HoiminOracle.EnvironmentOrphan
             HoiminOracle.EnvironmentOrphanSettlement
+            HoiminOracle.ManagedEnvironmentSparseHandoff
             HoiminOracle.EnvironmentOrphanStability
             HoiminOracle.EnvironmentOrphanLiveness
             HoiminOracle.EnvironmentBackendClose
