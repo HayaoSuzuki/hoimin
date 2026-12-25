@@ -454,5 +454,6 @@ import HoiminOracle.EnvironmentOrphanStability
 import HoiminOracle.EnvironmentOrphanLiveness
 import HoiminOracle.EnvironmentOrphanRegistration
 import HoiminOracle.EnvironmentBackendClose
+import HoiminOracle.EnvironmentBackendPermit
 import HoiminOracle.EnvironmentOrphanITF
 import HoiminOracle.EnvironmentBackendITF

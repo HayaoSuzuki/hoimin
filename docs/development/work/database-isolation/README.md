@@ -132,6 +132,8 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Cleanup task loss while retaining the handler | The runtime owning a destroy is dropped at a controlled entry or post-reap barrier | Observe the retained issue, guard and child counts, a deferred peer, and subsequent funded drains | internal-fixture |
 | Backend close and cleanup registration | A funded close follows a quiet observation after a complete registry walk or loss of supervisor evidence | Connect the refreshed cutoff, the owner's clock and authorization of any subsequent destroy | model-only |
 | Close still running after a waiter leaves | The close permit can outlive the shutdown owner | Hold a real backend close in a private pool, inspect registrations, pending issues and further close attempts | internal-fixture |
+| Cancellation while close is queued | A cancelled job can keep the permit until its closure is destroyed | Block the only worker thread and compare lock availability, reports and backend calls after cancellation or expiry | internal-fixture |
+| Accounting for the close permit | Submission, cancellation, disposal of the queued job, entry and return are separate events | Compare accepted histories with permit ownership and the retained environment report | model-only |
 | Report stability on infinite retries | A cutoff changes one waiting entry back to deferred, even when a later caller sees the same report | Compare the payload at every transition with sparse observations and distinguish physical settlement from lack of live work | model-only |
 | Sparse worker keys at handoff | The registry enumerates its allocated keys in worker order | Recover exactly one issuing ticket per key, characterize sufficient bounds and relate each reported issue to its original handle | model-only |
 | Multi-worker cleanup ordering | A reset cannot replace the destroy request and a clean receipt drops a row | Compare sparse workers, call order, retained payloads and filtered errors in the real pool | internal-fixture |
@@ -1864,6 +1866,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.EnvironmentOrphanITF
   check_isolation lake build HoiminOracle.EnvironmentCleanupAdmission
   check_isolation lake build HoiminOracle.EnvironmentBackendClose
+  check_isolation lake build HoiminOracle.EnvironmentBackendPermit
   check_isolation lake build HoiminOracle.EnvironmentBackendITF
   check_isolation lake build HoiminOracle.ManagedEnvironmentCompletion
   check_isolation lake build HoiminOracle.ManagedEnvironmentScoring

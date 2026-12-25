@@ -1277,6 +1277,7 @@ jobs:
             HoiminOracle.EnvironmentOrphanLiveness
             HoiminOracle.EnvironmentOrphanRegistration
             HoiminOracle.EnvironmentBackendClose
+            HoiminOracle.EnvironmentBackendPermit
             HoiminOracle.EnvironmentOrphanITF
             HoiminOracle.EnvironmentBackendITF
             HoiminOracle.EnvironmentDisposalITF
