@@ -120,6 +120,10 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Creation ownership and cleanup metadata | The first successful claimant supplies the retained hook request | Vary effect ID, run, limits and command directory across calls on the same private pool, compare the stored request and actual child receipts | internal-fixture |
 | Inherited names and binding order | Remove all variants of reserved keys before binding the current handle | Supply mixed-case names to worker metadata construction, inspect the resulting map and the child environment | internal-fixture |
 | Handle identity | A fresh name is assigned once per acquired worker | Check name preservation and attribution across resets and refreshed cleanup attempts, assume fresh draws are distinct | model-only |
+| Finite histories of competing calls | Account for every ticket action, including skipped work and task loss | Check prefix lengths and the maximal schedule against independent Quint state observations | model-only |
+| Shutdown after dispatch stops | A sealed worker table can reach a quiet observation using existing requests | Project interleaved losses and publications to ordered drain loads and identify the evidence still required | model-only |
+| Task loss and late registration between counter loads | Losing an owner requires a fresh poll. A new submission would violate the stopped-dispatch premise | Inject task loss or deliberately register across the first load in a private handler, observe the actual cleanup registration | internal-fixture |
+| Dispatch and registration identity | Match the ordered insertions of the cancellation gate to submitted tickets by effect ID | Use the shell scheduler audit for both finalization paths, check when publication rules out a late registration | model-only |
 | Hard crash, untracked writer | Project recovery | No injection of a remote leak or unobservable writer | outside model |
 
 The pool in `crates/hoimin-cli/src/process/environment.rs` represents
@@ -589,10 +593,9 @@ has acquired a lease. An unpolled future can release its guard directly.
 
 [Quint](../../../../formal/quint/environment_contention.qnt) uses three
 tickets for one worker and a fourth for its peer. Among 5,000 traces,
-552 reached detached ownership, 81 had both workers held, 20 overlapped
-a reset with the previous guard and four started a reset with an unread
-result. The 14 initial directed checks and four binding checks passed.
-Releasing a guard on waiter drop
+582 reached detached ownership, 85 had both workers held, 26 overlapped
+a reset with the previous guard and five started a reset with an unread
+result. All 22 directed tests passed. Releasing a guard on waiter drop
 violated the count at step five. The [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentContentionITF.lean)
 matched eight traces and 172 transitions. It rejected six single-row
 corruptions. The guarded generator build took 5.07 s at 1,337,728 KiB
@@ -671,10 +674,11 @@ unstarted task contribute no new permission. At most one ticket can
 retire each worker.
 
 The [Quint model](../../../../formal/quint/environment_interruption.qnt)
-passed 11 tests. With interruption permitted immediately after the first
-poll, 21,640 of 25,000 traces contained an unstarted call and 1,262 lost
-a reservation owner. None interrupted a reset. Restricting the fault
-to reservation holders reached seven interrupted resets in 5,000 traces.
+passed 14 tests. With interruption permitted immediately after the first
+poll, 21,640 of 25,000 traces contained an unstarted call, 1,262 lost
+a reservation owner and 31 lost both owners. None interrupted a reset.
+Restricting the fault to reservation holders reached seven interrupted
+resets in 5,000 traces.
 A directed test also covers this path. Returning the handle to the dirty
 state on task loss violated safety. Lean replayed nine traces and 156
 transitions and rejected five corrupted rows. The guarded generator
@@ -692,6 +696,51 @@ All cases passed 12 repetitions. No child was running on the runtime
 that was stopped. This injection exercises task cancellation inside
 the test harness. It makes no claim about a CLI crash, poisoned locks,
 OS child recovery or external writers.
+
+### How long competing calls can remain active
+
+For `k` tickets, at most `6k + 1` operations change the model. Each
+ticket can submit, poll, claim, publish, release and leave. The registry
+can seal once. This counts the request protocol. Process waits, repeated
+shutdown polls and the disposal protocol can still take arbitrarily long.
+
+The [length proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentBound.lean)
+accounts for every prefix. Discarding an unpolled future saves four
+operations, losing a queued task saves two, and a refused claim saves one.
+Losing a reservation owner combines retirement and release. The number
+of workers with a lost owner measures exactly how many such combinations
+occurred. For every worker assignment a serial successful schedule can
+attain the bound. Maximum length requires all results to have been read
+or detached and every request to have published, with no lost owner.
+
+The [quiescence proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentQuiescence.lean)
+distinguishes a terminal exploration from zero activity. An explorer
+with no enabled move has sealed, used all its tickets and cleared every
+waiter. A supervisor can start cleanup with unread results and unused
+tickets, provided dispatch has stopped. The shortest ordinary continuation
+from a sealed pool has the following additive cost.
+
+| Current request | Operations to zero guards |
+| --- | --- |
+| Unpolled | 1 to discard |
+| Queued | 2 to refuse the claim and release |
+| Holding | 2 to publish the outcome and release |
+| Returning | 1 to release |
+| Free, discarded or finished | 0 |
+
+This is between one and two operations per active registration. The
+proof constructs a continuation for arbitrary owner results, even
+after earlier task losses. It rules out shorter ordinary paths. Another
+task loss can skip part of that work. The proof assumes tasks can make
+the chosen moves and makes no prediction about elapsed time or fairness.
+
+Both four-ticket models now sample up to 25 transitions. All 35,000
+sampled histories reached a terminal state. None of the 5,000 ordinary
+samples used all 25 transitions. The directed `gapStep` does, and a
+further move fails. A control that advances only the index passes the
+registry invariant and fails the length check. Another directed run
+reaches zero guards in six moves with one ticket in each active phase,
+before collecting any of the three task results.
 
 ### From supervisor registration to the first destroy batch
 
@@ -734,6 +783,44 @@ only in the baseline case. Quint detects a control that uses the later
 task count for the earlier observation. The guarded proof build took
 2.65 s at 731,504 KiB peak sampled RSS. All seven results use only
 standard Lean axioms.
+
+### Why the order of the loads matters
+
+The [sampling proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSampling.lean)
+allows arbitrary task losses and publications between consecutive loads.
+Once the first lifecycle count is zero it stays zero if no new ticket
+can be submitted. When the last owner disappears just after a positive
+count, only a fresh poll can grant cleanup, even with the same funded
+deadline. Extra tickets can still block the grant through failed process
+or output evidence.
+
+In the opposite direction, seal alone cannot stop a new registration.
+A deliberately late submission just after a zero count can leave cleanup
+registered alongside an unpolled call. Polling that call still yields
+`environment.unavailable`. This is a counterexample to dropping the
+stopped-dispatch premise. The [private handler tests](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention/interruption.rs)
+reproduce both orders, at hook and test entry, and inspect registration
+before releasing the destroy command. All four combinations passed 20
+repetitions and produced one receipt per handle across both final drains.
+
+The [dispatch proof](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentDispatch.lean)
+aligns cancellation-gate insertions and supervisor submissions by ordered
+effect ID. Given matching cumulative logs at both endpoints, a stopped
+gate excludes submissions in all four gaps. Publishing cancellation is
+sufficient. Recording its timestamp still allows an outstanding dispatch
+grant to be spent. A scheduler may also stop without cancellation if it
+has no held grant and offers no further work.
+
+The shell calls `register_run` under the dispatch lock before spawning
+the wrapper. Its [audit](../../../../crates/hoimin-cli/src/shell/tests/shell_drain.rs)
+compares the ordered effect IDs when draining, including registrations
+that were subsequently dropped. Swapping two IDs with the same count
+trips the audit. The [cancellation replay](../../../../crates/hoimin-cli/src/shell/tests/cancellation_gate/pool.rs)
+also checks this sequence at each checkpoint of 902 two-request and 16
+four-request histories. The latter also run with delayed output joins.
+These tests exercise the dispatch boundary separately from the private
+pool injection. The lock and atomic operations remain implementation
+assumptions in Lean.
 
 ### From reservations to disposal
 
@@ -1380,16 +1467,16 @@ repository root. Use the same resource guard as CI for Lean.
   "$q" typecheck environment_contention.qnt
   "$q" test environment_contention_test.qnt --backend=typescript --seed=1172
   "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses detached refused overlap lateRelease unread
+    --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses detached refused overlap lateRelease unread settled complete
   "$q" typecheck environment_interruption.qnt
   "$q" test environment_interruption_test.qnt --backend=typescript --seed=1172
   "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=25000 --invariant=Safety --verbosity=2 \
-    --witnesses unstarted interrupted staleReset owed blocked
+    --max-steps=25 --max-samples=25000 --invariant=Safety --verbosity=2 \
+    --witnesses unstarted interrupted staleReset owed blocked settled bothLost
   "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
-    --step=ownerStep --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
-    --witnesses interrupted staleReset owed blocked
+    --step=ownerStep --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses interrupted staleReset owed blocked settled bothLost
   "$q" typecheck managed_environment.qnt
   "$q" test managed_environment_test.qnt --backend=typescript
   "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
@@ -1433,6 +1520,10 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake build HoiminOracle.ManagedEnvironmentReadback
   check_isolation lake build HoiminOracle.ManagedEnvironmentClaims
   check_isolation lake build HoiminOracle.ManagedEnvironmentBinding
+  check_isolation lake build HoiminOracle.ManagedEnvironmentBound
+  check_isolation lake build HoiminOracle.ManagedEnvironmentSampling
+  check_isolation lake build HoiminOracle.ManagedEnvironmentDispatch
+  check_isolation lake build HoiminOracle.ManagedEnvironmentQuiescence
   check_isolation lake build HoiminOracle.ManagedEnvironmentContentionITF
   check_isolation lake build generate_environment_disposal
   check_isolation lake exe generate_environment_disposal -- --sensitivity
@@ -1455,6 +1546,7 @@ python -c 'from tools.verify_quint import MODELS, verify; n=len(MODELS); [verify
   check_isolation lake exe generate_database_isolation -- --check corpus/database-isolation.jsonl
 )
 cargo test --locked -p hoimin-cli --lib -- process::environment::tests shell::finalization fingerprint_inputs::tests
+cargo test --locked -p hoimin-cli --lib -- shell::tests::shell_drain shell::tests::dispatch_registration shell::tests::cancellation_gate
 cargo test --locked -p hoimin-cli --lib -- shell::tests::selection_trace::selection_traces_match_real_reservations --exact
 cargo test --locked -p hoimin-cli --lib -- process::tests::output_join_evidence_matches_lean --exact
 ```
