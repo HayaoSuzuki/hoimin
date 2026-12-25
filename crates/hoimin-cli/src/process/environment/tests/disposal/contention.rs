@@ -1,5 +1,7 @@
 //! Replay the same contention histories as Lean. A current-thread runtime
 //! lets us drop a waiter between its first poll and the owned task's entry.
+mod interruption;
+
 use super::*;
 use crate::process::{ActiveCounter, ProcessStartGate};
 use crate::quint_itf::{number, states};
@@ -363,12 +365,20 @@ impl Replay {
         for pair in rows.windows(2) {
             let (before, after) = (&pair[0]["s"], &pair[1]["s"]);
             self.action(before, after).await;
-            // The normal task publishes and drops the guard in one poll.
-            // The gap fixture has a barrier at that intermediate state.
-            if self.gap || (0..4).all(|i| tag(&lookup(&after["jobs"], i)["phase"]) != "Returning") {
-                self.observe(after);
-            }
+            self.observe_visible(after);
         }
+        self.finish(None).await;
+    }
+
+    fn observe_visible(&mut self, after: &Value) {
+        // The normal task publishes and drops the guard in one poll.
+        // The gap fixture has a barrier at that intermediate state.
+        if self.gap || (0..4).all(|i| tag(&lookup(&after["jobs"], i)["phase"]) != "Returning") {
+            self.observe(after);
+        }
+    }
+
+    async fn finish(&self, loss: Option<&str>) {
         let mut names = Vec::new();
         for (w, log) in self.workers.iter().enumerate() {
             if let Some(name) = &log.name {
@@ -382,8 +392,20 @@ impl Replay {
                 names.push(name.clone());
             }
         }
+        if let Some(loss) = loss {
+            inject_loss(&self.handler, loss);
+        }
         for _ in 0..2 {
             let report = self.handler.drain_for_shutdown(BUDGET).await;
+            if let Some(loss) = loss {
+                assert_eq!(report.all_reaped, loss != "lost_reap");
+                assert_eq!(report.output_drains_joined, loss != "lost_output");
+                assert_eq!(snapshot(&report, &names), vec!["deferred"; names.len()]);
+                for name in &names {
+                    assert_eq!(starts(self.root.path(), name), 0);
+                }
+                continue;
+            }
             assert!(
                 report.all_reaped && report.output_drains_joined,
                 "{report:?}"
@@ -396,14 +418,18 @@ impl Replay {
     }
 }
 
+fn history(model: &str, schedule: &str) -> String {
+    let file = format!("environment_{model}_{schedule}Step_0.itf.json");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../formal/quint/traces")
+        .join(file);
+    std::fs::read_to_string(path).unwrap()
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn contention_matches_quint_and_lean() {
     for schedule in ["reverse", "unread", "retired", "gap"] {
-        let file = format!("environment_contention_{schedule}Step_0.itf.json");
-        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../formal/quint/traces")
-            .join(file);
-        let trace = std::fs::read_to_string(path).unwrap();
+        let trace = history("contention", schedule);
         for at_test in [false, true] {
             let replay = Replay::new(at_test, schedule == "gap");
             tokio::time::timeout(BUDGET * 2, replay.check(&trace))
