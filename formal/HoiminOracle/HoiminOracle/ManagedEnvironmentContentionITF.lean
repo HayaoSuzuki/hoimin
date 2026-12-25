@@ -1,4 +1,4 @@
-import HoiminOracle.ManagedEnvironmentSealed
+import HoiminOracle.ManagedEnvironmentInterruption
 import HoiminOracle.ManagedEnvironmentSerialization
 import HoiminOracle.EnvironmentTrace
 
@@ -73,7 +73,7 @@ private def stale (q : State 4) (w : Nat) (s : Slot) : State 4 :=
 
 -- Corrupt one row at a time. Preserve the original schedule length so
 -- rejection must come from a state disagreement, not a truncated file.
-def sensitivity : Bool :=
+private def normalSensitivity : Bool :=
   (trace.detects reverseOrder 1 fun p c q =>
     if c = .act 1 .leave then some (replace q 1 0 { (p.jobs 1) with
       phase := .discarded, waiting := false } .unused) else none) &&
@@ -92,9 +92,55 @@ def sensitivity : Bool :=
       if (q.slots (worker i)) = .resetting then some (stale q (worker i) .dirty) else none
     | _ => none
 
-def check (dir : System.FilePath) : IO UInt32 :=
-  trace.check dir "environment_contention" [
+open Interruption (Input Model)
+
+private def lossRow (index : Nat) (p : Model 4) : Json :=
+  let lost := [0, 1].map fun w => [number w, toJson (p.lost w)]
+  (row index p.raw).setObjVal! "lost" (Json.mkObj [("#map", toJson lost)])
+
+private def lossTrace : EnvironmentTrace (Model 4) (Input 4) :=
+  { start := {}
+    commands := commands.map Input.normal ++ (List.finRange 4).map Input.interrupt
+    advance := Interruption.advance worker
+    row := lossRow }
+
+private def losing (before : List (Command 4)) (i : Fin 4) (after : List (Command 4)) :=
+  before.map Input.normal ++ [.interrupt i] ++ after.map Input.normal
+
+private def refused (i : Fin 4) := start i ++ [.act i .release, .act i .leave]
+
+private def sealWithPeer : List (Command 4) := [.act 3 .submit, .close, .act 3 .leave]
+
+private def lostCreate := losing (start 0) 0
+  ([.act 0 .leave] ++ refused 1 ++ [.act 2 .submit, .act 2 .leave] ++ sealWithPeer)
+
+private def lostReset := losing
+  (start 0 ++ finish 0 true ++ [.act 0 .leave] ++ start 1 ++ [.act 1 .leave]) 1
+  (refused 2 ++ sealWithPeer)
+
+private def lostPeer := losing
+  (start 0 ++ start 3 ++ [.act 1 .submit, .act 2 .submit, .close]) 3
+  ([.act 3 .leave, .act 2 .leave, .act 1 .poll, .act 1 .claim, .act 1 .release,
+    .act 1 .leave] ++ finish 0 true ++ [.act 0 .leave])
+
+-- Do not accept a fabricated write to the raw slot, a missed task
+-- cancellation or a lost flag attached to the surviving peer.
+def sensitivity : Bool :=
+  normalSensitivity &&
+  (lossTrace.detects lostCreate 1 fun p c q =>
+    if c = .interrupt 0 then some { q with lost := p.lost } else none) &&
+  (lossTrace.detects lostReset 1 fun _ c q =>
+    if c = .interrupt 1 then some { q with raw := Interruption.view q } else none) &&
+  lossTrace.detects lostPeer 1 fun _ c q =>
+    if c = .interrupt 3 then some { q with lost := fun w => w == 0 } else none
+
+def check (dir : System.FilePath) : IO UInt32 := do
+  let normal ← trace.check dir "environment_contention" [
     ("reverseStep_0", reverseOrder), ("unreadStep_0", unread),
     ("retiredStep_0", retired), ("gapStep_0", gapOrder)] 25
+  if normal != 0 then return normal
+  lossTrace.check dir "environment_interruption" [
+    ("lostCreateStep_0", lostCreate), ("lostResetStep_0", lostReset),
+    ("lostPeerStep_0", lostPeer)] 19 ["s", "lost"]
 
 end HoiminOracle.ManagedEnvironment.Contention.ITF
