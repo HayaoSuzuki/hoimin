@@ -5,6 +5,11 @@ description: Current formats, usage changes and release versioning.
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: timeout-inputs
+  resource: ../../user/reference/compatibility.md
+  revision: e6e449f07860664eec5f180ae41ecf30b883d101
+  working_tree: modified
+  sha256: fe3c42d08ccc003f9205cdc69b2b3b0abbf2460c92106e75cfac46e4b3c9da48
 - id: budget-release-floor
   resource: ../../user/reference/compatibility.md
   revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
@@ -111,6 +116,17 @@ sources:
   working_tree: modified
   sha256: 629eb823778e2dc483df5f3d3f08a144f39961feac1443aeffbdc2d62e364f8f
 ---
+
+# Timeout inputs and saved durations
+
+Agents can supply one unit across `run`, `plan`, `reduce` and environment
+hooks. Explicit timeouts require positive integer milliseconds. The CLI
+rejects suffixes and fractions, and hook configuration requires a TOML
+integer. The default budgets and `--mutant-timeout auto` are unchanged.
+Saved durations keep their seconds and nanoseconds. Editing a fingerprinted
+`pyproject.toml` requires a new plan.[^timeout-inputs]
+
+[^timeout-inputs]: [Timeout input rules and migration examples](../../user/reference/compatibility.md#timeout-inputs-use-integer-milliseconds).
 
 # Current CLI and logging feature scope
 

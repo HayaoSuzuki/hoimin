@@ -79,6 +79,7 @@ use crate::source_file::PortableFileReader;
 use crate::workspace::{DiskWriteBudget, ManagedChild};
 #[cfg(test)]
 use tempfile::TempDir;
+use tracing::Instrument;
 
 #[derive(Clone)]
 enum CandidateSpoolOwner {
@@ -236,6 +237,7 @@ pub(crate) async fn discover_targets_with_timeout(
         #[cfg(test)]
         None,
     )
+    .instrument(discovery_span(targets.len()))
     .await
 }
 
@@ -259,6 +261,7 @@ pub(crate) async fn discover_targets_with_control(
         analyzer_timeout,
         control,
     )
+    .instrument(discovery_span(targets.len()))
     .await
 }
 
@@ -279,10 +282,18 @@ pub(crate) async fn discover_config_targets(
         #[cfg(test)]
         control,
     )
+    .instrument(discovery_span(targets.len()))
     .await
 }
 
-#[tracing::instrument(name = "discover_candidates", level = "debug", skip_all, fields(files = targets.len(), max_candidates))]
+fn discovery_span(files: usize) -> tracing::Span {
+    tracing::debug_span!(
+        "discover_candidates",
+        files,
+        max_candidates = tracing::field::Empty
+    )
+}
+
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
@@ -424,8 +435,7 @@ fn discovery_timeout_out_of_range(analyzer_timeout: Duration) -> EffectFailed {
         EffectId(0),
         "analyzer.timeout",
         format!(
-            "--analyzer-timeout duration {} is outside the supported deadline range",
-            humantime::format_duration(analyzer_timeout)
+            "--analyzer-timeout duration {analyzer_timeout:?} is outside the supported deadline range"
         ),
     )
 }
@@ -434,10 +444,7 @@ fn discovery_timeout(analyzer_timeout: Duration) -> EffectFailed {
     EffectFailed::other(
         EffectId(0),
         "analyzer.timeout",
-        format!(
-            "--analyzer-timeout expired after {}",
-            humantime::format_duration(analyzer_timeout)
-        ),
+        format!("--analyzer-timeout expired after {analyzer_timeout:?}"),
     )
 }
 
@@ -690,8 +697,22 @@ impl AnalyzerHandler {
             .await
     }
 
-    #[tracing::instrument(name = "analyze_file", level = "debug", skip_all, fields(effect_id = request.id.0, path = ?request.target.path))]
     pub(crate) async fn handle_with_cancellation(
+        &mut self,
+        request: AnalyzeFile,
+        cancellation: ProcessCancellation,
+    ) -> Result<AnalysisFinished, EffectFailed> {
+        let span = tracing::debug_span!(
+            "analyze_file",
+            effect_id = request.id.0,
+            path = ?request.target.path,
+        );
+        self.analyze_file(request, cancellation)
+            .instrument(span)
+            .await
+    }
+
+    async fn analyze_file(
         &mut self,
         request: AnalyzeFile,
         cancellation: ProcessCancellation,

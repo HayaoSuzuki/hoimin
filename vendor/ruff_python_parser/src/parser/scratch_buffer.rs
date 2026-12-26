@@ -1,6 +1,5 @@
 use std::vec::Drain;
 
-use drop_bomb::DebugDropBomb;
 use thin_vec::ThinVec;
 
 /// Reusable scratch storage that preserves entries belonging to outer parser frames.
@@ -38,7 +37,8 @@ impl<T> ScratchBuffer<T> {
     pub(super) fn snapshot(&self) -> ScratchSnapshot {
         ScratchSnapshot {
             len: self.buffer.len(),
-            bomb: DebugDropBomb::new("Scratch buffer snapshots must be restored."),
+            #[cfg(debug_assertions)]
+            restored: false,
         }
     }
 
@@ -50,7 +50,7 @@ impl<T> ScratchBuffer<T> {
     #[inline]
     pub(super) fn take_thin_vec(&mut self, mut snapshot: ScratchSnapshot) -> ThinVec<T> {
         if self.is_empty(&snapshot) {
-            snapshot.bomb.defuse();
+            snapshot.mark_restored();
             return ThinVec::new();
         }
 
@@ -66,7 +66,7 @@ impl<T> ScratchBuffer<T> {
             self.buffer.len() >= snapshot.len,
             "Scratch buffer snapshots must be restored in reverse order of creation."
         );
-        snapshot.bomb.defuse();
+        snapshot.mark_restored();
         self.buffer.drain(snapshot.len..)
     }
 }
@@ -82,7 +82,27 @@ impl<T> Drop for ScratchBuffer<T> {
 
 pub(super) struct ScratchSnapshot {
     len: usize,
-    bomb: DebugDropBomb,
+    #[cfg(debug_assertions)]
+    restored: bool,
+}
+
+impl ScratchSnapshot {
+    fn mark_restored(&mut self) {
+        #[cfg(debug_assertions)]
+        {
+            self.restored = true;
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+impl Drop for ScratchSnapshot {
+    fn drop(&mut self) {
+        assert!(
+            self.restored || std::thread::panicking(),
+            "Scratch buffer snapshots must be restored."
+        );
+    }
 }
 
 #[cfg(test)]
@@ -103,6 +123,17 @@ mod tests {
     fn snapshot_must_be_restored() {
         let buffer = ScratchBuffer::<u8>::new();
         let _snapshot = buffer.snapshot();
+    }
+
+    #[test]
+    fn empty_thin_vec_restores_only_the_inner_snapshot() {
+        let mut buffer = ScratchBuffer::with_capacity(1);
+        let outer = buffer.snapshot();
+        buffer.push(1);
+        let inner = buffer.snapshot();
+
+        assert!(buffer.take_thin_vec(inner).is_empty());
+        assert_eq!(buffer.take_thin_vec(outer).as_slice(), &[1]);
     }
 
     #[test]

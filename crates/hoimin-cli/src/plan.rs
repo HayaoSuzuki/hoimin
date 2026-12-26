@@ -10,6 +10,7 @@ use hoimin_core::{
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use tracing::Instrument;
 
 use crate::analyzer::Discovery;
 #[cfg(test)]
@@ -299,7 +300,6 @@ async fn discover_plan_targets(
 ///
 /// Returns an error before manifest serialization when fingerprint inputs, targets, sources, or
 /// analysis cannot be resolved successfully.
-#[tracing::instrument(name = "plan", level = "debug", skip_all)]
 pub async fn create(
     config: RunConfig<hoimin_core::EnvironmentRequest>,
     discovery_config: hoimin_core::DiscoveryConfig,
@@ -310,6 +310,7 @@ pub async fn create(
         #[cfg(test)]
         None,
     )
+    .instrument(tracing::debug_span!("plan"))
     .await
 }
 
@@ -415,18 +416,17 @@ pub async fn prepare_verify(
 ///
 /// Returns an error when the manifest, selection, sources, or planned candidates are invalid,
 /// including a top-N selection from a plan with no retained candidates.
-#[tracing::instrument(name = "verify_plan", level = "debug", skip_all)]
 pub async fn prepare_verify_selection(
     manifest_path: impl AsRef<Path>,
     requested_selection: &VerifySelection,
 ) -> Result<VerifiedPlan, PlanError> {
-    crate::live_progress::stage("validating saved plan");
     prepare_verify_selection_inner(
         manifest_path.as_ref(),
         requested_selection,
         #[cfg(test)]
         None,
     )
+    .instrument(tracing::debug_span!("verify_plan"))
     .await
     .map(|checked| checked.verified)
 }
@@ -436,18 +436,17 @@ pub async fn prepare_verify_selection(
 /// # Errors
 /// Returns the same manifest, selection, source and candidate validation errors
 /// as [`prepare_verify_selection`].
-#[tracing::instrument(name = "verify_plan_preview", level = "debug", skip_all)]
 pub async fn prepare_verify_preview_selection(
     manifest_path: impl AsRef<Path>,
     requested_selection: &VerifySelection,
 ) -> Result<VerifyPreview, PlanError> {
-    crate::live_progress::stage("validating saved plan");
     let checked = prepare_verify_selection_inner(
         manifest_path.as_ref(),
         requested_selection,
         #[cfg(test)]
         None,
     )
+    .instrument(tracing::debug_span!("verify_plan_preview"))
     .await?;
     Ok(VerifyPreview::new(
         &checked.manifest,
@@ -502,6 +501,7 @@ async fn prepare_verify_selection_inner(
     requested_selection: &VerifySelection,
     #[cfg(test)] control: Option<DiscoveryControl>,
 ) -> Result<CheckedPlan, PlanError> {
+    crate::live_progress::stage("validating saved plan");
     let (manifest_inputs, manifest) = read_manifest(manifest_path)?;
     validate_header(&manifest)?;
     let (verified, discovered_ids) = verify_manifest(

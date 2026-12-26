@@ -49,11 +49,11 @@ async fn plan(root: &Path, extra: &[&str], check: &str) -> serde_json::Value {
         "--max-candidates",
         "128",
         "--baseline-timeout",
-        "10s",
+        "10000",
         "--mutant-timeout",
-        "10s",
+        "10000",
         "--total-timeout",
-        "30s",
+        "30000",
         "--allow-best-effort-memory",
     ]
     .into_iter()

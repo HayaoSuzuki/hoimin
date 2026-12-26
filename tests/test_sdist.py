@@ -140,6 +140,11 @@ def test_sdist_retains_workspace_manifest_text(
     assert actual.replace(b"\r\n", b"\n") == expected.replace(b"\r\n", b"\n")
 
 
+def test_sdist_excludes_quint_connect_itf(source_archive: Path) -> None:
+    with tarfile.open(source_archive) as archive:
+        assert not any("/vendor/itf/" in name for name in archive.getnames())
+
+
 def test_sdist_only_vendors_the_patched_parser(source_archive: Path) -> None:
     with tarfile.open(source_archive) as archive:
         vendor_crates = {

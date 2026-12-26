@@ -57,7 +57,7 @@ def environment(platform: str, kind: str) -> str:
         return (
             "ubuntu-22.04"
             if kind == "standalone"
-            else "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)"
+            else "ghcr.io/pyo3/maturin:v1.17.0 (manylinux2014)"
         )
     return "windows-latest" if platform == "windows-x86_64" else "macos-26"
 
@@ -283,9 +283,10 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             )
             component["pedigree"] = {
                 "notes": (
-                    f"Ruff parser crate {RUFF_VERSION} with a standalone manifest; "
-                    "parser retains hoimin stack growth, interpolation recovery "
-                    "and iterative cleanup changes. "
+                    f"Ruff parser crate {RUFF_VERSION} with a standalone manifest. "
+                    "Local changes cover stack growth, interpolation recovery, "
+                    "iterative cleanup and debug checks for scratch buffers. "
+                    "Heap size estimates are disabled. "
                     "See pinned README.hoimin.md."
                 )
             }

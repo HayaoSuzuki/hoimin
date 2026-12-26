@@ -147,22 +147,22 @@ Options:
 
           [default: 10000]
 
-      --baseline-timeout <DURATION>
-          Baseline test timeout
+      --baseline-timeout <MS>
+          Baseline test timeout in positive integer milliseconds
 
-          [default: 60s]
+          [default: 60000]
 
-      --mutant-timeout <DURATION|auto>
-          Per-mutant timeout or `auto`
+      --mutant-timeout <MS|auto>
+          Per-mutant timeout in positive integer milliseconds or `auto`
 
           [default: auto]
 
-      --total-timeout <DURATION>
-          Run time budget, including environment capture, fingerprint reads, and execution setup.
+      --total-timeout <MS>
+          Run time budget in positive integer milliseconds, including environment capture, fingerprint reads, and execution setup.
 
           Verify starts this budget after saved-plan validation and reanalysis. Preparation consumes execution time; shutdown uses one additional two-second grace. An OS operation already in progress may finish later while retaining its resource owners.
 
-          [default: 5m]
+          [default: 300000]
 
       --max-memory <BYTES>
           Memory limit (Windows: per root process tree, committed memory; jobs multiplies total allowance)
@@ -371,7 +371,7 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: false
-  default: 60s
+  default: 60000
 --mutant-timeout
   required: false
   arity: 1
@@ -381,7 +381,7 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: false
-  default: 5m
+  default: 300000
 --max-memory
   required: false
   arity: 1
@@ -457,10 +457,10 @@ Arguments:
           Test executable and arguments, passed directly without a shell
 
 Options:
-      --analyzer-timeout <DURATION>
-          Cooperative deadline for discovery across all selected targets, inherited by verify
+      --analyzer-timeout <MS>
+          Cooperative discovery deadline in positive integer milliseconds across all targets, inherited by verify
 
-          [default: 30s]
+          [default: 30000]
 
       --root <DIR>
           Project root used to resolve relative paths
@@ -542,22 +542,22 @@ Options:
 
           [default: 10000]
 
-      --baseline-timeout <DURATION>
-          Baseline test timeout
+      --baseline-timeout <MS>
+          Baseline test timeout in positive integer milliseconds
 
-          [default: 60s]
+          [default: 60000]
 
-      --mutant-timeout <DURATION|auto>
-          Per-mutant timeout or `auto`
+      --mutant-timeout <MS|auto>
+          Per-mutant timeout in positive integer milliseconds or `auto`
 
           [default: auto]
 
-      --total-timeout <DURATION>
-          Run time budget, including environment capture, fingerprint reads, and execution setup.
+      --total-timeout <MS>
+          Run time budget in positive integer milliseconds, including environment capture, fingerprint reads, and execution setup.
 
           Verify starts this budget after saved-plan validation and reanalysis. Preparation consumes execution time; shutdown uses one additional two-second grace. An OS operation already in progress may finish later while retaining its resource owners.
 
-          [default: 5m]
+          [default: 300000]
 
       --max-memory <BYTES>
           Memory limit (Windows: per root process tree, committed memory; jobs multiplies total allowance)
@@ -660,7 +660,7 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: false
-  default: 30s
+  default: 30000
 --root
   required: false
   arity: 1
@@ -759,7 +759,7 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: false
-  default: 60s
+  default: 60000
 --mutant-timeout
   required: false
   arity: 1
@@ -769,7 +769,7 @@ Argument constraints:
   required: false
   arity: 1
   repeatable: false
-  default: 5m
+  default: 300000
 --max-memory
   required: false
   arity: 1
@@ -1237,7 +1237,7 @@ Usage: hoimin review help help
 ```text
 Search and validate whole-definition test reductions without applying them
 
-Usage: hoimin reduce [OPTIONS] --candidate <CANDIDATE> --test <TEST> --total-timeout <TOTAL_TIMEOUT> --output <OUTPUT> <PLAN>
+Usage: hoimin reduce [OPTIONS] --candidate <CANDIDATE> --test <TEST> --total-timeout <MS> --output <OUTPUT> <PLAN>
 
 Arguments:
   <PLAN>
@@ -1253,8 +1253,8 @@ Options:
       --keep <KEEP>
           Keep definitions using the same `PATH:QUALNAME_GLOB` syntax; keep wins
 
-      --total-timeout <TOTAL_TIMEOUT>
-          Absolute search budget, including original evaluation and final confirmation
+      --total-timeout <MS>
+          Search budget in positive integer milliseconds, including original evaluation and final confirmation
 
       --min-reduction <MIN_REDUCTION>
           [default: 5]

@@ -121,10 +121,13 @@ fn parse(text: &str, selector: &str) -> Result<Definition, String> {
     let timeout = match table.get("timeout") {
         None => Duration::from_secs(60),
         Some(item) => item
-            .as_str()
-            .and_then(|text| humantime::parse_duration(text).ok())
+            .as_integer()
+            .and_then(|ms| u64::try_from(ms).ok())
+            .map(Duration::from_millis)
             .filter(|d| !d.is_zero() && std::time::Instant::now().checked_add(*d).is_some())
-            .ok_or_else(|| format!("{key}.timeout requires a positive duration"))?,
+            .ok_or_else(|| {
+                format!("{key}.timeout requires a positive integer in milliseconds, e.g. 60000")
+            })?,
     };
     Ok(Definition {
         inputs,
@@ -162,7 +165,16 @@ mod tests {
         ] {
             assert!(parse(&config.replace("reset=['r']", bad)).is_err());
         }
-        for bad in ["timeout='0s'", "timeout=60", "typo=[]"] {
+        let explicit = parse(&format!("{config}\ntimeout=500")).unwrap();
+        assert_eq!(explicit.hooks.timeout, Duration::from_millis(500));
+        for bad in [
+            "timeout=0",
+            "timeout=-1",
+            "timeout=0.5",
+            "timeout='60s'",
+            "timeout='60'",
+            "typo=[]",
+        ] {
             assert!(parse(&format!("{config}\n{bad}")).is_err());
         }
     }

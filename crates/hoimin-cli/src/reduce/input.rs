@@ -450,7 +450,7 @@ mod tests {
             .build()
             .unwrap();
         runtime.block_on(async {
-            let (_project, _artifacts, args) = input_stop_fixture("10s").await;
+            let (_project, _artifacts, args) = input_stop_fixture("10000").await;
             let output = args.output.clone();
             let input =
                 tokio::time::timeout(Duration::from_secs(3), Input::prepare(Arc::new(args), None))
@@ -474,7 +474,7 @@ mod tests {
             "Interrupted" => 130,
             session => panic!("unexpected session {session}"),
         };
-        let budget = if exit == 4 { "800ms" } else { "10s" };
+        let budget = if exit == 4 { "800" } else { "10000" };
         let (_project, _artifacts, args) = input_stop_fixture(budget).await;
         let output = args.output.clone();
         let (signals, received) = tokio::sync::mpsc::unbounded_channel();
@@ -580,7 +580,7 @@ mod tests {
             candidate: vec![candidate],
             test: vec!["checks.py:test_value".to_owned()],
             keep: Vec::new(),
-            total_timeout: "10s".to_owned(),
+            total_timeout: "10000".to_owned(),
             min_reduction: "5".to_owned(),
             output: artifacts.path().join("reduced"),
         };

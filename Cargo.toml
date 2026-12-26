@@ -1,9 +1,11 @@
 [workspace]
 members = ["crates/hoimin-core", "crates/hoimin-cli", "crates/hoimin-python"]
-exclude = ["vendor/ruff_python_parser", "vendor/rstest_macros"]
+exclude = ["vendor/itf", "vendor/ruff_python_parser", "vendor/rstest_macros"]
 resolver = "3"
 
 [workspace.dependencies]
+# Keep process isolation and timeouts without the unused bit-set strategies.
+proptest = { version = "1.7", default-features = false, features = ["std", "fork", "timeout"] }
 rstest = { version = "0.29", default-features = false }
 ruff_python_parser = { path = "vendor/ruff_python_parser", features = ["stacker"] }
 ruff_python_ast = "=0.0.25"

@@ -63,7 +63,7 @@ async fn stopped_git_case(block_at: usize, interrupt: bool) {
             ".",
             "--changed",
             "--total-timeout",
-            if interrupt { "20s" } else { "5s" },
+            if interrupt { "20000" } else { "5000" },
             "--allow-best-effort-memory",
             "--min-free-space",
             "1B",

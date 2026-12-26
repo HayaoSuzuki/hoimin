@@ -366,7 +366,7 @@ fn spawn_scenario_with_executable(
         .arg(&paths.session)
         .arg("--allow-best-effort-memory");
     if case.scenario == "total_timeout_reaps_descendant" {
-        command.arg("--total-timeout").arg("1s");
+        command.arg("--total-timeout").arg("1000");
     }
     command
         .arg("--")

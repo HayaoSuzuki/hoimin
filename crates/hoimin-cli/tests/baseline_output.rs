@@ -27,7 +27,7 @@ async fn run(root: &Path, script: &str, extra: &[&str]) -> std::process::Output 
                 "--min-free-space",
                 "1B",
                 "--total-timeout",
-                "5s",
+                "5000",
             ])
             .args(extra)
             .arg("--")
@@ -195,7 +195,7 @@ async fn timed_out_baseline_exports_logs_and_success_is_quiet() {
     let output = run(
         root.path(),
         "import time; print('BASELINE_TIMEOUT_LOG', flush=True); time.sleep(20)",
-        &["--baseline-timeout", "1s"],
+        &["--baseline-timeout", "1000"],
     )
     .await;
     assert_eq!(
@@ -229,7 +229,7 @@ async fn verify_failed_baseline_exports_logs_before_cleanup() {
                 "--min-free-space",
                 "1B",
                 "--total-timeout",
-                "5s",
+                "5000",
                 "--",
             ])
             .arg(python())

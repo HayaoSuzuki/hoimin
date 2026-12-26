@@ -933,7 +933,7 @@ fn invalid_memory_value_lists_case_sensitive_byte_suffixes(#[case] suffix: &str)
 }
 
 #[test]
-fn invalid_duration_value_shows_duration_example() {
+fn invalid_timeout_shows_millisecond_example() {
     let error = parse_config_from([
         "hoimin",
         "run",
@@ -948,8 +948,66 @@ fn invalid_duration_value_shows_duration_example() {
     .to_string();
 
     assert!(error.contains("--total-timeout"), "{error}");
-    assert!(error.contains("90s"), "{error}");
-    assert!(error.contains("5m"), "{error}");
+    assert!(error.contains("milliseconds"), "{error}");
+    assert!(error.contains("90000"), "{error}");
+}
+
+#[test]
+fn timeouts_are_positive_whole_milliseconds() {
+    let config = parse_config_from([
+        "hoimin",
+        "run",
+        "--file",
+        "calc.py",
+        "--baseline-timeout",
+        "1",
+        "--mutant-timeout",
+        "500",
+        "--total-timeout",
+        "90000",
+        "--",
+        "python",
+    ])
+    .unwrap();
+    assert_eq!(config.limits.baseline_timeout.get().as_nanos(), 1_000_000);
+    let hoimin_core::MutantTimeout::Fixed(timeout) = config.limits.mutant_timeout else {
+        panic!("expected fixed timeout");
+    };
+    assert_eq!(timeout.get().as_millis(), 500);
+    assert_eq!(config.limits.total_timeout.get().as_secs(), 90);
+}
+
+#[test]
+fn rejects_invalid_milliseconds_instead_of_rounding_or_guessing_units() {
+    for value in [
+        "",
+        "0",
+        "0.5",
+        "1.0",
+        "5m",
+        "1s",
+        "500ms",
+        "1ns",
+        "+1",
+        " 1",
+        "18446744073709551616",
+    ] {
+        let error = parse_config_from([
+            "hoimin",
+            "run",
+            "--file",
+            "calc.py",
+            "--total-timeout",
+            value,
+            "--",
+            "python",
+        ])
+        .unwrap_err();
+        assert!(
+            error.to_string().contains("--total-timeout"),
+            "{value}: {error}"
+        );
+    }
 }
 
 #[test]
@@ -1902,11 +1960,11 @@ fn run_and_plan_normalize_all_shared_options_equally() {
         "--max-candidates",
         "200",
         "--baseline-timeout",
-        "21s",
+        "21000",
         "--mutant-timeout",
-        "7s",
+        "7000",
         "--total-timeout",
-        "2m",
+        "120000",
         "--max-memory",
         "2GiB",
         "--max-output",
@@ -1991,7 +2049,9 @@ fn common_duration_diagnostics_name_the_invalid_option(
 
     assert_eq!(
         error.to_string(),
-        format!("invalid {option}: nonsense; expected a duration such as 90s or 5m"),
+        format!(
+            "invalid {option}: nonsense; expected a positive integer in milliseconds, e.g. 90000"
+        ),
         "{command}"
     );
 }
@@ -2052,12 +2112,12 @@ fn assert_run_rejects_plan_only_analyzer_timeout(options: &[&str]) {
 
 #[test]
 fn run_rejects_plan_only_analyzer_timeout_separate_tokens() {
-    assert_run_rejects_plan_only_analyzer_timeout(&["--analyzer-timeout", "19s"]);
+    assert_run_rejects_plan_only_analyzer_timeout(&["--analyzer-timeout", "19000"]);
 }
 
 #[test]
 fn run_rejects_plan_only_analyzer_timeout_equals_spelling() {
-    assert_run_rejects_plan_only_analyzer_timeout(&["--analyzer-timeout=19s"]);
+    assert_run_rejects_plan_only_analyzer_timeout(&["--analyzer-timeout=19000"]);
 }
 
 #[test]
@@ -2068,7 +2128,7 @@ fn plan_normalizes_its_discovery_timeout_separately_from_execution() {
         "--file",
         "calc.py",
         "--analyzer-timeout",
-        "19s",
+        "19000",
         "--",
         "python",
     ])
@@ -2113,12 +2173,17 @@ fn plan_rejects_malformed_discovery_timeout_with_flag_attribution() {
 
 #[test]
 fn plan_rejects_zero_discovery_timeout_with_flag_attribution() {
-    assert_plan_rejects_discovery_timeout_with_flag_attribution("0s");
+    assert_plan_rejects_discovery_timeout_with_flag_attribution("0");
 }
 
 #[test]
 fn plan_rejects_oversized_discovery_timeout_with_flag_attribution() {
-    assert_plan_rejects_discovery_timeout_with_flag_attribution("10000000000s");
+    assert_plan_rejects_discovery_timeout_with_flag_attribution("10000000000000");
+}
+
+#[test]
+fn plan_rejects_a_subsecond_carry_past_the_maximum_duration() {
+    assert_plan_rejects_discovery_timeout_with_flag_attribution("18446744073709551615s 1000ms");
 }
 
 #[rstest::rstest]

@@ -3114,6 +3114,7 @@ where
         interrupts,
         monitor,
     ))
+    .instrument(mutation_run_span())
     .await
 }
 
@@ -3205,6 +3206,7 @@ where
         interrupts,
         monitor,
     ))
+    .instrument(mutation_run_span())
     .await
 }
 
@@ -3360,6 +3362,10 @@ async fn prepare_loop_context(
     Ok((prepared, monitor))
 }
 
+fn mutation_run_span() -> tracing::Span {
+    tracing::debug_span!("mutation_run", run_id = tracing::field::Empty)
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "the loop keeps cancellation, completion, and state-transition ordering in one auditable sequence"
@@ -3368,7 +3374,6 @@ async fn prepare_loop_context(
     clippy::too_many_arguments,
     reason = "execution receives the prepared monitor and original deadline owners"
 )]
-#[tracing::instrument(name = "mutation_run", level = "debug", skip_all, fields(run_id = tracing::field::Empty))]
 async fn run_loop_context(
     config: RunConfig,
     mut context: ShellContext,
@@ -12963,7 +12968,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn total_timeout_bounds_paused_materialization_at_first_shutdown_deadline() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "200ms");
+        let config = paused_materialization_config(&project, "200");
         let (control, mut pause_controller) =
             RunControl::with_materialization_pause_and_shutdown_grace(0, Duration::from_millis(80));
         let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
@@ -13034,7 +13039,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn repeated_cancellation_does_not_extend_paused_materialization_shutdown() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "5s");
+        let config = paused_materialization_config(&project, "5000");
         let (control, mut pause_controller) =
             RunControl::with_materialization_pause_and_shutdown_grace(
                 0,
@@ -13115,7 +13120,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn cancellation_released_inside_grace_finishes_orderly() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "5s");
+        let config = paused_materialization_config(&project, "5000");
         let (control, mut pause_controller) = RunControl::with_materialization_pause(0);
         let cancelling = control.clone();
         let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();

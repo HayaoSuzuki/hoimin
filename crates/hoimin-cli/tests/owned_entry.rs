@@ -79,7 +79,7 @@ async fn owned_public_entry_bounds_stalled_write_and_flush_without_dropping_writ
         "--min-free-space".into(),
         "1B".into(),
         "--total-timeout".into(),
-        "1s".into(),
+        "1000".into(),
         "--".into(),
         python.into_os_string(),
         "-c".into(),
