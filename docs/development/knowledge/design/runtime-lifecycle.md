@@ -133,9 +133,17 @@ sources:
   resource: ../../../../formal/quint/environment_contention.qnt
   revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
   working_tree: clean
+- id: managed-task-count
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRegistration.lean
+  revision: 2488ddbaa745524b1aa5605f6253065c49d7454e
+  working_tree: clean
+- id: managed-supervisor
+  resource: ../../../../crates/hoimin-cli/src/process/blocking.rs
+  revision: 2488ddbaa745524b1aa5605f6253065c49d7454e
+  working_tree: clean
 - id: managed-race-fixture
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention.rs
-  revision: b84e11ae2d6eda57e7d2be02d675d8303809326a
+  revision: 2488ddbaa745524b1aa5605f6253065c49d7454e
   working_tree: clean
 - id: managed-sparse-fixture
   resource: ../../../../crates/hoimin-cli/src/process/environment/tests/disposal/sparse.rs
@@ -263,7 +271,7 @@ sources:
   working_tree: clean
 - id: database-isolation
   resource: ../../work/database-isolation/README.md
-  revision: 750eec4dcf55452369f0067bedadd66d00ab45d6
+  revision: 2488ddbaa745524b1aa5605f6253065c49d7454e
   working_tree: clean
 - id: database-guide
   resource: ../../../user/guides/usage.md#tests-that-use-a-database-or-queue
@@ -932,7 +940,13 @@ handle. Probes and hooks run directly.[^managed-routing] The shell
 registers a request before its first poll. The registry mutex orders claims.
 A second request during a reservation is refused even if the first
 waiter has left. Once the owner publishes and releases its guard, an
-unread result no longer blocks shutdown.[^managed-serial][^managed-competing][^managed-race-fixture]
+unread result no longer blocks shutdown.[^managed-serial][^managed-competing]
+
+The contention model counts one guard per active request. Cancellation
+at the start gate can leave a second guard alive while a blocking thread
+destroys the supervisor. The replay holds the request guards at the
+publication barrier until that extra guard drops, then checks the exact
+count against the trace.[^managed-task-count][^managed-supervisor][^managed-race-fixture]
 
 The first successful claim supplies the handle and saved destroy request.
 A reset uses the current run, directory and limits without changing
@@ -1149,6 +1163,8 @@ destroy failures on two workers.[^environment-replay]
 [^managed-sparse]: [Worker key order and sufficient bounds](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparse.lean).
 [^managed-table]: [From the issuing ticket to the final pool and report](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSparseHandoff.lean).
 [^managed-competing]: [Competing reservation schedules](../../../../formal/quint/environment_contention.qnt).
+[^managed-task-count]: [Projection onto active requests](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentRegistration.lean).
+[^managed-supervisor]: [Resource ownership through asynchronous destruction](../../../../crates/hoimin-cli/src/process/blocking.rs).
 [^managed-race-fixture]: [Replay at hook and test barriers](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention.rs).
 [^managed-sparse-fixture]: [Real hook and destroy outcomes on sparse workers](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/sparse.rs).
 [^cleanup-notification]: [Retry rights and outstanding receipts](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentOrphan.lean).
