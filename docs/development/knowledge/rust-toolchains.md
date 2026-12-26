@@ -6,9 +6,9 @@ status: draft
 sources:
 - id: development
   resource: ../guides/contributing.md
-  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
-  working_tree: modified
-  sha256: 376b49621046f48e452dfaf7f6e87ca25a366bd39c515909286d81630e8fc4cb
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: 37b39a82f291040bb3f2d7a31430467cb5efb946e22b42af39aacedafa9db72a
 - id: pin
   resource: ../../../rust-toolchain.toml
   revision: 1705035bcadfc247a80702862ed98f01fdb9024c
@@ -16,14 +16,14 @@ sources:
   sha256: a28f5dcc5cbeb3fe45425efaf10a4bb1a46cd22b50af04328f394b39a3fd1636
 - id: manifest
   resource: ../../../Cargo.toml
-  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
-  working_tree: modified
-  sha256: 9fca6b23d4f8f6d2e7e70f0c6242d757a82b862d0c5276c4b6f7989fb6319d87
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: cd5e6b57ec4f98379f6287dd70d2f64b0074fd027b3549294cddeb2f6e723645
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
-  working_tree: modified
-  sha256: f5ee2f3ee0d144927ed1edc33577432f73479a5da78146ce608b78c40a1373ba
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: e27be52c4c425a306e44eb8946d82fd1a858811898841a46143c993feefa2fb8
 - id: fuzz
   resource: ../../../tools/ci_fuzz.py
   revision: ddd80e12837632f49b7df2640b64535e33ef16db
@@ -31,9 +31,9 @@ sources:
   sha256: 4c3cbbb0ff22ca733bb63d2e015b9ad8e44404e4ca04b5653122313fc86a7e71
 - id: contracts
   resource: ../../../tests/test_ci_workflow.py
-  revision: ddd80e12837632f49b7df2640b64535e33ef16db
-  working_tree: modified
-  sha256: d789699a2ce636f18705bfd33d03be887cde4a6a73d2d4dd2813be58ab2e60a9
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: 9ac63034e68a699e50cea0428bf766f2acd38c47d4fb4561986178404bfcc07a
 - id: renovate
   resource: ../../../renovate.json
   revision: 1705035bcadfc247a80702862ed98f01fdb9024c
@@ -81,13 +81,3 @@ This page records the update policy adopted in Issue #739. It does not guarantee
 [^contracts]: [test_ci_workflow.py](../../../tests/test_ci_workflow.py).
 [^renovate]: [renovate.json](../../../renovate.json).
 [^rules]: [Pulumi.yaml](../../../infra/github/Pulumi.yaml).
-
-
-# Creusot compiler pin
-
-Production budget verification uses Creusot v0.16.0 with
-`nightly-2026-10-26` inside its pinned Linux image. It shares the actual
-production math implementation with stable builds. Keep this proof compiler
-separate from stable 1.99.0 and the fuzz/random-order nightly. A tool update
-requires all three target proofs, cold/warm measurements and source/license
-review; see the [proof maintenance contract](creusot-budget-proofs.md).

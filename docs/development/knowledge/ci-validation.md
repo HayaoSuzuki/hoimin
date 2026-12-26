@@ -12,24 +12,24 @@ sources:
   sha256: cba034ddc5c9e7ad505df018989e8ac94dfca0076a2084bfb530c3c00ad334ad
 - id: guide
   resource: ../ci/index.md
-  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
-  working_tree: modified
-  sha256: 95be41486d830b920f018712380704111892b56ec29c10f9bdac566cacee6e26
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: bff4d0a64ef121738aa23b6e4419ea34c906fe22bbe5dd9259dd9cb5b75b3bd4
 - id: planner
   resource: ../../../tools/ci_selection.py
-  revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
-  working_tree: modified
-  sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: ecdaee893eae00ab6f8d9b02db4bf20b9ad4d2d729b8aef31c27854b51d4b616
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: c2814e167471912f8fd8a9a2955b6e7ed5d02519408e07b1270c71df832a6ee0
+  sha256: e27be52c4c425a306e44eb8946d82fd1a858811898841a46143c993feefa2fb8
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: c516602cff4c837865c254b76b5dea4e146ed11f
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: b695a544493e1b1250fec17693863c677474931a002c881b25c3f6872ab74995
+  sha256: 52ba59203b1403ba41485e68ae06cafea5c839b1a7cc49e590ef00d4f267712a
 - id: release
   resource: ../../../.github/workflows/release.yml
   revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
@@ -40,11 +40,6 @@ sources:
   revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
   working_tree: clean
   sha256: 6193169de75614a603c3694c6c934c9b1c216ec2c61587904bab6228b98b1f43
-- id: creusot-image
-  resource: ../../../formal/creusot/Dockerfile
-  revision: 22c0b43c6bff650321e49a6b6d3a808137def4dc
-  working_tree: modified
-  sha256: 0bbba658f3427ebe21df8238e03ee0644097215913be0e4e05efa339498a6eea
 ---
 
 # Selection and aggregation contracts
@@ -59,10 +54,8 @@ The Rust job runs the generator with `--check` to reject differences between CLI
 See [CLI reference generation and synchronization](cli-reference.md) for scope and regeneration.[^planner][^ci]
 
 Changes to the Quint verification drivers select Python, Rust, formal, and
-distribution checks.
-Changes to production budget arithmetic and Creusot specifications continue to
-select the Creusot proof job, including when a change also touches a Quint
-driver.[^planner][^ci]
+distribution checks. Changes under `crates/`, including the timeout policy
+and budget projection, select Rust, formal, and distribution checks.[^planner][^ci]
 
 # Analysis diagnostics
 
@@ -442,28 +435,21 @@ Recheck this contract and negative tests when changing path classification, job 
 [^release]: [Release workflow](../../../.github/workflows/release.yml).
 
 
-# Production arithmetic proof gate
+# Budget projection and callback checks
 
-`CI result` requires success from the selected `creusot` job. It checks effective
-pinned tools and configuration, regenerates current-source obligations and proves
-all three release targets using no-cache strategy replay. Its 30-minute budget
-includes image setup; tool-image caching cannot substitute for a new proof.
-Missing or stale source contracts/goals and final unproved goals fail the job.
-The Lean audit separately checks the projection contract text against
-the Creusot manifest. It checks the completion corpus and Quint histories,
-including retirement and allocation exhaustion across the two suites.
-It replays restoration and ordered verification
+The Lean audit checks the projection equations, the generated corpus and the
+Quint histories for the completion ledger, including retirement and allocation
+exhaustion. It replays restoration and ordered verification
 budget traces, rejects missing state and input pairs, and checks the
 generated graph for pending baseline output against the Lean model. See
-the [proof contract and evidence](creusot-budget-proofs.md) for the
+[budget projection and warning order](budget-projection.md) for the
 scope of the arithmetic and warning order theorems.[^ci][^recovery]
 
 # Python runtime coverage
 
 Project scripts use uv-managed Python 3.14 or 3.15. Workflows activate the
 selected environment before running Python. The Linux wheel build and ABI
-check mount the runner's Python installation read-only. The Creusot image
-installs Python 3.14 with uv during its build.[^ci][^release][^creusot-image]
+check mount the runner's Python installation read-only.[^ci][^release]
 
 Linux Rust validation and manual Windows/macOS Rust validation run with Python 3.14 and 3.15. Each Rust matrix job sets `UV_PYTHON` to its selected version so the syntax compiler oracle uses the intended interpreter.[^non-linux-ci]
 Performance artifact names include the Python version so matrix jobs cannot overwrite one another.
@@ -474,5 +460,3 @@ Both release smoke steps must succeed before the platform artifacts can reach va
 These workflow conditions describe required checks; successful local Windows execution does not establish successful hosted Linux/macOS execution.[^guide][^release]
 
 [^non-linux-ci]: [Manual non-Linux Rust matrix](../../../.github/workflows/non-linux-ci.yml).
-
-[^creusot-image]: [Creusot build image](../../../formal/creusot/Dockerfile).

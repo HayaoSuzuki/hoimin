@@ -11,9 +11,9 @@ sources:
   sha256: 02dba192b975933f6a64c7f0fbaf1e258d5a2dc3c6acd5ac7aa9f119da0b191f
 - id: ruff-parser-sbom
   resource: ../../../tools/sbom.py
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
+  sha256: e37e593f32dc9625be8ae2565b90756f002eb86d88f64173efdf6374ddbd47dc
 - id: current-macos-workflow
   resource: ../../../.github/workflows/release.yml
   revision: bb7a738f812e362387a6253b960d80b1797f91fa
@@ -21,9 +21,9 @@ sources:
   sha256: 05bea3939ac90be9a6dc1e57ac691302b21d34ac3830c7b123d71120f05a768e
 - id: current-macos-validator
   resource: ../../../tools/sbom.py
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
+  sha256: e37e593f32dc9625be8ae2565b90756f002eb86d88f64173efdf6374ddbd47dc
 - id: issues-992-998-sdist-config
   resource: ../../../pyproject.toml
   revision: a8578a958702c8889dd8ad37ca813a09fe59b6a2
@@ -31,29 +31,29 @@ sources:
   sha256: 5304c2030e5195b7310d9ba180bfb8140c2d1c090ec7d0b7d2e033b8a30723d5
 - id: issues-992-998-sdist-archive
   resource: ../../../tests/test_sdist.py
-  revision: a8578a958702c8889dd8ad37ca813a09fe59b6a2
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 13c574d05fa0bf1f1922924a96a3f17a5131a508fb064723230932e88367bf6a
+  sha256: 12d95811863b948d32373ea577a5b17dfa8d9d3299ba92588b2f4f45293a47e2
 - id: issues-992-998-sbom-validator
   resource: ../../../tools/sbom.py
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: bd114e522bca1ecdec12c64c16b2dbdd4083aea94db369ae4e28dc384492c333
+  sha256: e37e593f32dc9625be8ae2565b90756f002eb86d88f64173efdf6374ddbd47dc
 - id: issues-992-998-sbom-capture
   resource: ../../../tools/capture_sbom.py
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 5a4e2d078282fbf2a930d4b77535b0ce6f8906dba2c26aff60a5d1675126f5bf
+  sha256: 9f25f3734f44d77726501e634de1642bb5bb41bdec1892e41407b3d4ff28fdb3
 - id: ci
   resource: ../ci/index.md
-  revision: 46ef6b9ef240ce644a11a5ab03f82c69b79f2afd
-  working_tree: modified
-  sha256: a17fa37454e672512a1ccb3a8649783a89c9edd99b63da4679fe77a29228d96d
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: bff4d0a64ef121738aa23b6e4419ea34c906fe22bbe5dd9259dd9cb5b75b3bd4
 - id: release
   resource: ../releases/index.md
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: fac5d7ac6b138b8321c7ee00fe44679313382e95858ee0a454e106d223191890
+  sha256: 59d2623e9494c15b27e726d7a5f449741d61378d457a928b5663da3ed831ef7d
 - id: design
   resource: ../work/designs/2026-10-10-issue-741-sbom-design.md
   working_tree: untracked
@@ -80,8 +80,8 @@ runner is not the environment that produced the artifact.[^current-macos-workflo
 
 # Repository package versions and generator cleanup
 
-The shipping graph contains exactly one `hoimin-budget-math`, one `hoimin-core` and one `hoimin-python`
-component, each matching the CLI root version. Missing, duplicate and mismatched
+The shipping graph contains one `hoimin-core` and one `hoimin-python`
+component, each matching the `hoimin-cli` root version. Missing, duplicate and mismatched
 internal components fail validation. Capture runs `cargo-cyclonedx 0.5.10`
 in a private workspace and rejects a changed lockfile. The generator omits
 empty dependency lists. Capture restores `dependsOn: []` on those rows before
@@ -129,11 +129,9 @@ Recheck the correspondence between build settings and SBOM metadata when updatin
 [^issues-992-998-sdist-config]: [pyproject.toml](../../../pyproject.toml).
 [^issues-992-998-sdist-archive]: [tests/test_sdist.py](../../../tests/test_sdist.py).
 
-
-The source archive also retains the production math crate's manifest and three
-Rust source files, including cfg-gated proof annotations. The
-[Creusot contract](creusot-budget-proofs.md) distinguishes verification-only
-registry dependencies from the ordinary shipping graph.
+The source archive retains the `hoimin-core` manifest, library root,
+timeout definitions and [budget projection](budget-projection.md).
+The archive test compares those files with the checkout.[^issues-992-998-sdist-archive]
 
 [^current-macos-workflow]: [Release workflow](../../../.github/workflows/release.yml).
 [^current-macos-validator]: [SBOM environment metadata](../../../tools/sbom.py).

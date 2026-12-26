@@ -16,9 +16,9 @@ sources:
   sha256: 395d904f50670b157a67c9511376e63fb2e34427cbf1eae07f7f47edceb19ad8
 - id: policy
   resource: ../dependencies/policy.md
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
-  working_tree: modified
-  sha256: 7a83b9486d2cb15409898cf1f7fb45e1e7a3da2a6ca245ae5d4738db012deed0
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: 27ce7c7cf99108c96b673c95cb45c5e3b9ad9b01d38eb9c32aec0d6531317d4d
 - id: macros
   resource: ../../../crates/hoimin-core/src/contracts.rs
   revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
@@ -26,14 +26,14 @@ sources:
   sha256: 20934de885ef95edce36e1273f28fee58393fc230908e080c41c2014733a139a
 - id: manifest
   resource: ../../../crates/hoimin-core/Cargo.toml
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
-  working_tree: modified
-  sha256: 77325329d4772cadf34b50bc2a94ae207a65f4ec5d9c94d124300b919db87141
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: f13f0f6845526fd90160e523a794b12f4436af6d46d3408c2862072f1d05347a
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 865f1adb4e81c7f848cb8eb06e0f0f3d0cd223d736e44b181784700b38a91968
+  sha256: e27be52c4c425a306e44eb8946d82fd1a858811898841a46143c993feefa2fb8
 ---
 
 # Expected failures and implementation defects
@@ -62,7 +62,7 @@ The repository's own CI continues to run contracts-feature tests.[^budget][^macr
 The removed third-party macro's October 12 adoption review and preserved MPL
 notice are historical evidence. Current contracts-feature builds use the same
 repository macros as the other interior checks, with stable check IDs and debug
-context. Python deal/returns use and existing Lean/Creusot proofs retain their
+context. Python deal/returns use and Lean proofs retain their
 separate scopes.[^policy][^macros]
 
 These current Rust claims come from source inspection, not a fresh runtime test.

@@ -234,9 +234,9 @@ sources:
   sha256: 3e69f88a2957f6fc3e49feb9bd66c845512a9a1aad7ffcd67f715879579df2ac
 - id: issue-999-adoption
   resource: ../../work/reports/2026-10-19-issue-999-creusot-adoption.md
-  revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
-  working_tree: modified
-  sha256: 87f7e3fa2c550ea837a699675f8d3d0571c1762747c329df2f9671b6aa1b1cb6
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: eaa2784902b5316a5691127a38944c2126a4caa2d84f61985f2462bfb1c022fe
 - id: issue-911-design
   resource: ../../work/reports/issue-911/design.md
   working_tree: untracked
@@ -1824,7 +1824,7 @@ sources:
 [^issue-911-review]: [Review and verification](../../work/reports/issue-911/review.md).
 
 
-- [Issue #999 production proofs, distribution and evidence](../../work/reports/2026-10-19-issue-999-creusot-adoption.md) — shared implementation, three-target proofs and recorded acceptance.
+- [Issue #999 historical production proofs and distribution checks](../../work/reports/2026-10-19-issue-999-creusot-adoption.md) — results from the three release targets at adoption.
 
 ## Issues 1121, 1122 and 1124 research
 

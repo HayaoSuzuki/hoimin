@@ -1829,7 +1829,7 @@ LF・CRLF・CRが混在する入力でも、解析器の行選択と候補検証
 [^issues-992-998-design]: [Issues 992–998 design](../../work/designs/2026-10-19-issues-992-998-design.md).
 
 
-- [Issue #999 approved Creusot design](../../work/designs/2026-10-19-issue-999-creusot-adoption-design.md) — shared implementation, three-target proofs and recorded acceptance.
+- [Issue #999 original Creusot design](../../work/designs/2026-10-19-issue-999-creusot-adoption-design.md) — design of the former three-target verification job.
 
 
 ## Indexed admission and immutable metadata
