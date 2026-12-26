@@ -48,9 +48,13 @@ script. The fuzz harness still uses `blake3` and `thiserror` through the
 workspace crates, so removing its direct declarations leaves its inventory
 unchanged.
 
+The vendored Ruff parser omits unused heap size estimates, removing the
+`get-size2` build script from both graphs. Checking scratch snapshots
+locally also removes `drop_bomb`, which had no build script.
+
 ## main workspace
 
-Graph packages: 162. Normal, build and dev dependencies included.
+Graph packages: 158. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -64,7 +68,6 @@ Graph packages: 162. Normal, build and dev dependencies included.
 | crossbeam-deque | 0.8.8 |
 | crossbeam-epoch | 0.9.21 |
 | crossbeam-utils | 0.8.23 |
-| get-size2 | 0.12.1 |
 | getrandom | 0.4.4 |
 | io-extras | 0.19.1 |
 | io-lifetimes | 2.0.4 |
@@ -92,7 +95,7 @@ Graph packages: 162. Normal, build and dev dependencies included.
 
 ## fuzz workspace
 
-Graph packages: 83. Normal, build and dev dependencies included.
+Graph packages: 76. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -100,7 +103,6 @@ Graph packages: 83. Normal, build and dev dependencies included.
 | camino | 1.2.6 |
 | constant_time_eq | 0.6.2 |
 | cpufeatures | 0.3.2 |
-| get-size2 | 0.12.1 |
 | getrandom | 0.4.4 |
 | libc | 0.2.192 |
 | libfuzzer-sys | 0.4.13 |

@@ -283,9 +283,10 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             )
             component["pedigree"] = {
                 "notes": (
-                    f"Ruff parser crate {RUFF_VERSION} with a standalone manifest; "
-                    "parser retains hoimin stack growth, interpolation recovery "
-                    "and iterative cleanup changes. "
+                    f"Ruff parser crate {RUFF_VERSION} with a standalone manifest. "
+                    "Local changes cover stack growth, interpolation recovery, "
+                    "iterative cleanup and debug checks for scratch buffers. "
+                    "Heap size estimates are disabled. "
                     "See pinned README.hoimin.md."
                 )
             }

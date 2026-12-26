@@ -13,6 +13,8 @@ Direct git dependencies were initially tried but Cargo's checkout failed on Wind
 - Guard helper traversals for expression context, pre-3.9 decorators and pattern conversion, plus assignment/delete target validation.
 - Preserve iterative `ast_cleanup` for speculative with/match trees, invalid keyword patterns and discarded `as` subpatterns. Hoimin retains post-parse depth-128 rejection and iterative destruction of rejected/partial trees.
 - Accept either f-string or t-string middle token during interpolation recovery, retaining the mixed-string crash fix.
+- Omit the `GetSize` derives and the matching `get-size` features on the AST and text-size crates. Hoimin does not use Ruff's heap size estimates.
+- Check scratch snapshot restoration locally in debug builds. Both the empty and nonempty paths mark the snapshot as restored. Dropping an unrestored snapshot panics unless the thread is already unwinding. Release builds omit the flag and drop check.
 
 These protections are checked by the `analysis_depth` integration suite and `hoimin-python` depth/reclamation tests. Dynamic stack growth is subject to platform support and allocation availability; it is not a total memory bound.
 

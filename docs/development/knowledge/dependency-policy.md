@@ -17,9 +17,9 @@ sources:
   sha256: 8a5e554608622ce9d27524fb7a078b11fca18450b89cd3b891fa5e992ad2348b
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: a2fb1931f59c08d1a400e1a7cc01108cc522225d
+  revision: ebcf3a675864371d28de8a9f28492390cc2107f9
   working_tree: modified
-  sha256: 9666e3463fe28902474cd0ac13d5e076fb80ad46fb0ccc007764d6e45984216e
+  sha256: bfca3eed3ccee236e08c566682506719373191f688f1d8711e3cff06db729e2f
 - id: policy
   resource: ../dependencies/policy.md
   revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
@@ -113,11 +113,13 @@ adapters stay disabled so that the verification lockfile excludes
 `serde_with` and `chrono`. Recheck both paths when updating `itf` or
 `quint-connect`.[^policy]
 
-The December 26 inventory records 162 main-workspace packages and 83 fuzz
-packages from locked, all-feature metadata. The main workspace has 35 packages
-with build scripts and the fuzz workspace has 21. Limiting the features of
+The December 26 inventory records 158 main-workspace packages and 76 fuzz
+packages from locked, all-feature metadata. The main workspace has 34 packages
+with build scripts and the fuzz workspace has 20. Limiting the features of
 `uuid` and `proptest` removes the `wasm-bindgen`, `wasm-bindgen-shared`
-and `borsh` build scripts from the main workspace.[^inventory]
+and `borsh` build scripts from the main workspace. Omitting heap size
+estimates in the parser removes the `get-size2` build script from both
+workspaces.[^inventory]
 
 [^update-rules]: [Renovate rules](../../../renovate.json).
 [^python-requirements]: [Python package and development requirements](../../../pyproject.toml).
