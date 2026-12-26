@@ -1330,7 +1330,8 @@ uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 ### Release version writes
 
 `set-version` acquires a checkout lock before reading the two manifests and
-two lockfiles. It uses the parsed TOML to update seven version fields. Cargo
+two lockfiles. It updates six version fields in the parsed TOML, including the
+three workspace packages in `Cargo.lock`. Cargo
 uses `-dev.N` and Python uses `.devN` for development releases. All four
 files are staged on the checkout filesystem and checked byte-for-byte before
 installation. The updater replaces `Cargo.toml`, `pyproject.toml`,

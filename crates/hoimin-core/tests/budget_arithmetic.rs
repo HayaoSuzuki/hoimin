@@ -2,7 +2,7 @@
 use std::num::NonZeroUsize;
 use std::time::Duration;
 
-use hoimin_budget_math::{
+use hoimin_core::{
     MutantTimeout, NonZeroDuration, TopBudgetProjection, auto_mutant_timeout, project_top_budget,
 };
 use proptest::prelude::*;

@@ -7,17 +7,16 @@ private def component (name : String) (version := "1.2.3") : Component :=
   { ref := name, name := name, version := version }
 
 private def pythonMember := "hoimin-python"
-private def mathMember := "hoimin-budget-math"
 private def coreMember := "hoimin-core"
 private def vendorMember := "ruff_python_parser"
 
 private def regular : Graph := {
   root := { component "hoimin-cli" with ref := "root" }
   components := [component coreMember, component vendorMember "0.0.25",
-    component "stacker" "0.1.25", component pythonMember, component mathMember]
-  rows := [⟨"root", [coreMember, pythonMember]⟩, ⟨coreMember, [mathMember]⟩,
+    component "stacker" "0.1.25", component pythonMember]
+  rows := [⟨"root", [coreMember, pythonMember]⟩, ⟨coreMember, []⟩,
     ⟨vendorMember, ["stacker"]⟩, ⟨"stacker", []⟩,
-    ⟨pythonMember, [coreMember, vendorMember]⟩, ⟨mathMember, []⟩]
+    ⟨pythonMember, [coreMember, vendorMember]⟩]
 }
 
 private def graphWithEdges (ref : String) (targets : List String) : Graph :=
@@ -28,7 +27,7 @@ private def withComponentChange (ref : String) (change : Component → Component
 
 private def nested := { regular with root := { regular.root with nested := ["nested-outer", "nested-inner"] } }
 
-private def cycle := graphWithEdges mathMember ["root"]
+private def cycle := graphWithEdges coreMember ["root"]
 
 private def detached : Graph := { regular with
   components := regular.components ++ [component "isolated-a", component "isolated-b"]
@@ -42,7 +41,7 @@ private def fixtures : List (String × Graph) := [
   ("disconnected_cycle", detached),
   ("nested_components_without_rows", nested),
   ("nested_component_has_unexpected_row", { nested with rows := nested.rows ++ [⟨"nested-inner", []⟩] }),
-  ("nested_component_has_dangling_edge", { nested with rows := (graphWithEdges mathMember ["nested-inner"]).rows }),
+  ("nested_component_has_dangling_edge", { nested with rows := (graphWithEdges coreMember ["nested-inner"]).rows }),
   ("deep_nested_reference_collides_with_top_level", { nested with root := { nested.root with nested := ["nested-outer", coreMember] } }),
   ("nested_reference_repeated_at_two_depths", { regular with root := { regular.root with nested := ["same-child", "same-child"] } }),
   ("nested_reference_repeated_across_direct_components", { regular with
@@ -52,15 +51,15 @@ private def fixtures : List (String × Graph) := [
   ("missing_row", { regular with rows := regular.rows.filter (·.ref != "stacker") }),
   ("extra_row", { regular with rows := regular.rows ++ [⟨"extra", []⟩] }),
   ("extra_row_precedes_dangling_edge", { regular with
-    rows := (graphWithEdges mathMember ["nonexistent"]).rows ++ [⟨"extra", []⟩] }),
+    rows := (graphWithEdges coreMember ["nonexistent"]).rows ++ [⟨"extra", []⟩] }),
   ("duplicate_row_precedes_extra_node", { regular with rows := regular.rows ++ [⟨coreMember, []⟩, ⟨"extra", []⟩] }),
-  ("duplicate_edge", graphWithEdges coreMember [mathMember, mathMember]),
-  ("dangling_edge", graphWithEdges mathMember ["nonexistent"]),
+  ("duplicate_edge", graphWithEdges pythonMember [coreMember, coreMember, vendorMember]),
+  ("dangling_edge", graphWithEdges coreMember ["nonexistent"]),
   ("wrong_root_precedes_empty", { regular with root := { regular.root with version := "9.0.0" }, components := [] }),
   ("empty_top_level", { regular with components := [] }),
   ("missing_identity_precedes_table", { (withComponentChange coreMember (fun c => { c with cargoIdentity := false })) with rows := [] }),
   ("missing_vendor_cargo_identity", withComponentChange vendorMember (fun c => { c with cargoIdentity := false })),
-  ("wrong_member_version", withComponentChange mathMember (fun c => { c with version := "2.0.0" })),
+  ("wrong_member_version", withComponentChange pythonMember (fun c => { c with version := "2.0.0" })),
   ("duplicate_workspace_member", withComponentChange "stacker" (fun c => { c with name := coreMember })),
   ("missing_vendor", withComponentChange vendorMember (fun c => { c with name := "ordinary-parser" })),
   ("duplicate_vendor", withComponentChange "stacker" (fun c => { c with name := vendorMember })),

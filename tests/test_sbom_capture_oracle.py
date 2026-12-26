@@ -18,7 +18,7 @@ from tools import capture_sbom
 from tools.release_version import VERSION_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
-MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python", "hoimin-budget-math")
+MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python")
 ORIGINAL = b"original Cargo.lock\n"
 CHANGED = b"updated Cargo.lock\n"
 PREFIX_LENGTH = 6

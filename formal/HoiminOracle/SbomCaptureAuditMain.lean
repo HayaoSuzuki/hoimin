@@ -9,8 +9,8 @@ deriving instance Lean.ToJson for LockRecovery.Live, LockRecovery.Snapshot, Lock
 deriving instance Lean.ToJson for Isolation.Bytes
 
 private def regular : Attempt := {
-  stale := List.replicate 4 .file
-  generated := List.replicate 4 .file
+  stale := List.replicate memberCount .file
+  generated := List.replicate memberCount .file
 }
 
 private def directFixtures : List (String × Attempt) := [
@@ -19,15 +19,15 @@ private def directFixtures : List (String × Attempt) := [
   ("lock_deleted_after_successful_commands", { regular with lock := .missing }),
   ("lock_deleted_before_cargo_error", { regular with lock := .missing, body := .cargoFailure }),
   ("lock_changed_before_invalid_json", { regular with lock := .changed, body := .badBom }),
-  ("wrong_generator_removes_stale_files", { regular with body := .wrongVersion, generated := List.replicate 4 .missing }),
-  ("missing_new_bom_does_not_use_stale_file", { regular with body := .missingBom, generated := [.missing, .file, .file, .file] }),
+  ("wrong_generator_removes_stale_files", { regular with body := .wrongVersion, generated := List.replicate memberCount .missing }),
+  ("missing_new_bom_does_not_use_stale_file", { regular with body := .missingBom, generated := [.missing, .file, .file] }),
   ("rustc_error_removes_generated_documents", { regular with body := .rustcFailure }),
-  ("stale_directory_stops_preclean", { regular with stale := [.file, .blocked, .file, .file] }),
+  ("stale_directory_stops_preclean", { regular with stale := [.file, .blocked, .file] }),
   ("private_lock_inspection_failure_preserves_checkout", { regular with lock := .changed, inspectOK := false }),
   ("private_sidecar_does_not_mask_cargo_error", { regular with
-    lock := .changed, body := .cargoFailure, generated := [.file, .blocked, .file, .file] }),
+    lock := .changed, body := .cargoFailure, generated := [.file, .blocked, .file] }),
   ("private_sidecar_does_not_mask_changed_lock", { regular with
-    lock := .changed, generated := [.file, .blocked, .file, .file] }),
+    lock := .changed, generated := [.file, .blocked, .file] }),
   ("output_parent_is_file", { regular with write := .mkdirFailed }),
   ("output_write_before_bytes", { regular with write := .failed }),
   ("empty_draft_keeps_output", { regular with write := .truncated }),

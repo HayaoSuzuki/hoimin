@@ -497,16 +497,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
-name = "hoimin-budget-math"
-version = "0.16.0"
-dependencies = [
- "proptest",
- "rstest",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "hoimin-cli"
 version = "0.16.0"
 dependencies = [
@@ -516,7 +506,6 @@ dependencies = [
  "cap-primitives",
  "cap-std",
  "clap",
- "hoimin-budget-math",
  "hoimin-core",
  "hoimin-python",
  "humantime",
@@ -548,7 +537,6 @@ version = "0.16.0"
 dependencies = [
  "blake3",
  "camino",
- "hoimin-budget-math",
  "num-bigint",
  "proptest",
  "rstest",

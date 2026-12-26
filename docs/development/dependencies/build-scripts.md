@@ -32,7 +32,7 @@ build scripts for `wasm-bindgen` and `wasm-bindgen-shared`.
 
 ## main workspace
 
-Graph packages: 180. Normal, build and dev dependencies included.
+Graph packages: 179. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -77,7 +77,7 @@ Graph packages: 180. Normal, build and dev dependencies included.
 
 ## fuzz workspace
 
-Graph packages: 84. Normal, build and dev dependencies included.
+Graph packages: 83. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |

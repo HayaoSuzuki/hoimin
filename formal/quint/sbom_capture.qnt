@@ -13,7 +13,7 @@ module SbomCapture {
     sidecars: Set[int], output: Output, result: Outcome }
 
   var s: State
-  pure val members = Set(0, 1, 2, 3)
+  pure val members = Set(0, 1, 2)
   pure val initial: State = { phase: Starting, destination: Separate, body: Complete,
     privateLock: Original, sidecars: members, output: Previous, result: Pending }
   action init = s' = initial

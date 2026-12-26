@@ -935,7 +935,7 @@ def test_version_updates_manifests_and_both_lockfiles(
 ) -> None:
     lockfiles = {
         "Cargo.lock": (
-            {"hoimin-budget-math", "hoimin-core", "hoimin-cli", "hoimin-python"},
+            {"hoimin-core", "hoimin-cli", "hoimin-python"},
             version,
         ),
         "uv.lock": ({"hoimin"}, version.replace("-dev.", ".dev")),

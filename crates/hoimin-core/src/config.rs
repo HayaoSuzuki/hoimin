@@ -3,11 +3,13 @@ use std::num::{NonZeroU64, NonZeroUsize};
 use std::time::Duration;
 
 use camino::{Utf8Component, Utf8PathBuf};
-use hoimin_budget_math::{MutantTimeout, NonZeroDuration, auto_mutant_timeout};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{CommandArg, LineSelection, Selection};
+
+mod duration;
+pub use duration::{MutantTimeout, NonZeroDuration, auto_mutant_timeout};
 
 pub const MAX_JOBS: usize = 256;
 pub const MAX_TIMEOUT: Duration = Duration::from_hours(100 * 365 * 24);

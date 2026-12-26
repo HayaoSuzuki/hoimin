@@ -18,8 +18,8 @@ from tools import ci_selection
     "path",
     [
         "formal/quint/budget.qnt",
-        "crates/hoimin-budget-math/src/duration.rs",
-        "crates/hoimin-budget-math/src/projection.rs",
+        "crates/hoimin-core/src/config/duration.rs",
+        "crates/hoimin-core/src/budget_projection.rs",
         "tools/verify_quint.py",
         "tools/verify_quint_connect.py",
     ],
@@ -81,7 +81,7 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ("Cargo.lock", set(ci_selection.CATEGORIES)),
         ("rust-toolchain.toml", set(ci_selection.CATEGORIES)),
         (
-            "crates/hoimin-budget-math/src/projection.rs",
+            "crates/hoimin-core/src/budget_projection.rs",
             {"rust", "formal", "distribution"},
         ),
         ("uv.lock", set(ci_selection.CATEGORIES)),

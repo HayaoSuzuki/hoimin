@@ -1,7 +1,7 @@
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]
 use std::time::Duration;
 
-use hoimin_budget_math::{MutantTimeout, NonZeroDuration};
+use hoimin_core::{MutantTimeout, NonZeroDuration};
 
 #[test]
 fn zero_duration_deserialization_is_rejected() {

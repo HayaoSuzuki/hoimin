@@ -86,7 +86,6 @@ def test_sbom_preserves_transitive_graph_and_binds_artifact(tmp_path: Path) -> N
     assert props["hoimin:artifact:sha256"] == hashlib.sha256(b"archive").hexdigest()
     assert props["hoimin:commit"] == COMMIT
     assert {c["name"] for c in data["components"]} == {
-        "hoimin-budget-math",
         "hoimin-core",
         "hoimin-python",
         "ruff_python_parser",
@@ -249,7 +248,7 @@ def cargo_capture(mocker: MockerFixture) -> Callable[[bytes], Mock]:
                 if not row["dependsOn"]:
                     del row["dependsOn"]
             path.write_text(json.dumps(bom))
-            for member in ("hoimin-budget-math", "hoimin-core", "hoimin-python"):
+            for member in ("hoimin-core", "hoimin-python"):
                 sidecar = root / "crates" / member / "hoimin-release-sbom.json"
                 sidecar.parent.mkdir(parents=True, exist_ok=True)
                 sidecar.write_text("generated sidecar")
@@ -389,9 +388,10 @@ def test_failed_capture_removes_workspace_sidecars(
     assert not list(tmp_path.glob("crates/*/hoimin-release-sbom.json"))
 
 
+@pytest.mark.parametrize("member", ["hoimin-core", "hoimin-python"])
 @pytest.mark.parametrize("corruption", ["missing", "duplicate", "version"])
-def test_python_repository_component_requires_one_matching_version(
-    tmp_path: Path, corruption: str
+def test_repository_component_requires_one_matching_version(
+    tmp_path: Path, member: str, corruption: str
 ) -> None:
     source_tree(tmp_path)
     asset = tmp_path / "archive.tar.gz"
@@ -407,35 +407,11 @@ def test_python_repository_component_requires_one_matching_version(
         COMMIT,
     )
     data = json.loads(path.read_text())
-    component = next(c for c in data["components"] if c["name"] == "hoimin-python")
-    damage_python_component(data, component, corruption)
+    component = next(c for c in data["components"] if c["name"] == member)
+    damage_member_component(data, component, corruption)
     path.write_text(json.dumps(data))
 
-    with pytest.raises(ValueError, match="wrong hoimin-python version"):
-        sbom.validate(path, asset, "linux-x86_64", "standalone", "1.2.3", COMMIT)
-
-
-@pytest.mark.parametrize("corruption", ["missing", "version"])
-def test_budget_math_identity_is_required(tmp_path: Path, corruption: str) -> None:
-    source_tree(tmp_path)
-    asset = tmp_path / "hoimin-v1.2.3-linux-x86_64.tar.gz"
-    asset.write_bytes(b"archive")
-
-    path = sbom.finalize(
-        tmp_path,
-        capture_file(tmp_path, "x86_64-unknown-linux-gnu"),
-        asset,
-        "linux-x86_64",
-        "standalone",
-        "1.2.3",
-        COMMIT,
-    )
-    data = json.loads(path.read_text())
-    component = next(c for c in data["components"] if c["name"] == "hoimin-budget-math")
-    damage_budget_math_component(data, component, corruption)
-    path.write_text(json.dumps(data))
-
-    with pytest.raises(ValueError, match="wrong hoimin-budget-math version"):
+    with pytest.raises(ValueError, match=f"wrong {member} version"):
         sbom.validate(path, asset, "linux-x86_64", "standalone", "1.2.3", COMMIT)
 
 
@@ -484,35 +460,25 @@ def test_sbom_preserves_registry_ruff_identity(tmp_path: Path, crate_name: str) 
     assert component == expected
 
 
-def damage_python_component(
+def damage_member_component(
     data: dict[str, Any], component: dict[str, Any], corruption: str
 ) -> None:
+    member = component["bom-ref"]
     if corruption == "missing":
         data["components"].remove(component)
         data["dependencies"] = [
-            node for node in data["dependencies"] if node["ref"] != "hoimin-python"
-        ]
-        data["dependencies"][0]["dependsOn"].remove("hoimin-python")
-        data["dependencies"][0]["dependsOn"].append("ruff_python_parser")
-    elif corruption == "duplicate":
-        data["components"].append({**component, "bom-ref": "python-duplicate"})
-        data["dependencies"].append({"ref": "python-duplicate", "dependsOn": []})
-        data["dependencies"][0]["dependsOn"].append("python-duplicate")
-    else:
-        component["version"] = "9.9.9"
-
-
-def damage_budget_math_component(
-    data: dict[str, Any], component: dict[str, Any], corruption: str
-) -> None:
-    if corruption == "missing":
-        data["components"].remove(component)
-        data["dependencies"] = [
-            node for node in data["dependencies"] if node["ref"] != "hoimin-budget-math"
+            node for node in data["dependencies"] if node["ref"] != member
         ]
         for node in data["dependencies"]:
-            if "hoimin-budget-math" in node["dependsOn"]:
-                node["dependsOn"].remove("hoimin-budget-math")
+            if member in node["dependsOn"]:
+                node["dependsOn"].remove(member)
+        if member == "hoimin-python":
+            # Keep the parser reachable so only the member check fails.
+            data["dependencies"][0]["dependsOn"].append("ruff_python_parser")
+    elif corruption == "duplicate":
+        data["components"].append({**component, "bom-ref": "duplicate"})
+        data["dependencies"].append({"ref": "duplicate", "dependsOn": []})
+        data["dependencies"][0]["dependsOn"].append("duplicate")
     else:
         component["version"] = "9.9.9"
 

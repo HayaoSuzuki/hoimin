@@ -8,16 +8,16 @@ namespace HoiminOracle.ReleaseVersionWrite
 inductive File | cargoManifest | pythonManifest | cargoLock | pythonLock
   deriving DecidableEq, Repr
 
-inductive Edit | workspace | project | cli | budgetMath | core | python | lockProject
+inductive Edit | workspace | project | cli | core | python | lockProject
   deriving DecidableEq, Repr
 
 def Edit.file : Edit → File
   | .workspace => .cargoManifest
   | .project => .pythonManifest
-  | .cli | .budgetMath | .core | .python => .cargoLock
+  | .cli | .core | .python => .cargoLock
   | .lockProject => .pythonLock
 
-def edits := [Edit.workspace, .project, .cli, .budgetMath, .core, .python, .lockProject]
+def edits := [Edit.workspace, .project, .cli, .core, .python, .lockProject]
 def files := [File.cargoManifest, .pythonManifest, .cargoLock, .pythonLock]
 
 inductive Request | stable | dev | invalid

@@ -45,19 +45,17 @@ def raw_bom() -> dict[str, Any]:
                 ("ruff_python_parser", "0.0.25"),
                 ("stacker", "0.1.25"),
                 ("hoimin-python", "1.2.3"),
-                ("hoimin-budget-math", "1.2.3"),
             ]
         ],
         "dependencies": [
             {"ref": "root", "dependsOn": ["hoimin-core", "hoimin-python"]},
-            {"ref": "hoimin-core", "dependsOn": ["hoimin-budget-math"]},
+            {"ref": "hoimin-core", "dependsOn": []},
             {"ref": "ruff_python_parser", "dependsOn": ["stacker"]},
             {"ref": "stacker", "dependsOn": []},
             {
                 "ref": "hoimin-python",
                 "dependsOn": ["hoimin-core", "ruff_python_parser"],
             },
-            {"ref": "hoimin-budget-math", "dependsOn": []},
         ],
     }
 
