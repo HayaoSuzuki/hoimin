@@ -1,6 +1,6 @@
 # Build script inventory
 
-Observed 2026-12-26 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-27 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
@@ -52,9 +52,12 @@ The vendored Ruff parser omits unused heap size estimates, removing the
 `get-size2` build script from both graphs. Checking scratch snapshots
 locally also removes `drop_bomb`, which had no build script.
 
+The CLI now attaches tracing spans directly to futures. Removing
+`tracing-attributes` leaves the build-script inventory unchanged.
+
 ## main workspace
 
-Graph packages: 158. Normal, build and dev dependencies included.
+Graph packages: 157. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |

@@ -3114,6 +3114,7 @@ where
         interrupts,
         monitor,
     ))
+    .instrument(mutation_run_span())
     .await
 }
 
@@ -3205,6 +3206,7 @@ where
         interrupts,
         monitor,
     ))
+    .instrument(mutation_run_span())
     .await
 }
 
@@ -3360,6 +3362,10 @@ async fn prepare_loop_context(
     Ok((prepared, monitor))
 }
 
+fn mutation_run_span() -> tracing::Span {
+    tracing::debug_span!("mutation_run", run_id = tracing::field::Empty)
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "the loop keeps cancellation, completion, and state-transition ordering in one auditable sequence"
@@ -3368,7 +3374,6 @@ async fn prepare_loop_context(
     clippy::too_many_arguments,
     reason = "execution receives the prepared monitor and original deadline owners"
 )]
-#[tracing::instrument(name = "mutation_run", level = "debug", skip_all, fields(run_id = tracing::field::Empty))]
 async fn run_loop_context(
     config: RunConfig,
     mut context: ShellContext,

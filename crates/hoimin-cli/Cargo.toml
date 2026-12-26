@@ -34,7 +34,7 @@ tempfile = "3.20"
 thiserror = "2.0"
 toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 tokio = { version = "1.47", features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "signal", "sync", "time"] }
-tracing = ">=0.1, <1"
+tracing = { version = ">=0.1, <1", default-features = false, features = ["std"] }
 # JSON diagnostics need no ANSI rendering; keep the other default capabilities.
 tracing-subscriber = { version = ">=0.3, <1", default-features = false, features = ["fmt", "json", "smallvec", "std", "tracing-log"] }
 uuid = { version = "1.17", default-features = false, features = ["v4"] }

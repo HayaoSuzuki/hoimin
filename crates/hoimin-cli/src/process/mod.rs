@@ -831,10 +831,22 @@ impl ProcessHandler {
         if let Some(ids) = self.registrations.get() {
             ids.lock().unwrap().push(request.process.id);
         }
-        self.clone().run_registered(request, activity)
+        let handler = self.clone();
+        // Register immediately, but capture the polling task's span on first poll.
+        async move {
+            let span = tracing::debug_span!(
+                "test_process",
+                effect_id = request.process.id.0,
+                worker = request.process.context.worker(),
+                mutant_id = request.process.context.mutant_id(),
+            );
+            handler
+                .run_registered(request, activity)
+                .instrument(span)
+                .await
+        }
     }
 
-    #[tracing::instrument(name = "test_process", level = "debug", skip_all, fields(effect_id = request.process.id.0, worker = request.process.context.worker(), mutant_id = request.process.context.mutant_id()))]
     async fn run_registered(
         self,
         request: ProcessRequest,

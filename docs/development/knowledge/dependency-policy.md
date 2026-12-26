@@ -17,9 +17,9 @@ sources:
   sha256: 8a5e554608622ce9d27524fb7a078b11fca18450b89cd3b891fa5e992ad2348b
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: ebcf3a675864371d28de8a9f28492390cc2107f9
+  revision: 802da451e1fe113b0f7d41e13fb42066062a91ef
   working_tree: modified
-  sha256: bfca3eed3ccee236e08c566682506719373191f688f1d8711e3cff06db729e2f
+  sha256: 600fc5787dadca15f30b7e9708ca5c89d61556513c0560eaf53a073f07a2e975
 - id: policy
   resource: ../dependencies/policy.md
   revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
@@ -113,7 +113,7 @@ adapters stay disabled so that the verification lockfile excludes
 `serde_with` and `chrono`. Recheck both paths when updating `itf` or
 `quint-connect`.[^policy]
 
-The December 26 inventory records 158 main-workspace packages and 76 fuzz
+The December 27 inventory records 157 main-workspace packages and 76 fuzz
 packages from locked, all-feature metadata. The main workspace has 34 packages
 with build scripts and the fuzz workspace has 20. Limiting the features of
 `uuid` and `proptest` removes the `wasm-bindgen`, `wasm-bindgen-shared`

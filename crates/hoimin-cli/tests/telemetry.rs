@@ -58,7 +58,16 @@ fn assert_debug_plan_logs(filter: &str) {
     assert!(logs.iter().any(|log| log["level"] == "DEBUG"), "{stderr}");
     assert!(
         logs.iter()
-            .any(|log| log["fields"]["stage"] == "analyzing sources"),
+            .any(|log| log["fields"]["stage"] == "analyzing sources"
+                && log["span"]["name"] == "plan"),
+        "{stderr}"
+    );
+    assert!(
+        logs.iter().any(|log| {
+            log["fields"]["message"] == "resolved explicit targets"
+                && log["spans"][0]["name"] == "plan"
+                && log["span"]["name"] == "resolve_targets"
+        }),
         "{stderr}"
     );
     assert!(
@@ -262,6 +271,19 @@ async fn spawned_process_logs_keep_run_and_mutant_context_without_changing_repor
                 && log["span"]["mutant_id"] == finished.candidate.id
         })
         .unwrap_or_else(|| panic!("missing correlated process log: {stderr}"));
+    assert_eq!(process["span"]["name"], "test_process");
+    assert!(process["span"]["effect_id"].is_u64());
+    assert!(process["span"]["worker"].is_u64());
+    assert!(
+        logs.iter().any(|log| {
+            log["fields"]["message"] == "analyzing file"
+                && log["span"]["name"] == "analyze_file"
+                && log["span"]["effect_id"].is_u64()
+                && log["span"]["path"] == r#""target.py""#
+                && log["spans"][0]["run_id"] == finished.run_id
+        }),
+        "{stderr}"
+    );
     assert!(
         process["spans"]
             .as_array()

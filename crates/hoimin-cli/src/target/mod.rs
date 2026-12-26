@@ -5,6 +5,7 @@ use hoimin_core::{
     EffectFailed, ResolveTargets, Selection, TargetError, TargetSlice, TargetsResolved,
     intersect_changed, normalize_logical_path, resolve_explicit,
 };
+use tracing::Instrument;
 
 use self::git::{GitError, GitRunner, resolve_changed_scoped};
 use crate::process::ProcessCancellation;
@@ -17,13 +18,13 @@ impl TargetHandler {
     /// # Errors
     ///
     /// Returns an error when filesystem or Git target discovery fails.
-    #[tracing::instrument(name = "resolve_targets", level = "debug", skip_all)]
     pub async fn resolve(selection: &Selection) -> Result<Vec<TargetSlice>, TargetError> {
         Self::resolve_with_git(
             selection,
             &GitRunner::default(),
             &ProcessCancellation::new(),
         )
+        .instrument(tracing::debug_span!("resolve_targets"))
         .await
         .map_err(GitError::into_target)
     }
