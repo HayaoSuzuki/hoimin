@@ -49,7 +49,7 @@ sources:
   working_tree: modified
   sha256: 2409ac3bcad8a1110f4c78ac40a65c729afd2de381fe9d5577ada55f43f2db6a
 - id: issue-895-review
-  resource: ../../work/reports/issue-895/review.md
+  resource: ../../work/reports/typed-mutation-outcomes/review.md
   revision: 48d7f94968289be7a8469fd06f42d0702fc9ffba
   working_tree: modified
   sha256: e40737eaa4b50c6cfaa94d52f2859040c7f69c1813bb011f12f6493fbf1fb946
@@ -144,7 +144,7 @@ legacy flat results and incomplete executed payloads fail decoding. Status deriv
 from execution evidence, and independent diagnostics do not reconstruct output
 state. Summary counts, exit policy, identity, sequence, and JSONL lifecycle checks
 remain required. See the [session/report outcome contract](../design/session-report.md#typed-mutation-outcomes-issue-895)
-and [Issue 895 verification record](../../work/reports/issue-895/review.md)
+and [Issue 895 verification record](../../work/reports/typed-mutation-outcomes/review.md)
 for the current implementation and its measured scope. [^issue-895-review]
 
-[^issue-895-review]: [Issue 895 verification record](../../work/reports/issue-895/review.md).
+[^issue-895-review]: [Issue 895 verification record](../../work/reports/typed-mutation-outcomes/review.md).

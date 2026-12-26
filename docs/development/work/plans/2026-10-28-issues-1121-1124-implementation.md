@@ -12,7 +12,7 @@ dependency, scheduler, saved schema or compatibility path.
 
 **Tech Stack:** Rust, Ruff AST/tokens, existing Rust and CLI tests, OKF Markdown.
 
-**Spec:** [Accepted research scope](../reports/issues-1121-1122-1124/README.md).
+**Spec:** [Accepted research scope](../reports/slice-division-and-survivor-selection/README.md).
 The maintainer explicitly requested implementation after reviewing that scope.
 
 ## Global constraints

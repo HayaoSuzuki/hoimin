@@ -6,7 +6,7 @@ status: draft
 catalog_revision: 165a2d284a1af92eb02ffd214ba8c0070c2f3808
 sources:
 - id: six-perf-record
-  resource: ../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md
+  resource: ../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md
   revision: 79f22535197cdc922e12318386102f1806df625e
   working_tree: modified
   sha256: 2361b6b7834e602c1c5a41fed9a31b706cdae9ced91f77ece2a67b83d05a0689
@@ -16,17 +16,17 @@ sources:
   working_tree: modified
   sha256: 8e2a7370fe329f502865f46614ea57dfc5b685c1baedab2a672fa4d7cc63bbfa
 - id: issue-1031-record
-  resource: ../../work/maintenance/2026-10-20-issue-1031/README.md
+  resource: ../../work/maintenance/2026-10-20-ordered-candidate-replay/README.md
   revision: 3054427a1b1b9a7d2f5cdd1b6ce62053e6c417ac
   working_tree: untracked
   sha256: b4759fa55a227ebbf2d3652ed0385fc326569f146fd7d0957615ab02377e7495
 - id: issue-1030-measurement
-  resource: ../../work/maintenance/2026-10-20-issues-1029-1030/optional-measurement.json
+  resource: ../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/optional-measurement.json
   revision: 1f7feae33fa310aae87fbadb390105f6d770439d
   working_tree: untracked
   sha256: dbf0316dde42165f9515f19be5b01bf7c5851c9dc7dd566bf1251f3711bcf57d
 - id: issue-1029-measurement
-  resource: ../../work/maintenance/2026-10-20-issues-1029-1030/visibility-measurements.json
+  resource: ../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/visibility-measurements.json
   revision: 1f7feae33fa310aae87fbadb390105f6d770439d
   working_tree: untracked
   sha256: 01d8257b25ff1a71cd2de3a8c29407fcc11d60de4cf27932bdf172b27b224706
@@ -36,17 +36,17 @@ sources:
   working_tree: untracked
   sha256: 940e252759779a85e44d2fa490888276c9ce6045f94cce5598e9ddf1f0beae73
 - id: perf-three-positions
-  resource: ../../work/maintenance/2026-10-20-issue-1008/r6/README.md
+  resource: ../../work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md
   revision: f72134d76d28d87cd728305ed224f298df41af4a
   working_tree: clean
   sha256: dc8d380685fb078d256cc965a2aed63c31806ca4ac105bb6623b342cd4731d77
 - id: perf-three-manifest
-  resource: ../../work/maintenance/2026-10-20-issue-1007/README.md
+  resource: ../../work/maintenance/2026-10-20-shared-workspace-manifest/README.md
   revision: f72134d76d28d87cd728305ed224f298df41af4a
   working_tree: clean
   sha256: 9950f5b0240ef1e7d95bb847116a207689e47ee75efccbb2f0a4419d280135f9
 - id: perf-three-selection
-  resource: ../../work/maintenance/2026-10-20-issue-1006/verification.json
+  resource: ../../work/maintenance/2026-10-20-analyzer-selection-index/verification.json
   revision: f72134d76d28d87cd728305ed224f298df41af4a
   working_tree: clean
   sha256: c292f73978e6a2eb696faefff3d8a38fded3a352415012403a4776d2f0453de2
@@ -201,9 +201,9 @@ heap. This post-observation acceptance does not rewrite R6 or establish a
 universal non-regression guarantee. Context stack grows by 8 bytes; heap, stack,
 RSS, logical payload and disk charges retain separate meanings.[^perf-three-positions][^perf-three-d1]
 
-[^perf-three-selection]: [Selection operation and release evidence](../../work/maintenance/2026-10-20-issue-1006/verification.json).
-[^perf-three-manifest]: [Manifest retention and filesystem evidence](../../work/maintenance/2026-10-20-issue-1007/README.md).
-[^perf-three-positions]: [R6 original protocol and observed bounds](../../work/maintenance/2026-10-20-issue-1008/r6/README.md); the later [D1 acceptance addendum](../../work/maintenance/2026-10-20-perf-three/reports/task-3-d1-review.md) records the user decision.
+[^perf-three-selection]: [Selection operation and release evidence](../../work/maintenance/2026-10-20-analyzer-selection-index/verification.json).
+[^perf-three-manifest]: [Manifest retention and filesystem evidence](../../work/maintenance/2026-10-20-shared-workspace-manifest/README.md).
+[^perf-three-positions]: [R6 original protocol and observed bounds](../../work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md); the later [D1 acceptance addendum](../../work/maintenance/2026-10-20-perf-three/reports/task-3-d1-review.md) records the user decision.
 
 [^perf-three-d1]: [D1 acceptance decision and scoped independent review](../../work/maintenance/2026-10-20-perf-three/reports/task-3-d1-review.md).
 
@@ -239,11 +239,11 @@ occur outside that interval. Cumulative successful allocation/reallocation
 requests, retained live-byte delta and peak live-byte delta are reported
 separately. Reallocation counts its full new request, including shrinkage.
 These metrics exclude allocator overhead and are not RSS. The
-[integration record](../../work/maintenance/2026-10-20-issues-1029-1030/README.md)
+[integration record](../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/README.md)
 links reproducible probes, source/binary metadata and final checks.
 
-[^issue-1030-measurement]: [Optional-call paired observations](../../work/maintenance/2026-10-20-issues-1029-1030/optional-measurement.json).
-[^issue-1029-measurement]: [Exception-member paired observations and public comparisons](../../work/maintenance/2026-10-20-issues-1029-1030/visibility-measurements.json).
+[^issue-1030-measurement]: [Optional-call paired observations](../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/optional-measurement.json).
+[^issue-1029-measurement]: [Exception-member paired observations and public comparisons](../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/visibility-measurements.json).
 
 ## Ordered candidate body ownership (Issue #1031)
 
@@ -260,10 +260,10 @@ selected fetches must visit N + S records, including reverse requested order;
 this detects repeated prefix scanning without relying on timing. Retained and
 peak requested heap are distinct from allocator overhead and RSS. Plan loading,
 report storage and child processes are outside this queue measurement. The
-[implementation record](../../work/maintenance/2026-10-20-issue-1031/README.md)
+[implementation record](../../work/maintenance/2026-10-20-ordered-candidate-replay/README.md)
 separates those costs and the executed checks.[^issue-1031-record]
 
-[^issue-1031-record]: [Issue #1031 observations and limitations](../../work/maintenance/2026-10-20-issue-1031/README.md).
+[^issue-1031-record]: [Issue #1031 observations and limitations](../../work/maintenance/2026-10-20-ordered-candidate-replay/README.md).
 
 
 # Six additional performance gates (Issues #1039–#1045)
@@ -290,4 +290,4 @@ retained 1,188/1,820/4,214 requested bytes for 1/5/16 selections, unchanged when
 text increased from 4 to 128 KiB. Validation peak heap is not measured or bounded
 by that gate.[^six-perf-record]
 
-[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md).
+[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md).

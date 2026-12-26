@@ -46,8 +46,9 @@ material. The [development entry point](../index.md) separates contributor guide
 CI, releases, dependency policy, architecture, performance and this knowledge
 catalog. Original designs, plans, reviews, audits and measurements live under
 [development records](../work/index.md). New task-specific records belong together
-in `docs/development/work/<issue-or-topic>/`; reusable procedures stay in their
-owning guide.[^guide]
+in `docs/development/work/<topic>/`. Choose a descriptive directory name and
+put issue references in the record. Reusable procedures stay in their owning
+guide.[^guide]
 
 The builder maps reorganized repository sources to established public page paths.
 Moving a source therefore preserves its published URL. The rendering plugin maps

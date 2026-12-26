@@ -11,16 +11,16 @@ sources:
 - id: issue-851-protocol
   resource: ../work/maintenance/2026-10-13-analyzer-protocol.md
 - id: assessment
-  resource: ../work/reports/issue-805/README.md
+  resource: ../work/reports/fuzzing-adoption/README.md
   revision: 36c0e84e7e93022b3588dede701f3b85212d98ff
   working_tree: modified
   sha256: 40ead0b7481a3566451f9fd1dcdac9df068035c1c0ed025db5532c5bb79d7d8e
 - id: regressions
-  resource: ../work/reports/issue-807/README.md
+  resource: ../work/reports/sampling-compatibility-trial/README.md
   working_tree: untracked
   sha256: 4eeaf34be4234443b6d2ffaede55a9a06c64571074cc95585c387d84c0623771
 - id: corpus-experiment
-  resource: ../work/reports/issue-803/README.md
+  resource: ../work/reports/fuzz-corpus-distillation/README.md
   working_tree: untracked
   sha256: e18042e4114ed937a162649afef6dcf1f4a3d39d4dacb8793276797f980a98fe
 - id: python315-design
@@ -69,9 +69,9 @@ The independent Python fuzz-tool proposal #806 and closed solver/test-generation
 studies remain separate. Read the assessment before treating these research
 outcomes as implemented product guarantees or measured mutation-score gains.
 
-[^assessment]: [Adoption assessment](../work/reports/issue-805/README.md), source baseline, standalone probes and remaining Linux/corpus limits.
+[^assessment]: [Adoption assessment](../work/reports/fuzzing-adoption/README.md), source baseline, standalone probes and remaining Linux/corpus limits.
 
-[^regressions]: [Rejected compatibility regression trial](../work/reports/issue-807/README.md), historical trial evidence, existing corpus coverage and final no-change ruling.
+[^regressions]: [Rejected compatibility regression trial](../work/reports/sampling-compatibility-trial/README.md), historical trial evidence, existing corpus coverage and final no-change ruling.
 
 
 # Completed corpus experiment
@@ -90,7 +90,7 @@ with a concrete need, a defensible preservation method and total cost budget.
 The original corpus/binary are not committed; retained hashes and ID sets support
 comparison, not reconstruction of expired inputs.[^corpus-experiment]
 
-[^corpus-experiment]: [Bounded corpus experiment](../work/reports/issue-803/README.md), all six replay measurements, control-set differences and remaining uncertainty.
+[^corpus-experiment]: [Bounded corpus experiment](../work/reports/fuzz-corpus-distillation/README.md), all six replay measurements, control-set differences and remaining uncertainty.
 
 # Current analyzer fuzz scope
 

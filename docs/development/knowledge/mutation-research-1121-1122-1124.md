@@ -5,12 +5,12 @@ description: Default-on implementation, bounded comparison evidence and survivor
 status: draft
 sources:
 - id: implementation
-  resource: ../work/reports/issues-1121-1122-1124/implementation.md
+  resource: ../work/reports/slice-division-and-survivor-selection/implementation.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: untracked
   sha256: e840bd8d5dec6883137dab7e31f29057357668205fc3e2af19119dd300727a65
 - id: implementation-review
-  resource: ../work/reports/issues-1121-1122-1124/implementation-review.md
+  resource: ../work/reports/slice-division-and-survivor-selection/implementation-review.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: untracked
   sha256: 59941239e675bfde876b851c42676c71f0c11a9be80f10819c908767727a5266
@@ -25,22 +25,22 @@ sources:
   working_tree: modified
   sha256: 94edd06b6fcf0466042a5491fb95102cac4ef51745e4a770bf9e4136faec4664
 - id: report
-  resource: ../work/reports/issues-1121-1122-1124/README.md
+  resource: ../work/reports/slice-division-and-survivor-selection/README.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: modified
   sha256: b52f23a7821511deeb1ff895d2db4b09379112e40043c30db7b8c6da78a58b02
 - id: experiment
-  resource: ../work/reports/issues-1121-1122-1124/experiment.py
+  resource: ../work/reports/slice-division-and-survivor-selection/experiment.py
   revision: 7c2a79168c8698f85cc90d7efd6bf16a183e08b3
   working_tree: untracked
   sha256: ebb13e5af121930bf84aec51ebfa368807cff315aac1fcffc1547bad0d8734c8
 - id: python314
-  resource: ../work/reports/issues-1121-1122-1124/results-python314.json
+  resource: ../work/reports/slice-division-and-survivor-selection/results-python314.json
   revision: 7c2a79168c8698f85cc90d7efd6bf16a183e08b3
   working_tree: untracked
   sha256: 44c94771fa5790cd376a94d6ac743e90dd848e835a87edad5111024730c6cf41
 - id: python315
-  resource: ../work/reports/issues-1121-1122-1124/results-python315.json
+  resource: ../work/reports/slice-division-and-survivor-selection/results-python315.json
   revision: 7c2a79168c8698f85cc90d7efd6bf16a183e08b3
   working_tree: untracked
   sha256: 54c4047b3b930d529fffcd843a821850bab11f63ebba8f7aa80ab56cf156f698
@@ -95,11 +95,11 @@ the old JSON observations are not rerun-product evidence.[^implementation-review
 Revisit the selection decision only with evidence that its useful test
 improvements justify additional report/resume/concurrency contracts.[^report]
 
-[^implementation]: [Current operator implementation and scope](../work/reports/issues-1121-1122-1124/implementation.md).
-[^implementation-review]: [Implementation self-review and validation](../work/reports/issues-1121-1122-1124/implementation-review.md).
+[^implementation]: [Current operator implementation and scope](../work/reports/slice-division-and-survivor-selection/implementation.md).
+[^implementation-review]: [Implementation self-review and validation](../work/reports/slice-division-and-survivor-selection/implementation-review.md).
 [^implementation-code]: [Static candidate generation](../../../crates/hoimin-python/src/analyzer/rust.rs).
 [^operator-catalog]: [Typed operator catalog, families and defaults](../../../crates/hoimin-core/src/config.rs).
-[^report]: [Research report, decisions and minimum follow-up scope](../work/reports/issues-1121-1122-1124/README.md).
-[^experiment]: [Disposable experiment adapter](../work/reports/issues-1121-1122-1124/experiment.py).
-[^python314]: [Python 3.14.9 execution evidence](../work/reports/issues-1121-1122-1124/results-python314.json).
-[^python315]: [Python 3.15.0b1 execution evidence](../work/reports/issues-1121-1122-1124/results-python315.json).
+[^report]: [Research report, decisions and minimum follow-up scope](../work/reports/slice-division-and-survivor-selection/README.md).
+[^experiment]: [Disposable experiment adapter](../work/reports/slice-division-and-survivor-selection/experiment.py).
+[^python314]: [Python 3.14.9 execution evidence](../work/reports/slice-division-and-survivor-selection/results-python314.json).
+[^python315]: [Python 3.15.0b1 execution evidence](../work/reports/slice-division-and-survivor-selection/results-python315.json).

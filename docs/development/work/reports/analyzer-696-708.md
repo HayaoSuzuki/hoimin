@@ -7,19 +7,19 @@ Lean models are committed in the corresponding issue branch and inherited by lat
 
 | Issue | Operator | PR | Evidence |
 | --- | --- | --- | --- |
-| [#696](https://github.com/tokyogas-tech/hoimin/issues/696) | `statement_delete` | [#713](https://github.com/tokyogas-tech/hoimin/pull/713) | [Review](issue-696/review.md) |
-| [#697](https://github.com/tokyogas-tech/hoimin/issues/697) | `integer_literal_neighbor` | [#714](https://github.com/tokyogas-tech/hoimin/pull/714) | [Review](issue-697/review.md) |
-| [#698](https://github.com/tokyogas-tech/hoimin/issues/698) | `condition_constant` | [#716](https://github.com/tokyogas-tech/hoimin/pull/716) | [Review](issue-698/review.md) |
-| [#699](https://github.com/tokyogas-tech/hoimin/issues/699) | `function_body_erase` | [#717](https://github.com/tokyogas-tech/hoimin/pull/717) | [Review](issue-699/review.md) |
-| [#700](https://github.com/tokyogas-tech/hoimin/issues/700) | `enum_member_replace` | [#718](https://github.com/tokyogas-tech/hoimin/pull/718) | [Review](issue-700/review.md) |
-| [#701](https://github.com/tokyogas-tech/hoimin/issues/701) | `augmented_to_assignment` | [#719](https://github.com/tokyogas-tech/hoimin/pull/719) | [Review](issue-701/review.md) |
-| [#702](https://github.com/tokyogas-tech/hoimin/issues/702) | `return_tuple_swap` | [#720](https://github.com/tokyogas-tech/hoimin/pull/720) | [Review](issue-702/review.md) |
-| [#703](https://github.com/tokyogas-tech/hoimin/issues/703) | `string_literal_empty` | [#721](https://github.com/tokyogas-tech/hoimin/pull/721) | [Review](issue-703/review.md) |
-| [#704](https://github.com/tokyogas-tech/hoimin/issues/704) | `while_condition_false` | [#722](https://github.com/tokyogas-tech/hoimin/pull/722) | [Review](issue-704/review.md) |
-| [#705](https://github.com/tokyogas-tech/hoimin/issues/705) | `condition_clause_delete` | [#723](https://github.com/tokyogas-tech/hoimin/pull/723) | [Review](issue-705/review.md) |
-| [#706](https://github.com/tokyogas-tech/hoimin/issues/706) | `container_element_delete` | [#724](https://github.com/tokyogas-tech/hoimin/pull/724) | [Review](issue-706/review.md) |
-| [#707](https://github.com/tokyogas-tech/hoimin/issues/707) | `conversion_call_remove` | [#725](https://github.com/tokyogas-tech/hoimin/pull/725) | [Review](issue-707/review.md) |
-| [#708](https://github.com/tokyogas-tech/hoimin/issues/708) | `optional_keyword_delete` | Current PR (`codex/analyzer-708`) | [Review](issue-708/review.md) |
+| [#696](https://github.com/tokyogas-tech/hoimin/issues/696) | `statement_delete` | [#713](https://github.com/tokyogas-tech/hoimin/pull/713) | [Review](statement-deletion/review.md) |
+| [#697](https://github.com/tokyogas-tech/hoimin/issues/697) | `integer_literal_neighbor` | [#714](https://github.com/tokyogas-tech/hoimin/pull/714) | [Review](integer-literal-neighbors/review.md) |
+| [#698](https://github.com/tokyogas-tech/hoimin/issues/698) | `condition_constant` | [#716](https://github.com/tokyogas-tech/hoimin/pull/716) | [Review](constant-conditions/review.md) |
+| [#699](https://github.com/tokyogas-tech/hoimin/issues/699) | `function_body_erase` | [#717](https://github.com/tokyogas-tech/hoimin/pull/717) | [Review](function-body-erasure/review.md) |
+| [#700](https://github.com/tokyogas-tech/hoimin/issues/700) | `enum_member_replace` | [#718](https://github.com/tokyogas-tech/hoimin/pull/718) | [Review](enum-member-replacement/review.md) |
+| [#701](https://github.com/tokyogas-tech/hoimin/issues/701) | `augmented_to_assignment` | [#719](https://github.com/tokyogas-tech/hoimin/pull/719) | [Review](augmented-assignment-replacement/review.md) |
+| [#702](https://github.com/tokyogas-tech/hoimin/issues/702) | `return_tuple_swap` | [#720](https://github.com/tokyogas-tech/hoimin/pull/720) | [Review](return-tuple-swap/review.md) |
+| [#703](https://github.com/tokyogas-tech/hoimin/issues/703) | `string_literal_empty` | [#721](https://github.com/tokyogas-tech/hoimin/pull/721) | [Review](string-literal-erasure/review.md) |
+| [#704](https://github.com/tokyogas-tech/hoimin/issues/704) | `while_condition_false` | [#722](https://github.com/tokyogas-tech/hoimin/pull/722) | [Review](while-condition-false/review.md) |
+| [#705](https://github.com/tokyogas-tech/hoimin/issues/705) | `condition_clause_delete` | [#723](https://github.com/tokyogas-tech/hoimin/pull/723) | [Review](condition-clause-deletion/review.md) |
+| [#706](https://github.com/tokyogas-tech/hoimin/issues/706) | `container_element_delete` | [#724](https://github.com/tokyogas-tech/hoimin/pull/724) | [Review](container-element-deletion/review.md) |
+| [#707](https://github.com/tokyogas-tech/hoimin/issues/707) | `conversion_call_remove` | [#725](https://github.com/tokyogas-tech/hoimin/pull/725) | [Review](conversion-call-removal/review.md) |
+| [#708](https://github.com/tokyogas-tech/hoimin/issues/708) | `optional_keyword_delete` | Current PR (`codex/analyzer-708`) | [Review](optional-keyword-deletion/review.md) |
 
 ## Stack integration
 

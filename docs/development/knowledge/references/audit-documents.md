@@ -6,32 +6,32 @@ status: draft
 catalog_revision: a7daea0b557cd435c1e55b540392fbdd116348e1
 sources:
 - id: testing-2026-11-22-issue-1176-1178-1180-design
-  resource: ../../work/reports/issue-1176-1178-1180/design.md
+  resource: ../../work/reports/property-stateful-and-resilience-testing/design.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 0eb6020b8d9a9bdccb3fe519a19bb53e9d761478de7a6b3195b406bc829d9520
 - id: testing-2026-11-22-issue-1176-1178-1180-readme
-  resource: ../../work/reports/issue-1176-1178-1180/README.md
+  resource: ../../work/reports/property-stateful-and-resilience-testing/README.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 2e333bc0886195d2aea1f0d5cf62dce711a3d4a355e31ebbcae6f909a10697d5
 - id: testing-2026-11-22-issue-1176-1178-1180-review
-  resource: ../../work/reports/issue-1176-1178-1180/review.md
+  resource: ../../work/reports/property-stateful-and-resilience-testing/review.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 0335611cfcefe02a61b43985d7c1a8afb0bab1078c20a05f6b6e9b986f00eddd
 - id: testing-2026-11-22-issue-1177-1179-1182-1186-design
-  resource: ../../work/reports/issue-1177-1179-1182-1186/design.md
+  resource: ../../work/reports/metamorphic-combinatorial-and-contract-testing/design.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: f6df11200875f823d47962c0ed950b9fa297bd0b7ed296a0c2683af7c48aeb78
 - id: testing-2026-11-22-issue-1177-1179-1182-1186-readme
-  resource: ../../work/reports/issue-1177-1179-1182-1186/README.md
+  resource: ../../work/reports/metamorphic-combinatorial-and-contract-testing/README.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 131c48c9cb3cf5128e52b838f62d8cf60099ae68eda92c46094e0187798633ea
 - id: testing-2026-11-22-issue-1177-1179-1182-1186-review
-  resource: ../../work/reports/issue-1177-1179-1182-1186/review.md
+  resource: ../../work/reports/metamorphic-combinatorial-and-contract-testing/review.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 89ea399caaa52fe74d5ca8886995695e2e170dead38fe9683e8f2db9e3df3197
@@ -126,109 +126,109 @@ sources:
   working_tree: clean
   sha256: 1b293ed9d8bc420dbcb7d2226e5e0d9c77252a799c671d57388fd89813ee3624
 - id: issue-1172-readme
-  resource: ../../work/reports/issue-1172/README.md
+  resource: ../../work/reports/test-reduction-lean-audit/README.md
   working_tree: untracked
   sha256: eae26641341e362ba0f9eac84bf1e2fd5f0421ca167b99151a39d2baacd1a965
 - id: issue-1172-adapter-contract
-  resource: ../../work/reports/issue-1172/adapter-contract.md
+  resource: ../../work/reports/test-reduction-lean-audit/adapter-contract.md
   working_tree: untracked
   sha256: 602fc44a9c639844f4f4b2b7403de3f7c74a4ab84a39af41cc9f23aa3d01f858
 - id: issue-1172-clarifications
-  resource: ../../work/reports/issue-1172/clarifications.md
+  resource: ../../work/reports/test-reduction-lean-audit/clarifications.md
   working_tree: untracked
   sha256: 007e65a15ac6e1213fb716c77eecd7bdc220ce0d973993ddbf970828c0532a54
 - id: issue-1172-correspondence
-  resource: ../../work/reports/issue-1172/correspondence.md
+  resource: ../../work/reports/test-reduction-lean-audit/correspondence.md
   working_tree: untracked
   sha256: 7bc493123f5250c1ba9be0214cb41cbba0dc377e38defd65108f71d444f28351
 - id: issue-1172-counterexamples
-  resource: ../../work/reports/issue-1172/counterexamples.md
+  resource: ../../work/reports/test-reduction-lean-audit/counterexamples.md
   working_tree: untracked
   sha256: 3ae0b76e6d9188a6c089a7ad68d14eab993b3aadc5870b399f8accdaad1145ba
 - id: issue-1172-design-review
-  resource: ../../work/reports/issue-1172/design-review.md
+  resource: ../../work/reports/test-reduction-lean-audit/design-review.md
   working_tree: untracked
   sha256: c917032aaecefd407dc93ad3a322632124a67684397a50be725895d0ace21f6d
 - id: issue-1172-specification-current
-  resource: ../../work/reports/issue-1172/specification-current.md
+  resource: ../../work/reports/test-reduction-lean-audit/specification-current.md
   working_tree: untracked
   sha256: 57e92ce07ce8fec1e2a5ca362bb940aaa5c3302414935c1f2787e5fa20a52b8d
 - id: issue-1172-specification
-  resource: ../../work/reports/issue-1172/specification.md
+  resource: ../../work/reports/test-reduction-lean-audit/specification.md
   working_tree: untracked
   sha256: 94f1d12ee069e0f39cc6c6a8c42728968ab7dfa3a5711549ced219a07a8469e7
 - id: issue-1123-implementation
-  resource: ../../work/reports/issue-1123/implementation.md
+  resource: ../../work/reports/inheritance-mutation-evaluation/implementation.md
   revision: c933c1ff608e155846d32f8a5ce08f03f3e50c75
   working_tree: modified
   sha256: 810140eedcba9e808fa0dc007e8fc898d27a54d523673a62d414696b0570ab2f
 - id: issue-1123-base-order
-  resource: ../../work/reports/issue-1123/base-order.md
+  resource: ../../work/reports/inheritance-mutation-evaluation/base-order.md
   revision: 0033b008582b24bead8bdf28f8980275e96500a3
   working_tree: untracked
   sha256: 0e91fa3072e301d37a373a2858652dbfdcadf98a3cdec1f40ebfa590ea8ace24
 - id: issue-1123-review
-  resource: ../../work/reports/issue-1123/self-review.md
+  resource: ../../work/reports/inheritance-mutation-evaluation/self-review.md
   revision: 0033b008582b24bead8bdf28f8980275e96500a3
   working_tree: modified
   sha256: 309528345f61c64aa4c5a8bb4983c3d3db5fd5faa06216063cdd4e4415bb33ee
 - id: issue-1123-report
-  resource: ../../work/reports/issue-1123/README.md
+  resource: ../../work/reports/inheritance-mutation-evaluation/README.md
   revision: c933c1ff608e155846d32f8a5ce08f03f3e50c75
   working_tree: modified
   sha256: 5dc9d8af964abbe2066ad4b015ec8449ee68c0cb08b1178c6251fb30468bba07
 - id: issues-1125-1131-four-implementation
-  resource: ../../work/reports/issues-1125-1131/four-implementation.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/four-implementation.md
   revision: f3703cd875712b7a25bb37e5e2b19771eda8a52e
   working_tree: untracked
   sha256: 8f211d76ee496e1b020f2610eed1b5e0459ead3eefa41a554694d42a6871dd50
 - id: issues-1125-1131-four-review
-  resource: ../../work/reports/issues-1125-1131/four-implementation-review.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/four-implementation-review.md
   revision: f3703cd875712b7a25bb37e5e2b19771eda8a52e
   working_tree: untracked
   sha256: c8e8609e2b9b5c4a20bfd7cc2d073a93c46cf123e06c11955a876c97478c34da
 - id: issues-1125-1131-reconsideration
-  resource: ../../work/reports/issues-1125-1131/reconsideration.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/reconsideration.md
   revision: f3703cd875712b7a25bb37e5e2b19771eda8a52e
   working_tree: modified
   sha256: 9621257e891cba513df3590835509dc622abdb7f24c5b3e17977ce3bbc890143
 - id: issues-1125-1131-report
-  resource: ../../work/reports/issues-1125-1131/README.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/README.md
   revision: f3703cd875712b7a25bb37e5e2b19771eda8a52e
   working_tree: modified
   sha256: 78f9c5d2beb9d3ab2cb2416f138b8810e1a651d00a89b8d639abb078bed26a0f
 - id: issues-1125-1131-methodology
-  resource: ../../work/reports/issues-1125-1131/methodology.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/methodology.md
   revision: 42130ce3e82912c3fa4f7574b0a347d64401545e
   working_tree: untracked
   sha256: 7775372c77cf5b28835ae050135aebbb92ecdb9c7ae462fe49d669bb20233e39
 - id: issues-1125-1131-review
-  resource: ../../work/reports/issues-1125-1131/self-review.md
+  resource: ../../work/reports/behavioral-mutation-evaluation/self-review.md
   revision: 39c5a8050163ac383482909a80e9d57e57014b8a
   working_tree: modified
   sha256: 598a5a6a8d948546a6f0f411a3777ddaf7d730e49d23668d2cee02693e0c8b5a
 - id: issues-1121-1124-implementation
-  resource: ../../work/reports/issues-1121-1122-1124/implementation.md
+  resource: ../../work/reports/slice-division-and-survivor-selection/implementation.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: untracked
   sha256: e840bd8d5dec6883137dab7e31f29057357668205fc3e2af19119dd300727a65
 - id: issues-1121-1124-implementation-review
-  resource: ../../work/reports/issues-1121-1122-1124/implementation-review.md
+  resource: ../../work/reports/slice-division-and-survivor-selection/implementation-review.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: untracked
   sha256: 59941239e675bfde876b851c42676c71f0c11a9be80f10819c908767727a5266
 - id: issues-1121-1122-1124-report
-  resource: ../../work/reports/issues-1121-1122-1124/README.md
+  resource: ../../work/reports/slice-division-and-survivor-selection/README.md
   revision: 1efe26f5e193540649cba9473034843f26824723
   working_tree: modified
   sha256: b52f23a7821511deeb1ff895d2db4b09379112e40043c30db7b8c6da78a58b02
 - id: issues-1121-1122-1124-methodology
-  resource: ../../work/reports/issues-1121-1122-1124/methodology.md
+  resource: ../../work/reports/slice-division-and-survivor-selection/methodology.md
   revision: 7c2a79168c8698f85cc90d7efd6bf16a183e08b3
   working_tree: untracked
   sha256: 3b2dd841476afd5f9530b78eb88601a81217ee6d5ac63a947b078ad31a416fb4
 - id: issues-1121-1122-1124-review
-  resource: ../../work/reports/issues-1121-1122-1124/self-review.md
+  resource: ../../work/reports/slice-division-and-survivor-selection/self-review.md
   revision: 7c2a79168c8698f85cc90d7efd6bf16a183e08b3
   working_tree: untracked
   sha256: 3e69f88a2957f6fc3e49feb9bd66c845512a9a1aad7ffcd67f715879579df2ac
@@ -238,11 +238,11 @@ sources:
   working_tree: clean
   sha256: eaa2784902b5316a5691127a38944c2126a4caa2d84f61985f2462bfb1c022fe
 - id: issue-911-design
-  resource: ../../work/reports/issue-911/design.md
+  resource: ../../work/reports/typed-verification-selection/design.md
   working_tree: untracked
   sha256: 9cafb2a20f48f581aa311e1bd6b0b8bd0676d75e2552363d5f33a61cc8256644
 - id: issue-911-review
-  resource: ../../work/reports/issue-911/review.md
+  resource: ../../work/reports/typed-verification-selection/review.md
   working_tree: untracked
   sha256: 7f51e40d998ae77447b6cf6c02d229901c332c49685e946ee5da210a72231088
 - id: issue-897-review
@@ -275,15 +275,15 @@ sources:
   working_tree: modified
   sha256: 01f6c1cb4bbd07a56eba9df40235dbb6df9abe179fa0f33b4716bdf22c6d7316
 - id: issue-900-design
-  resource: ../../work/reports/issue-900/design.md
+  resource: ../../work/reports/typed-disk-failures/design.md
   working_tree: untracked
   sha256: 7c10b5c8a7898a374e985e773d4c758478b02e7927d9fd2e7b3873684fe49d50
 - id: issue-900-plan
-  resource: ../../work/reports/issue-900/plan.md
+  resource: ../../work/reports/typed-disk-failures/plan.md
   working_tree: untracked
   sha256: f932d8acd44ac936c52d470ca85b590c8707cb0dd66801336013ea4195a19269
 - id: issue-900-review
-  resource: ../../work/reports/issue-900/review.md
+  resource: ../../work/reports/typed-disk-failures/review.md
   working_tree: untracked
   sha256: 9664c6be4e1e048ad59b7a4380fa151e008687e6f4e71cea538b8f1104fb1c4d
 - id: issue-759-staged-report
@@ -310,22 +310,22 @@ sources:
   working_tree: modified
   sha256: cc82e35bb1e1d24398826289ca1225aa80a900e620be580163bf66d8175e387e
 - id: issue-695-assessment
-  resource: ../../work/reports/issue-695/assessment.md
+  resource: ../../work/reports/seeded-sampling/assessment.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: c59799d8ae2b2dfb6c9e06f10ccec12c0d87d88ef7b849140b265f68c4ddf050
 - id: issue-695-design
-  resource: ../../work/reports/issue-695/design.md
+  resource: ../../work/reports/seeded-sampling/design.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: 01880cfdffc342bb4b70a51d139ce77d08f3e932ba512500f72e7c1fb9920915
 - id: issue-695-plan
-  resource: ../../work/reports/issue-695/plan.md
+  resource: ../../work/reports/seeded-sampling/plan.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: 39ef60a6677db36fd5cbfe98a6f39c1e84102cb6e336fbc37c55e97226982bbb
 - id: issue-695-review
-  resource: ../../work/reports/issue-695/review.md
+  resource: ../../work/reports/seeded-sampling/review.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: e0601ed731dfa3357e9482070fb313177bdb89fca0405c30e984a59bec851a38
@@ -1057,71 +1057,71 @@ sources:
   working_tree: untracked
   sha256: 9a0875f841d3b40d504c2a07b638ea03cbd403adb37b66ffd19c2ae43b3af719
 - id: issue-709-design
-  resource: ../../work/reports/issue-709/design.md
+  resource: ../../work/reports/repeated-verification-study/design.md
   working_tree: untracked
   sha256: 4b5d6005177bfb151a3a9a6dce053918c571ed970e9d2ed5c1761c2991773d21
 - id: issue-709-plan
-  resource: ../../work/reports/issue-709/plan.md
+  resource: ../../work/reports/repeated-verification-study/plan.md
   working_tree: untracked
   sha256: 4c475534f4f19a29ad98324afc6613cf6e897c1c1c7d3877205b2cd21e2f13eb
 - id: issue-709-assessment
-  resource: ../../work/reports/issue-709/assessment.md
+  resource: ../../work/reports/repeated-verification-study/assessment.md
   working_tree: untracked
   sha256: c3fb86ebf25c5d4b8bfa2f9eb13fb57faf1d276c1e0e1d6706406da5d2b083fa
 - id: issue-709-review
-  resource: ../../work/reports/issue-709/review.md
+  resource: ../../work/reports/repeated-verification-study/review.md
   working_tree: untracked
   sha256: 291049426d815f46c6b68d75c81415e80024165972fc60df65f0fcfb09ed9800
 - id: issue-710-design
-  resource: ../../work/reports/issue-710/design.md
+  resource: ../../work/reports/line-diverse-sampling/design.md
   working_tree: untracked
   sha256: 187d95a722fc212fa5748bd95b031035ecc34f89f43633a12d2b29e034d7701e
 
 - id: issue-710-plan
-  resource: ../../work/reports/issue-710/plan.md
+  resource: ../../work/reports/line-diverse-sampling/plan.md
   working_tree: untracked
   sha256: 664949692555d984ab034f9468f745f958fb16b529dee9f0b75e10a30d060f7a
 
 - id: issue-710-assessment
-  resource: ../../work/reports/issue-710/assessment.md
+  resource: ../../work/reports/line-diverse-sampling/assessment.md
   working_tree: untracked
   sha256: 9e099f6d6125e40eed282924e41381fd0ed60d1a6f4f507dca3eeda14a21dece
 
 - id: issue-710-review
-  resource: ../../work/reports/issue-710/review.md
+  resource: ../../work/reports/line-diverse-sampling/review.md
   working_tree: untracked
   sha256: 37e8886b574a7226c882551b72683241c31bcd39ed0654f417c9569f63ed4e31
 
 - id: fuzz-adoption-report
-  resource: ../../work/reports/issue-805/README.md
+  resource: ../../work/reports/fuzzing-adoption/README.md
   revision: 36c0e84e7e93022b3588dede701f3b85212d98ff
   working_tree: modified
   sha256: 40ead0b7481a3566451f9fd1dcdac9df068035c1c0ed025db5532c5bb79d7d8e
 - id: sampling-v1-regressions
-  resource: ../../work/reports/issue-807/README.md
+  resource: ../../work/reports/sampling-compatibility-trial/README.md
   working_tree: untracked
   sha256: 4eeaf34be4234443b6d2ffaede55a9a06c64571074cc95585c387d84c0623771
 - id: corpus-distillation-803
-  resource: ../../work/reports/issue-803/README.md
+  resource: ../../work/reports/fuzz-corpus-distillation/README.md
   working_tree: untracked
   sha256: e18042e4114ed937a162649afef6dcf1f4a3d39d4dacb8793276797f980a98fe
 - id: second-order-assessment
-  resource: ../../work/reports/issue-763-764/README.md
+  resource: ../../work/reports/second-order-mutation-assessment/README.md
   revision: 3c3a7d6
   working_tree: modified
   sha256: da0624a1c113ab60bc5622a0e4a5d45ebcaa0c86330f4954c9255b3acb353a85
 - id: issue-895-design
-  resource: ../../work/reports/issue-895/design.md
+  resource: ../../work/reports/typed-mutation-outcomes/design.md
   revision: 62cee6bbd684d13dd69a67bd3a627901103f8624
   working_tree: clean
   sha256: 283d6d959f953906bb88271e7146d18ecc9a39a7ca12813f13552247a30f544d
 - id: issue-895-plan
-  resource: ../../work/reports/issue-895/plan.md
+  resource: ../../work/reports/typed-mutation-outcomes/plan.md
   revision: 62cee6bbd684d13dd69a67bd3a627901103f8624
   working_tree: clean
   sha256: 2447ba6b0a732455911e9cb9737854c9a4c973e86f8334b36674faa201473302
 - id: issue-895-review
-  resource: ../../work/reports/issue-895/review.md
+  resource: ../../work/reports/typed-mutation-outcomes/review.md
   revision: 48d7f94968289be7a8469fd06f42d0702fc9ffba
   working_tree: modified
   sha256: e40737eaa4b50c6cfaa94d52f2859040c7f69c1813bb011f12f6493fbf1fb946
@@ -1137,9 +1137,9 @@ sources:
 | 原文 | 先頭見出し | 作成時の状態 |
 | --- | --- | --- |
 | [2026-10-15-issue-896-review.md](../../work/reports/2026-10-15-issue-896-review.md) | Issue 896 review and verification [^issue-896-review] | 未追跡（参照時点） |
-| [design.md](../../work/reports/issue-900/design.md) | Typed disk failure design [^issue-900-design] | untracked at reference time |
-| [plan.md](../../work/reports/issue-900/plan.md) | Implementation plan [^issue-900-plan] | untracked at reference time |
-| [review.md](../../work/reports/issue-900/review.md) | Issue #900 review record [^issue-900-review] | untracked at reference time |
+| [design.md](../../work/reports/typed-disk-failures/design.md) | Typed disk failure design [^issue-900-design] | untracked at reference time |
+| [plan.md](../../work/reports/typed-disk-failures/plan.md) | Implementation plan [^issue-900-plan] | untracked at reference time |
+| [review.md](../../work/reports/typed-disk-failures/review.md) | Issue #900 review record [^issue-900-review] | untracked at reference time |
 | [2026-10-05-exception-alias-lean-audit.md](../../work/reports/2026-10-05-exception-alias-lean-audit.md) | 代入による別名の形式監査 [^issue-692-exception-alias-lean-audit] | 追跡済み（fae3ce3） |
 | [2026-10-05-exception-hierarchy-design-recheck.md](../../work/reports/2026-10-05-exception-hierarchy-design-recheck.md) | 別名伝播修正後の原設計再レビュー [^issue-692-exception-hierarchy-design-recheck] | 追跡済み（fae3ce3） |
 | [2026-10-05-exception-hierarchy-design-review.md](../../work/reports/2026-10-05-exception-hierarchy-design-review.md) | 例外階層ミューテーションの原設計レビュー [^issue-692-exception-hierarchy-design-review] | 追跡済み（fae3ce3） |
@@ -1614,31 +1614,31 @@ sources:
 
 [^issue-692-exception-scope-lean-audit]: [2026-10-05-exception-scope-lean-audit.md](../../work/reports/2026-10-05-exception-scope-lean-audit.md)。
 
-- Issue #696: [セルフレビューと検証結果](../../work/reports/issue-696/review.md)、[実パッケージ試行](../../work/reports/issue-696/project-trials.json)。
+- Issue #696: [セルフレビューと検証結果](../../work/reports/statement-deletion/review.md)、[実パッケージ試行](../../work/reports/statement-deletion/project-trials.json)。
 
-- Issue #697: [整数隣接値の検証](../../work/reports/issue-697/review.md)。
+- Issue #697: [整数隣接値の検証](../../work/reports/integer-literal-neighbors/review.md)。
 
-- Issue #698: [条件定数化の検証](../../work/reports/issue-698/review.md)。
+- Issue #698: [条件定数化の検証](../../work/reports/constant-conditions/review.md)。
 
-- Issue #699: [関数本体空化の検証](../../work/reports/issue-699/review.md)。
+- Issue #699: [関数本体空化の検証](../../work/reports/function-body-erasure/review.md)。
 
-- [Issue #700: Enum review](../../work/reports/issue-700/review.md) — 同値別名・束縛・文字列表現・元の識別子表記を検証。
+- [Issue #700: Enum review](../../work/reports/enum-member-replacement/review.md) — 同値別名・束縛・文字列表現・元の識別子表記を検証。
 
-- [Issue #701: augmented assignment review](../../work/reports/issue-701/review.md) — 演算子トークン・集計の欠落・in-place 更新を検証。
+- [Issue #701: augmented assignment review](../../work/reports/augmented-assignment-replacement/review.md) — 演算子トークン・集計の欠落・in-place 更新を検証。
 
-- [Issue #702: return tuple review](../../work/reports/issue-702/review.md) — 要素順・ソース範囲・関数スコープを検証。
+- [Issue #702: return tuple review](../../work/reports/return-tuple-swap/review.md) — 要素順・ソース範囲・関数スコープを検証。
 
-- [Issue #703: string literal review](../../work/reports/issue-703/review.md) — 空判定・docstring・型・文字コードを検証。
+- [Issue #703: string literal review](../../work/reports/string-literal-erasure/review.md) — 空判定・docstring・型・文字コードを検証。
 
-- [Issue #704 review](../../work/reports/issue-704/review.md)
+- [Issue #704 review](../../work/reports/while-condition-false/review.md)
 
-- [Issue #705 review](../../work/reports/issue-705/review.md)
+- [Issue #705 review](../../work/reports/condition-clause-deletion/review.md)
 
-- [Issue #706 review](../../work/reports/issue-706/review.md)
+- [Issue #706 review](../../work/reports/container-element-deletion/review.md)
 
-- [Issue #707 review](../../work/reports/issue-707/review.md)
+- [Issue #707 review](../../work/reports/conversion-call-removal/review.md)
 
-- [Issue #708 review](../../work/reports/issue-708/review.md)
+- [Issue #708 review](../../work/reports/optional-keyword-deletion/review.md)
 
 - [Analyzer issues 696–708 stack and evidence](../../work/reports/analyzer-696-708.md)
 
@@ -1652,50 +1652,50 @@ sources:
 
 # Issue #709: 反復検証の事前評価
 
-- [design.md](../../work/reports/issue-709/design.md) — 導入判断の根拠とレビュー。[^issue-709-design]
-- [plan.md](../../work/reports/issue-709/plan.md) — 導入判断の根拠とレビュー。[^issue-709-plan]
-- [assessment.md](../../work/reports/issue-709/assessment.md) — 導入判断の根拠とレビュー。[^issue-709-assessment]
-- [review.md](../../work/reports/issue-709/review.md) — 導入判断の根拠とレビュー。[^issue-709-review]
+- [design.md](../../work/reports/repeated-verification-study/design.md) — 導入判断の根拠とレビュー。[^issue-709-design]
+- [plan.md](../../work/reports/repeated-verification-study/plan.md) — 導入判断の根拠とレビュー。[^issue-709-plan]
+- [assessment.md](../../work/reports/repeated-verification-study/assessment.md) — 導入判断の根拠とレビュー。[^issue-709-assessment]
+- [review.md](../../work/reports/repeated-verification-study/review.md) — 導入判断の根拠とレビュー。[^issue-709-review]
 
-[^issue-709-design]: [design.md](../../work/reports/issue-709/design.md)。
+[^issue-709-design]: [design.md](../../work/reports/repeated-verification-study/design.md)。
 
-[^issue-709-plan]: [plan.md](../../work/reports/issue-709/plan.md)。
+[^issue-709-plan]: [plan.md](../../work/reports/repeated-verification-study/plan.md)。
 
-[^issue-709-assessment]: [assessment.md](../../work/reports/issue-709/assessment.md)。
+[^issue-709-assessment]: [assessment.md](../../work/reports/repeated-verification-study/assessment.md)。
 
-[^issue-709-review]: [review.md](../../work/reports/issue-709/review.md)。
+[^issue-709-review]: [review.md](../../work/reports/repeated-verification-study/review.md)。
 
 # Issue #710: 開始行の分散選択
 
-- [design.md](../../work/reports/issue-710/design.md) — 選択規則・比較実験・検証の記録。[^issue-710-design]
-- [plan.md](../../work/reports/issue-710/plan.md) — 選択規則・比較実験・検証の記録。[^issue-710-plan]
-- [assessment.md](../../work/reports/issue-710/assessment.md) — 選択規則・比較実験・検証の記録。[^issue-710-assessment]
-- [review.md](../../work/reports/issue-710/review.md) — 選択規則・比較実験・検証の記録。[^issue-710-review]
+- [design.md](../../work/reports/line-diverse-sampling/design.md) — 選択規則・比較実験・検証の記録。[^issue-710-design]
+- [plan.md](../../work/reports/line-diverse-sampling/plan.md) — 選択規則・比較実験・検証の記録。[^issue-710-plan]
+- [assessment.md](../../work/reports/line-diverse-sampling/assessment.md) — 選択規則・比較実験・検証の記録。[^issue-710-assessment]
+- [review.md](../../work/reports/line-diverse-sampling/review.md) — 選択規則・比較実験・検証の記録。[^issue-710-review]
 
-[^issue-710-design]: [design.md](../../work/reports/issue-710/design.md)。
+[^issue-710-design]: [design.md](../../work/reports/line-diverse-sampling/design.md)。
 
-[^issue-710-plan]: [plan.md](../../work/reports/issue-710/plan.md)。
+[^issue-710-plan]: [plan.md](../../work/reports/line-diverse-sampling/plan.md)。
 
-[^issue-710-assessment]: [assessment.md](../../work/reports/issue-710/assessment.md)。
+[^issue-710-assessment]: [assessment.md](../../work/reports/line-diverse-sampling/assessment.md)。
 
-[^issue-710-review]: [review.md](../../work/reports/issue-710/review.md)。
+[^issue-710-review]: [review.md](../../work/reports/line-diverse-sampling/review.md)。
 
 # Issue #695: seed付きの無作為抽出
 
 | 原文 | 参照時点 | 内容 |
 | --- | --- | --- |
-| [Issue 695: implementation assessment](../../work/reports/issue-695/assessment.md) | `76f03ac`、コミット済み | 既存選択との違いと導入判断。[^issue-695-assessment] |
-| [Seeded verification sampling](../../work/reports/issue-695/design.md) | `76f03ac`、コミット済み | 母集団、選択規則、報告範囲の契約。[^issue-695-design] |
-| [Seeded sampling implementation plan](../../work/reports/issue-695/plan.md) | `76f03ac`、コミット済み | 実装・検証・レビューの実施計画。[^issue-695-plan] |
-| [Issue 695: review and verification record](../../work/reports/issue-695/review.md) | `76f03ac`、コミット済み | 各段階のレビュー、形式証明の範囲、CLI照合と作成例の測定。[^issue-695-review] |
+| [Issue 695: implementation assessment](../../work/reports/seeded-sampling/assessment.md) | `76f03ac`、コミット済み | 既存選択との違いと導入判断。[^issue-695-assessment] |
+| [Seeded verification sampling](../../work/reports/seeded-sampling/design.md) | `76f03ac`、コミット済み | 母集団、選択規則、報告範囲の契約。[^issue-695-design] |
+| [Seeded sampling implementation plan](../../work/reports/seeded-sampling/plan.md) | `76f03ac`、コミット済み | 実装・検証・レビューの実施計画。[^issue-695-plan] |
+| [Issue 695: review and verification record](../../work/reports/seeded-sampling/review.md) | `76f03ac`、コミット済み | 各段階のレビュー、形式証明の範囲、CLI照合と作成例の測定。[^issue-695-review] |
 
-[^issue-695-assessment]: [assessment.md](../../work/reports/issue-695/assessment.md)。
+[^issue-695-assessment]: [assessment.md](../../work/reports/seeded-sampling/assessment.md)。
 
-[^issue-695-design]: [design.md](../../work/reports/issue-695/design.md)。
+[^issue-695-design]: [design.md](../../work/reports/seeded-sampling/design.md)。
 
-[^issue-695-plan]: [plan.md](../../work/reports/issue-695/plan.md)。
+[^issue-695-plan]: [plan.md](../../work/reports/seeded-sampling/plan.md)。
 
-[^issue-695-review]: [review.md](../../work/reports/issue-695/review.md)。
+[^issue-695-review]: [review.md](../../work/reports/seeded-sampling/review.md)。
 
 ## Issue #741 リリースSBOM
 
@@ -1732,44 +1732,44 @@ sources:
 
 ## Issues #805 and #807
 
-- [Fuzzing adoption decisions for #805 and #807](../../work/reports/issue-805/README.md) - Bounded adoption decisions and evidence limitations.[^fuzz-adoption-report]
+- [Fuzzing adoption decisions for #805 and #807](../../work/reports/fuzzing-adoption/README.md) - Bounded adoption decisions and evidence limitations.[^fuzz-adoption-report]
 
-[^fuzz-adoption-report]: [Fuzzing adoption decisions for #805 and #807](../../work/reports/issue-805/README.md).
+[^fuzz-adoption-report]: [Fuzzing adoption decisions for #805 and #807](../../work/reports/fuzzing-adoption/README.md).
 
 
 ## Issue #807 versioned sampling
 
-- [Rejected sampling compatibility regression trial](../../work/reports/issue-807/README.md) - Existing Lean corpus coverage and removal of redundant trial tests.[^sampling-v1-regressions]
+- [Rejected sampling compatibility regression trial](../../work/reports/sampling-compatibility-trial/README.md) - Existing Lean corpus coverage and removal of redundant trial tests.[^sampling-v1-regressions]
 
-[^sampling-v1-regressions]: [Execution and review record](../../work/reports/issue-807/README.md).
+[^sampling-v1-regressions]: [Execution and review record](../../work/reports/sampling-compatibility-trial/README.md).
 
 
 ## Issue #803 corpus distillation
 
-- [Bounded corpus distillation experiment](../../work/reports/issue-803/README.md) - Replay savings, exact feature/PC set mismatch and no replacement adoption.[^corpus-distillation-803]
+- [Bounded corpus distillation experiment](../../work/reports/fuzz-corpus-distillation/README.md) - Replay savings, exact feature/PC set mismatch and no replacement adoption.[^corpus-distillation-803]
 
-[^corpus-distillation-803]: [Executed experiment](../../work/reports/issue-803/README.md), retained IDs/logs and interpretation limits.
+[^corpus-distillation-803]: [Executed experiment](../../work/reports/fuzz-corpus-distillation/README.md), retained IDs/logs and interpretation limits.
 
 
 ## Second-order mutation assessment (2026-10-12)
 
-- [Second-order adoption assessment](../../work/reports/issue-763-764/README.md) - Finite pairs, a first-order comparator and the decision to defer composite infrastructure.[^second-order-assessment]
+- [Second-order adoption assessment](../../work/reports/second-order-mutation-assessment/README.md) - Finite pairs, a first-order comparator and the decision to defer composite infrastructure.[^second-order-assessment]
 
-[^second-order-assessment]: [Measured results and limits](../../work/reports/issue-763-764/README.md), projected cases, isolated confirmation and the retained regression assertion.
+[^second-order-assessment]: [Measured results and limits](../../work/reports/second-order-mutation-assessment/README.md), projected cases, isolated confirmation and the retained regression assertion.
 
 ## Issue 895 typed mutation outcomes
 
 | Record | Scope |
 | --- | --- |
-| [design.md](../../work/reports/issue-895/design.md) | Owned outcome and compatibility contract [^issue-895-design] |
-| [plan.md](../../work/reports/issue-895/plan.md) | TDD tasks and verification boundaries [^issue-895-plan] |
-| [review.md](../../work/reports/issue-895/review.md) | Actual findings, corrections, and verification evidence [^issue-895-review] |
+| [design.md](../../work/reports/typed-mutation-outcomes/design.md) | Owned outcome and compatibility contract [^issue-895-design] |
+| [plan.md](../../work/reports/typed-mutation-outcomes/plan.md) | TDD tasks and verification boundaries [^issue-895-plan] |
+| [review.md](../../work/reports/typed-mutation-outcomes/review.md) | Actual findings, corrections, and verification evidence [^issue-895-review] |
 
-[^issue-895-design]: [Issue 895 design record](../../work/reports/issue-895/design.md).
+[^issue-895-design]: [Issue 895 design record](../../work/reports/typed-mutation-outcomes/design.md).
 
-[^issue-895-plan]: [Issue 895 plan record](../../work/reports/issue-895/plan.md).
+[^issue-895-plan]: [Issue 895 plan record](../../work/reports/typed-mutation-outcomes/plan.md).
 
-[^issue-895-review]: [Issue 895 review record](../../work/reports/issue-895/review.md).
+[^issue-895-review]: [Issue 895 review record](../../work/reports/typed-mutation-outcomes/review.md).
 
 
 ## Issue #897 Worker ownership
@@ -1806,22 +1806,22 @@ sources:
 [^issue-899-changed-selection-review]: [Review and verification](../../work/reports/2026-10-15-issue-899-review.md). Windows execution evidence, initial fixture failures with focused corrections, CRLF formal-check limits, and the separately checked release-floor follow-up.
 
 [^issue-896-review]: [Issue 896 review and verification](../../work/reports/2026-10-15-issue-896-review.md).
-[^issue-900-design]: [Typed disk failure design](../../work/reports/issue-900/design.md).
+[^issue-900-design]: [Typed disk failure design](../../work/reports/typed-disk-failures/design.md).
 
-[^issue-900-plan]: [Implementation plan](../../work/reports/issue-900/plan.md).
+[^issue-900-plan]: [Implementation plan](../../work/reports/typed-disk-failures/plan.md).
 
-[^issue-900-review]: [Issue #900 review record](../../work/reports/issue-900/review.md).
+[^issue-900-review]: [Issue #900 review record](../../work/reports/typed-disk-failures/review.md).
 
 ## Issue 911 verification selection
 
 | Document | Scope |
 | --- | --- |
-| [Design](../../work/reports/issue-911/design.md) [^issue-911-design] | Validated selection ownership and compatibility |
-| [Review](../../work/reports/issue-911/review.md) [^issue-911-review] | Five passes per stage and verification evidence |
+| [Design](../../work/reports/typed-verification-selection/design.md) [^issue-911-design] | Validated selection ownership and compatibility |
+| [Review](../../work/reports/typed-verification-selection/review.md) [^issue-911-review] | Five passes per stage and verification evidence |
 
-[^issue-911-design]: [Typed verification selection design](../../work/reports/issue-911/design.md).
+[^issue-911-design]: [Typed verification selection design](../../work/reports/typed-verification-selection/design.md).
 
-[^issue-911-review]: [Review and verification](../../work/reports/issue-911/review.md).
+[^issue-911-review]: [Review and verification](../../work/reports/typed-verification-selection/review.md).
 
 
 - [Issue #999 historical production proofs and distribution checks](../../work/reports/2026-10-19-issue-999-creusot-adoption.md) — results from the three release targets at adoption.
@@ -1830,82 +1830,82 @@ sources:
 
 | Document | Scope |
 | --- | --- |
-| [Research results](../../work/reports/issues-1121-1122-1124/README.md) [^issues-1121-1122-1124-report] | Slice/division adoption recommendations, survivor-deferral comparison and evidence limits |
-| [Methodology](../../work/reports/issues-1121-1122-1124/methodology.md) [^issues-1121-1122-1124-methodology] | Fixed budgets, independent requirements, controls and resource limits |
-| [Self-review](../../work/reports/issues-1121-1122-1124/self-review.md) [^issues-1121-1122-1124-review] | Five self-review passes per step, corrections and verification |
-| [Implementation](../../work/reports/issues-1121-1122-1124/implementation.md) [^issues-1121-1124-implementation] | Default-on operators, applicability, source-range rules and safety ownership |
-| [Implementation review](../../work/reports/issues-1121-1122-1124/implementation-review.md) [^issues-1121-1124-implementation-review] | Five reviews per implementation stage, independent review findings and validation |
+| [Research results](../../work/reports/slice-division-and-survivor-selection/README.md) [^issues-1121-1122-1124-report] | Slice/division adoption recommendations, survivor-deferral comparison and evidence limits |
+| [Methodology](../../work/reports/slice-division-and-survivor-selection/methodology.md) [^issues-1121-1122-1124-methodology] | Fixed budgets, independent requirements, controls and resource limits |
+| [Self-review](../../work/reports/slice-division-and-survivor-selection/self-review.md) [^issues-1121-1122-1124-review] | Five self-review passes per step, corrections and verification |
+| [Implementation](../../work/reports/slice-division-and-survivor-selection/implementation.md) [^issues-1121-1124-implementation] | Default-on operators, applicability, source-range rules and safety ownership |
+| [Implementation review](../../work/reports/slice-division-and-survivor-selection/implementation-review.md) [^issues-1121-1124-implementation-review] | Five reviews per implementation stage, independent review findings and validation |
 
-[^issues-1121-1122-1124-report]: [Bounded research report](../../work/reports/issues-1121-1122-1124/README.md).
-[^issues-1121-1122-1124-methodology]: [Research protocol](../../work/reports/issues-1121-1122-1124/methodology.md).
-[^issues-1121-1122-1124-review]: [Self-review record](../../work/reports/issues-1121-1122-1124/self-review.md).
+[^issues-1121-1122-1124-report]: [Bounded research report](../../work/reports/slice-division-and-survivor-selection/README.md).
+[^issues-1121-1122-1124-methodology]: [Research protocol](../../work/reports/slice-division-and-survivor-selection/methodology.md).
+[^issues-1121-1122-1124-review]: [Self-review record](../../work/reports/slice-division-and-survivor-selection/self-review.md).
 
-[^issues-1121-1124-implementation]: [Operator implementation](../../work/reports/issues-1121-1122-1124/implementation.md).
-[^issues-1121-1124-implementation-review]: [Implementation review record](../../work/reports/issues-1121-1122-1124/implementation-review.md).
+[^issues-1121-1124-implementation]: [Operator implementation](../../work/reports/slice-division-and-survivor-selection/implementation.md).
+[^issues-1121-1124-implementation-review]: [Implementation review record](../../work/reports/slice-division-and-survivor-selection/implementation-review.md).
 
 ## Issues 1125–1131 behavioral research
 
 | Document | Scope |
 | --- | --- |
-| [Research decisions](../../work/reports/issues-1125-1131/README.md) [^issues-1125-1131-report] | Seven decisions, bounded comparisons and implemented scope |
-| [Methodology](../../work/reports/issues-1125-1131/methodology.md) [^issues-1125-1131-methodology] | Equal budget ceilings, independent requirements and resource limits |
-| [Self-review](../../work/reports/issues-1125-1131/self-review.md) [^issues-1125-1131-review] | Five passes per stage, corrections and final verification |
+| [Research decisions](../../work/reports/behavioral-mutation-evaluation/README.md) [^issues-1125-1131-report] | Seven decisions, bounded comparisons and implemented scope |
+| [Methodology](../../work/reports/behavioral-mutation-evaluation/methodology.md) [^issues-1125-1131-methodology] | Equal budget ceilings, independent requirements and resource limits |
+| [Self-review](../../work/reports/behavioral-mutation-evaluation/self-review.md) [^issues-1125-1131-review] | Five passes per stage, corrections and final verification |
 
-[^issues-1125-1131-report]: [Research decisions](../../work/reports/issues-1125-1131/README.md).
-[^issues-1125-1131-methodology]: [Methodology](../../work/reports/issues-1125-1131/methodology.md).
-[^issues-1125-1131-review]: [Self-review and verification](../../work/reports/issues-1125-1131/self-review.md).
+[^issues-1125-1131-report]: [Research decisions](../../work/reports/behavioral-mutation-evaluation/README.md).
+[^issues-1125-1131-methodology]: [Methodology](../../work/reports/behavioral-mutation-evaluation/methodology.md).
+[^issues-1125-1131-review]: [Self-review and verification](../../work/reports/behavioral-mutation-evaluation/self-review.md).
 
 ## Issues 1126, 1127, 1128 and 1131 reconsideration
 
-- [Revised methods and feasibility evidence](../../work/reports/issues-1125-1131/reconsideration.md) [^issues-1125-1131-reconsideration] — ordinary dataclass identity, sorting priority, callback overrides and encoding API scope; historical method review, now superseded by implementation in the same PR.
+- [Revised methods and feasibility evidence](../../work/reports/behavioral-mutation-evaluation/reconsideration.md) [^issues-1125-1131-reconsideration] — ordinary dataclass identity, sorting priority, callback overrides and encoding API scope; historical method review, now superseded by implementation in the same PR.
 
-[^issues-1125-1131-reconsideration]: [Reconsideration](../../work/reports/issues-1125-1131/reconsideration.md).
+[^issues-1125-1131-reconsideration]: [Reconsideration](../../work/reports/behavioral-mutation-evaluation/reconsideration.md).
 
 ## Issues 1126, 1127, 1128 and 1131 implementation
 
 | Document | Scope |
 | --- | --- |
-| [Implementation](../../work/reports/issues-1125-1131/four-implementation.md) [^issues-1125-1131-four-implementation] | Four additional default-on operators implemented in PR1134, eligibility and resource ownership |
-| [Review](../../work/reports/issues-1125-1131/four-implementation-review.md) [^issues-1125-1131-four-review] | Five passes per stage, independent review fixes and final command results |
+| [Implementation](../../work/reports/behavioral-mutation-evaluation/four-implementation.md) [^issues-1125-1131-four-implementation] | Four additional default-on operators implemented in PR1134, eligibility and resource ownership |
+| [Review](../../work/reports/behavioral-mutation-evaluation/four-implementation-review.md) [^issues-1125-1131-four-review] | Five passes per stage, independent review fixes and final command results |
 
-[^issues-1125-1131-four-implementation]: [Four-operator implementation](../../work/reports/issues-1125-1131/four-implementation.md).
-[^issues-1125-1131-four-review]: [Four-operator review](../../work/reports/issues-1125-1131/four-implementation-review.md).
+[^issues-1125-1131-four-implementation]: [Four-operator implementation](../../work/reports/behavioral-mutation-evaluation/four-implementation.md).
+[^issues-1125-1131-four-review]: [Four-operator review](../../work/reports/behavioral-mutation-evaluation/four-implementation-review.md).
 
 
 ## Issue 1123 inheritance research
 
-- [Research decision and reproduction](../../work/reports/issue-1123/README.md) [^issue-1123-report] — limited adoption proposal for override deletion and delegation movement; exact deletion overlap and fixed-corpus evidence.
-- [Review and verification](../../work/reports/issue-1123/self-review.md) [^issue-1123-review] — five self-review passes per stage, interpreter checks and evidence limits.
-- [Base-order follow-up](../../work/reports/issue-1123/base-order.md) [^issue-1123-base-order] — six multiple-inheritance examples, seeded permutations, surviving controls and MRO errors.
-- [Base-order implementation](../../work/reports/issue-1123/implementation.md) [^issue-1123-implementation] — default runtime operator, stable source edits, opt-out and verification.
+- [Research decision and reproduction](../../work/reports/inheritance-mutation-evaluation/README.md) [^issue-1123-report] — limited adoption proposal for override deletion and delegation movement; exact deletion overlap and fixed-corpus evidence.
+- [Review and verification](../../work/reports/inheritance-mutation-evaluation/self-review.md) [^issue-1123-review] — five self-review passes per stage, interpreter checks and evidence limits.
+- [Base-order follow-up](../../work/reports/inheritance-mutation-evaluation/base-order.md) [^issue-1123-base-order] — six multiple-inheritance examples, seeded permutations, surviving controls and MRO errors.
+- [Base-order implementation](../../work/reports/inheritance-mutation-evaluation/implementation.md) [^issue-1123-implementation] — default runtime operator, stable source edits, opt-out and verification.
 
-[^issue-1123-report]: [Inheritance research](../../work/reports/issue-1123/README.md).
-[^issue-1123-review]: [Review record](../../work/reports/issue-1123/self-review.md).
-[^issue-1123-base-order]: [Base-order follow-up](../../work/reports/issue-1123/base-order.md).
-[^issue-1123-implementation]: [Base-order implementation](../../work/reports/issue-1123/implementation.md).
+[^issue-1123-report]: [Inheritance research](../../work/reports/inheritance-mutation-evaluation/README.md).
+[^issue-1123-review]: [Review record](../../work/reports/inheritance-mutation-evaluation/self-review.md).
+[^issue-1123-base-order]: [Base-order follow-up](../../work/reports/inheritance-mutation-evaluation/base-order.md).
+[^issue-1123-implementation]: [Base-order implementation](../../work/reports/inheritance-mutation-evaluation/implementation.md).
 
 
 ## Issue 1172 reduce specification and formal oracle
 
 | Document | Scope |
 | --- | --- |
-| [1172 reduce 仕様の Lean 監査と実装前オラクル](../../work/reports/issue-1172/README.md) [^issue-1172-readme] | Specification, audit evidence or implementation handoff |
-| [Pre-implementation oracle consumer contract](../../work/reports/issue-1172/adapter-contract.md) [^issue-1172-adapter-contract] | Specification, audit evidence or implementation handoff |
-| [1172 の確定した境界条件](../../work/reports/issue-1172/clarifications.md) [^issue-1172-clarifications] | Specification, audit evidence or implementation handoff |
-| [Correspondence worksheet — before model construction](../../work/reports/issue-1172/correspondence.md) [^issue-1172-correspondence] | Specification, audit evidence or implementation handoff |
-| [1172 の反例と境界条件](../../work/reports/issue-1172/counterexamples.md) [^issue-1172-counterexamples] | Specification, audit evidence or implementation handoff |
-| [reduce 仕様の複雑性評価](../../work/reports/issue-1172/design-review.md) [^issue-1172-design-review] | Specification, audit evidence or implementation handoff |
-| [状態](../../work/reports/issue-1172/specification-current.md) [^issue-1172-specification-current] | Specification, audit evidence or implementation handoff |
-| [状態](../../work/reports/issue-1172/specification.md) [^issue-1172-specification] | Specification, audit evidence or implementation handoff |
+| [1172 reduce 仕様の Lean 監査と実装前オラクル](../../work/reports/test-reduction-lean-audit/README.md) [^issue-1172-readme] | Specification, audit evidence or implementation handoff |
+| [Pre-implementation oracle consumer contract](../../work/reports/test-reduction-lean-audit/adapter-contract.md) [^issue-1172-adapter-contract] | Specification, audit evidence or implementation handoff |
+| [1172 の確定した境界条件](../../work/reports/test-reduction-lean-audit/clarifications.md) [^issue-1172-clarifications] | Specification, audit evidence or implementation handoff |
+| [Correspondence worksheet — before model construction](../../work/reports/test-reduction-lean-audit/correspondence.md) [^issue-1172-correspondence] | Specification, audit evidence or implementation handoff |
+| [1172 の反例と境界条件](../../work/reports/test-reduction-lean-audit/counterexamples.md) [^issue-1172-counterexamples] | Specification, audit evidence or implementation handoff |
+| [reduce 仕様の複雑性評価](../../work/reports/test-reduction-lean-audit/design-review.md) [^issue-1172-design-review] | Specification, audit evidence or implementation handoff |
+| [状態](../../work/reports/test-reduction-lean-audit/specification-current.md) [^issue-1172-specification-current] | Specification, audit evidence or implementation handoff |
+| [状態](../../work/reports/test-reduction-lean-audit/specification.md) [^issue-1172-specification] | Specification, audit evidence or implementation handoff |
 
-[^issue-1172-readme]: [issue-1172-readme](../../work/reports/issue-1172/README.md).
-[^issue-1172-adapter-contract]: [issue-1172-adapter-contract](../../work/reports/issue-1172/adapter-contract.md).
-[^issue-1172-clarifications]: [issue-1172-clarifications](../../work/reports/issue-1172/clarifications.md).
-[^issue-1172-correspondence]: [issue-1172-correspondence](../../work/reports/issue-1172/correspondence.md).
-[^issue-1172-counterexamples]: [issue-1172-counterexamples](../../work/reports/issue-1172/counterexamples.md).
-[^issue-1172-design-review]: [issue-1172-design-review](../../work/reports/issue-1172/design-review.md).
-[^issue-1172-specification-current]: [issue-1172-specification-current](../../work/reports/issue-1172/specification-current.md).
-[^issue-1172-specification]: [issue-1172-specification](../../work/reports/issue-1172/specification.md).
+[^issue-1172-readme]: [issue-1172-readme](../../work/reports/test-reduction-lean-audit/README.md).
+[^issue-1172-adapter-contract]: [issue-1172-adapter-contract](../../work/reports/test-reduction-lean-audit/adapter-contract.md).
+[^issue-1172-clarifications]: [issue-1172-clarifications](../../work/reports/test-reduction-lean-audit/clarifications.md).
+[^issue-1172-correspondence]: [issue-1172-correspondence](../../work/reports/test-reduction-lean-audit/correspondence.md).
+[^issue-1172-counterexamples]: [issue-1172-counterexamples](../../work/reports/test-reduction-lean-audit/counterexamples.md).
+[^issue-1172-design-review]: [issue-1172-design-review](../../work/reports/test-reduction-lean-audit/design-review.md).
+[^issue-1172-specification-current]: [issue-1172-specification-current](../../work/reports/test-reduction-lean-audit/specification-current.md).
+[^issue-1172-specification]: [issue-1172-specification](../../work/reports/test-reduction-lean-audit/specification.md).
 
 
 ## Research mutation implementation and Windows verification
@@ -1956,16 +1956,16 @@ These records distinguish design decisions, intermediate findings and the final 
 
 | Source | Original title | State when read |
 | --- | --- | --- |
-| [issue-1176-1178-1180/design.md](../../work/reports/issue-1176-1178-1180/design.md) | Research evaluation design [^testing-2026-11-22-issue-1176-1178-1180-design] | Tracked at `10f06abe` |
-| [issue-1176-1178-1180/README.md](../../work/reports/issue-1176-1178-1180/README.md) | PBT, stateful and resilience evaluation [^testing-2026-11-22-issue-1176-1178-1180-readme] | Tracked at `10f06abe` |
-| [issue-1176-1178-1180/review.md](../../work/reports/issue-1176-1178-1180/review.md) | Evaluation review record [^testing-2026-11-22-issue-1176-1178-1180-review] | Tracked at `10f06abe` |
-| [issue-1177-1179-1182-1186/design.md](../../work/reports/issue-1177-1179-1182-1186/design.md) | 評価設計 [^testing-2026-11-22-issue-1177-1179-1182-1186-design] | Tracked at `10f06abe` |
-| [issue-1177-1179-1182-1186/README.md](../../work/reports/issue-1177-1179-1182-1186/README.md) | メタモルフィック・組合せ・契約・増強テストの評価 [^testing-2026-11-22-issue-1177-1179-1182-1186-readme] | Tracked at `10f06abe` |
-| [issue-1177-1179-1182-1186/review.md](../../work/reports/issue-1177-1179-1182-1186/review.md) | 評価コードと証跡のレビュー [^testing-2026-11-22-issue-1177-1179-1182-1186-review] | Tracked at `10f06abe` |
+| [property-stateful-and-resilience-testing/design.md](../../work/reports/property-stateful-and-resilience-testing/design.md) | Research evaluation design [^testing-2026-11-22-issue-1176-1178-1180-design] | Tracked at `10f06abe` |
+| [property-stateful-and-resilience-testing/README.md](../../work/reports/property-stateful-and-resilience-testing/README.md) | PBT, stateful and resilience evaluation [^testing-2026-11-22-issue-1176-1178-1180-readme] | Tracked at `10f06abe` |
+| [property-stateful-and-resilience-testing/review.md](../../work/reports/property-stateful-and-resilience-testing/review.md) | Evaluation review record [^testing-2026-11-22-issue-1176-1178-1180-review] | Tracked at `10f06abe` |
+| [metamorphic-combinatorial-and-contract-testing/design.md](../../work/reports/metamorphic-combinatorial-and-contract-testing/design.md) | 評価設計 [^testing-2026-11-22-issue-1177-1179-1182-1186-design] | Tracked at `10f06abe` |
+| [metamorphic-combinatorial-and-contract-testing/README.md](../../work/reports/metamorphic-combinatorial-and-contract-testing/README.md) | メタモルフィック・組合せ・契約・増強テストの評価 [^testing-2026-11-22-issue-1177-1179-1182-1186-readme] | Tracked at `10f06abe` |
+| [metamorphic-combinatorial-and-contract-testing/review.md](../../work/reports/metamorphic-combinatorial-and-contract-testing/review.md) | 評価コードと証跡のレビュー [^testing-2026-11-22-issue-1177-1179-1182-1186-review] | Tracked at `10f06abe` |
 
-[^testing-2026-11-22-issue-1176-1178-1180-design]: [Research evaluation design](../../work/reports/issue-1176-1178-1180/design.md).
-[^testing-2026-11-22-issue-1176-1178-1180-readme]: [PBT, stateful and resilience evaluation](../../work/reports/issue-1176-1178-1180/README.md).
-[^testing-2026-11-22-issue-1176-1178-1180-review]: [Evaluation review record](../../work/reports/issue-1176-1178-1180/review.md).
-[^testing-2026-11-22-issue-1177-1179-1182-1186-design]: [評価設計](../../work/reports/issue-1177-1179-1182-1186/design.md).
-[^testing-2026-11-22-issue-1177-1179-1182-1186-readme]: [メタモルフィック・組合せ・契約・増強テストの評価](../../work/reports/issue-1177-1179-1182-1186/README.md).
-[^testing-2026-11-22-issue-1177-1179-1182-1186-review]: [評価コードと証跡のレビュー](../../work/reports/issue-1177-1179-1182-1186/review.md).
+[^testing-2026-11-22-issue-1176-1178-1180-design]: [Research evaluation design](../../work/reports/property-stateful-and-resilience-testing/design.md).
+[^testing-2026-11-22-issue-1176-1178-1180-readme]: [PBT, stateful and resilience evaluation](../../work/reports/property-stateful-and-resilience-testing/README.md).
+[^testing-2026-11-22-issue-1176-1178-1180-review]: [Evaluation review record](../../work/reports/property-stateful-and-resilience-testing/review.md).
+[^testing-2026-11-22-issue-1177-1179-1182-1186-design]: [評価設計](../../work/reports/metamorphic-combinatorial-and-contract-testing/design.md).
+[^testing-2026-11-22-issue-1177-1179-1182-1186-readme]: [メタモルフィック・組合せ・契約・増強テストの評価](../../work/reports/metamorphic-combinatorial-and-contract-testing/README.md).
+[^testing-2026-11-22-issue-1177-1179-1182-1186-review]: [評価コードと証跡のレビュー](../../work/reports/metamorphic-combinatorial-and-contract-testing/review.md).

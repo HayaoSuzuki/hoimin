@@ -97,7 +97,7 @@ selector families. Candidate counts and capped prefixes can change; explicit
 selections remain explicit. Create a new plan to inspect the new defaults.
 No saved schema, ranking rule version, dependency or Python support change is
 included. See [applicability](../guides/usage.md#loop-continuation-comparison-delegation-and-exception-causes)
-and the [seven-issue evaluation](../../development/work/reports/issues-1125-1131/README.md).
+and the [seven-issue evaluation](../../development/work/reports/behavioral-mutation-evaluation/README.md).
 
 ## Slice-bound and division defaults (Issues 1121 and 1124)
 

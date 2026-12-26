@@ -96,7 +96,7 @@ sources:
   sha256: 1110a08a917fae5ff9be9098330e8fa78837b4e72b11c551e7a5700a888b4200
 
 - id: priority-six-graph-evidence
-  resource: ../work/maintenance/2026-10-19-issue-1005/report.md
+  resource: ../work/maintenance/2026-10-19-eager-import-graph/report.md
   revision: 3aaf82b0d5b695a548dda33ea248ceaa1dd68219
   working_tree: clean
   sha256: f00dd5b9e1daa9f50c1289a0b3a1f2f684be377ce954a8ceae19ed1e55c247f0
@@ -175,7 +175,7 @@ See the [current progress format](../../user/reference/compatibility.md#single-p
 The earlier notices below retain the versions introduced by each change.
 
 [^priority-six-compatibility]: [Combined cleanup, result and Rust API migration](../../user/reference/compatibility.md#structured-startup-cleanup-in-0140).
-[^priority-six-graph-evidence]: [Release graph measurements and their limits](../work/maintenance/2026-10-19-issue-1005/report.md).
+[^priority-six-graph-evidence]: [Release graph measurements and their limits](../work/maintenance/2026-10-19-eager-import-graph/report.md).
 
 # Earlier discovery and baseline formats (Issues #979 and #984)
 

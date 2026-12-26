@@ -133,7 +133,7 @@
 
 Tasks 1–4 are implemented and independently approved; original reports, review
 rounds, Rulings and execution evidence are retained in the
-[durable archive](../reports/issue-999/README.md). Task 5's current-code checkpoint
+[durable archive](../reports/budget-arithmetic-proofs/README.md). Task 5's current-code checkpoint
 is `5033e1bb`; local source-distribution/wheel/SBOM and dependency acceptance
 passed. Native current-source full CI and warm/cold proofs passed. Windows-only
 harness scheduling at `70ea57b2` did not resolve the readiness failures. Diagnostic

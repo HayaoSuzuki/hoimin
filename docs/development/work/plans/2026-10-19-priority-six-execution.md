@@ -58,7 +58,7 @@ successfully inspected, positively young, empty pre-lease staging root. The
 contains that correction and current evidence. Original task reports, reviews
 and their past claims remain unchanged.
 
-Task 6's [measurement report](../maintenance/2026-10-19-issue-1005/report.md)
+Task 6's [measurement report](../maintenance/2026-10-19-eager-import-graph/report.md)
 and adjacent reproducible scripts, raw time/heap/RSS results, fixtures and source
 provenance already exist in the repository. This archive references and hashes
 those files without copying the measurement directory. Its normal CLI timings,

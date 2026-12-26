@@ -16,7 +16,7 @@
 
 The analyzer concept now distinguishes the exact measured runner snapshot from later formatting/type-only tool changes. Its actual reread Task 6 report has a clean known revision and SHA-256. New compatibility sources likewise record actual read bytes; existing historical source entries and execution results were not refreshed.
 
-`docs/development/work/plans/2026-10-19-priority-six-execution.md` links the plan to full task reports and independent reviews/re-reviews, the acceptance matrix, six selected issue bodies, full controller rulings, review-stage index and check receipts. The evidence directory retains decisive log excerpts with original hashes and line numbers. Task 6 scripts/raw results stay at `docs/development/work/maintenance/2026-10-19-issue-1005/`; the manifest references them instead of copying them.
+`docs/development/work/plans/2026-10-19-priority-six-execution.md` links the plan to full task reports and independent reviews/re-reviews, the acceptance matrix, six selected issue bodies, full controller rulings, review-stage index and check receipts. The evidence directory retains decisive log excerpts with original hashes and line numbers. Task 6 scripts/raw results stay at `docs/development/work/maintenance/2026-10-19-eager-import-graph/`; the manifest references them instead of copying them.
 
 ## Five implementation reviews
 

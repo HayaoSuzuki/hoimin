@@ -28,7 +28,7 @@ Explicit base calls can hide reorderings; include a surviving control.
   fallback, reproducibility, and the fixture verdicts in tests/test_inheritance_research.py.
 - [x] Run the focused tests and observe the expected missing-feature failure.
 - [x] Extend proposed(source, operator, seed=0), compare(..., seed=0), and CLI
-  --seed/--base-order-only in docs/development/work/reports/issue-1123/experiment.py.
+  --seed/--base-order-only in docs/development/work/reports/inheritance-mutation-evaluation/experiment.py.
 - [x] Add positive cooperative callback, three-base callback, equivalent,
   explicit-call, and inconsistent-MRO examples with independent contracts.
 - [x] Run focused tests, the bounded experiment, and relevant existing tests.

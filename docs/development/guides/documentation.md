@@ -31,8 +31,12 @@ public references separate from contributor procedures and development records.
 | CI, releases and dependencies | `docs/development/ci/`, `releases/`, `dependencies/` | Maintained development procedures, grouped by responsibility |
 | Architecture and performance | `docs/development/architecture/`, `performance/` | Maintained views, performance registry and executable probes |
 | Knowledge | `docs/development/knowledge/` | Existing OKF contracts, decisions and evidence summaries |
-| Development records | `docs/development/work/<issue-or-topic>/` | A task's design, plan, reviews and durable evidence |
+| Development records | `docs/development/work/<topic>/` | A task's design, plan, reviews and durable evidence |
 | Site assets | `docs/assets/` | Explicitly published styles and other site assets |
+
+Name each task directory for its subject, such as `seeded-sampling` or
+`mutation-based-fault-localization`. Keep issue numbers and links in the
+record. A date can precede the subject for a chronological maintenance entry.
 
 Update the owning page for an existing topic. Add a category directory when its
 content needs a separate entry point, and link it from the audience index. Keep

@@ -9,14 +9,14 @@ tolerance under D1 after seeing R6's results. Tiny's −0.019834 ms and small's
 +0.067791 ms bounds meet D1; requested whole-plan peak/retained heap is unchanged.
 The [D1 addendum](reports/task-3-d1-review.md) resolves I1. Preserve the original
 +0.05 ms criterion and its inconclusive small-input result in the
-[R6 archive](../2026-10-20-issue-1008/r6/README.md). No universal non-regression
+[R6 archive](../2026-10-20-lazy-candidate-location-index/r6/README.md). No universal non-regression
 claim follows from this post-observation acceptance decision.
 
 | Change | Original evidence | Main limitation |
 | --- | --- | --- |
-| #1006 prepared line membership | [Source/tool/measurement receipt](../2026-10-20-issue-1006/verification.json), [raw samples](../2026-10-20-issue-1006/measurement.json), [report](reports/task-1-report.md) | Sparse API improves; three-pair many-line whole-CLI median increases 9.257→11.657 ms; index adds 8 bytes per raw range. |
-| #1007 shared immutable manifests | [Measurements and reproduction](../2026-10-20-issue-1007/README.md), [report](reports/task-2-report.md) | Requested metadata retention shrinks; filesystem times remain mixed, copying and logical disk charges unchanged; RSS unmeasured. |
-| #1008 lazy validation positions | [Measurements and reproduction](../2026-10-20-issue-1008/README.md), [report](reports/task-3-report.md), [R6](../2026-10-20-issue-1008/r6/README.md) | Two Unicode builds remain sequential; max-live 2→1; measured context stack 160→168 bytes; D1 acceptance is finite-workload evidence. |
+| #1006 prepared line membership | [Source/tool/measurement receipt](../2026-10-20-analyzer-selection-index/verification.json), [raw samples](../2026-10-20-analyzer-selection-index/measurement.json), [report](reports/task-1-report.md) | Sparse API improves; three-pair many-line whole-CLI median increases 9.257→11.657 ms; index adds 8 bytes per raw range. |
+| #1007 shared immutable manifests | [Measurements and reproduction](../2026-10-20-shared-workspace-manifest/README.md), [report](reports/task-2-report.md) | Requested metadata retention shrinks; filesystem times remain mixed, copying and logical disk charges unchanged; RSS unmeasured. |
+| #1008 lazy validation positions | [Measurements and reproduction](../2026-10-20-lazy-candidate-location-index/README.md), [report](reports/task-3-report.md), [R6](../2026-10-20-lazy-candidate-location-index/r6/README.md) | Two Unicode builds remain sequential; max-live 2→1; measured context stack 160→168 bytes; D1 acceptance is finite-workload evidence. |
 
 [Controller ledger](controller-ledger.md) preserves R1–R7 with costs and the D1
 decision. [Reports](reports/) retain original task reports and independent

@@ -28,22 +28,22 @@ The [approved design](../designs/2026-10-19-issue-999-creusot-adoption-design.md
 and [proof guide at adoption](https://github.com/HayaoSuzuki/hoimin/blob/1e6200d71237c6e445f337babf02f5f0354b610f/formal/creusot/README.md)
 describe the verification tools used for this report. For the current checks,
 see [budget projection](../../knowledge/budget-projection.md). The
-[durable archive](issue-999/README.md) preserves task briefs/reports, independent
+[durable archive](budget-arithmetic-proofs/README.md) preserves task briefs/reports, independent
 reviews, controller Rulings, failed attempts and measurement evidence with a
 SHA-256 manifest. Historical reports retain their original status wording.
 
 | Stage | Source / result | Durable record |
 | --- | --- | --- |
-| Extraction | `e5ce0c6d`, independently approved | [Task 1](issue-999/records/task-1-report.md), [review](issue-999/records/task-1-review.md) |
-| Pinned tools | Task 2 and effective-project-config repair approved | [Task 2](issue-999/records/task-2-report.md), [re-review](issue-999/records/task-2-fix1-review.md) |
-| Production proofs | `68ea9956`, three targets × 25 files / 59 goals, five compiling sensitivity cases rejected | [Task 3](issue-999/records/task-3-report.md), [review](issue-999/records/task-3-review.md) |
-| Native warm/cold | `41c888f5`, run `39191762043`, both passed | [Task 4](issue-999/records/task-4-report.md), `evidence/task-4.tar.gz` |
-| Runner review fixes | `b5d920b5` then `62e3e390`, final re-review approved | [review](issue-999/records/task-4-review.md), [round 1](issue-999/records/task-4-fix1-review.md), [round 2](issue-999/records/task-4-fix2-review.md) |
-| Upstream merge | `878be0d5` merges main `f4460fc0`, preserving proof-source commits | [Rulings and costs](issue-999/records/progress.md) |
+| Extraction | `e5ce0c6d`, independently approved | [Task 1](budget-arithmetic-proofs/records/task-1-report.md), [review](budget-arithmetic-proofs/records/task-1-review.md) |
+| Pinned tools | Task 2 and effective-project-config repair approved | [Task 2](budget-arithmetic-proofs/records/task-2-report.md), [re-review](budget-arithmetic-proofs/records/task-2-fix1-review.md) |
+| Production proofs | `68ea9956`, three targets × 25 files / 59 goals, five compiling sensitivity cases rejected | [Task 3](budget-arithmetic-proofs/records/task-3-report.md), [review](budget-arithmetic-proofs/records/task-3-review.md) |
+| Native warm/cold | `41c888f5`, run `39191762043`, both passed | [Task 4](budget-arithmetic-proofs/records/task-4-report.md), `evidence/task-4.tar.gz` |
+| Runner review fixes | `b5d920b5` then `62e3e390`, final re-review approved | [review](budget-arithmetic-proofs/records/task-4-review.md), [round 1](budget-arithmetic-proofs/records/task-4-fix1-review.md), [round 2](budget-arithmetic-proofs/records/task-4-fix2-review.md) |
+| Upstream merge | `878be0d5` merges main `f4460fc0`, preserving proof-source commits | [Rulings and costs](budget-arithmetic-proofs/records/progress.md) |
 | Proof-source checkpoint | `5033e1bb`, portable oracle premise and absolute Coma spans; current native warm/cold passed | [durable reviews](../reviews/2026-10-19-issue-999-creusot-adoption.md), `evidence/task-5-final-ci.tar.gz` |
-| Windows harness follow-up | `70ea57b2`, two harness threads; same readiness failures persisted | [fix review](issue-999/records/task-5-fix1-review.md) |
-| Diagnostic checkpoint | `dd2674dd`, both Job Object cases passed; lifecycle exit guard failed | [round 2 report](issue-999/records/task-5-fix2-report.md), `evidence/task-5-fix2.tar.gz` |
-| Lifecycle guard repair | `312be2c4`, existing shutdown/telemetry allowances included; all nine native non-Linux jobs passed | [round 2 report](issue-999/records/task-5-fix2-report.md) |
+| Windows harness follow-up | `70ea57b2`, two harness threads; same readiness failures persisted | [fix review](budget-arithmetic-proofs/records/task-5-fix1-review.md) |
+| Diagnostic checkpoint | `dd2674dd`, both Job Object cases passed; lifecycle exit guard failed | [round 2 report](budget-arithmetic-proofs/records/task-5-fix2-report.md), `evidence/task-5-fix2.tar.gz` |
+| Lifecycle guard repair | `312be2c4`, existing shutdown/telemetry allowances included; all nine native non-Linux jobs passed | [round 2 report](budget-arithmetic-proofs/records/task-5-fix2-report.md) |
 
 The task evidence archive maps `task-N/` to the original SDD task evidence
 folder. The original workspace remains intact. Final user-facing claims use
@@ -305,7 +305,7 @@ cases before readiness/identity publication; macOS Rust and the Windows resource
 slice passed. The failed Windows library binary reported 761 passed, two failed
 and 23 ignored. This was not a result-lifecycle oracle mismatch.
 
-The [fix report](issue-999/records/task-5-fix1-report.md) records the evidence and
+The [fix report](budget-arithmetic-proofs/records/task-5-fix1-report.md) records the evidence and
 five self-reviews. The existing Issue #967 record observed the same two bounded
 tests fail under parallel execution (one at a different phase), then pass with
 two threads. This supported a contention hypothesis, not a confirmed cause. The
@@ -324,7 +324,7 @@ The focused follow-up archive contains these results and the scoped review.
 
 ## Diagnostic follow-up and lifecycle exit guard
 
-The [round 2 report](issue-999/records/task-5-fix2-report.md) records checkpoint
+The [round 2 report](budget-arithmetic-proofs/records/task-5-fix2-report.md) records checkpoint
 `dd2674dd` and diagnostic run `39201076428`. Eight jobs passed, including native
 Windows Clippy. Both six-second Job Object cases passed in the full Rust job and
 the separate resource job. The latter recorded completed import/spawn/readiness
@@ -347,7 +347,7 @@ all six-second Job Object bounds remain unchanged. Three paused-time boundary
 tests failed on the old guard. All nine lifecycle tests then passed locally in
 13.52 seconds, including real strict correspondence and descendant cleanup;
 focused Clippy passed in 7.33 seconds. Native run `39202749924` subsequently
-passed all nine jobs. The [scoped review](issue-999/records/task-5-fix2-review.md)
+passed all nine jobs. The [scoped review](budget-arithmetic-proofs/records/task-5-fix2-review.md)
 found the guard and local checks sound, with no new breakage. It preceded the
 native result and retains its original then-pending acceptance finding. Its RED
 evidence limitation is explicit: the exact command/result summary survives, but
@@ -390,15 +390,15 @@ Later native macOS/Windows execution covers the fixture/adapter changes. The fin
 PR will run its ordinary fresh proof job; an identical extra cold tool build is
 not claimed or required as new evidence here.
 
-The [final acceptance report](issue-999/records/task-5-final-acceptance-report.md)
+The [final acceptance report](budget-arithmetic-proofs/records/task-5-final-acceptance-report.md)
 records the focused documentation/OKF/archive checks and five final self-reviews.
 All seven Rulings and their costs, both scoped fix reviews, complete current CI
 metadata and retained raw logs are archived. Task 5's implementation acceptance
 and final whole-branch review are complete. The
-[final review](issue-999/records/final-review.md) examined
+[final review](budget-arithmetic-proofs/records/final-review.md) examined
 `f4460fc0..fb89c55c`, found no Critical, Important or Minor findings, and recommended
 publication without another fix wave. Its six declined-to-judge items have
-[controller dispositions](issue-999/records/final-controller-dispositions.md),
+[controller dispositions](budget-arithmetic-proofs/records/final-controller-dispositions.md),
 preserved verbatim with the updated ledger. They retain approved exclusions and
 technical licensing limits, not new exceptions to the accepted requirements.
 PR publication and its ordinary fresh CI remain controller-owned work. No merge
@@ -412,7 +412,7 @@ the aggregate fail, as required by the approved specification. This is the
 implemented workflow contract; it is not a claim that GitHub prevents a merge.
 
 The controller's October 19 live API
-[observation](issue-999/evidence/final-publication/branch-protection-observation.json)
+[observation](budget-arithmetic-proofs/evidence/final-publication/branch-protection-observation.json)
 reported `main` protected by deletion/non-fast-forward rules, with no effective
 required-status-check rule. Legacy status-check contexts/checks were empty and
 enforcement was off. The record preserves the exact read-only commands and

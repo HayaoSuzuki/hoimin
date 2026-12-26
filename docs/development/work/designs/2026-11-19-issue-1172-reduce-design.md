@@ -2,7 +2,7 @@
 
 ## 契約
 
-確定仕様は ../reports/issue-1172/specification-current.md と同ディレクトリの clarifications.md。保存 plan、明示 mutant IDs、ファイルと定義パターン、全体予算を受け取り、元ソースを書き換えずに Python 定義の除去案を探索する。目的関数は通常テスト3回の中央値。固定 mutant の結果を完全保存し、元と案を交互に3組測り、全組が正確な最低短縮率を満たした案だけから diff を作る。
+確定仕様は ../reports/test-reduction-lean-audit/specification-current.md と同ディレクトリの clarifications.md。保存 plan、明示 mutant IDs、ファイルと定義パターン、全体予算を受け取り、元ソースを書き換えずに Python 定義の除去案を探索する。目的関数は通常テスト3回の中央値。固定 mutant の結果を完全保存し、元と案を交互に3組測り、全組が正確な最低短縮率を満たした案だけから diff を作る。
 
 ## 比較した構成
 

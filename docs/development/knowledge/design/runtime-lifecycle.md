@@ -438,7 +438,7 @@ sources:
   working_tree: modified
   sha256: b0413ed62955cfc628cabb816b316e53eac23265de729578a9ee8f0e4349c455
 - id: issues-1054-evidence
-  resource: ../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md
+  resource: ../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md
   revision: f55f42c66b21861ae5302c057b4b600ec5d765c1
   working_tree: untracked
   sha256: be5e14dd130bf7616f3847d7837e37cda43cb1464fd50128cbc774e361e233f3
@@ -478,7 +478,7 @@ sources:
   working_tree: untracked
   sha256: 3cd512099adcb60d52d55cbf01b645c728bcbcb4b0e6ac53f4ab9def0c142d55
 - id: six-perf-record
-  resource: ../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md
+  resource: ../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md
   revision: 79f22535197cdc922e12318386102f1806df625e
   working_tree: modified
   sha256: 2361b6b7834e602c1c5a41fed9a31b706cdae9ced91f77ece2a67b83d05a0689
@@ -825,11 +825,11 @@ sources:
   working_tree: clean
   sha256: b784fdfa14c405f37a73c504f5fa26b0455d3eeccc38e12b7c00446db070bbc0
 - id: issue-974-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-1-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-1-report.md
   working_tree: untracked
   sha256: 5c44f14a04237b8a8172fbf665e8c868c3cda065ad6257bca504f46f86a214da
 - id: issue-972-lifetime
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-7-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-7-report.md
   working_tree: untracked
   sha256: 94720f53dfcc7c8db649b2dc5a456e09c2b2f357e6962b300b4d183b3343489b
 - id: issue-984-restoration
@@ -1825,8 +1825,8 @@ Payload leases also survive until worker-held data drops; the
 separate accounting lifetime.[^issue-972-lifetime]
 
 [^issue-974-boundary]: [Descriptor mutation and cleanup checks](../../../../crates/hoimin-cli/src/workspace/root.rs).
-[^issue-974-evidence]: [Shared-inode protection and native limitations](../../work/maintenance/2026-10-18-issues-971-979/task-1-report.md).
-[^issue-972-lifetime]: [Fixed settings, interruption and managed-owner verification](../../work/maintenance/2026-10-18-issues-971-979/task-7-report.md).
+[^issue-974-evidence]: [Shared-inode protection and native limitations](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-1-report.md).
+[^issue-972-lifetime]: [Fixed settings, interruption and managed-owner verification](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-7-report.md).
 
 
 # Baseline restoration gates dispatch (Issue #984)
@@ -1948,7 +1948,7 @@ and disk accounting keep their existing authorities. `logical_bytes()` and
 `WorkspacePlan::completed()` lose their Rust `const` qualifiers. This internal
 source migration changes no serialized format.[^perf-three-manifest]
 
-The [retained-heap measurements](../../work/maintenance/2026-10-20-issue-1007/README.md)
+The [retained-heap measurements](../../work/maintenance/2026-10-20-shared-workspace-manifest/README.md)
 isolate live clone/worker metadata from fixture and output allocation. They
 show no multiplication of file metadata by handle count on the measured inputs.
 Filesystem copying still scales with files and workers; measured materialization
@@ -1973,7 +1973,7 @@ Standalone plan/verify target inspection uses the same ownership contract.
 If a caller drops a waiter, its runtime must remain alive for cleanup to finish.
 This owns direct children and local readers; it does not promise containment of
 arbitrary descendants. Injected failure tests and native macOS cancellation
-checks are recorded in the [Git evidence](../../work/maintenance/2026-10-20-issues-1026-1034/git.md);
+checks are recorded in the [Git evidence](../../work/maintenance/2026-10-20-git-report-and-runtime-boundaries/git.md);
 they do not establish actual Linux/Windows backend failure behavior.
 [^issue-1032-git-runner]
 
@@ -1997,7 +1997,7 @@ preparation or shutdown failures return 2.[^issue-1034-preparation][^issue-1034-
 A started blocking operation retains its resources until completion, even after
 the caller's bounded wait expires. Late results are disposed by an owner, and
 unjoined measurements retain managed roots. No immediate OS interruption or
-bounded runtime destruction is promised. The [preparation evidence](../../work/maintenance/2026-10-20-issues-1026-1034/runtime.md)
+bounded runtime destruction is promised. The [preparation evidence](../../work/maintenance/2026-10-20-git-report-and-runtime-boundaries/runtime.md)
 separates controlled-clock/ownership checks from platform limits. Recheck these
 conditions when moving an entry boundary, adding setup I/O, or changing stop,
 cleanup or writer ownership.[^issue-1034-shell][^issue-1034-preparation]
@@ -2054,10 +2054,10 @@ baseline error kind, OS code and text.[^six-perf-output][^six-perf-output-tests]
 
 [^six-perf-output-tests]: [output_io_tests.rs](../../../../crates/hoimin-cli/src/process/output_io_tests.rs).
 
-The [implementation and measurement record](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md) separates operation gates,
+The [implementation and measurement record](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md) separates operation gates,
 retained heap, guarded elapsed observations and sampled RSS limits.[^six-perf-record]
 
-[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md).
+[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md).
 
 # Individual timeout metadata and the run deadline (Issue #1012)
 
@@ -2137,7 +2137,7 @@ end-to-end runtime or process-RSS guarantee.[^issues-1054-git][^issues-1054-git-
 Current implementation and bounded verification evidence: see the change record.
 [^issues-1054-evidence]
 
-[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md).
+[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md).
 
 
 # Windows root-exit generations after Issue #1067
@@ -2164,7 +2164,7 @@ stale empty-job handling, independent nested-limit classification and assigned
 attachment-failure handle retention remain part of the contract. Recheck these
 conditions when changing packet handling or root generation ownership.
 
-The [implementation and native validation record](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
+The [implementation and native validation record](../../work/maintenance/2026-10-22-source-scope-and-snapshot-reads/README.md)
 describes the earlier registry design. The
 [Quint registry model](../../../../formal/quint/windows_root_exit_registry.qnt)
 covers first-match selection and handle confirmation for delayed packets.

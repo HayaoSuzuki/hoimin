@@ -15,10 +15,11 @@ tasks. Use the [development guides](../index.md) for maintained procedures and t
 | Dated performance evidence | [Measurements](performance/) |
 | Documentation reorganization | [Layout and verification plan](documentation-layout/plan.md) |
 
-For new work, keep a task's design, plan, review and durable evidence together in
-`docs/development/work/<issue-or-topic>/`. The category directories above retain
-existing records and their cross-references. Add current conclusions to the owning
-guide or knowledge concept; do not require users to read a dated record to use hoimin.
+Keep a task's design, plan, review and durable evidence together in
+`docs/development/work/<topic>/`. Name the directory after the subject, as in
+[mutation-based fault localization](mutation-based-fault-localization/README.md).
+Record issue numbers and links in the documents. Keep reusable conclusions in
+the owning guide or knowledge concept.
 
 Raw measurement outputs and receipts retain their recorded contents. Paths inside
 those outputs describe the original execution. Markdown links point to the current

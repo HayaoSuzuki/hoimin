@@ -109,8 +109,8 @@ optional PDF依存によるskipとslow除外を含み、全機能・全依存の
 環境導入・実装・セルフレビュー・独立レビューのwall timeは未計測で、これらを含む総費用の削減は主張しない。
 独立コードレビュー1名、人によるsampleテスト採用0件（未レビュー）。
 
-[機械可読の証拠](issue-790/evidence.json)に候補ID・span・replacement・source hash・入力・観測・生成テストhash・新planのfingerprint・依存版・終了処理を保存した。
-[生成テスト候補](issue-790/generated_test.py.txt)は自動実行されない資料として保存した。
+[機械可読の証拠](proofreadtools-mutation-search/evidence.json)に候補ID・span・replacement・source hash・入力・観測・生成テストhash・新planのfingerprint・依存版・終了処理を保存した。
+[生成テスト候補](proofreadtools-mutation-search/generated_test.py.txt)は自動実行されない資料として保存した。
 
 
 ## 制約と誤成功の防止

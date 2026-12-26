@@ -1109,7 +1109,7 @@ have no outcome; killing the sample does not certify the population. Timeouts,
 cancellation and other unfinished outcomes retain the usual incomplete-result
 semantics. This feature reports no confidence interval or real-defect detection
 estimate. Fixed-seed frequency checks and small authored-project measurements are
-available in the [evaluation](../../development/work/reports/issue-695/review.md).
+available in the [evaluation](../../development/work/reports/seeded-sampling/review.md).
 
 For repeated evaluation, preserve the plan, count and seed and keep one report
 history per sample. Changes to tracked source or fingerprint inputs require a new

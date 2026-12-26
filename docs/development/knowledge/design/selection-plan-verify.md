@@ -61,12 +61,12 @@ sources:
   working_tree: modified
   sha256: f5c15425653130f29a5ae7605455b2fa0b33c16574985327d353eef671d7f766
 - id: issues-1054-evidence
-  resource: ../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md
+  resource: ../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md
   revision: f55f42c66b21861ae5302c057b4b600ec5d765c1
   working_tree: untracked
   sha256: be5e14dd130bf7616f3847d7837e37cda43cb1464fd50128cbc774e361e233f3
 - id: six-perf-record
-  resource: ../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md
+  resource: ../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md
   revision: 79f22535197cdc922e12318386102f1806df625e
   working_tree: modified
   sha256: 2361b6b7834e602c1c5a41fed9a31b706cdae9ced91f77ece2a67b83d05a0689
@@ -210,7 +210,7 @@ sources:
   working_tree: modified
   sha256: b060c02db7f6e3adc035a61f2d954caa387674b64cbb273269587e170baf0c1c
 - id: issue-915-design
-  resource: ../../work/plans/issue-915/design.md
+  resource: ../../work/plans/git-diff-line-boundaries/design.md
   working_tree: untracked
   sha256: d1895363d3374a621fba3a6623b545127ad490aaafee46122fbaebd72c44ef9b
 - id: issue-915-git
@@ -224,15 +224,15 @@ sources:
   working_tree: modified
   sha256: 798eecf029794d88779e6e5f897d2a0ced356a44bd9dab4a8bf477a2ca7788d4
 - id: issue-915-review
-  resource: ../../work/plans/issue-915/review.md
+  resource: ../../work/plans/git-diff-line-boundaries/review.md
   working_tree: untracked
   sha256: a5d5101ec961409d0c5e51f636e0aee5d922cfef9e0f371b40fe7fd90b2078cc
 - id: issue-911-design
-  resource: ../../work/reports/issue-911/design.md
+  resource: ../../work/reports/typed-verification-selection/design.md
   working_tree: untracked
   sha256: 9cafb2a20f48f581aa311e1bd6b0b8bd0676d75e2552363d5f33a61cc8256644
 - id: issue-911-review
-  resource: ../../work/reports/issue-911/review.md
+  resource: ../../work/reports/typed-verification-selection/review.md
   working_tree: untracked
   sha256: 7f51e40d998ae77447b6cf6c02d229901c332c49685e946ee5da210a72231088
 - id: issue-899-changed-selection
@@ -271,12 +271,12 @@ sources:
   working_tree: untracked
   sha256: 728fe755181db6852830289d031d48725115531d2e90b26f7784b44d890a447e
 - id: issue-695-design
-  resource: ../../work/reports/issue-695/design.md
+  resource: ../../work/reports/seeded-sampling/design.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: 01880cfdffc342bb4b70a51d139ce77d08f3e932ba512500f72e7c1fb9920915
 - id: issue-695-review
-  resource: ../../work/reports/issue-695/review.md
+  resource: ../../work/reports/seeded-sampling/review.md
   revision: 76f03acdefefdc03aff6973b0d2b49f6f3598837
   working_tree: clean
   sha256: e0601ed731dfa3357e9482070fb313177bdb89fca0405c30e984a59bec851a38
@@ -422,35 +422,35 @@ sources:
   revision: a7daea0b557cd435c1e55b540392fbdd116348e1
   working_tree: clean
 - id: issue-709-design
-  resource: ../../work/reports/issue-709/design.md
+  resource: ../../work/reports/repeated-verification-study/design.md
   working_tree: untracked
   sha256: 4b5d6005177bfb151a3a9a6dce053918c571ed970e9d2ed5c1761c2991773d21
 - id: issue-709-plan
-  resource: ../../work/reports/issue-709/plan.md
+  resource: ../../work/reports/repeated-verification-study/plan.md
   working_tree: untracked
   sha256: 4c475534f4f19a29ad98324afc6613cf6e897c1c1c7d3877205b2cd21e2f13eb
 - id: issue-709-assessment
-  resource: ../../work/reports/issue-709/assessment.md
+  resource: ../../work/reports/repeated-verification-study/assessment.md
   working_tree: untracked
   sha256: c3fb86ebf25c5d4b8bfa2f9eb13fb57faf1d276c1e0e1d6706406da5d2b083fa
 - id: issue-709-review
-  resource: ../../work/reports/issue-709/review.md
+  resource: ../../work/reports/repeated-verification-study/review.md
   working_tree: untracked
   sha256: 291049426d815f46c6b68d75c81415e80024165972fc60df65f0fcfb09ed9800
 - id: issue-710-design
-  resource: ../../work/reports/issue-710/design.md
+  resource: ../../work/reports/line-diverse-sampling/design.md
   working_tree: untracked
   sha256: 187d95a722fc212fa5748bd95b031035ecc34f89f43633a12d2b29e034d7701e
 - id: issue-710-plan
-  resource: ../../work/reports/issue-710/plan.md
+  resource: ../../work/reports/line-diverse-sampling/plan.md
   working_tree: untracked
   sha256: 664949692555d984ab034f9468f745f958fb16b529dee9f0b75e10a30d060f7a
 - id: issue-710-assessment
-  resource: ../../work/reports/issue-710/assessment.md
+  resource: ../../work/reports/line-diverse-sampling/assessment.md
   working_tree: untracked
   sha256: 9e099f6d6125e40eed282924e41381fd0ed60d1a6f4f507dca3eeda14a21dece
 - id: issue-710-review
-  resource: ../../work/reports/issue-710/review.md
+  resource: ../../work/reports/line-diverse-sampling/review.md
   working_tree: untracked
   sha256: 37e8886b574a7226c882551b72683241c31bcd39ed0654f417c9569f63ed4e31
 - id: issue-887-environment
@@ -466,7 +466,7 @@ sources:
   working_tree: modified
   sha256: bca74014f517c33728e844b9e876a77b24ef3025c7e42fc75afb89d5849580f1
 - id: issue-971-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-5-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-5-report.md
   working_tree: untracked
   sha256: 37f183a85687a1f2bdbf03067a57288c492458b37259268ae5b5171bb31c7d3f
 - id: issue-979-compatibility
@@ -475,7 +475,7 @@ sources:
   working_tree: clean
   sha256: 3db98744cba6c95b2828d98298038c52242135a2607f2855c58d100205243fb4
 - id: issue-979-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-6-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-6-report.md
   working_tree: untracked
   sha256: 3cb4dde52478f7d80d8bf88f46dcedc2c504b9ed1449a9e29ffd58780026449c
 - id: issue-985-admission
@@ -807,13 +807,13 @@ Issue #480 は、Issue #476 の定義存在確認にも共通decoderを使う。
 
 反復実行の組み込みは保留とする。論文が測った個別テストの不安定化と、hoimin が観測するコマンド全体の終了状態は一致しない。固定候補の既存 verify 反復による限定試行では、制御された交互終了を観測できた一方、実パッケージの狭いチェックで分類の変化は得られなかった。これは不要・安定性の証明ではない。実利用で判断を変える終了状態の揺らぎと追加コストを記録し、必要性を再評価する。新しい CLI オプションや分類は追加していない。[^issue-709-assessment]
 
-[^issue-709-design]: [design.md](../../work/reports/issue-709/design.md)。
+[^issue-709-design]: [design.md](../../work/reports/repeated-verification-study/design.md)。
 
-[^issue-709-plan]: [plan.md](../../work/reports/issue-709/plan.md)。
+[^issue-709-plan]: [plan.md](../../work/reports/repeated-verification-study/plan.md)。
 
-[^issue-709-assessment]: [assessment.md](../../work/reports/issue-709/assessment.md)。
+[^issue-709-assessment]: [assessment.md](../../work/reports/repeated-verification-study/assessment.md)。
 
-[^issue-709-review]: [review.md](../../work/reports/issue-709/review.md)。
+[^issue-709-review]: [review.md](../../work/reports/repeated-verification-study/review.md)。
 
 # Issue #710: 開始行による選択の分散
 
@@ -821,13 +821,13 @@ Issue #480 は、Issue #476 の定義存在確認にも共通decoderを使う。
 
 reportのpolicyは`line_round_robin_v1`。新しいpolicyを拒否する旧readerには更新が必要になる。planのrankや実行制限は変更せず、scoreの対象は選択した部分集合のままとする。少数候補で触れる行を増やす機能であり、不具合検出率の向上を保証するものではない。実装・Leanの照合計画と作成例の比較結果を別途記録した。[^issue-710-plan][^issue-710-assessment][^issue-710-review]
 
-[^issue-710-design]: [design.md](../../work/reports/issue-710/design.md)。
+[^issue-710-design]: [design.md](../../work/reports/line-diverse-sampling/design.md)。
 
-[^issue-710-plan]: [plan.md](../../work/reports/issue-710/plan.md)。
+[^issue-710-plan]: [plan.md](../../work/reports/line-diverse-sampling/plan.md)。
 
-[^issue-710-assessment]: [assessment.md](../../work/reports/issue-710/assessment.md)。
+[^issue-710-assessment]: [assessment.md](../../work/reports/line-diverse-sampling/assessment.md)。
 
-[^issue-710-review]: [review.md](../../work/reports/issue-710/review.md)。
+[^issue-710-review]: [review.md](../../work/reports/line-diverse-sampling/review.md)。
 
 # Issue #695: seed付きの無作為抽出
 
@@ -839,8 +839,8 @@ previewとrunの選択metadataは `mode: sample`、`scope: sampled_candidates` �
 
 実装コミット `76f03ac` に含まれる記録では、macOS arm64でRust 2,720件・Python 504件、4,096ケースのプロパティテスト、Lean生成値と公開CLIの360ケース照合、計1,615,243入力のファジングを実施した。Leanの証明はモデルの交換・prefix・受付条件に関するもので、全入力に対するRustの正しさを証明したものではない。比較測定の対象は作成したPythonプロジェクト2件であり、実運用での速度向上や実不具合の検出率は未確認である。抽出規則・レポート・実行順を変更するときは、これらの契約と検証範囲を再確認する。[^issue-695-review]
 
-[^issue-695-design]: [Seeded verification sampling](../../work/reports/issue-695/design.md)。
-[^issue-695-review]: [Issue 695: review and verification record](../../work/reports/issue-695/review.md)。
+[^issue-695-design]: [Seeded verification sampling](../../work/reports/seeded-sampling/design.md)。
+[^issue-695-review]: [Issue 695: review and verification record](../../work/reports/seeded-sampling/review.md)。
 
 ## Typed environment snapshots (Issue #887)
 
@@ -958,9 +958,9 @@ the schema. Human output and preview use typed projections. The dated review
 records executed checks and limitations; it does not establish new formal
 properties of sampling or dispatch. [^issue-911-review]
 
-[^issue-911-design]: [Typed verification selection design](../../work/reports/issue-911/design.md).
+[^issue-911-design]: [Typed verification selection design](../../work/reports/typed-verification-selection/design.md).
 
-[^issue-911-review]: [Review and verification](../../work/reports/issue-911/review.md).
+[^issue-911-review]: [Review and verification](../../work/reports/typed-verification-selection/review.md).
 
 
 ## Git and Python line units (Issue #915)
@@ -980,10 +980,10 @@ The implementation record distinguishes pre-refactor characterization, temporary
 sensitivity probes, and current verification; it adds no formal proof or
 cross-platform execution claim. [^issue-915-review]
 
-[^issue-915-design]: [Git line-unit design](../../work/plans/issue-915/design.md).
+[^issue-915-design]: [Git line-unit design](../../work/plans/git-diff-line-boundaries/design.md).
 [^issue-915-git]: [Git resolution and consuming conversion](../../../../crates/hoimin-cli/src/target/git.rs).
 [^issue-915-tracked]: [Tracked patch collection](../../../../crates/hoimin-cli/src/target/git/tracked.rs).
-[^issue-915-review]: [Review and verification](../../work/plans/issue-915/review.md).
+[^issue-915-review]: [Review and verification](../../work/plans/git-diff-line-boundaries/review.md).
 
 # Required saved plan arrays (Issue #923)
 
@@ -1081,9 +1081,9 @@ invalid-value diagnostics and discovery validation before project I/O remain
 covered; mixed-invalid option priority is not a compatibility promise.
 The recorded Task6 ruling explains that scope.[^issue-979-evidence]
 
-[^issue-971-evidence]: [CLI composition and native argv checks](../../work/maintenance/2026-10-18-issues-971-979/task-5-report.md).
+[^issue-971-evidence]: [CLI composition and native argv checks](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-5-report.md).
 [^issue-979-compatibility]: [Current discovery ownership and migration](../../../user/reference/compatibility.md).
-[^issue-979-evidence]: [Timeout ownership, controlled deadline checks and version evidence](../../work/maintenance/2026-10-18-issues-971-979/task-6-report.md).
+[^issue-979-evidence]: [Timeout ownership, controlled deadline checks and version evidence](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-6-report.md).
 
 # Regular-file plan inputs (Issue #985)
 
@@ -1197,7 +1197,7 @@ normalization. Symbol admission remains a conjunction. Public `--line` and
 noncontiguous `--changed` coverage compares candidate objects, IDs, ordering and
 truncation; this internal index changes no saved format or ranking rule.
 See [analyzer ownership and limits](analyzer.md#prepared-admission-and-deferred-positions-issues-1006-and-1008)
-and the [fixed-workload evidence](../../work/maintenance/2026-10-20-issue-1006/verification.json).
+and the [fixed-workload evidence](../../work/maintenance/2026-10-20-analyzer-selection-index/verification.json).
 [^perf-three-selection]
 
 [^perf-three-selection]: [Prepared raw-range union](../../../../crates/hoimin-python/src/analyzer/rust/selection.rs).
@@ -1213,7 +1213,7 @@ existing diff semantics remain in place.[^issue-1026-git]
 Public plan regressions compare candidates, IDs, ordering, ranking and saved
 configuration for omitted, zero and nonzero context across absent, zero and
 nonzero ambient Git settings. A runtime regression checks that test commands
-still receive the ambient setting. The [Git review record](../../work/maintenance/2026-10-20-issues-1026-1034/git.md)
+still receive the ambient setting. The [Git review record](../../work/maintenance/2026-10-20-git-report-and-runtime-boundaries/git.md)
 records red/green evidence and platform limits. Recheck this policy when adding
 a target Git command or changing rename/context handling.[^issue-1026-environment-tests]
 
@@ -1259,10 +1259,10 @@ and source, and dry runs still own their selected display payload.[^six-perf-ver
 
 [^six-perf-verify-heap]: [manifest_buffer_lifetime.rs](../../../../crates/hoimin-cli/tests/manifest_buffer_lifetime.rs).
 
-The [implementation and measurement record](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md) separates operation gates,
+The [implementation and measurement record](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md) separates operation gates,
 retained heap, guarded elapsed observations and sampled RSS limits.[^six-perf-record]
 
-[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md).
+[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md).
 
 # Streaming current plans (Issues #1055 and #1056)
 
@@ -1290,7 +1290,7 @@ they measure requested live Rust bytes, not RSS or a general speedup.
 Current implementation and bounded verification evidence: see the change record.
 [^issues-1054-evidence]
 
-[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md).
+[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md).
 
 
 # Prepared source admission and finite source I/O (Issues #1065–#1066)
@@ -1313,7 +1313,7 @@ same-length rewrites. Root-relative, no-follow and regular-file validation remai
 in place; bounded hierarchy inputs and copy streaming keep their separate
 policies.[^issues-1066-finite][^issues-1066-source-root]
 
-[Implementation and verification scope](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
+[Implementation and verification scope](../../work/maintenance/2026-10-22-source-scope-and-snapshot-reads/README.md)
 records the measured shapes and finite append/truncate regressions separately
 from earlier source-acquisition evidence.
 
@@ -1346,7 +1346,7 @@ when adding a raw-file workspace consumer.[^issue-1070-tests]
 [^issue-1070-tests]: [Finite-read integration regressions](../../../../crates/hoimin-cli/src/workspace/copy/finite_read_tests.rs).
 
 Implementation results and platform limits are recorded in the
-[Issues #1070–#1071 evidence](../../work/maintenance/2026-10-22-issues-1070-1071/README.md).
+[Issues #1070–#1071 evidence](../../work/maintenance/2026-10-22-manifest-reads-and-review-publication/README.md).
 
 ## Copy membership during verify preparation (Issue #1081)
 

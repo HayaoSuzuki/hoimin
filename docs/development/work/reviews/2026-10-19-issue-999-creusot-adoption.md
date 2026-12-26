@@ -387,27 +387,27 @@ warm/cold proof passed at `5033e1bb`, run `39197995202`, attempts 1 and 2.
 The lifecycle adapter follow-up at `312be2c4` passed all nine native non-Linux
 jobs in `39202749924`. Final whole-branch review at `fb89c55c` concluded
 Ready to merge: Yes, with no findings; PR publication is the next controller step. All seven controller Rulings and prior task/review
-reports survive in the [durable archive](../reports/issue-999/README.md).
+reports survive in the [durable archive](../reports/budget-arithmetic-proofs/README.md).
 No final native platform result is inferred from the local package checks.
 
 
 ## Task 5 scoped review and native Windows follow-up
 
-The [scoped review](../reports/issue-999/records/task-5-review.md) approved the
+The [scoped review](../reports/budget-arithmetic-proofs/records/task-5-review.md) approved the
 local Task 5 change, with two Minor provenance/inventory corrections. The
-[follow-up report](../reports/issue-999/records/task-5-fix1-report.md) records
+[follow-up report](../reports/budget-arithmetic-proofs/records/task-5-fix1-report.md) records
 those corrections, the later actual Windows failure and the scheduling-only
 repair. Its five self-reviews preserve the six-second assertions and distinguish
 local workflow validation from pending native Windows execution.
 
-The [scoped fix review](../reports/issue-999/records/task-5-fix1-review.md)
+The [scoped fix review](../reports/budget-arithmetic-proofs/records/task-5-fix1-review.md)
 confirmed both Minor corrections and found no new breakage in `46ef6b9e..70ea57b2`.
 Its native Windows finding remained open. Follow-up `39199825814` failed the
 same two readiness cases despite two harness threads. Diagnostic run `39201076428`
 then passed both cases but failed the lifecycle adapter's exit guard. The
-[round 2 report](../reports/issue-999/records/task-5-fix2-report.md) preserves
+[round 2 report](../reports/budget-arithmetic-proofs/records/task-5-fix2-report.md) preserves
 those results and the separate contract-derived exit-wait repair in `312be2c4`.
-The [round 2 scoped review](../reports/issue-999/records/task-5-fix2-review.md)
+The [round 2 scoped review](../reports/budget-arithmetic-proofs/records/task-5-fix2-review.md)
 found the composed guard sound and no new breakage, with native acceptance still
 pending at review time. Run `39202749924` subsequently passed all nine jobs at
 `312be2c4`, closing that external gate. The review retains its original status and
@@ -417,13 +417,13 @@ unproven and was accepted as an explicit nonblocking maintenance risk by final r
 
 ## Final whole-branch review and controller disposition (2026-10-19, before publication)
 
-The [independent final review](../reports/issue-999/records/final-review.md)
+The [independent final review](../reports/budget-arithmetic-proofs/records/final-review.md)
 covered `f4460fc0..fb89c55c` in five passes and concluded **Ready to merge: Yes**,
 with no Critical, Important or Minor findings. It independently checked archive
 hashes, unchanged proof inputs, source-specific native acceptance and the seven
 Rulings. No further fix wave was required.
 
-The [controller's six dispositions](../reports/issue-999/records/final-controller-dispositions.md)
+The [controller's six dispositions](../reports/budget-arithmetic-proofs/records/final-controller-dispositions.md)
 are preserved verbatim with the updated ledger. Excluded state-machine/universal
 timing/unsupported-target claims remain excluded; license statements remain
 technical rather than general legal conclusions; unrelated existing linter

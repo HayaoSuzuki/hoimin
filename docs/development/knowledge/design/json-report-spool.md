@@ -74,7 +74,7 @@ I/O失敗はwrite mutant recordとして通知する。[^issue-1092-implementati
 
 #463が定めた小recordのwrite集約と即時ack/failureの意図は維持する。
 通常サイズにも8 KiBを確保するため、小recordの一時heapは増える。変更前後の割当・write回数と
-測定範囲は[実装記録](../../work/maintenance/2026-10-23-issue-1092/README.md)に示す。[^design]
+測定範囲は[実装記録](../../work/maintenance/2026-10-23-fixed-capacity-mutant-json/README.md)に示す。[^design]
 
 schema 9で導入された`status`は、spoolへ書き込むイベントの直列化時にoutcomeから導出する。spoolから最終JSONへコピーする段階では分類し直さない。JSONLも同じ`MutantFinished`の直列化処理を使い、summaryとresumeはoutcomeを分類根拠にする。[^issue-1010-wire]
 

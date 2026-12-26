@@ -1730,31 +1730,31 @@ LF・CRLF・CRが混在する入力でも、解析器の行選択と候補検証
 
 [^issue-692-issue-692-exception-hierarchy]: [2026-10-05-issue-692-exception-hierarchy.md](../../work/designs/2026-10-05-issue-692-exception-hierarchy.md)。
 
-- Issue #696: [呼び出し式文削除の設計](../../work/reports/issue-696/design.md)と[実装計画](../../work/reports/issue-696/plan.md)。
+- Issue #696: [呼び出し式文削除の設計](../../work/reports/statement-deletion/design.md)と[実装計画](../../work/reports/statement-deletion/plan.md)。
 
-- Issue #697: [整数隣接値の設計](../../work/reports/issue-697/design.md)。
+- Issue #697: [整数隣接値の設計](../../work/reports/integer-literal-neighbors/design.md)。
 
-- Issue #698: [条件定数化の設計](../../work/reports/issue-698/design.md)。
+- Issue #698: [条件定数化の設計](../../work/reports/constant-conditions/design.md)。
 
-- Issue #699: [関数本体空化の設計](../../work/reports/issue-699/design.md)。
+- Issue #699: [関数本体空化の設計](../../work/reports/function-body-erasure/design.md)。
 
-- [Issue #700: Enum design](../../work/reports/issue-700/design.md) — 同値別名・束縛・文字列表現・元の識別子表記を検証。
+- [Issue #700: Enum design](../../work/reports/enum-member-replacement/design.md) — 同値別名・束縛・文字列表現・元の識別子表記を検証。
 
-- [Issue #701: augmented assignment design](../../work/reports/issue-701/design.md) — 演算子トークン・集計の欠落・in-place 更新を検証。
+- [Issue #701: augmented assignment design](../../work/reports/augmented-assignment-replacement/design.md) — 演算子トークン・集計の欠落・in-place 更新を検証。
 
-- [Issue #702: return tuple design](../../work/reports/issue-702/design.md) — 要素順・ソース範囲・関数スコープを検証。
+- [Issue #702: return tuple design](../../work/reports/return-tuple-swap/design.md) — 要素順・ソース範囲・関数スコープを検証。
 
-- [Issue #703: string literal design](../../work/reports/issue-703/design.md) — 空判定・docstring・型・文字コードを検証。
+- [Issue #703: string literal design](../../work/reports/string-literal-erasure/design.md) — 空判定・docstring・型・文字コードを検証。
 
-- [Issue #704 design](../../work/reports/issue-704/design.md)
+- [Issue #704 design](../../work/reports/while-condition-false/design.md)
 
-- [Issue #705 design](../../work/reports/issue-705/design.md)
+- [Issue #705 design](../../work/reports/condition-clause-deletion/design.md)
 
-- [Issue #706 design](../../work/reports/issue-706/design.md)
+- [Issue #706 design](../../work/reports/container-element-deletion/design.md)
 
-- [Issue #707 design](../../work/reports/issue-707/design.md)
+- [Issue #707 design](../../work/reports/conversion-call-removal/design.md)
 
-- [Issue #708 design](../../work/reports/issue-708/design.md)
+- [Issue #708 design](../../work/reports/optional-keyword-deletion/design.md)
 
 ## Issue #741 リリースSBOM
 

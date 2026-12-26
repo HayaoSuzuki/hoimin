@@ -175,7 +175,7 @@ Sparse API membership work and manifest metadata retention improve on their
 fixed fixtures. Task1's three-pair many-line whole-CLI median increases
 9.257→11.657 ms; Task2 filesystem timings are mixed. Task3 reduces simultaneous
 location-index retention while retaining two sequential Unicode constructions.
-Its [task-local ASCII experiment](../work/maintenance/2026-10-20-issue-1008/r6/README.md)
+Its [task-local ASCII experiment](../work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md)
 did not meet the initial +0.05 ms criterion for small input (+0.067791 ms upper
 confidence bound). The user then explicitly accepted +0.1 ms under D1; both
 fixtures meet that criterion and retain unchanged requested whole-plan heap.

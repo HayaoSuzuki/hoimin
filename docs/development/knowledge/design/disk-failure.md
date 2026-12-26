@@ -35,7 +35,7 @@ sources:
   working_tree: modified
   sha256: 7884984d3eaa62d0bb0534c8682f9ab867e2fe747bdcfc823191b456ddeb2775
 - id: issue-900-design
-  resource: ../../work/reports/issue-900/design.md
+  resource: ../../work/reports/typed-disk-failures/design.md
   working_tree: untracked
   sha256: 7c10b5c8a7898a374e985e773d4c758478b02e7927d9fd2e7b3873684fe49d50
 ---
@@ -80,7 +80,7 @@ Use the [disk failure checks](../../guides/contributing.md#disk-failure-contract
 
 [^disk-failure]: [Typed disk policy and lifecycle](../../../../crates/hoimin-core/src/disk.rs).
 [^disk-report]: [Disk report projection](../../../../crates/hoimin-core/src/report.rs).
-[^issue-900-design]: [Issue #900 design and wire decision](../../work/reports/issue-900/design.md).
+[^issue-900-design]: [Issue #900 design and wire decision](../../work/reports/typed-disk-failures/design.md).
 
 [^disk-monitor]: [Monitor first-stop and complete-evidence matching](../../../../crates/hoimin-cli/src/workspace/disk.rs).
 [^disk-shell]: [Shell report evidence merging](../../../../crates/hoimin-cli/src/shell.rs).

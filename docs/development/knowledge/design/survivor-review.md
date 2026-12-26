@@ -123,7 +123,7 @@ sources:
   sha256: 035e4667bb363fb27ca359befe48cf8ad0541beb5477807542f6588a44de7935
 
 - id: issue-975-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-2-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-2-report.md
   working_tree: untracked
   sha256: 8369e0ecec4d7964e47856822f5b354d39c94a21ea947f629ee241b4ef1994e1
 
@@ -134,7 +134,7 @@ sources:
   sha256: a4b058fa7710143ed50bcc30ea6b10f28c311d863a8826cdea3b2c7f42fff36d
 
 - id: issue-976-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-3-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-3-report.md
   working_tree: untracked
   sha256: 307a571dbcb32919333ea375f082598bfe16708d19465b47b0daafeaed294748
 - id: current-review-input
@@ -318,9 +318,9 @@ The archived aligned default-feature CLI timings are observations, not test
 thresholds or a general performance guarantee.[^issue-976-reader][^issue-976-evidence]
 
 [^issue-975-opener]: [Regular-file opening and bounded reads](../../../../crates/hoimin-cli/src/artifacts/mod.rs).
-[^issue-975-evidence]: [FIFO child deadlines/reaping and preserved policies](../../work/maintenance/2026-10-18-issues-971-979/task-2-report.md).
+[^issue-975-evidence]: [FIFO child deadlines/reaping and preserved policies](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-2-report.md).
 [^issue-976-reader]: [Read-only plan reader](../../../../crates/hoimin-cli/src/plan.rs).
-[^issue-976-evidence]: [Source-work counters and aligned CLI comparison](../../work/maintenance/2026-10-18-issues-971-979/task-3-report.md).
+[^issue-976-evidence]: [Source-work counters and aligned CLI comparison](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-3-report.md).
 
 ## Capability-relative sources and selected history retention (Issues #1050 and #1053)
 
@@ -350,7 +350,7 @@ limits and schema 2 remain.[^issues-1050-store][^issues-1050-model]
 The bounded regression measures data SELECTs, decoded keys/drafts and additional
 live Rust heap. It excludes schema/PRAGMA queries, SQLite's C heap and process
 RSS. All stored history is still validated; the change does not make append
-constant-time. The [implementation record](../../work/maintenance/2026-10-21-issues-1050-1051-1052-1053/README.md)
+constant-time. The [implementation record](../../work/maintenance/2026-10-21-review-reads-and-execution-finalization/README.md)
 separates before/after observations and platform limits. Recheck path policy,
 corruption detection and retention when changing these readers.[^issues-1050-store-tests]
 
@@ -371,7 +371,7 @@ from the snapshot. This changes internal ownership without changing serialized
 candidate fields, human output, stale matching or persisted keys.
 [^issue-1087-rows][^issue-1087-render]
 
-The [implementation evidence](../../work/maintenance/2026-10-22-issues-1085-1086-1087/README.md)
+The [implementation evidence](../../work/maintenance/2026-10-22-session-hardlinks-and-borrowed-data/README.md)
 measures live Rust allocations at the public JSON command's first actual write,
 when a decoder peak would no longer obscure a second retained candidate copy.
 SQLite's C heap, RSS and end-to-end latency are outside that measurement.
@@ -394,7 +394,7 @@ Stale source, original/encoding/location errors and identity conflict keep their
 existing priority. Owned persisted keys, stale candidates and history retain
 their current lifetimes.[^issue-1089-input]
 
-The [implementation evidence](../../work/maintenance/2026-10-22-issue-1089/README.md)
+The [implementation evidence](../../work/maintenance/2026-10-22-borrowed-descriptor-validation/README.md)
 records allocation windows around actual execution comparison and warm source
 validation. It does not claim zero allocations for the entire review command.
 

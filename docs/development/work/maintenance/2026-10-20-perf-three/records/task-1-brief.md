@@ -1,6 +1,6 @@
 ### Task 1: Index analyzer line selection (#1006)
 
-**Files:** Create `crates/hoimin-python/src/analyzer/rust/selection.rs` and focused test module(s); modify private call sites in `crates/hoimin-python/src/analyzer/rust.rs`; add public selection coverage in appropriate CLI tests; add bounded evidence under `docs/development/work/maintenance/2026-10-20-issue-1006/` and performance registry if suitable.
+**Files:** Create `crates/hoimin-python/src/analyzer/rust/selection.rs` and focused test module(s); modify private call sites in `crates/hoimin-python/src/analyzer/rust.rs`; add public selection coverage in appropriate CLI tests; add bounded evidence under `docs/development/work/maintenance/2026-10-20-analyzer-selection-index/` and performance registry if suitable.
 
 **Interfaces:** Consumes unchanged public AnalyzeRequest and LineRange. Produces private CandidateSelection::new(request, cancelled) -> Result<Self, AnalysisCancelled>, includes(line:u32,symbol:Option<&str>)->bool, is_unrestricted()->bool. It borrows request metadata and owns the prepared interval Vec; public analyzers stay unchanged. No dependency on later tasks. Source position LineIndex stays distinct.
 
