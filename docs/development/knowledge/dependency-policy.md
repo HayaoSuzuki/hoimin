@@ -12,9 +12,9 @@ sources:
   sha256: 58b33d337cf9fb63b8b65719f98b32c5c50623a59f1744a808cf349e6caa75f3
 - id: python-requirements
   resource: ../../../pyproject.toml
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
   working_tree: clean
-  sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
+  sha256: 3718f46effc6ec86cc79c96fd7a59be99ab50738369958de42546527302cda8e
 - id: inventory
   resource: ../dependencies/build-scripts.md
   revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
@@ -27,9 +27,9 @@ sources:
   sha256: 27ce7c7cf99108c96b673c95cb45c5e3b9ad9b01d38eb9c32aec0d6531317d4d
 - id: config
   resource: ../../../deny.toml
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
   working_tree: clean
-  sha256: 180f6c5cf79b3b5e4b3d321a21f72fc8545c1ad691f5c34b9dc464e5d8120968
+  sha256: 91ae7d4bd05eb224ab7df7880a82862172c48d666101f1354e67646f79fb929e
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
   revision: bb7a738f812e362387a6253b960d80b1797f91fa
@@ -51,7 +51,7 @@ This includes normal, build, development, and other-OS dependencies; it does not
 
 Reject unapproved licenses and unknown registry/git sources.
 Limit ELv2 to `hoimin-core`, `hoimin-python` and
-`hoimin-cli` versions `>=0.16.0, <0.17.0`,
+`hoimin-cli` versions `>=0.17.0, <0.18.0`,
 plus the `hoimin-fuzz` 0.0.0 harness. NCSA remains limited to libfuzzer-sys 0.4.13.
 Review local paths through repository diffs; passing automated checks does not establish safety or fulfillment of license obligations.[^policy][^config]
 
