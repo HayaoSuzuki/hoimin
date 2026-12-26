@@ -1,14 +1,14 @@
 ---
 type: Contract
-title: Typed results and executable contracts
+title: Release version checks and Rust contracts
 description: Expected release failures, optional budget checks, and verification limits.
 status: draft
 sources:
 - id: release
   resource: ../../../tools/release.py
-  revision: e9acbf4e5da6d749a789405522feab6b6ac8ecc0
-  working_tree: clean
-  sha256: 2a5ff1d47bdb4f0147db9458d0bccc559d0f7b582d7f78f9542cf1d9d62fec82
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
+  working_tree: modified
+  sha256: 727eb81f2ccf684f1c4c06ed2b53436227cce4e7c10738bd1754e2c0d4a384a5
 - id: budget
   resource: ../../../crates/hoimin-core/src/budget.rs
   revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
@@ -38,12 +38,12 @@ sources:
 
 # Expected failures and implementation defects
 
-Release version parsing returns typed Success/Failure values. Existing exception
-adapters preserve caller behavior; deal postconditions reject inconsistent
-successful results. Ordinary malformed input remains a ValueError, and neither
-publication I/O nor CI selection is wrapped in contracts. The locked dev and
-provenance groups include internal-tooling. Every fresh release bootstrap
-installs that group before importing the helpers.[^release]
+`validate_version` checks the syntax of stable and `-dev.N` versions without
+converting digits to integers. `version_tuple` converts a stable version into
+three integers for numeric tag ordering. Invalid syntax and integer conversion
+failures raise `ValueError`. If the converted components fail to reproduce the
+input, the explicit equality check raises `RuntimeError` even when Python runs
+with optimizations enabled.[^release]
 
 # Optional budget checks
 
@@ -62,8 +62,8 @@ The repository's own CI continues to run contracts-feature tests.[^budget][^macr
 The removed third-party macro's October 12 adoption review and preserved MPL
 notice are historical evidence. Current contracts-feature builds use the same
 repository macros as the other interior checks, with stable check IDs and debug
-context. Python deal/returns use and Lean proofs retain their
-separate scopes.[^policy][^macros]
+context. The original Python result wrappers and postcondition decorators
+have also been removed.[^policy][^macros][^release]
 
 These current Rust claims come from source inspection, not a fresh runtime test.
 Runtime contracts and sampled properties are not formal proofs. This change adds

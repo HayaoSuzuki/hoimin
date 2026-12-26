@@ -187,7 +187,7 @@ async fn target_git_sanitization_preserves_user_test_environment() {
                 "--operators",
                 "boolean_literal",
                 "--total-timeout",
-                "20s",
+                "20000",
                 "--allow-best-effort-memory",
                 "--min-free-space",
                 "1B",

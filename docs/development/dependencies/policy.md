@@ -55,6 +55,30 @@ The version ranges do not widen the license exceptions below. A new resolved
 version of `libfuzzer-sys` still requires the corresponding source
 review and scoped exception update.
 
+## ITF in Quint Connect
+
+The [Quint Connect workspace](../../../formal/quint/connect/Cargo.toml)
+uses the [local ITF patch](../../../vendor/itf/HOIMIN_PATCH.md) for both
+the direct `itf` dependency and the one in `quint-connect`. The trace reader
+works without the optional `serde_with` field adapters. This keeps
+`serde_with`, `serde_with_macros` and `chrono` out of the
+[verification lockfile](../../../formal/quint/connect/Cargo.lock) and
+removes the [Chrono maintenance warning](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+without an audit exception. The main and fuzz workspaces do not use this patch.
+
+After updating either crate, check that both paths select the same ITF
+reader, run the lockfile regression test and replay the live traces.
+
+```console
+cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -i itf
+cargo audit --file formal/quint/connect/Cargo.lock
+uv run --frozen pytest tests/test_verify_quint_connect.py
+uv run --frozen python tools/verify_quint_connect.py
+```
+
+Remove the local patch when the upstream crates can satisfy these checks
+without enabling the adapters.
+
 ## Licenses and sources
 
 Unlisted licenses and unknown registry/git sources fail. The allow-list selects

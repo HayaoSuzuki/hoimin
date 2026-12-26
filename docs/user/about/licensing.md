@@ -30,10 +30,6 @@ under ELv2. The external MPL-2.0 `contracts` crate is no longer a dependency.
 The [preserved third-party notice](../../../licenses/contracts-MPL-2.0.txt) and dated
 adoption review document its former use.
 
-Python release maintenance uses returns 0.29.0 (BSD-3-Clause) and deal 4.24.6
-(MIT) from the locked internal-tooling group. These packages retain their own
-distribution notices and are not dependencies of the shipped CLI or wheels.
-
 ## Creusot verification dependencies
 
 Hoimin no longer depends on Creusot. The [third-party notice](../../development/work/reports/budget-arithmetic-proofs/creusot-LGPL-2.1-or-later.txt)

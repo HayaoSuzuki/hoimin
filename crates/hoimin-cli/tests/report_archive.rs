@@ -275,7 +275,7 @@ fn project_command(root: &Path, route: &str) -> tokio::process::Command {
         "--min-free-space",
         "1B",
         "--total-timeout",
-        "20s",
+        "20000",
     ]);
     command.kill_on_drop(true);
     command

@@ -764,7 +764,7 @@ fn normalize_documented_command(command: &[String], root: &Path, python: &Path) 
             "--max-candidates".to_owned(),
             "32".to_owned(),
             "--total-timeout".to_owned(),
-            "30s".to_owned(),
+            "30000".to_owned(),
             "--min-free-space".to_owned(),
             TEST_MIN_FREE_SPACE.to_owned(),
             "--allow-best-effort-memory".to_owned(),

@@ -107,7 +107,7 @@ apply the [execution prerequisites](#before-execution) before planning.
     ```bash
     mkdir -p reports
     hoimin plan --root . --file calc.py --operators binary_add_sub \
-      --jobs 1 --total-timeout 1m \
+      --jobs 1 --total-timeout 60000 \
       -- python -m pytest -q > PLAN.json
     ```
 
@@ -116,7 +116,7 @@ apply the [execution prerequisites](#before-execution) before planning.
     ```powershell
     New-Item -ItemType Directory -Force reports | Out-Null
     hoimin plan --root . --file calc.py --operators binary_add_sub `
-      --jobs 1 --total-timeout 1m `
+      --jobs 1 --total-timeout 60000 `
       -- python -m pytest -q > PLAN.json
     ```
 
@@ -125,7 +125,7 @@ apply the [execution prerequisites](#before-execution) before planning.
 
     ```bash
     hoimin plan --root . --file calc.py --operators binary_add_sub \
-      --jobs 1 --total-timeout 1m --allow-best-effort-memory \
+      --jobs 1 --total-timeout 60000 --allow-best-effort-memory \
       -- python -m pytest -q > PLAN.json
     ```
 
@@ -192,7 +192,7 @@ For a real project with `src/`, you can restrict discovery to Git changes; this
 requires Git changes and is not a prerequisite for the example:
 
 ```bash
-hoimin plan --root . --source src --changed --total-timeout 15m \
+hoimin plan --root . --source src --changed --total-timeout 900000 \
   -- python -m pytest -q > CHANGED_PLAN.json
 ```
 
@@ -487,17 +487,19 @@ machine. Choose budgets that leave room for the host and other work. A limit sto
 is a reason to diagnose and narrow the next run, not a request to disable the guard.
 The enforcement scopes and platform limitations below still apply.
 
-The defaults are:
+Specify timeouts as positive integers in milliseconds, without a suffix.
+For example, `--mutant-timeout 500` allows half a second per mutant.
+The minimum is 1 ms. Only `--mutant-timeout` also accepts `auto`.
 
 | Option | Default | Scope |
 | --- | ---: | --- |
 | `--jobs` | `1` | concurrent workers; maximum 256 |
 | `--max-mutants` | `100` | mutants executed |
 | `--max-candidates` | `10000` | candidates discovered before execution |
-| `--analyzer-timeout` | `30s` | plan only; saved for verify discovery |
-| `--baseline-timeout` | `60s` | baseline process |
+| `--analyzer-timeout` | `30000` | plan only; saved for verify discovery |
+| `--baseline-timeout` | `60000` | baseline process |
 | `--mutant-timeout` | `auto` | each mutant; `max(5s, 2 × baseline elapsed + 1s)` |
-| `--total-timeout` | `5m` | complete run |
+| `--total-timeout` | `300000` | complete run |
 | `--max-memory` | `1GiB` | per root tree; Windows measures committed memory, Linux cgroup measures charged memory |
 | `--max-output` | `1MiB` | combined retained stdout and stderr per process |
 | `--max-copy-size` | `1GiB` | run-wide logical bytes copied across all workers |
@@ -635,7 +637,7 @@ without reading its changed contents. Same-size files still undergo full byte an
 permission comparison, including when their modification time has not changed.
 
 ```console
-hoimin run --root . --source src --profile focused --jobs 4 --max-memory 4GiB --mutant-timeout 2m -- python -m pytest -q
+hoimin run --root . --source src --profile focused --jobs 4 --max-memory 4GiB --mutant-timeout 120000 -- python -m pytest -q
 ```
 
 Measure your own suite rather than treating these values as a sizing formula. If results
@@ -724,7 +726,7 @@ inputs = ["scripts/environment.py", "tests/fixtures/seed.sql"]
 create = ["python", "scripts/environment.py", "create"]
 reset = ["python", "scripts/environment.py", "reset"]
 destroy = ["python", "scripts/environment.py", "destroy"]
-timeout = "60s"
+timeout = 60000
 ```
 
 ```bash
@@ -778,7 +780,8 @@ namespaces too. Limit connections, concurrency, storage and memory on the
 service itself. Process limits cannot constrain an independent server or
 undo external API calls.
 
-The default hook timeout is 60 seconds per command. It is separate from
+Set the hook timeout as a positive TOML integer in milliseconds. The default
+is 60000 (60 seconds) per command. It is separate from
 test timeouts. Preparation consumes the run budget and destruction uses
 the remaining shutdown budget. Hooks inherit the process resource limits.
 Hoimin drains and discards their output. Write any recovery records to a
@@ -1576,7 +1579,7 @@ hoimin reduce /tmp/plan.json \
   --candidate m1_ID_FROM_PLAN \
   --test 'tests/test_subject.py:TestSubject.test_*' \
   --keep 'tests/test_subject.py:TestSubject.test_regression' \
-  --total-timeout 5m --min-reduction 5 --output /tmp/reduction
+  --total-timeout 300000 --min-reduction 5 --output /tmp/reduction
 ```
 
 Use exact root-relative file paths and qualified definition names. `*` matches
@@ -1587,7 +1590,8 @@ an otherwise removable function. A parametrized function is one removal unit.
 Mutation scope and execution settings come from the saved plan; reduction files
 must not overlap its mutation sources or explicit fingerprint inputs.
 
-The time budget includes original-suite evaluation, candidate generation,
+The `--total-timeout` budget is a positive integer in milliseconds. It
+includes original-suite evaluation, candidate generation,
 grouped/split search, repeated measurements, and final confirmation. The search
 abandons an in-progress candidate at the deadline, on Ctrl+C, or on a disk stop.
 Candidate ranking uses the median of three ordinary executions.

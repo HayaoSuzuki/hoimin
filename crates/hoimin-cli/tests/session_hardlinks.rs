@@ -134,7 +134,7 @@ fn session_command(
             "--jobs",
             "1",
             "--total-timeout",
-            "5s",
+            "5000",
         ]);
     if resume {
         command.arg("--resume");

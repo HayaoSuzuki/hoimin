@@ -22,7 +22,7 @@ for mode in ("plan", "run"):
             destination = directory / f"{label}-{mode}-{repetition}.json"
             command = [str(Path(executable).resolve()), mode, "--root", str(project),
                        "--file", "calc.py", "--max-mutants", "3", "--jobs", "1",
-                       "--max-candidates", "10000", "--total-timeout", "30s",
+                       "--max-candidates", "10000", "--total-timeout", "30000",
                        "--max-memory", "256MiB", "--max-copy-size", "1MiB",
                        "--max-workspace-size", "64MiB"]
             if mode == "run":

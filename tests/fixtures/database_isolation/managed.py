@@ -25,10 +25,10 @@ from replay import (
 
 def replay(binary, schedule, directory, container, disposal=None):
     case, jobs = schedule["id"], len(schedule["calls"])
-    timeout = "2s" if case == "hookTimeout" else "30s"
+    timeout_ms = 2_000 if case == "hookTimeout" else 30_000
     if disposal:
-        timeout = "3s"
-    hooks = f'[tool.hoimin.environments.database]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = "{timeout}"\n'
+        timeout_ms = 3_000
+    hooks = f'[tool.hoimin.environments.database]\ninputs = ["hooks.py", "seed.txt"]\ntimeout = {timeout_ms}\n'
     for phase in ["create", "reset", "destroy"]:
         argv = [sys.executable, "-B", "hooks.py", str(directory), phase]
         hooks += f"{phase} = {json.dumps(argv)}\n"

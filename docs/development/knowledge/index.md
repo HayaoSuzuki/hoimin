@@ -73,7 +73,7 @@ recorded revisions against the implementation you are changing:
 - [Fingerprint input globs](design/fingerprint-inputs.md) - Shared traversal across include globs and input-order errors.
 - [Collection annotation references](design/annotation-builtins.md) - Bidirectional concrete types, deferred evaluation and scope checks.
 - [Survivor review](design/survivor-review.md) - Candidate identity, review-owned input policy, JSON presentation and assessment history.
-- [Typed results and executable contracts](typed-results-and-contracts.md) - Expected failures, optional budget checks, and evidence limits.
+- [Release version checks and Rust contracts](typed-results-and-contracts.md) - Expected failures, optional budget checks, and evidence limits.
 
 # Audits and verification scope
 

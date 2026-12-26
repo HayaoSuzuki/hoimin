@@ -102,7 +102,7 @@ async fn stalled_report_consumer_cannot_outlive_total_timeout_and_grace() {
                 "target.py",
                 "--allow-best-effort-memory",
                 "--total-timeout",
-                "1s",
+                "1000",
                 "--",
             ])
             .arg(python_executable())
@@ -147,7 +147,7 @@ async fn stalled_stderr_cannot_reenter_an_unbounded_terminal_diagnostic() {
                 "target.py",
                 "--allow-best-effort-memory",
                 "--total-timeout",
-                "1s",
+                "1000",
                 "--",
             ])
             .arg(python_executable())
@@ -191,7 +191,7 @@ async fn first_sigint_bounds_a_started_report_write() {
                 "target.py",
                 "--allow-best-effort-memory",
                 "--total-timeout",
-                "30s",
+                "30000",
                 "--",
             ])
             .arg(python_executable())
@@ -335,7 +335,7 @@ async fn oversized_runtime_timeouts_are_rejected_before_project_execution(#[case
         OsString::from("--file"),
         OsString::from("src/calc.py"),
         OsString::from(flag),
-        OsString::from("18446744073709551615s"),
+        OsString::from("18446744073709551615"),
         OsString::from("--allow-best-effort-memory"),
         OsString::from("--"),
         python.as_os_str().to_owned(),
@@ -359,7 +359,7 @@ async fn oversized_runtime_timeouts_are_rejected_before_project_execution(#[case
 
 #[tokio::test]
 async fn maximum_total_timeout_completes_without_overflowing_finalization_grace() {
-    let total_timeout = format!("{}s", hoimin_core::MAX_TIMEOUT.as_secs());
+    let total_timeout = hoimin_core::MAX_TIMEOUT.as_millis().to_string();
     let run = run_fixture_options_extra(
         &["-m", "pytest", "-q", "tests"],
         None,
@@ -452,7 +452,7 @@ async fn mutation_timeout_propagates_to_the_final_report_and_exit_policy() {
         project.path(),
         1,
         &command,
-        &["--operators", "binary_add_sub", "--mutant-timeout", "1s"],
+        &["--operators", "binary_add_sub", "--mutant-timeout", "1000"],
     )
     .await;
 
@@ -703,9 +703,9 @@ async fn generic_type_parameter_destinations_cannot_create_false_kills(
             "--operators",
             "collection_list_tuple",
             "--baseline-timeout",
-            "5s",
+            "5000",
             "--total-timeout",
-            "15s",
+            "15000",
             "--max-mutants",
             "1",
         ],
@@ -2269,7 +2269,8 @@ async fn total_timeout_cancels_and_reaps_descendants_before_cleanup() {
     );
     let started = Instant::now();
     let run =
-        run_fixture_options_extra(&["-c", &command], None, false, &["--total-timeout", "1s"]).await;
+        run_fixture_options_extra(&["-c", &command], None, false, &["--total-timeout", "1000"])
+            .await;
 
     assert_eq!(
         run.exit_code, 4,
@@ -2298,7 +2299,7 @@ async fn total_timeout_exits_after_grace_when_session_finish_is_locked() {
         project.path(),
         coordinator.path(),
         &session,
-        &["--operators", "binary_add_sub", "--total-timeout", "5s"],
+        &["--operators", "binary_add_sub", "--total-timeout", "5000"],
     );
     let stdout_pipe = child.stdout.take().unwrap();
     let stderr_pipe = child.stderr.take().unwrap();
@@ -4486,7 +4487,7 @@ async fn resource_policy_run(root: &Path, session: &Path, resume: bool) -> Vec<u
             "--min-free-space",
             "1B",
             "--mutant-timeout",
-            "2s",
+            "2000",
             "--allow-best-effort-memory",
             "--session",
         ]
@@ -4833,7 +4834,7 @@ async fn assert_active_session_aliased_lock_tree_is_excluded(jobs: &str, mode: &
     let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
     command
         .current_dir(&root)
-        .args("run --root . --file calc.py --operators boolean_literal --include ** --allow-best-effort-memory --min-free-space 1B --total-timeout 20s".split_whitespace())
+        .args("run --root . --file calc.py --operators boolean_literal --include ** --allow-best-effort-memory --min-free-space 1B --total-timeout 20000".split_whitespace())
         .args(["--jobs", jobs])
         .arg("--session")
         .arg(&session)
@@ -5035,7 +5036,7 @@ async fn stalled_baseline_log_consumer_respects_total_timeout_and_grace() {
             "--min-free-space",
             TEST_MIN_FREE_SPACE,
             "--total-timeout",
-            "1s",
+            "1000",
             "--",
         ])
         .arg(python_executable())

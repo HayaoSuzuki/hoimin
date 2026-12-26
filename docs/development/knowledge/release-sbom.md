@@ -6,14 +6,14 @@ status: draft
 sources:
 - id: ruff-parser-snapshot
   resource: ../../../vendor/ruff_python_parser/README.hoimin.md
-  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
-  working_tree: clean
-  sha256: 02dba192b975933f6a64c7f0fbaf1e258d5a2dc3c6acd5ac7aa9f119da0b191f
+  revision: ebcf3a675864371d28de8a9f28492390cc2107f9
+  working_tree: modified
+  sha256: 60ed8d211bb48aafadd769348d84fcadcccae20efd91f29a4676f5362b05c699
 - id: ruff-parser-sbom
   resource: ../../../tools/sbom.py
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: e37e593f32dc9625be8ae2565b90756f002eb86d88f64173efdf6374ddbd47dc
+  revision: ebcf3a675864371d28de8a9f28492390cc2107f9
+  working_tree: modified
+  sha256: c90634dec55dbc1e1b6a9349e175a0457241bc84438a4e307c53642b76cd0d7d
 - id: current-macos-workflow
   resource: ../../../.github/workflows/release.yml
   revision: bb7a738f812e362387a6253b960d80b1797f91fa
@@ -94,7 +94,8 @@ Before generating SHA256SUMS, reject missing required SBOMs, schema violations, 
 
 For the vendored Ruff parser, record upstream version 0.0.25 and its VCS revision,
 plus the vendored path and README pinned to the hoimin release commit. The README
-describes the local parser safety changes. External Ruff crates retain their
+describes the local parser safety changes, the debug check for scratch
+snapshot restoration and the removal of heap size estimates. External Ruff crates retain their
 registry identities. The Cargo-derived graph records build dependencies as
 build inputs. OS libraries are outside its scope.[^ruff-parser-snapshot][^ruff-parser-sbom][^release]
 

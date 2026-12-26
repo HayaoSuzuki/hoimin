@@ -2,11 +2,21 @@
 
 import json
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from tools import verify_quint_connect as bridge
+
+
+def test_quint_connect_locks_itf_without_unused_conversion_helpers() -> None:
+    with (bridge.CONNECT / "Cargo.lock").open("rb") as stream:
+        packages = tomllib.load(stream)["package"]
+
+    names = {package["name"] for package in packages}
+    assert {"quint-connect", "itf"} <= names
+    assert not names & {"serde_with", "serde_with_macros", "chrono"}
 
 
 @pytest.fixture

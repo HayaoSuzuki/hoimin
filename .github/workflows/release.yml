@@ -222,7 +222,7 @@ jobs:
           subprocess.run([binary, '--help'], check=True, timeout=30)
       - name: Build wheel
         env:
-          MATURIN_VERSION: "1.16.0"
+          MATURIN_VERSION: "1.17.0"
         shell: bash
         run: |
           uvx --from "maturin==$MATURIN_VERSION" maturin build \
@@ -318,9 +318,9 @@ jobs:
           subprocess.run([binary, '--help'], check=True, timeout=30)
       - name: Build wheel
         env:
-          MATURIN_VERSION: "1.16.0"
-          # Official v1.16.0 OCI index; includes linux/amd64 used by this runner.
-          MATURIN_IMAGE: ghcr.io/pyo3/maturin:v1.16.0@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c
+          MATURIN_VERSION: "1.17.0"
+          # The official v1.17.0 OCI index includes linux/amd64 for this runner.
+          MATURIN_IMAGE: ghcr.io/pyo3/maturin:v1.17.0@sha256:6e723130120ea0835868c53a3f216dd9bc89c95a5c9a90a3cb9377a08b6613cc
         shell: bash
         run: |
           # Build in manylinux2014; host builds link against Ubuntu's newer glibc.
@@ -431,7 +431,7 @@ jobs:
           subprocess.run([binary, '--help'], check=True, timeout=30)
       - name: Build wheel
         env:
-          MATURIN_VERSION: "1.16.0"
+          MATURIN_VERSION: "1.17.0"
         shell: bash
         run: |
           uvx --from "maturin==$MATURIN_VERSION" maturin build \

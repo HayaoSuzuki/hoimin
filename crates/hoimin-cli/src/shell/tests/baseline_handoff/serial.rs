@@ -272,7 +272,7 @@ fn failed_baseline_config(
         OsString::from("target.py"),
         OsString::from("--allow-best-effort-memory"),
         OsString::from("--total-timeout"),
-        OsString::from("60s"),
+        OsString::from("60000"),
         OsString::from("--"),
     ];
     #[cfg(unix)]

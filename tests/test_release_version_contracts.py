@@ -4,12 +4,10 @@ import re
 import sys
 from unittest.mock import create_autospec
 
-import deal
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 from pytest_mock import MockerFixture
-from returns.result import Failure, Success
 
 from tools import release
 
@@ -46,68 +44,23 @@ INVALID_VERSIONS = st.one_of(
 def test_stable_version_round_trip(parts: tuple[int, int, int]) -> None:
     version = ".".join(map(str, parts))
 
-    parsed = release.parse_stable_version(version)
-
-    assert parsed == Success(parts)
+    assert release.version_tuple(version) == parts
 
 
 @given(parts=COMPONENTS)
 def test_stable_version_validates(parts: tuple[int, int, int]) -> None:
-    version = ".".join(map(str, parts))
-
-    validated = release.check_release_version(version)
-
-    assert validated == Success(None)
-
-
-@given(parts=COMPONENTS)
-def test_stable_version_adapter_returns_components(parts: tuple[int, int, int]) -> None:
-    version = ".".join(map(str, parts))
-
-    adapted = release.version_tuple(version)
-
-    assert adapted == parts
+    release.validate_version(".".join(map(str, parts)))
 
 
 @given(parts=COMPONENTS, counter=st.integers(0, 2**32 - 1))
-def test_dev_versions_validate(parts: tuple[int, int, int], counter: int) -> None:
-    version = ".".join(map(str, parts)) + f"-dev.{counter}"
-
-    validated = release.check_release_version(version)
-
-    assert validated == Success(None)
-
-
-@given(parts=COMPONENTS, counter=st.integers(0, 2**32 - 1))
-def test_dev_versions_do_not_become_stable(
+def test_dev_versions_validate_but_are_not_stable(
     parts: tuple[int, int, int], counter: int
 ) -> None:
     version = ".".join(map(str, parts)) + f"-dev.{counter}"
 
-    parsed = release.parse_stable_version(version)
-
-    assert isinstance(parsed, Failure)
-
-
-@given(version=INVALID_VERSIONS)
-@example(version="")
-@example(version="01.2.3")
-@example(version="1.02.3")
-@example(version="1.2.03")
-@example(version="１.2.3")
-@example(version="1.2")
-@example(version="1.2.3\n")
-@example(version="v1.2.3")
-@example(version="1.2.3-dev.01")
-@example(version="1.2.3;echo oops")
-@example(version="-1.2.3")
-@example(version="1.2.3+local")
-def test_invalid_stable_versions_are_typed_failures(version: str) -> None:
-    parsed = release.parse_stable_version(version)
-
-    assert isinstance(parsed, Failure)
-    assert isinstance(parsed.failure(), ValueError)
-    assert str(parsed.failure()) == f"expected MAJOR.MINOR.PATCH, got {version!r}"
+    release.validate_version(version)
+    with pytest.raises(ValueError, match=r"expected MAJOR\.MINOR\.PATCH"):
+        release.version_tuple(version)
 
 
 @given(version=INVALID_VERSIONS)
@@ -123,28 +76,7 @@ def test_invalid_stable_versions_are_typed_failures(version: str) -> None:
 @example(version="1.2.3;echo oops")
 @example(version="-1.2.3")
 @example(version="1.2.3+local")
-def test_invalid_release_versions_are_typed_failures(version: str) -> None:
-    checked = release.check_release_version(version)
-
-    assert isinstance(checked, Failure)
-    assert isinstance(checked.failure(), ValueError)
-    assert str(checked.failure()) == f"invalid release version: {version!r}"
-
-
-@given(version=INVALID_VERSIONS)
-@example(version="")
-@example(version="01.2.3")
-@example(version="1.02.3")
-@example(version="1.2.03")
-@example(version="１.2.3")
-@example(version="1.2")
-@example(version="1.2.3\n")
-@example(version="v1.2.3")
-@example(version="1.2.3-dev.01")
-@example(version="1.2.3;echo oops")
-@example(version="-1.2.3")
-@example(version="1.2.3+local")
-def test_stable_adapter_preserves_validation_error(version: str) -> None:
+def test_invalid_stable_version_raises_value_error(version: str) -> None:
     expected = f"expected MAJOR.MINOR.PATCH, got {version!r}"
 
     with pytest.raises(ValueError, match=re.escape(expected)) as error:
@@ -166,7 +98,7 @@ def test_stable_adapter_preserves_validation_error(version: str) -> None:
 @example(version="1.2.3;echo oops")
 @example(version="-1.2.3")
 @example(version="1.2.3+local")
-def test_validation_adapter_preserves_validation_error(version: str) -> None:
+def test_invalid_release_version_raises_value_error(version: str) -> None:
     expected = f"invalid release version: {version!r}"
 
     with pytest.raises(ValueError, match=re.escape(expected)) as error:
@@ -181,10 +113,8 @@ def test_validation_adapter_preserves_validation_error(version: str) -> None:
 def test_large_components_are_normal_conversion_failures() -> None:
     version = "9" * (sys.get_int_max_str_digits() + 1) + ".0.0"
 
-    parsed = release.parse_stable_version(version)
-
-    assert isinstance(parsed, Failure)
-    assert isinstance(parsed.failure(), ValueError)
+    with pytest.raises(ValueError, match="limit"):
+        release.version_tuple(version)
 
 
 @pytest.mark.skipif(
@@ -193,9 +123,7 @@ def test_large_components_are_normal_conversion_failures() -> None:
 def test_large_components_remain_syntactically_valid() -> None:
     version = "9" * (sys.get_int_max_str_digits() + 1) + ".0.0"
 
-    validated = release.check_release_version(version)
-
-    assert validated == Success(None)
+    release.validate_version(version)
 
 
 def test_contract_detects_incorrect_components(mocker: MockerFixture) -> None:
@@ -208,8 +136,8 @@ def test_contract_detects_incorrect_components(mocker: MockerFixture) -> None:
         ),
     )
 
-    with pytest.raises(deal.PostContractError):
-        release.parse_stable_version("1.2.3")
+    with pytest.raises(RuntimeError, match="inconsistent version components"):
+        release.version_tuple("1.2.3")
 
 
 @given(parts=st.lists(COMPONENTS, max_size=30))

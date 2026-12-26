@@ -26,7 +26,6 @@ clap = { version = "4.5", default-features = false, features = ["derive", "std",
 camino = "1.1"
 hoimin-core = { path = "../hoimin-core" }
 hoimin-python = { path = "../hoimin-python" }
-humantime = "2.2"
 ignore = ">=0.4, <1"
 rusqlite = { version = ">=0.40.2, <1", default-features = false, features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -35,10 +34,10 @@ tempfile = "3.20"
 thiserror = "2.0"
 toml_edit = { version = "0.25", default-features = false, features = ["parse"] }
 tokio = { version = "1.47", features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "signal", "sync", "time"] }
-tracing = ">=0.1, <1"
+tracing = { version = ">=0.1, <1", default-features = false, features = ["std"] }
 # JSON diagnostics need no ANSI rendering; keep the other default capabilities.
 tracing-subscriber = { version = ">=0.3, <1", default-features = false, features = ["fmt", "json", "smallvec", "std", "tracing-log"] }
-uuid = { version = "1.17", features = ["v4"] }
+uuid = { version = "1.17", default-features = false, features = ["v4"] }
 zstd = { version = "0.14.5", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
@@ -57,5 +56,5 @@ rstest.workspace = true
 ruff_python_ast = { workspace = true }
 hoimin-python = { path = "../hoimin-python", features = ["test-support"] }
 ruff_python_parser = { workspace = true }
-proptest = "1.7"
+proptest.workspace = true
 tokio = { version = "1.47", features = ["test-util"] }

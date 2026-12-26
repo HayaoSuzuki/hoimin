@@ -12,19 +12,19 @@ sources:
   sha256: 58b33d337cf9fb63b8b65719f98b32c5c50623a59f1744a808cf349e6caa75f3
 - id: python-requirements
   resource: ../../../pyproject.toml
-  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
-  working_tree: clean
-  sha256: 3718f46effc6ec86cc79c96fd7a59be99ab50738369958de42546527302cda8e
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
+  working_tree: modified
+  sha256: 8a5e554608622ce9d27524fb7a078b11fca18450b89cd3b891fa5e992ad2348b
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: d41db4879289a5ea68ce2bcb431329c5b62dc7716a83341e8f92ece5c3abd888
+  revision: 802da451e1fe113b0f7d41e13fb42066062a91ef
+  working_tree: modified
+  sha256: 600fc5787dadca15f30b7e9708ca5c89d61556513c0560eaf53a073f07a2e975
 - id: policy
   resource: ../dependencies/policy.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 27ce7c7cf99108c96b673c95cb45c5e3b9ad9b01d38eb9c32aec0d6531317d4d
+  revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
+  working_tree: modified
+  sha256: b2f05966e110f983d83390826ab7c0eb268f7f7503cfb800bb0fa1cbb4567612
 - id: config
   resource: ../../../deny.toml
   revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
@@ -37,9 +37,9 @@ sources:
   sha256: 01a0570da10f6738567bb902d7c7b65615c2d960712af296c38e27c16594c94b
 - id: development
   resource: ../guides/contributing.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 37b39a82f291040bb3f2d7a31430467cb5efb946e22b42af39aacedafa9db72a
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
+  working_tree: modified
+  sha256: 0ee8b7ad52e17d3f7eefdb60a13fa101cfd7a0d5aff1c9687157702ba9f71365
 ---
 
 # Check scope
@@ -70,7 +70,7 @@ Maintain vulnerability audits and SBOMs as separate checks and evidence.[^policy
 
 The optional Rust `contracts` feature uses repository macros without an external
 contract crate or MPL-2.0 exception. Dated adoption reviews describe the former
-dependency. See [typed results and contracts](typed-results-and-contracts.md).[^policy][^config]
+dependency. See [release version checks and Rust contracts](typed-results-and-contracts.md).[^policy][^config]
 
 # Development update constraints
 
@@ -79,7 +79,7 @@ Renovate `actions/python-versions` rule alongside package support when changing
 that range.[^update-rules][^python-requirements]
 
 Python requirements such as `hypothesis>=6.170.1,<7` permit minor and patch
-updates within the current major version. The 0.x ranges for `returns`,
+updates within the current major version. The 0.x ranges for `tomlkit`,
 `pypi-attestations`, `hypothesmith`, and `shellcheck-py` permit minor updates
 below 1.0. Hypothesis uses matching ranges in the `dev` and `fuzz` groups;
 `uv.lock` records the selected versions. See the [development guide](../guides/contributing.md#dependency-vulnerability-audits)
@@ -89,7 +89,7 @@ General Rust 0.x dependencies use explicit `<1` upper bounds to permit minor
 updates. The vendored Ruff parser and its exactly pinned companion crates share
 an upstream release to preserve AST type identity. The
 [dependency update procedure](../dependencies/policy.md#dependency-updates) covers
-both Cargo workspaces and the source-review conditions for license exceptions.
+all three Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
 Renovate applies a three-day minimum release age to routine updates for both
@@ -107,11 +107,19 @@ The vendored parser, its companion crates and release SBOMs share a Ruff
 version. Check the main, fuzz and Quint Connect lockfiles together when
 updating Ruff.[^policy]
 
-The December 26 inventory records 179 main-workspace packages and 83 fuzz
-packages from locked, all-feature metadata. The main workspace has 38 packages
-with build scripts and the fuzz workspace has 21. The fuzz workspace no
-longer pulls in the build scripts for `wasm-bindgen` and
-`wasm-bindgen-shared`.[^inventory]
+The [Quint Connect workspace](../dependencies/policy.md#itf-in-quint-connect)
+uses a local ITF reader for both dependency paths. Its optional Serde field
+adapters stay disabled so that the verification lockfile excludes
+`serde_with` and `chrono`. Recheck both paths when updating `itf` or
+`quint-connect`.[^policy]
+
+The December 27 inventory records 157 main-workspace packages and 76 fuzz
+packages from locked, all-feature metadata. The main workspace has 34 packages
+with build scripts and the fuzz workspace has 20. Limiting the features of
+`uuid` and `proptest` removes the `wasm-bindgen`, `wasm-bindgen-shared`
+and `borsh` build scripts from the main workspace. Omitting heap size
+estimates in the parser removes the `get-size2` build script from both
+workspaces.[^inventory]
 
 [^update-rules]: [Renovate rules](../../../renovate.json).
 [^python-requirements]: [Python package and development requirements](../../../pyproject.toml).

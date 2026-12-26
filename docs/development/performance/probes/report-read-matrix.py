@@ -89,7 +89,7 @@ def generate(binary, directory, count, timeout, *, selected=None):
             "--min-free-space",
             "1B",
             "--total-timeout",
-            f"{timeout}s",
+            str(timeout * 1000),
             "--",
             "/usr/bin/true",
         ],

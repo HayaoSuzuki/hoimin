@@ -41,10 +41,8 @@ pub(super) async fn run_with_interrupts(
     #[cfg(test)] before_plan_read: Option<super::input::BeforePlanRead>,
 ) -> Result<i32, Stop> {
     let start = Instant::now();
-    let budget = humantime::parse_duration(&args.total_timeout).map_err(|e| e.to_string())?;
-    if budget.is_zero() {
-        return Err("total-timeout must be positive".to_owned().into());
-    }
+    let budget = crate::cli::parse_timeout_ms(&args.total_timeout, "--total-timeout")
+        .map_err(|e| e.to_string())?;
     let deadline = start
         .checked_add(budget)
         .ok_or_else(|| "total-timeout is too large".to_owned())?;
@@ -1281,7 +1279,7 @@ mod tests {
             candidate: vec!["unused".into()],
             test: vec!["test.py:example".into()],
             keep: vec![],
-            total_timeout: "30s".into(),
+            total_timeout: "30000".into(),
             min_reduction: "5".into(),
             output: output.clone(),
         };

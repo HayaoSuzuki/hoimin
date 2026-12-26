@@ -1019,7 +1019,7 @@ mod coverage_tests {
     ) -> (Result<i32, String>, usize) {
         let project = tempfile::tempdir().unwrap();
         let metrics = tempfile::tempdir().unwrap();
-        let mut data = paused_materialization_config(&project, "5s").into_data();
+        let mut data = paused_materialization_config(&project, "5000").into_data();
         data.output.metrics =
             Some(Utf8PathBuf::from_path_buf(metrics.path().join("metrics.json")).unwrap());
         let config = RunConfig::try_from(data)

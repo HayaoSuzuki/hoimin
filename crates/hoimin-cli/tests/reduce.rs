@@ -78,6 +78,14 @@ impl Project {
 }
 const REDUNDANT: &str = "from subject import value\nimport time\ndef test_keep():\n    assert value() == 1\ndef test_slow():\n    time.sleep(0.08)\n    assert value() == 1\n";
 
+#[tokio::test]
+async fn reduce_rejects_unit_suffixes_before_creating_artifacts() {
+    let project = Project::new(REDUNDANT).await;
+    let exit = project.reduce("checks.py:test_slow", "5", "10s").await;
+    assert_eq!(exit, 2);
+    assert!(!project.artifacts.path().join("reduced").exists());
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedStep_0.itf.json"))]
 #[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyStep_0.itf.json"))]
@@ -102,7 +110,7 @@ async fn saved_preflight_limits_report_capacity_stops(#[case] trace: &str) {
     manifest["normalized_config"]["limits"][limit] = 1024.into();
     std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
 
-    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+    let code = project.reduce("checks.py:test_slow", "5", "30000").await;
 
     let report = project.artifacts.path().join("reduced/report.json");
     assert_eq!(code, expected_code);
@@ -135,7 +143,7 @@ async fn saved_reserve_stops_root_creation_and_report_publication(#[case] limit:
     let stderr = project.artifacts.path().join("stderr");
 
     let code = hoimin_cli::run_with_writers(
-        project.reduce_args("checks.py:test_slow", "5", "30s"),
+        project.reduce_args("checks.py:test_slow", "5", "30000"),
         std::io::sink(),
         std::fs::File::create(&stderr).unwrap(),
     )
@@ -161,7 +169,7 @@ async fn redundant_definition_produces_verified_unapplied_diff() {
     let patched_path = patch_target.path().join("checks.py");
     std::fs::write(&patched_path, &checks).unwrap();
     // Act
-    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+    let code = project.reduce("checks.py:test_slow", "5", "30000").await;
     // Assert
     assert_eq!(code, 0);
     assert_eq!(
@@ -226,7 +234,9 @@ async fn invalid_percentage_is_input_error(#[case] percent: &str) {
     // Arrange
     let project = Project::new(REDUNDANT).await;
     // Act
-    let code = project.reduce("checks.py:test_slow", percent, "10s").await;
+    let code = project
+        .reduce("checks.py:test_slow", percent, "10000")
+        .await;
     // Assert
     assert_eq!(code, 2);
 }
@@ -238,7 +248,7 @@ async fn loss_of_original_kill_produces_no_diff() {
         Project::new("from subject import value\ndef test_only():\n    assert value() == 1\n")
             .await;
     // Act
-    let code = project.reduce("checks.py:test_only", "5", "20s").await;
+    let code = project.reduce("checks.py:test_only", "5", "20000").await;
     // Assert
     assert_eq!(
         (
@@ -267,7 +277,7 @@ async fn report_failure_preserves_a_diff_the_session_did_not_publish() {
     let stderr = project.artifacts.path().join("stderr");
     // Act
     let code = hoimin_cli::run_with_writers(
-        project.reduce_args("checks.py:test_fails", "5", "20s"),
+        project.reduce_args("checks.py:test_fails", "5", "20000"),
         std::io::sink(),
         std::fs::File::create(&stderr).unwrap(),
     )
@@ -293,7 +303,7 @@ async fn editing_mutation_source_is_input_error() {
     // Arrange
     let project = Project::new(REDUNDANT).await;
     // Act
-    let code = project.reduce("subject.py:value", "5", "10s").await;
+    let code = project.reduce("subject.py:value", "5", "10000").await;
     // Assert
     assert_eq!(code, 2);
 }
@@ -313,7 +323,7 @@ async fn changed_original_snapshot_suppresses_diff(#[case] changed: &str) {
     std::fs::write(project.root.path().join("helper.txt"), "original").unwrap();
     std::fs::write(project.root.path().join("checks.py"), checks).unwrap();
     // Act
-    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+    let code = project.reduce("checks.py:test_slow", "5", "30000").await;
     // Assert
     assert_eq!(
         (
@@ -333,7 +343,7 @@ async fn grouped_failure_is_split_without_combining_independent_deletions() {
     // Arrange
     let project=Project::new("from subject import value\nimport time\ndef test_a():\n    time.sleep(0.08)\n    assert value() == 1\ndef test_b():\n    time.sleep(0.08)\n    assert value() == 1\n").await;
     // Act
-    let code = project.reduce("checks.py:test_*", "5", "30s").await;
+    let code = project.reduce("checks.py:test_*", "5", "30000").await;
     // Assert
     let report: serde_json::Value = serde_json::from_slice(
         &std::fs::read(project.artifacts.path().join("reduced/report.json")).unwrap(),
@@ -350,7 +360,7 @@ async fn total_deadline_stops_original_execution_without_diff() {
     // Arrange
     let project = Project::new("import time\ndef test_wait():\n    time.sleep(5)\n").await;
     // Act
-    let code = project.reduce("checks.py:test_wait", "5", "200ms").await;
+    let code = project.reduce("checks.py:test_wait", "5", "200").await;
     // Assert
     assert_eq!(
         (
@@ -376,7 +386,7 @@ async fn unusable_original_suite_never_starts_reduction(
     // Arrange
     let project = Project::new(checks).await;
     // Act
-    let code = project.reduce(selector, "5", "10s").await;
+    let code = project.reduce(selector, "5", "10000").await;
     // Assert
     assert_eq!(
         (
@@ -396,7 +406,7 @@ async fn insufficient_confirmation_reserve_is_reported_as_incomplete() {
     // Arrange
     let project = Project::new(REDUNDANT).await;
     // Act
-    let code = project.reduce("checks.py:test_slow", "5", "700ms").await;
+    let code = project.reduce("checks.py:test_slow", "5", "700").await;
     // Assert
     assert_eq!(
         (
@@ -427,7 +437,7 @@ async fn reduction_preserves_workspace_execution_metadata() {
     ))
     .await;
     // Act
-    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+    let code = project.reduce("checks.py:test_slow", "5", "30000").await;
     // Assert
     assert_eq!(
         (
@@ -467,7 +477,7 @@ async fn selected_timeout_is_frozen_for_every_mutant_execution(
         serde_json::to_value(policy).unwrap();
     std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
     // Act
-    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+    let code = project.reduce("checks.py:test_slow", "5", "30000").await;
     // Assert
     let report: serde_json::Value = serde_json::from_slice(
         &std::fs::read(project.artifacts.path().join("reduced/report.json")).unwrap(),

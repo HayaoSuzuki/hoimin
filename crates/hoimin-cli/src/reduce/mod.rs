@@ -25,8 +25,8 @@ pub struct ReduceArgs {
     /// Keep definitions using the same `PATH:QUALNAME_GLOB` syntax; keep wins.
     #[arg(long)]
     pub keep: Vec<String>,
-    /// Absolute search budget, including original evaluation and final confirmation.
-    #[arg(long, required = true)]
+    /// Search budget in positive integer milliseconds, including original evaluation and final confirmation.
+    #[arg(long, required = true, value_name = "MS")]
     pub total_timeout: String,
     #[arg(long, default_value = "5")]
     pub min_reduction: String,

@@ -23,4 +23,4 @@ thiserror = "2.0"
 
 [dev-dependencies]
 rstest.workspace = true
-proptest = "1.7"
+proptest.workspace = true

@@ -1173,11 +1173,12 @@ async fn plan_preparation_failures_return_two_without_a_manifest(
 
 #[tokio::test]
 async fn plan_analyzer_timeout_dispatch_returns_two_without_a_manifest() {
-    let project = Project::new();
+    // Keep discovery busy beyond the shortest whole-millisecond CLI timeout.
+    let project = Project::new_with_source(&"pass\n".repeat(100_000));
     let marker = project.path.join("test-command-ran");
     let args = plan_args(
         &project,
-        ["--file", "src/calc.py", "--analyzer-timeout", "1ns"],
+        ["--file", "src/calc.py", "--analyzer-timeout", "1"],
         &marker,
     );
     let stdout = CollectingWriter::default();
@@ -1189,7 +1190,7 @@ async fn plan_analyzer_timeout_dispatch_returns_two_without_a_manifest() {
     assert!(stdout.is_empty(), "timed-out plan emitted a manifest");
     assert_eq!(
         String::from_utf8(stderr.snapshot()).unwrap(),
-        "plan.discovery: analyzer.timeout: --analyzer-timeout expired after 1ns\n"
+        "plan.discovery: analyzer.timeout: --analyzer-timeout expired after 1ms\n"
     );
     assert!(!marker.exists(), "plan launched the test command");
 }
@@ -1204,7 +1205,7 @@ async fn plan_oversized_analyzer_timeout_returns_two_without_panicking() {
             "--file",
             "src/calc.py",
             "--analyzer-timeout",
-            "18446744073709551615s",
+            "18446744073709551615",
         ],
         &marker,
     );
@@ -1227,15 +1228,9 @@ async fn verify_analyzer_timeout_dispatch_stops_before_the_test_command() {
     let project = Project::new();
     let (path, mut manifest, marker) = write_plan_manifest(&project, &[]).await;
     let requested = manifest.candidates[0].id.clone();
-    let ParsedCommand::Plan(plan) = parse_from(plan_args(
-        &project,
-        ["--file", "src/calc.py", "--analyzer-timeout", "1ns"],
-        &marker,
-    ))
-    .unwrap() else {
-        panic!("expected plan arguments")
-    };
-    manifest.normalized_config.discovery = plan.into_configs().unwrap().1;
+    // Saved plans can still contain sub-millisecond deadlines.
+    manifest.normalized_config.discovery =
+        hoimin_core::DiscoveryConfig::new(std::time::Duration::from_nanos(1)).unwrap();
     write_json(&path, &serde_json::to_value(&manifest).unwrap());
     let args = [
         OsString::from("hoimin"),
@@ -2906,9 +2901,9 @@ async fn write_budget_plan_manifest(project: &Project, marker: &Path) -> (PathBu
             "--jobs",
             "1",
             "--mutant-timeout",
-            "6s",
+            "6000",
             "--total-timeout",
-            "10s",
+            "10000",
         ],
         marker,
     );
@@ -3979,7 +3974,7 @@ async fn verify_metrics_exports_baseline_failure_with_jsonl_output() {
 async fn verify_metrics_exports_total_timeout_with_jsonl_output() {
     // Arrange: confirm baseline entry before advancing the run clock. Preparation
     // now consumes the total budget and must not accidentally become this test's stop stage.
-    let options = vec!["--total-timeout", "30s"];
+    let options = vec!["--total-timeout", "30000"];
     let expected_exit = 4;
     let project = Project::new();
     let coordinator = tempfile::tempdir().unwrap();
@@ -4085,15 +4080,8 @@ async fn preparation_errors_precede_the_analyzer_deadline_without_baseline(
     let (path, mut manifest, marker) =
         write_plan_manifest(&project, &["--fingerprint-include", "config.toml"]).await;
     let requested = manifest.candidates[0].id.clone();
-    let ParsedCommand::Plan(plan) = parse_from(plan_args(
-        &project,
-        ["--file", "src/calc.py", "--analyzer-timeout", "1ns"],
-        &marker,
-    ))
-    .unwrap() else {
-        panic!("plan args")
-    };
-    manifest.normalized_config.discovery = plan.into_configs().unwrap().1;
+    manifest.normalized_config.discovery =
+        hoimin_core::DiscoveryConfig::new(std::time::Duration::from_nanos(1)).unwrap();
     prepare(&project, &mut manifest);
     write_json(&path, &serde_json::to_value(manifest).unwrap());
     let error = prepare_verify(&path, &[requested]).await.unwrap_err();
@@ -5719,7 +5707,7 @@ async fn discovery_timeout_changes_saved_plan_without_changing_execution_identit
     let project = Project::new();
     let marker = project.path.join("baseline-ran");
     let mut manifests = Vec::new();
-    for timeout in ["30s", "60s"] {
+    for timeout in ["30000", "60000"] {
         let ParsedCommand::Plan(plan) = parse_from(plan_args(
             &project,
             ["--analyzer-timeout", timeout],

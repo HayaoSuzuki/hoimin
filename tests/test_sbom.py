@@ -509,7 +509,7 @@ def test_macos_sbom_environment_matches_actual_build_runner(kind: str) -> None:
             "linux-x86_64",
             "x86_64-unknown-linux-gnu",
             "wheel",
-            "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)",
+            "ghcr.io/pyo3/maturin:v1.17.0 (manylinux2014)",
         ),
     ],
 )

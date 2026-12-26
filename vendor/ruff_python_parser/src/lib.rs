@@ -390,7 +390,7 @@ pub fn parse_cells_unchecked(
 }
 
 /// The syntax tree and diagnostics from a parse, without the token stream.
-#[derive(Debug, PartialEq, Clone, get_size2::GetSize)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct ParsedSyntax<T> {
     syntax: T,
     errors: Vec<ParseError>,
@@ -432,7 +432,7 @@ impl ParsedSyntax<ModModule> {
 }
 
 /// Represents the parsed source code.
-#[derive(Debug, PartialEq, Clone, get_size2::GetSize)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct Parsed<T> {
     parsed: ParsedSyntax<T>,
     tokens: Tokens,

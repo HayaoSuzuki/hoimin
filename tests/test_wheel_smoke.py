@@ -87,7 +87,7 @@ def test_documentation_requires_build_before_standalone_smoke() -> None:
     releases = (repository_root / "docs/development/releases/index.md").read_text(
         encoding="utf-8"
     )
-    development_build_command = "uvx maturin==1.16.0 build --release --locked"
+    development_build_command = "uvx maturin==1.17.0 build --release --locked"
     release_build_command = "uv run maturin build --release"
     development_smoke = "uv run --frozen --no-sync python tests/wheel_smoke.py"
     release_smoke = "uv run --frozen --no-sync python tests/wheel_smoke.py"

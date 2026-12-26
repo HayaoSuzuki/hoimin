@@ -19,6 +19,19 @@ past decisions; their minor-version increases and preservation guidance are
 not requirements for future work. Repository test and release CI continues to
 validate the current implementation.
 
+## Timeout inputs use integer milliseconds
+
+`run`, `plan` and `reduce` now take positive whole milliseconds for timeout
+options. Replace `--total-timeout 5m` with `--total-timeout 300000` and
+`--mutant-timeout 0.5s` with `--mutant-timeout 500`. The minimum is 1 ms.
+Unit suffixes and decimal fractions are rejected. The default time budgets
+and `--mutant-timeout auto` are unchanged.
+
+In `[tool.hoimin.environments.NAME]`, change `timeout = "60s"` to the TOML
+integer `timeout = 60000`. Regenerate plans that fingerprint the edited
+`pyproject.toml`. Saved plans and reports retain their seconds and
+nanoseconds fields, including sub-millisecond precision.
+
 ## Project environment hooks
 
 [`run` and `plan`](../guides/usage.md#tests-that-use-a-database-or-queue)

@@ -21,7 +21,7 @@ mod disk_stop_tests {
     async fn disk_reason_is_visible_when_blocking_io_outlives_shutdown_grace() {
         // Arrange: retain one materialization operation until the run has returned.
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "30s");
+        let config = paused_materialization_config(&project, "30000");
         let (mut control, mut pause) = RunControl::with_materialization_pause_and_shutdown_grace(
             0,
             Duration::from_millis(200),

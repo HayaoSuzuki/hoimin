@@ -1767,7 +1767,7 @@ jobs:
       - run: uv run --frozen pytest
       - name: Reset wheel artifact directory
         run: python -c "import shutil; shutil.rmtree('target/wheels', ignore_errors=True)"
-      - run: uvx maturin==1.16.0 build --release --locked
+      - run: uvx maturin==1.17.0 build --release --locked
       - run: uv sync --frozen --no-install-project
       - run: uv run --frozen --no-sync python tests/wheel_smoke.py
       - run: uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py

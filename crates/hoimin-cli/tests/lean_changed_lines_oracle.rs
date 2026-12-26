@@ -168,7 +168,7 @@ fn args(root: &Path, mode: &str, changed: bool) -> Vec<OsString> {
         "--min-free-space".into(),
         "1B".into(),
         "--total-timeout".into(),
-        "20s".into(),
+        "20000".into(),
     ];
     if changed {
         args.push("--changed".into());
