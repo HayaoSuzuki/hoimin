@@ -1,6 +1,6 @@
 # Issue 490 boundary contract implementation plan
 
-Spec: ../specs/2026-09-14-issue-490-boundary-contracts-design.md.
+[Design](../designs/2026-09-14-issue-490-boundary-contracts-design.md).
 Base: enhancement/issue-467 (#538), fast-forwarded before changes.
 
 - [x] Extend existing Lean progress-input adapter with three encodings,

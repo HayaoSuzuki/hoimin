@@ -64,7 +64,7 @@ The initial controller R6 protocol fixed a +0.05 ms tolerance before observing
 paired-median upper bound was −0.019834 ms; small's was +0.067791 ms. The latter
 did not meet the initial criterion. All requested whole-plan peak and retained
 heap differences were zero. That result and earlier adverse observations remain
-in the [R6 evidence](../maintenance/2026-10-20-issue-1008/r6/README.md).
+in the [R6 evidence](../maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md).
 
 After seeing those results, the user explicitly chose to accept a practical
 upper-bound tolerance of +0.1 ms with the same no-increase whole-plan heap

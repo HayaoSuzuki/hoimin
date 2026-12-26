@@ -55,10 +55,10 @@ earlier model observations separately from Task 6's Rust and release evidence.
 R14 corrects the historical Task 4 blanket missing-lease statement for a
 successfully inspected, positively young, empty pre-lease staging root. The
 [final fix report](2026-10-19-priority-six-evidence/final-fix-report.md#changes-and-correction-to-the-historical-task-4-statement)
-contains that correction and current evidence. Original task reports, reviews
-and their past claims remain unchanged.
+contains that correction and current evidence. The task reports and reviews
+retain their conclusions. Links and local paths follow the published layout.
 
-Task 6's [measurement report](../maintenance/2026-10-19-issue-1005/report.md)
+Task 6's [measurement report](../maintenance/2026-10-19-eager-import-graph/report.md)
 and adjacent reproducible scripts, raw time/heap/RSS results, fixtures and source
 provenance already exist in the repository. This archive references and hashes
 those files without copying the measurement directory. Its normal CLI timings,
@@ -69,16 +69,23 @@ runner snapshot remains distinct from later tool formatting/type changes.
 The [Task 7 checkpoint report](2026-10-19-priority-six-evidence/task-7-report.md) records
 final native commands/results, current documentation changes, OKF content review
 and pending CI. [Check receipts](2026-10-19-priority-six-evidence/checks.json)
-record exact argv, checked head, environment, exit and original log hashes.
-Selected excerpts retain suite result lines and decisive failures without
-duplicating full repetitive logs. A later documentation-only commit does not
-relabel those executions as checks at that commit.
+record the commands, checked revisions, environment, exit codes and original
+log hashes. The two validation commands now name their archived scripts.
+Selected excerpts retain suite results and decisive failures. The full logs
+and the original product checkout are outside this collection.
 
-The [archive manifest](2026-10-19-priority-six-evidence/archive-manifest.json)
-records copied report hashes, selected log origins/excerpt hashes and linked
-measurement artifacts. It excludes its own bytes. The complete task-owned logs
-remain under `/tmp/hoimin-priority-six-*`; no build/cache/venv or saved executable
-is part of the durable archive.
+From this document's directory, run the following with Python 3 to check
+the [archive manifest](2026-10-19-priority-six-evidence/archive-manifest.json),
+linked measurements, excerpts, reviews and local links.
+
+```sh
+python3 2026-10-19-priority-six-evidence/tools/verify-task7-archive.py
+```
+
+The verifier reads only the documentation tree. The manifest's `sha256` values
+cover the published files. Source names and hashes, original excerpt hashes
+and input hashes describe the historical execution. The other tools under
+`tools/` target that revision and its documentation layout.
 
 Current reports/events use schema 9 with package floor 0.14.0. Plan 10, session 5,
 fingerprint 13, candidate 1, ranking 4, ID v1 and exit policy retain their formats.

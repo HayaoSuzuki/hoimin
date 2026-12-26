@@ -1,8 +1,8 @@
 # Issue 477 implementation plan
 
-Spec: ../specs/2026-09-11-issue-477-import-roots-design.md
+[Design](../designs/2026-09-11-issue-477-import-roots-design.md)
 
-Independent worktree from4adf809; no merge. Controller owns docs/superpowers and docs/development/knowledge. One architecture-level implementation task owns production/tests/current README/development and schema descriptions if required. No subagents or cargo-mutants. Every Cargo uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target. Do not run Cargo concurrently with another implementer. CPython3.14.7 available through untracked .venv symlink.
+Independent worktree from `4adf809`; no merge. Controller owns docs/development/work and docs/development/knowledge. One architecture-level implementation task owns production/tests/current README/development and schema descriptions if required. No subagents or cargo-mutants. Every Cargo command uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR="$HOME/hoimin-build/shared". Do not run Cargo concurrently with another implementer. CPython 3.14.7 available through untracked .venv symlink.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent worktree from4adf809; no merge. Controller owns docs/superpowers and
 
 ## Task 1: Add independent worker import roots end to end
 
-Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-477`, base4adf809. Own necessary Rust code/tests in core and CLI, README.md, docs/development/guides/contributing.md, applicable current JSON Schema descriptions. Controller owns all docs/superpowers and docs/development/knowledge. No delegation. Review spec and `/private/tmp/issue477-preflight-notes.md` before editing; report concrete design concerns and smallest sound alternative before broad deviation.
+Use an independent checkout of `4adf809`. Own necessary Rust code/tests in core and CLI, README.md, docs/development/guides/contributing.md, applicable current JSON Schema descriptions. Controller owns all docs/development/work and docs/development/knowledge. No delegation. Review the linked design before editing and report concrete design concerns and smallest sound alternative before broad deviation.
 
 - [x] Capture old --file path-only `.pth` semantic failure with network-free regular-package/venv fixture: both phases import original file/value5, wrong survived. Keep an unrelated eligible file to prove selection scope.
 - [x] Add repeatable run/plan --import-root; dedicated ordered normalized core field and CLI conversions. Project-root-relative dirs, allow `.`, normalize harmless components and stable duplicates, reject absolute/traversal escapes. Import roots alone are not mutation selectors. Validate deserialized normalized run/plan fields, preserve historical run-report default-empty decoding where needed.
@@ -27,7 +27,7 @@ Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-477`, base4adf8
 - [x] Config/environment/fingerprint tests: repeat/order/dedup/rootdot/invalidabsolute/escape, no-selector, forgednormalizedplan, copiedrootunavailable marker, defaults, source-root/PYTHONPATH precedence, change/order fingerprint mismatch, equivalent-normalization equality, old plan/session behavior.
 - [x] Actual CLI .pth tests run --file and --line with import roots, logs inside worker baseline5/mutant-1, killed, only intended candidate(s), unchanged originals. Actual plan then CLI verify inherits roots without flag, checks serialized roots/ID/path/status and immutable plan/source. Existing PYTHONPATH workaround remains verified.
 - [x] Current user docs include practical src-layout example, narrow selection, ordered precedence/path rules, unavailable copied-root diagnostic, plan regeneration/fingerprint7 new-session cost and bounded path-only `.pth` support. No claim for all editable finders or -E/-I. Existing Lean oracles may verify downstream contracts but cannot prove Python imports; no new Lean required unless meaningful changed semantics justify it.
-- [x] Run focused suites then full workspace --all-features, fmt --check and all-target/all-feature Clippy -D warnings. Record logs `/private/tmp/issue477-*.log`, failures and followups accurately, no broad retries without diagnosed reason. Three implementation selfreviews and three test selfreviews with concrete outcomes. Commit only ownedfiles; no push/PR. Return full report at supplied scratch path.
+- [x] Run focused suites then full workspace --all-features, fmt --check and all-target/all-feature Clippy -D warnings. Record relevant logs, failures and follow-ups in this report, no broad retries without diagnosed reason. Three implementation selfreviews and three test selfreviews with concrete outcomes. Commit only ownedfiles; no push/PR. Return full report at supplied scratch path.
 
 ## Implementation review follow-up
 
@@ -101,7 +101,7 @@ All Cargo commands used `CARGO_INCREMENTAL=0` and `CARGO_TARGET_DIR=/Users/hayao
 
 ### Ownership and limitations
 
-Only16owned production/test/current-doc/schema-description files committed. Controller-owned docs/superpowers and docs/development/knowledge remain uncommitted by this task; .venv remains untracked. No push or PR. No unresolved implementation concerns. Support remains limited to Python honoring PYTHONPATH with ordinary path-only .pth/regular package imports; custom editable finders/loaders and -E/-I are outside the contract. Controller should persist this scratch report before cleanup and perform task/final review.
+Only16owned production/test/current-doc/schema-description files committed. Controller-owned docs/development/work and docs/development/knowledge remain uncommitted by this task; .venv remains untracked. No push or PR. No unresolved implementation concerns. Support remains limited to Python honoring PYTHONPATH with ordinary path-only .pth/regular package imports; custom editable finders/loaders and -E/-I are outside the contract. Controller should persist this scratch report before cleanup and perform task/final review.
 
 ## PR self-review
 

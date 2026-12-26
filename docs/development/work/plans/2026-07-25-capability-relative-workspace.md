@@ -632,8 +632,7 @@ git push -u origin refactor/issue-28-capability-relative-workspace
 gh pr create \
   --base main \
   --head refactor/issue-28-capability-relative-workspace \
-  --title "refactor: make workspace operations capability-relative" \
-  --body-file /tmp/issue-28-pr-body.md
+  --title "refactor: make workspace operations capability-relative"
 ```
 
 The PR body must include `Closes #28`, summarize the capability boundary and

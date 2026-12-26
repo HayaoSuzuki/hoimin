@@ -1,11 +1,14 @@
 """Fetch two fixed source files with gh; never import or execute their code."""
+import argparse
 import base64
 import hashlib
 import json
 import subprocess
 from pathlib import Path
 
-destination = Path(".superpowers/runtime-improvements/analysis-inputs")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--work-dir", type=Path, required=True)
+destination = parser.parse_args().work_dir / "analysis-inputs"
 sources = [
     ("proofreadtools", "HayaoSuzuki/proofreadtools", "409ed955c0695ec04976842ba9fd22c64c03c33a", "src/proofreadtools/checks/_variant_candidates.py"),
     ("django", "django/django", "dab0a5c47f159eb58472110dcbc10bd4a9b01adb", "django/db/models/base.py"),
@@ -31,5 +34,5 @@ directory.mkdir(parents=True, exist_ok=True)
 source = generated.encode()
 (directory / "source.py").write_bytes(source)
 inventory.append(dict(name="generated", bytes=len(source), sha256=hashlib.sha256(source).hexdigest()))
-Path("docs/development/work/performance/runtime-2026-10-12/analysis-inputs.json").write_text(json.dumps(inventory,indent=2), encoding="utf-8")
+(destination.parent / "analysis-inputs.json").write_text(json.dumps(inventory,indent=2), encoding="utf-8")
 print(json.dumps(inventory,indent=2))

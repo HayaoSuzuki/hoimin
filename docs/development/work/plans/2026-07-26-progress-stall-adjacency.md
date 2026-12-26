@@ -413,8 +413,7 @@ git push -u origin fix/issue-29-progress-stall-adjacency
 gh pr create \
   --base main \
   --head fix/issue-29-progress-stall-adjacency \
-  --title "fix: require adjacent progress stalls" \
-  --body-file .superpowers/sdd/issue-29-pr-body.md
+  --title "fix: require adjacent progress stalls"
 ```
 
 The PR body must include `Closes #29`, the two intervening-transition

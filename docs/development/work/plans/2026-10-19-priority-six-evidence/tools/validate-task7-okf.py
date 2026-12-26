@@ -72,7 +72,10 @@ for path in sorted(metadata):
                 old_target = target.relative_to(ROOT).as_posix()
                 assert subprocess.run(['git', 'cat-file', '-e', BASE + ':' + old_target], capture_output=True).returncode != 0, (relative, sid, 'path removed by this branch')
                 inherited_missing.append((relative, sid, old_target))
-            assert '.superpowers/sdd' not in str(target), (relative, sid)
+            assert target.is_relative_to(ROOT), (relative, sid)
+            assert subprocess.run(
+                ['git', 'check-ignore', '-q', '--', str(target)], cwd=ROOT
+            ).returncode == 1, (relative, sid)
         raw_revision = source.get('revision')
         # An inherited short all-digit revision is a YAML integer. Preserve its
         # source metadata and use its literal decimal form for the object query.

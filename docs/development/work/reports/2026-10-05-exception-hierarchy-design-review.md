@@ -68,7 +68,7 @@ def f():
 `service.Root` は既に `object` なので、置換は例外階層の変更になっていない。
 元のコード自体が壊れているだけの例ではないことも、この対照で確認した。
 
-原因は [Escapes](../../../../crates/hoimin-cli/src/analyzer/exception_hierarchy.rs) が
+原因は [Escapes](../../../../crates/hoimin-python/src/analyzer/exception_hierarchy.rs) が
 import の別名と書き込み先の先頭名を相関させても、`other = e` の参照先を追跡しないことにある。
 前回の修正は直接の import 別名を扱ったが、別名の伝播という設計問題は残った。
 現行仕様にも未追跡の object/function alias は対象外と書かれている。

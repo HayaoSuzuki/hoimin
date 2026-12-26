@@ -6,16 +6,16 @@ description: Accepted reduce contract, production decision correspondence, nativ
 status: draft
 sources:
 - id: report
-  resource: ../../work/reports/issue-1172/README.md
+  resource: ../../work/reports/test-reduction-lean-audit/README.md
   working_tree: clean
   sha256: 50cdde221168b5898eacfda2187112fe442145cd159e774b38fad72ebd2c938b
   revision: 626da4b3f14b247cc9260ae8b6b1c9ead5fc6c7c
 - id: clarifications
-  resource: ../../work/reports/issue-1172/clarifications.md
+  resource: ../../work/reports/test-reduction-lean-audit/clarifications.md
   working_tree: untracked
   sha256: 007e65a15ac6e1213fb716c77eecd7bdc220ce0d973993ddbf970828c0532a54
 - id: design
-  resource: ../../work/reports/issue-1172/design-review.md
+  resource: ../../work/reports/test-reduction-lean-audit/design-review.md
   working_tree: untracked
   sha256: c917032aaecefd407dc93ad3a322632124a67684397a50be725895d0ace21f6d
 - id: model
@@ -79,9 +79,9 @@ Source variants own selection, physical edit coverage and the exact diff. Eviden
 
 Re-run the oracle and review correspondence when changing candidate identity, result matching, retention ranges, threshold arithmetic, timing observations, deadline precedence or publication. Keep the production-policy adapter connected when changing the internal-fixture slice; public strict promotion requires a runner with the same complete premises. Do not treat model success as proof of Python transformation or production behavior.[^report]
 
-[^report]: [Audit report](../../work/reports/issue-1172/README.md).
-[^clarifications]: [Accepted clarifications](../../work/reports/issue-1172/clarifications.md).
-[^design]: [Software design review](../../work/reports/issue-1172/design-review.md).
+[^report]: [Audit report](../../work/reports/test-reduction-lean-audit/README.md).
+[^clarifications]: [Accepted clarifications](../../work/reports/test-reduction-lean-audit/clarifications.md).
+[^design]: [Software design review](../../work/reports/test-reduction-lean-audit/design-review.md).
 [^model]: [Lean model](../../../../formal/HoiminOracle/HoiminOracle/ReduceSpecModel.lean).
 [^proofs]: [Lean proofs](../../../../formal/HoiminOracle/HoiminOracle/ReduceSpecProofs.lean).
 [^corpus]: [Generated corpus](../../../../formal/HoiminOracle/corpus/reduce-spec.jsonl).

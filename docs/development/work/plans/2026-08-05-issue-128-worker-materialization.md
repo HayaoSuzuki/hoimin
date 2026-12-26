@@ -339,7 +339,7 @@ Use `superpowers:requesting-code-review` against `origin/main...HEAD`. Verify ea
 
 ```bash
 git push -u origin perf/issue-128-worker-materialization-hash
-gh pr create --base main --head perf/issue-128-worker-materialization-hash --title "perf(workspace): eliminate redundant materialization hashes" --body-file /private/tmp/hoimin-issue-128-pr-body.md
+gh pr create --base main --head perf/issue-128-worker-materialization-hash --title "perf(workspace): eliminate redundant materialization hashes"
 gh pr checks --watch
 gh pr merge --squash --delete-branch
 ```

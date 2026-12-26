@@ -4,7 +4,7 @@ Perform one whole-branch review for #1006/#1007/#1008 against the supplied full-
 
 User conditions: no compatibility wrappers; >=5 distinct self-reviews EACH design/implementation/validation stage; AAA, one behavior per case and meaningful parameter/property tests with independent oracles; serialized resource-bounded builds; PR requested, not merge/release. Implementation in issue-named branch/worktree. Schema/version floor remains0.14.0. Product code is actually used inCLI, no alternativefeaturepath.
 
-Authoritative spec: docs/development/work/designs/2026-10-20-perf-three-design.md. Four-task plan: docs/development/work/plans/2026-10-20-perf-three.md. Issue snapshots, taskbriefs, reports, reviews, ledger in .superpowers/sdd/2026-10-20-perf-three and archived under docs/development/work/maintenance/2026-10-20-perf-three; measurement evidence in three per-issue directories. Task-scoped gates already ran; this is the only whole-branch review.
+Authoritative spec: docs/development/work/designs/2026-10-20-perf-three-design.md. Four-task plan: docs/development/work/plans/2026-10-20-perf-three.md. Issue snapshots, taskbriefs, reports, reviews, ledger in the [evidence archive](../README.md); measurement evidence in three per-issue directories. Task-scoped gates already ran; this is the only whole-branch review.
 
 #1006 CandidateSelection: rawempty=All; nonemptyallreversed=none; sort valid starts/prefixmaxends andbinarysearch; noMAXoverflow; path/symbolconjunction; token/AST/annotation earlyadmission; existingcancellation/error/payload/truncation/order/IDs. Cost O(R)storage/duplicates/synchronousstandardsort. Actualoperationgate versusoldN²; publicCLI line/changed controls; stress APIspeedup butmixedCLI time, no blanketno-regressionclaim.
 
@@ -18,4 +18,4 @@ R1–R7 controller rulings/costs inprogress.md must remain available and be exha
 
 Baseline34e3349099ce7fd61838629ee8c0d0b814e65a5d. Remote main lateradvanceddd01e6c61dd7cef49efaf4427a662aa12e98008e, dependency-onlyHypothesis6.170.0→.1 inpyproject/uv.lock, noRustoverlap. Keepmeasurementbasefixed; finalautomaticPRCIonmerge andmanualWindows/macOS onbranchhead willrunafterarchive/review. Theirpendingstatus is plannednotdone, notmissingimplementation. ReviewcanapprovecodewhilepublicationCIremainscontrollerwork. No mergeauthorized.
 
-Write fullreport to .superpowers/sdd/2026-10-20-perf-three/final-review.md. File:line evidenceforfindings; severitycalibrated; concreteverdict; declinetojudgelistexplicit. No broadtestreplay orautonomousfixes. Atmostonecombinedfinalfixwave plus scopedre-review follows.
+Record the [final review](../reports/final-review.md). File:line evidenceforfindings; severitycalibrated; concreteverdict; declinetojudgelistexplicit. No broadtestreplay orautonomousfixes. Atmostonecombinedfinalfixwave plus scopedre-review follows.

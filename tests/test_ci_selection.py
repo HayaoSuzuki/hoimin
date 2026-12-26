@@ -18,11 +18,13 @@ from tools import ci_selection
     "path",
     [
         "formal/quint/budget.qnt",
+        "crates/hoimin-core/src/config/duration.rs",
+        "crates/hoimin-core/src/budget_projection.rs",
         "tools/verify_quint.py",
         "tools/verify_quint_connect.py",
     ],
 )
-def test_formal_changes_require_quint_verification(path: str) -> None:
+def test_formal_changes_require_lean_and_quint(path: str) -> None:
     # Arrange.
     flags = ci_selection.classify([path])
     # Act.
@@ -30,7 +32,7 @@ def test_formal_changes_require_quint_verification(path: str) -> None:
     # Assert.
     assert selected.get("quint") is True
     assert selected.get("quint-replay") is True
-    assert selected.get("creusot") is False
+    assert selected["lean-audit"] is True
 
 
 @pytest.mark.parametrize(
@@ -49,7 +51,6 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         "python": False,
         "rust": False,
         "formal": False,
-        "creusot": False,
         "distribution": False,
     }
 
@@ -80,17 +81,9 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ("Cargo.lock", set(ci_selection.CATEGORIES)),
         ("rust-toolchain.toml", set(ci_selection.CATEGORIES)),
         (
-            "crates/hoimin-budget-math/src/projection.rs",
-            {"rust", "formal", "creusot", "distribution"},
+            "crates/hoimin-core/src/budget_projection.rs",
+            {"rust", "formal", "distribution"},
         ),
-        ("formal/creusot/obligations.json", {"rust", "formal", "creusot"}),
-        (
-            "formal/creusot/proofs/x86_64-unknown-linux-gnu/proof.json",
-            {"rust", "formal", "creusot"},
-        ),
-        ("tools/creusot_environment.py", set(ci_selection.CATEGORIES)),
-        ("tools/verify_creusot.py", set(ci_selection.CATEGORIES)),
-        ("why3find.json", set(ci_selection.CATEGORIES)),
         ("uv.lock", set(ci_selection.CATEGORIES)),
         ("unknown-file", set(ci_selection.CATEGORIES)),
     ],
@@ -114,19 +107,6 @@ def test_mixed_changes_union_their_requirements() -> None:
         "formal",
         "distribution",
     }
-
-
-def test_quint_driver_does_not_mask_a_creusot_change() -> None:
-    flags = ci_selection.classify(
-        [
-            "tools/verify_quint.py",
-            "crates/hoimin-budget-math/src/projection.rs",
-        ]
-    )
-    selected = ci_selection.selected_jobs(flags, cgroup=False)
-
-    assert selected["quint"] is True
-    assert selected["creusot"] is True
 
 
 def test_empty_diff_requires_no_checks() -> None:
@@ -209,7 +189,7 @@ def test_aggregate_accepts_only_intentional_skips() -> None:
 
 @pytest.mark.parametrize("result", ["failure", "cancelled", "skipped", "neutral", ""])
 @pytest.mark.parametrize(
-    "job", ["changes", "quality", "workflow-lint", "rust", "creusot", "quint-replay"]
+    "job", ["changes", "quality", "workflow-lint", "rust", "lean-audit", "quint-replay"]
 )
 def test_required_job_never_becomes_success(result: str, job: str) -> None:
     needs = needs_for(dict.fromkeys(ci_selection.CATEGORIES, True))
@@ -367,14 +347,6 @@ def test_aggregate_cli_rejects_malformed_json(payload: str) -> None:
     assert result.returncode == 1
 
 
-def test_creusot_test_selects_proof_validation() -> None:
-    assert ci_selection.categories_for("tests/test_verify_creusot.py") == (
-        "python",
-        "formal",
-        "creusot",
-    )
-
-
 @pytest.mark.parametrize(("base", "head"), [("", "head"), ("base", "-flag")])
 def test_diff_rejects_invalid_revision_arguments(
     tmp_path: Path, base: str, head: str
@@ -422,7 +394,6 @@ def test_one_invalid_planner_output_fails_closed(value: object) -> None:
         "python": value,
         "rust": "false",
         "formal": "false",
-        "creusot": "false",
         "distribution": "false",
         "cgroup": "false",
     }
@@ -463,7 +434,6 @@ def test_push_with_documentation_only_diff_selects_no_checks(tmp_path: Path) -> 
         "python": False,
         "rust": False,
         "formal": False,
-        "creusot": False,
         "distribution": False,
     }
 
@@ -491,7 +461,6 @@ def test_push_cli_without_ref_disables_cgroup(
         "python": True,
         "rust": True,
         "formal": True,
-        "creusot": True,
         "distribution": True,
         "cgroup": False,
     }

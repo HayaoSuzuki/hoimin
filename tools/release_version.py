@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from tomlkit.toml_document import TOMLDocument
 
 VERSION_FILES = ("Cargo.toml", "pyproject.toml", "Cargo.lock", "uv.lock")
-CARGO_PACKAGES = {"hoimin-cli", "hoimin-budget-math", "hoimin-core", "hoimin-python"}
+CARGO_PACKAGES = {"hoimin-cli", "hoimin-core", "hoimin-python"}
 VERSION_STAGE = ".release-versions-stage"
 VERSION_STAGE_MARKER = ".hoimin-release-version"
 type TomlTable = Table | InlineTable | OutOfOrderTableProxy

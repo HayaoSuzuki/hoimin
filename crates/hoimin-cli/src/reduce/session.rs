@@ -12,12 +12,13 @@ use super::{
 use crate::interrupt::InterruptMonitor;
 use crate::workspace::ManagedRunRoot;
 use camino::Utf8PathBuf;
-use hoimin_budget_math::MutantTimeout;
 use hoimin_core::reduce::{
     Context, Event, Identity, Outcome, Proposal, ResultEntry, State, Triple, exact_results, median,
     pair_pass,
 };
-use hoimin_core::{DiskPolicy, MutationCandidate, ProcessTermination};
+use hoimin_core::{
+    DiskPolicy, MutantTimeout, MutationCandidate, ProcessTermination, auto_mutant_timeout,
+};
 use serde_json::json;
 use std::{collections::VecDeque, io, path::Path, sync::Arc, time::Duration};
 use tokio::time::Instant;
@@ -500,7 +501,7 @@ async fn search(
             exit_code: 2,
         })?;
     let timeout = match input.config.limits.mutant_timeout {
-        MutantTimeout::Auto => hoimin_budget_math::auto_mutant_timeout(Duration::from_nanos(
+        MutantTimeout::Auto => auto_mutant_timeout(Duration::from_nanos(
             u64::try_from(originals[0]).map_err(Stop::infrastructure)?,
         )),
         MutantTimeout::Fixed(value) => value.get(),

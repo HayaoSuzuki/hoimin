@@ -56,7 +56,7 @@ sample evidence. Mode, scope and fixed policies derive from the selection kind;
 counts and evidence are immutable. Deserialize validates the same invariants.
 Keep algorithm and CLI validation with plan/verify, and use the read-only
 metadata accessors for reporting. See the [selection contract](../knowledge/design/selection-plan-verify.md#validated-verification-selection-issue-911)
-and [verification record](../work/reports/issue-911/review.md).
+and [verification record](../work/reports/typed-verification-selection/review.md).
 
 Ranked Rust requests use `VerifySelection::Top { count, policy, offset }`.
 Use `offset: 0` for a prefix; the former `TopRange` variant has been removed.
@@ -203,7 +203,7 @@ cargo test -p hoimin-cli --test lean_disk_shutdown_oracle
 ```
 
 The full workspace suite also checks monitor, shutdown, report delivery and
-cleanup behavior. See the [issue #900 review record](../work/reports/issue-900/review.md)
+cleanup behavior. See the [issue #900 review record](../work/reports/typed-disk-failures/review.md)
 for executed checks and platform limits.
 
 ## Documentation publication
@@ -1741,7 +1741,7 @@ Contract diagnostics include the condition, context and stable
 CI still tests feature-enabled builds. The
 [October 12 review](../work/reviews/2026-10-12-typed-results-and-contracts.md) records the
 former third-party macro adoption; it does not describe the current Rust
-implementation. Python deal/returns checks and existing Lean/Creusot proofs
+implementation. Python deal/returns checks and Lean proofs
 retain their separate scopes.
 
 Use the normal Rust tests, contract tests, and Lean oracle checks to validate
@@ -2198,7 +2198,7 @@ comparison costs. Graph scratch is released before class/visibility construction
 Cancellation polls per node and dependency/edge, including lazy/missing imports;
 allocation and cleanup are not individually preemptible. These bounds describe
 this stage, not total index time or process memory. The
-[issue #1005 record](../work/maintenance/2026-10-19-issue-1005/report.md) separates operation
+[issue #1005 record](../work/maintenance/2026-10-19-eager-import-graph/report.md) separates operation
 counts, normal release CLI timing and instrumented pure-index heap measurements.
 
 Focused verification:
@@ -2373,9 +2373,9 @@ Keep diagnostics independent, and never reconstruct output state from a code.
 Report schema 8 and session schema 5 replace the flat result format. Update strict
 consumers and start a different session path for older databases; no conversion
 adapter is provided. Preserve historical golden files when adding current ones.
-Read the [outcome design](../work/reports/issue-895/design.md),
-[implementation plan](../work/reports/issue-895/plan.md), and
-[review evidence](../work/reports/issue-895/review.md) before changing this boundary.
+Read the [outcome design](../work/reports/typed-mutation-outcomes/design.md),
+[implementation plan](../work/reports/typed-mutation-outcomes/plan.md), and
+[review evidence](../work/reports/typed-mutation-outcomes/review.md) before changing this boundary.
 
 Use the focused tests for this contract before the workspace checks:
 
@@ -2534,17 +2534,24 @@ and [Issue 967 verification record](../work/maintenance/2026-10-17-issue-967.md)
 generation retention, completion evidence and formal-model limits.
 
 
-## Production budget proofs (Issue #999)
+## Budget projection and timeout checks
 
-`hoimin-budget-math` owns the production duration types, auto timeout and budget
-projection. Stable Rust 1.99.0 builds it without proof tools, including with all
-features. Core and CLI call that owner directly. The separate pinned Linux
-Creusot job generates and proves all three release targets from current source.
-See the [maintenance commands and proof boundary](../../../formal/creusot/README.md),
-[knowledge contract](../knowledge/creusot-budget-proofs.md) and
-[execution record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).
-The existing Lean corpus correspondence and runtime contracts remain required;
-arithmetic proof does not establish BudgetLedger, persistence or OS timing.
+`hoimin-core` owns the [duration types and automatic timeout](../../../crates/hoimin-core/src/config/duration.rs)
+and [budget projection](../../../crates/hoimin-core/src/budget_projection.rs).
+The CLI uses the same timeout policy when it reduces tests. Run the focused
+checks from the workspace root after changing the arithmetic or its JSON format.
+
+```sh
+cargo test --locked -p hoimin-core --test budget_arithmetic --test budget_projection \
+  --test timeout_serialization --test lean_timeout_limit_oracle \
+  --test lean_top_budget_projection_oracle
+cargo test --locked -p hoimin-core --test machine -- quint_verify_budget
+```
+
+The [projection specification](../knowledge/budget-projection.md) states
+the equations proved in Lean and the cases compared with Rust. Changes to
+warning order also require the [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget)
+checks. Keep the Lean fixtures and Quint traces in sync with the model.
 
 
 ## Immutable metadata and location-index performance
@@ -2572,7 +2579,7 @@ and child traversal separately. When changing imported exception visibility,
 measure unrelated member scans separately from required alias × class output.
 The [analyzer contract](../knowledge/design/analyzer.md#optional-call-admission-and-imported-exception-members-issues-1030-and-1029)
 links the admission and resolution boundaries; the
-[integration record](../work/maintenance/2026-10-20-issues-1029-1030/README.md)
+[integration record](../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/README.md)
 records deterministic counters, release allocation/time probes and their limits.
 Run before/after timing without concurrent compilation or tests, and report
 cumulative requested allocation, retained/peak requested heap and RSS as distinct

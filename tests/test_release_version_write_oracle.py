@@ -26,7 +26,6 @@ HEADERS = {
     "workspace": "[workspace.package]",
     "project": '[project]\nname = "hoimin"',
     "cli": '[[package]]\nname = "hoimin-cli"',
-    "budget_math": '[[package]]\nname = "hoimin-budget-math"',
     "core": '[[package]]\nname = "hoimin-core"',
     "python": '[[package]]\nname = "hoimin-python"',
     "lock_project": '[[package]]\nname = "hoimin"',

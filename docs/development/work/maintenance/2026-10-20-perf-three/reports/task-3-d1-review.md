@@ -8,7 +8,7 @@ Applying that explicit decision to the already verified evidence at `f72134d76d2
 - The tiny fixture's corresponding upper bound is **−0.019834 ms**, also within +0.1 ms.
 - All three matched whole-plan requested peak and retained heap differences per fixture remain **0 B**, satisfying the unchanged no-increase heap condition. Context stack growth **160→168 B** remains disclosed separately.
 
-Evidence: `docs/development/work/maintenance/2026-10-20-issue-1008/r6/README.md:9`, `:14`, `:21`; `r6/summary.json:1`; verified arithmetic/provenance in `task-3-fix-1-review.md`.
+Evidence: `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md:9`, `:14`, `:21`; `r6/summary.json:1`; verified arithmetic/provenance in `task-3-fix-1-review.md`.
 
 The original review and fix-round verdicts remain accurate under their original +0.05 ms contract and must be preserved. D1 is an explicit **post-evidence acceptance decision**, not a preregistered +0.1 ms experiment and not a retroactive success of the original R6 criterion. The evidence supports this finite-workload decision subject to its recorded independent-representative-pair assumption and per-fixture confidence; it does not guarantee universal timing equality, stack equality, or absence of regressions on other workloads.
 

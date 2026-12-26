@@ -582,8 +582,7 @@ and whether any production change is justified. Apply feedback through
 git push -u origin audit/lean-exception-match-binding-correspondence
 gh pr create --base main \
   --head audit/lean-exception-match-binding-correspondence \
-  --title "Audit exception and match binding flow with Lean" \
-  --body-file /tmp/hoimin-exception-match-pr.md
+  --title "Audit exception and match binding flow with Lean"
 ```
 
 The body summarizes formal claims, correspondence counts, any production fix,

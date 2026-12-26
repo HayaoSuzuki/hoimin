@@ -307,9 +307,17 @@ impl Replay {
         if reply == "Reusable" {
             log.push(format!("test-{i}"));
         }
+        let held = self.handler.active_lifecycles_for_tests();
         call.entry.release.notify_one();
         if let Some(gap) = &call.gap {
             gap.published.entered.notified().await;
+            // Cancelling at the start gate drops BlockingOwner asynchronously.
+            // The trace counts only task guards, all still held at this barrier.
+            if self.at_test && reply == "Retired" {
+                while self.handler.active_lifecycles_for_tests() == held + 1 {
+                    tokio::task::yield_now().await;
+                }
+            }
         }
     }
 

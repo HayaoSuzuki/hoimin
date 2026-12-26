@@ -14,7 +14,7 @@ module SbomCaptureTest {
     .expect(s.result == BodyFailed and s.sidecars == Set() and Safety)
 
   run precleanFailureLeavesLaterSidecarsTest = init.then(preclean(Separate, true, false))
-    .expect(s.result == PrecleanFailed and s.sidecars == Set(1, 2, 3) and Safety)
+    .expect(s.result == PrecleanFailed and s.sidecars == Set(1, 2) and Safety)
 
   run rejectsLockAliasBeforePrecleanTest = init.then(preclean(LockPath, false, false))
     .expect(s.result == AliasRejected and s.sidecars == members and Safety)

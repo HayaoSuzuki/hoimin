@@ -13,7 +13,7 @@ Reviewed base `e5e33603a4ed6a269d4131fbb6dbe99a409de05c` through head `952ab5278
 - `crates/hoimin-cli/tests/source_index_heap.rs:34`, `:70`, `:93`: the isolated allocator test executes actual discovery with the source read inside the window, fixes one boolean candidate/max1, and requires an extra real retained index to exceed the same bound. The recorded old eager implementation also genuinely fails, rather than relying only on that proxy.
 - `crates/hoimin-cli/tests/source_encoding_heap.rs:44` now forces actual location validation, keeping the Latin1 retention test sensitive after deferral. `crates/hoimin-cli/tests/source_index_encoding_flow.rs:24` covers ASCII/UTF8/BOM/Latin1 × LF/CRLF/CR through plan/run/verify, raw spans/hash, route-stable IDs, actual worker bytes, and preserved original workspace bytes. `:123` preserves decoding-before-syntax diagnostics.
 - `crates/hoimin-python/src/analyzer/rust.rs:825` removes only the ignored source argument from the private lookup method and updates the affected production/test callers. No public source/index pair, Task1 selection redesign, manifest change, payload charge, or compatibility switch was introduced.
-- `docs/development/work/maintenance/2026-10-20-issue-1008/README.md:15`, `:17`, `:19`, `:21`: the evidence distinguishes requested heap, process RSS, logical payload and disk; identifies cumulative Tasks1/2/3 timing; admits unchanged successful build counts and ASCII uncertainty; and preserves initial and confirmation samples.
+- `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/README.md:15`, `:17`, `:19`, `:21`: the evidence distinguishes requested heap, process RSS, logical payload and disk; identifies cumulative Tasks1/2/3 timing; admits unchanged successful build counts and ASCII uncertainty; and preserves initial and confirmation samples.
 
 ## Issues
 
@@ -23,7 +23,7 @@ None found.
 
 ### Important — acceptance evidence remains open
 
-**I1. Small-ASCII no-burden acceptance cannot yet be marked satisfied.** `docs/development/work/maintenance/2026-10-20-issue-1008/README.md:21`, `verification.json:29`, `small_controls.py:7`.
+**I1. Small-ASCII no-burden acceptance cannot yet be marked satisfied.** `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/README.md:21`, `verification.json:29`, `small_controls.py:7`.
 
 The original three-pair ordinary small-plan medians are 5.244→8.726 ms and remain preserved. The one bounded 12-pair confirmation has aggregate medians 5.510→5.850 ms; reconstructing matched pairs gives an after-minus-before median of **+0.2365205 ms**, mean +0.245913 ms, with **8 positive and 4 negative** differences and range −0.634333…+1.049833 ms. These observations must not be called no regression. Conversely, twelve noisy observations and a cumulative original→Tasks1/2/3 comparison do not establish that #1008 causes a slowdown; treating 8/12 as decisive would overstate the evidence. The more local small API pipeline is nearly flat (aggregate 0.298958→0.299271 ms; paired median +0.003125 ms; six increases/six decreases), which helps isolate the affected flow but cannot discharge the ordinary CLI condition.
 
@@ -49,7 +49,7 @@ None requiring a code change. The two failed commit-hook attempts are historical
 
 1. **Risk: lazy initialization could reorder strict rejection checks.** The supplied validator hunk starts mid-function, so read its enclosing `candidate.rs:557` function once. Schema/path/hash/mutation/span/original/decode/mapping/replacement still precede location construction, and stable ID still follows location validation.
 2. **Risk: the analyzer might retain its index through conversion, or lazy construction might precede admission/cancellation.** Read only the two affected CLI call-site ranges (`crates/hoimin-cli/src/analyzer/mod.rs:455`, `:715`) and the conversion/source-validation helpers (`:874`, `:890`). Analysis returns before conversion, output owns candidates, existing cancellation checks remain before conversion, and metadata/scratch admission still precedes the strict validator. The actual-flow heap gate and separate construction/drop traces answer the lifetime concern without broader code crawling.
-3. **Risk: process time/RSS or timeout labels might overclaim the wrapper's behavior.** Read the previously established `docs/development/work/maintenance/2026-10-20-issue-1006/resource_wrapper.py:1` once. It runs one bounded 25-second child per fresh wrapper and reports elapsed plus `RUSAGE_CHILDREN`; the new documentation correctly avoids aggregate-process-tree or heap labels for RSS.
+3. **Risk: process time/RSS or timeout labels might overclaim the wrapper's behavior.** Read the previously established `docs/development/work/maintenance/2026-10-20-analyzer-selection-index/resource_wrapper.py:1` once. It runs one bounded 25-second child per fresh wrapper and reports elapsed plus `RUSAGE_CHILDREN`; the new documentation correctly avoids aggregate-process-tree or heap labels for RSS.
 
 No unanswered functional doubt justified another test run. Existing strict plan/review/worker, payload-exact-limit, and cancellation receipts answer the preservation questions; final integration is outside this task gate.
 

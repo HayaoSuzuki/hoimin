@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TypeGuard
 
-CATEGORIES = ("python", "rust", "formal", "creusot", "distribution")
+CATEGORIES = ("python", "rust", "formal", "distribution")
 TOOL_CATEGORIES = {
     "tools/release.py": ("python", "distribution"),
     "tools/release_archive.py": ("python", "distribution"),
@@ -22,8 +22,8 @@ TOOL_CATEGORIES = {
     "tools/release_version.py": ("python", "distribution"),
     "tools/sbom.py": ("python", "distribution"),
     "tools/capture_sbom.py": ("python", "distribution"),
-    "tools/verify_quint.py": ("python", "rust", "formal", "distribution"),
-    "tools/verify_quint_connect.py": ("python", "rust", "formal", "distribution"),
+    "tools/verify_quint.py": CATEGORIES,
+    "tools/verify_quint_connect.py": CATEGORIES,
 }
 DOCUMENTATION_INPUTS = {
     "tools/docs_site.py",
@@ -41,11 +41,7 @@ def classify(paths: list[str]) -> dict[str, bool]:
     return flags
 
 
-def categories_for(path: str) -> tuple[str, ...]:  # noqa: C901, PLR0911 -- explicit path taxonomy
-    if path.startswith("crates/hoimin-budget-math/"):
-        return ("rust", "formal", "creusot", "distribution")
-    if path.startswith("formal/creusot/"):
-        return ("rust", "formal", "creusot")
+def categories_for(path: str) -> tuple[str, ...]:  # noqa: PLR0911 -- explicit path taxonomy
     if path == "docs/user/reference/cli.md":
         return ("rust",)
     if path.startswith(("docs/user/reference/json-schema/", "tests/fixtures/")):
@@ -55,8 +51,6 @@ def categories_for(path: str) -> tuple[str, ...]:  # noqa: C901, PLR0911 -- expl
         path.endswith(".md") and (path == "CONTRIBUTING.md" or path.startswith("docs/"))
     ):
         return ()
-    if path == "tests/test_verify_creusot.py":
-        return ("python", "formal", "creusot")
     if path.startswith(("crates/", "vendor/")):
         return ("rust", "formal", "distribution")
     if path == "tests/wheel_smoke.py":
@@ -145,7 +139,6 @@ def selected_jobs(flags: dict[str, bool], *, cgroup: bool) -> dict[str, bool]:
         "lean-audit": flags["formal"],
         "quint": flags["formal"],
         "quint-replay": flags["formal"],
-        "creusot": flags["creusot"],
         "boundary-contracts": flags["formal"],
         "wheel-smoke": flags["distribution"] or flags["python"],
         "linux-cgroup-v2-hard": cgroup,

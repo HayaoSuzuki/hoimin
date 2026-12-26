@@ -299,8 +299,7 @@ git commit -m "docs: document Python exception mutations"
 ### Task 6: Final verification, review, and integration
 
 **Files:**
-- Modify: `.superpowers/sdd/2026-08-06-python-exception-mutation-operators/progress.md` (ignored implementation ledger)
-- Create: `.superpowers/sdd/2026-08-06-python-exception-mutation-operators/final-review.diff` (ignored review artifact)
+- Record progress and the review outcome in this plan. Review the final diff with `git diff` against the base commit.
 
 - [ ] **Step 1: Run formatting and static checks**
 

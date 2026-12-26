@@ -1,8 +1,8 @@
 [
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\proofreadtools",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/proofreadtools",
       "default",
       "full"
     ],
@@ -18,8 +18,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\proofreadtools",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/proofreadtools",
       "boolean_literal",
       "full"
     ],
@@ -35,8 +35,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\proofreadtools",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/proofreadtools",
       "default",
       "focused"
     ],
@@ -52,8 +52,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\django",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/django",
       "default",
       "full"
     ],
@@ -69,8 +69,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\django",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/django",
       "boolean_literal",
       "full"
     ],
@@ -86,8 +86,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\django",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/django",
       "default",
       "focused"
     ],
@@ -103,8 +103,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\generated",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/generated",
       "default",
       "full"
     ],
@@ -120,8 +120,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\generated",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/generated",
       "boolean_literal",
       "full"
     ],
@@ -137,8 +137,8 @@
   },
   {
     "argv": [
-      ".superpowers/runtime-improvements/target/release/examples/profile_analysis.exe",
-      ".superpowers\\runtime-improvements\\analysis-inputs\\generated",
+      "<work-dir>/target/release/examples/profile_analysis.exe",
+      "<work-dir>/analysis-inputs/generated",
       "default",
       "focused"
     ],

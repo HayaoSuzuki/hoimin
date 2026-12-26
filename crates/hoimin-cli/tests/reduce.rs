@@ -453,11 +453,11 @@ fn mutant_timeouts(report: &serde_json::Value) -> std::collections::BTreeSet<u64
 }
 
 #[rstest::rstest]
-#[case(hoimin_budget_math::MutantTimeout::Auto)]
-#[case(hoimin_budget_math::MutantTimeout::Fixed(hoimin_budget_math::NonZeroDuration::new(std::time::Duration::from_millis(1234)).unwrap()))]
+#[case(hoimin_core::MutantTimeout::Auto)]
+#[case(hoimin_core::MutantTimeout::Fixed(hoimin_core::NonZeroDuration::new(std::time::Duration::from_millis(1234)).unwrap()))]
 #[tokio::test]
 async fn selected_timeout_is_frozen_for_every_mutant_execution(
-    #[case] policy: hoimin_budget_math::MutantTimeout,
+    #[case] policy: hoimin_core::MutantTimeout,
 ) {
     // Arrange
     let project = Project::new(REDUNDANT).await;

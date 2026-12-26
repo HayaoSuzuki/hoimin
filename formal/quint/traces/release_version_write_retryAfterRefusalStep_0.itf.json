@@ -1563,222 +1563,6 @@
               }
             },
             {
-              "tag": "PythonManifest",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "checked": {
-          "#bigint": "6"
-        },
-        "disk": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Checking",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": {
-          "#bigint": "6"
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "scenario": {
-          "tag": "ThirdWriteRefused",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 8
-      },
-      "s": {
-        "attempted": {
-          "#bigint": "0"
-        },
-        "before": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "cached": {
-          "#set": [
-            {
-              "tag": "CargoLock",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CargoManifest",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
               "tag": "PythonLock",
               "value": {
                 "#tup": []
@@ -1793,7 +1577,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -1882,7 +1666,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -1900,7 +1684,7 @@
     },
     {
       "#meta": {
-        "index": 9
+        "index": 8
       },
       "s": {
         "attempted": {
@@ -2015,7 +1799,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -2104,7 +1888,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -2122,7 +1906,7 @@
     },
     {
       "#meta": {
-        "index": 10
+        "index": 9
       },
       "s": {
         "attempted": {
@@ -2237,7 +2021,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -2326,7 +2110,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -2344,7 +2128,7 @@
     },
     {
       "#meta": {
-        "index": 11
+        "index": 10
       },
       "s": {
         "attempted": {
@@ -2459,7 +2243,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -2548,7 +2332,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "WriteFailed",
@@ -2566,7 +2350,7 @@
     },
     {
       "#meta": {
-        "index": 12
+        "index": 11
       },
       "s": {
         "attempted": {
@@ -2763,7 +2547,7 @@
     },
     {
       "#meta": {
-        "index": 13
+        "index": 12
       },
       "s": {
         "attempted": {
@@ -2967,7 +2751,7 @@
     },
     {
       "#meta": {
-        "index": 14
+        "index": 13
       },
       "s": {
         "attempted": {
@@ -3160,6 +2944,222 @@
         },
         "reads": {
           "#bigint": "2"
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "StableFiles",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "attempted": {
+          "#bigint": "0"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "Old",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "StableVersion",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "Old",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "StableVersion",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "cached": {
+          "#set": [
+            {
+              "tag": "CargoLock",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CargoManifest",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PythonManifest",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "checked": {
+          "#bigint": "3"
+        },
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "Old",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "StableVersion",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "Old",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "crlf": false,
+                "fragment": false,
+                "tail": true,
+                "version": {
+                  "tag": "StableVersion",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "3"
         },
         "result": {
           "tag": "Pending",
@@ -3286,7 +3286,7 @@
           ]
         },
         "checked": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "disk": {
           "#map": [
@@ -3375,7 +3375,7 @@
           }
         },
         "reads": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "result": {
           "tag": "Pending",
@@ -3502,7 +3502,7 @@
           ]
         },
         "checked": {
-          "#bigint": "4"
+          "#bigint": "5"
         },
         "disk": {
           "#map": [
@@ -3591,7 +3591,7 @@
           }
         },
         "reads": {
-          "#bigint": "4"
+          "#bigint": "5"
         },
         "result": {
           "tag": "Pending",
@@ -3710,438 +3710,6 @@
               }
             },
             {
-              "tag": "PythonManifest",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "checked": {
-          "#bigint": "5"
-        },
-        "disk": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Checking",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": {
-          "#bigint": "5"
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "scenario": {
-          "tag": "StableFiles",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 18
-      },
-      "s": {
-        "attempted": {
-          "#bigint": "0"
-        },
-        "before": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "cached": {
-          "#set": [
-            {
-              "tag": "CargoLock",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CargoManifest",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "PythonManifest",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        },
-        "checked": {
-          "#bigint": "6"
-        },
-        "disk": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Checking",
-          "value": {
-            "#tup": []
-          }
-        },
-        "reads": {
-          "#bigint": "6"
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "scenario": {
-          "tag": "StableFiles",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 19
-      },
-      "s": {
-        "attempted": {
-          "#bigint": "0"
-        },
-        "before": {
-          "#map": [
-            [
-              {
-                "tag": "CargoLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "CargoManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonLock",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "Old",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ],
-            [
-              {
-                "tag": "PythonManifest",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "crlf": false,
-                "fragment": false,
-                "tail": true,
-                "version": {
-                  "tag": "StableVersion",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            ]
-          ]
-        },
-        "cached": {
-          "#set": [
-            {
-              "tag": "CargoLock",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CargoManifest",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
               "tag": "PythonLock",
               "value": {
                 "#tup": []
@@ -4156,7 +3724,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -4245,7 +3813,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -4263,7 +3831,7 @@
     },
     {
       "#meta": {
-        "index": 20
+        "index": 18
       },
       "s": {
         "attempted": {
@@ -4378,7 +3946,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -4467,7 +4035,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -4485,7 +4053,7 @@
     },
     {
       "#meta": {
-        "index": 21
+        "index": 19
       },
       "s": {
         "attempted": {
@@ -4600,7 +4168,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -4689,7 +4257,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -4707,7 +4275,7 @@
     },
     {
       "#meta": {
-        "index": 22
+        "index": 20
       },
       "s": {
         "attempted": {
@@ -4822,7 +4390,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -4911,7 +4479,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Pending",
@@ -4929,7 +4497,7 @@
     },
     {
       "#meta": {
-        "index": 23
+        "index": 21
       },
       "s": {
         "attempted": {
@@ -5044,7 +4612,7 @@
           ]
         },
         "checked": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "disk": {
           "#map": [
@@ -5133,7 +4701,7 @@
           }
         },
         "reads": {
-          "#bigint": "7"
+          "#bigint": "6"
         },
         "result": {
           "tag": "Updated",

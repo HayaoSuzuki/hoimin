@@ -1,5 +1,5 @@
 Final check excerpt
-Command: ["uv", "run", "--frozen", "--no-sync", "python", ".superpowers/sdd/2026-10-19-priority-six/validate-task7-coherence.py"]
+Command: ["uv", "run", "--frozen", "--no-sync", "python", "docs/development/work/plans/2026-10-19-priority-six-evidence/tools/validate-task7-coherence.py"]
 Head: 3aaf82b0d5b695a548dda33ea248ceaa1dd68219
 Exit: 0
 Original: /tmp/hoimin-priority-six-task7/coherence.log

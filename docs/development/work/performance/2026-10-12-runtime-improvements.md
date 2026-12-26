@@ -32,7 +32,7 @@ focused tests before implementation. Final independent review is required.
 
 ## Resource and measurement policy
 
-Use one owned Cargo target (`.superpowers/runtime-improvements/target`), at most
+Use one dedicated Cargo build directory, at most
 two build jobs, no incremental compilation and no debug information for ordinary
 checks. Release measurements use the same profile for both versions. Run one
 measurement process at a time, bound inputs and repetitions, check disk and process
@@ -318,11 +318,19 @@ These results do not rule out future improvements on different input scales.
 
 1. Run [fetch-analysis-inputs.py](../../performance/probes/fetch-analysis-inputs.py) with authenticated
    gh to fetch the pinned files and generate the synthetic input, each below
-   1 MiB. Source code is parsed only.
+   1 MiB. Source code is parsed only. Run both scripts from the repository
+   root with the same `--work-dir` outside the Cargo build directory.
+   Choose a fresh directory for each experiment. Compare the generated
+   `analysis-inputs.json` with the [archived inventory](runtime-2026-10-12/analysis-inputs.json).
+
+   ```powershell
+   $work = Join-Path $HOME "hoimin-measurements/analysis/$([guid]::NewGuid())"
+   python docs/development/performance/probes/fetch-analysis-inputs.py --work-dir $work
+   ```
 2. Apply [the temporary timing patch](../../performance/probes/815-analysis-timing.patch), copy
-   `analysis.rs` to `crates/hoimin-cli/examples/profile_analysis.rs`, and build
+   [analysis.rs](../../performance/probes/analysis.rs) to `crates/hoimin-cli/examples/profile_analysis.rs`, and build
    that example with the same locked release profile and two-job resource policy.
-3. Run `python docs/development/performance/probes/analysis-matrix.py EXE instrumented`.
+3. Run `python docs/development/performance/probes/analysis-matrix.py EXE instrumented --work-dir $work`.
    Each configuration has a 60-second process deadline. This probe calls discovery,
    not external test execution; its memory observations are not a hard memory cap.
 4. Reverse the instrumentation patch, rebuild the same example and run the matrix
@@ -541,7 +549,7 @@ not executed locally. No formal model changed, and no new proof claim is made.
 
 Native Windows permissions were needed for existing managed-root fixtures. The
 full Python command was `python -m pytest -q --randomly-seed=817
---basetemp=.superpowers/runtime-improvements/pytest-full --tb=short --maxfail=1`.
+--basetemp="$work/pytest-full" --tb=short --maxfail=1`.
 Rust used two build jobs and test threads, disabled incremental compilation and
 dev/test debug information, and the task-owned target directory. Compressed
 [workspace log](runtime-2026-10-12/workspace-816.log.gz),

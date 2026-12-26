@@ -60,7 +60,7 @@ sources:
   working_tree: modified
   sha256: 2abe5c76c979f78e4e55b933574d1508d663d02e35667871d206c373fcc13b07
 - id: six-perf-record
-  resource: ../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md
+  resource: ../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md
   revision: 79f22535197cdc922e12318386102f1806df625e
   working_tree: modified
   sha256: 2361b6b7834e602c1c5a41fed9a31b706cdae9ced91f77ece2a67b83d05a0689
@@ -95,7 +95,7 @@ sources:
   working_tree: untracked
   sha256: 940e252759779a85e44d2fa490888276c9ce6045f94cce5598e9ddf1f0beae73
 - id: perf-three-r6
-  resource: ../../work/maintenance/2026-10-20-issue-1008/r6/README.md
+  resource: ../../work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md
   revision: f72134d76d28d87cd728305ed224f298df41af4a
   working_tree: clean
   sha256: dc8d380685fb078d256cc965a2aed63c31806ca4ac105bb6623b342cd4731d77
@@ -125,7 +125,7 @@ sources:
   working_tree: untracked
   sha256: bb82ef574585c4b10a2e10c76b8dc1d50d5da0b2a7f905624ef5e649faff4be6
 - id: issue-1005-evidence
-  resource: ../../work/maintenance/2026-10-19-issue-1005/report.md
+  resource: ../../work/maintenance/2026-10-19-eager-import-graph/report.md
   revision: 3aaf82b0d5b695a548dda33ea248ceaa1dd68219
   working_tree: clean
   sha256: f00dd5b9e1daa9f50c1289a0b3a1f2f684be377ce954a8ceae19ed1e55c247f0
@@ -531,79 +531,79 @@ sources:
   working_tree: clean
 
 - id: issue-696
-  resource: ../../work/reports/issue-696/design.md
+  resource: ../../work/reports/statement-deletion/design.md
   revision: 4cc710dea80e4198f48b05a8673ac921961927e4
   working_tree: untracked
   sha256: 4796ccaf60b518dc7f79385efa5058b9565626e1629a2064bb0bcf77cd9d86f6
 
 - id: issue-697
-  resource: ../../work/reports/issue-697/design.md
+  resource: ../../work/reports/integer-literal-neighbors/design.md
   revision: 3438b3a
   working_tree: untracked
   sha256: c5ed107d2acd19f67814da53bd64f5873c35656a56e0920111a2f79b6f06ea6b
 
 - id: issue-698
-  resource: ../../work/reports/issue-698/design.md
+  resource: ../../work/reports/constant-conditions/design.md
   revision: 93df0b4
   working_tree: untracked
   sha256: 323657b55670eeac6e4304645b7a2ef785551632de05c63441b5d7a86981aaa6
 
 - id: issue-699
-  resource: ../../work/reports/issue-699/design.md
+  resource: ../../work/reports/function-body-erasure/design.md
   revision: e4a359e
   working_tree: untracked
   sha256: c84756dcff1e913353ae772dc9bfabf5a1d50938367faad1974a75332f90d2e1
 
 - id: issue-700
-  resource: ../../work/reports/issue-700/design.md
+  resource: ../../work/reports/enum-member-replacement/design.md
   revision: 10a0021
   working_tree: untracked
   sha256: e8615e151e19ee6a0699326b59823c4e65170b36865102c59ee639c77d3e25cc
 
 - id: issue-701
-  resource: ../../work/reports/issue-701/design.md
+  resource: ../../work/reports/augmented-assignment-replacement/design.md
   revision: c7920e0
   working_tree: untracked
   sha256: 874cc475bf39b5c0d99c6176ac18a66211e67dea1ec8548caa2490e25d20843a
 
 - id: issue-702
-  resource: ../../work/reports/issue-702/design.md
+  resource: ../../work/reports/return-tuple-swap/design.md
   revision: 4b37fcb
   working_tree: untracked
   sha256: 1aade18c32612463dbb7cacb57cf05eceb01e6f5b8f8c47be1d46cd9163a1fd4
 
 - id: issue-703
-  resource: ../../work/reports/issue-703/design.md
+  resource: ../../work/reports/string-literal-erasure/design.md
   revision: 625e68e
   working_tree: untracked
   sha256: 31f19345bca108b883d6083984c505b9860718b607fe0091105b0244e7b03b65
 
 - id: issue-704
-  resource: ../../work/reports/issue-704/design.md
+  resource: ../../work/reports/while-condition-false/design.md
   revision: 22483e46cea1802a29c3fb376442aefc0dde5b27
   working_tree: untracked
   sha256: f1083311f2f119625c62ee1558b769969f96992b06f9727a353e0347e877fde7
 
 - id: issue-705
-  resource: ../../work/reports/issue-705/design.md
+  resource: ../../work/reports/condition-clause-deletion/design.md
   revision: dbb9635e291ca83ac6895bd650f6185a7f46ffca
   working_tree: untracked
   sha256: 00a9ef473ab17de502b60e2279e6c77117794153113da5468c3048d6f16b5a6c
 
 - id: issue-706
-  resource: ../../work/reports/issue-706/design.md
+  resource: ../../work/reports/container-element-deletion/design.md
   revision: bbd765087f8bdda2a5af7b4cea2de6dc8b23f4aa
   working_tree: untracked
   sha256: a79205f7322678af6112d30bd6e59728fb0bacfc592b64ddc11dc3c815433636
 
 - id: issue-707
-  resource: ../../work/reports/issue-707/design.md
+  resource: ../../work/reports/conversion-call-removal/design.md
   revision: 38a15ddd4e8de36d29800f81b2e8314109b3f855
   working_tree: untracked
   sha256: 30d5553957b88c0d968dcf953995d3cd81fcf53a2579b36272d694e9d935e6ad
 
 - id: issue-708
-  resource: ../../work/reports/issue-708/design.md
+  resource: ../../work/reports/optional-keyword-deletion/design.md
   revision: 3c2a0fda1fbd54719433e55a6d747ce11f47e1c7
   working_tree: untracked
   sha256: 4fa705263311a2b6497f74f9bdedd359fb1cf83a3c01520855e04d77622cb48c
@@ -678,7 +678,7 @@ sources:
   sha256: d2d5919545daa6add13dbfa43b4eafae255dd6edaa261ce0a63d51765fa9c2b5
 
 - id: issue-977-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-8-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-8-report.md
   working_tree: untracked
   sha256: b3ae02cb2e123c0089cb127d4189c2d03c2dd4bfba21c6b1789fee9995858dc2
 
@@ -692,7 +692,7 @@ sources:
   recovered_blob: 571abd603802a87be2909407d7f5e245409d2f9f
 
 - id: issue-978-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-9-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-9-report.md
   working_tree: untracked
   sha256: d9fd8051886a76403ff07084d186e237c9bf8a43848e735238152c5164b146a9
 - id: issue-986-walker
@@ -1142,61 +1142,61 @@ Leanの子孫検査モデルと公開planの対応を通常の回帰テストへ
 
 Lean の証明は、与えられたノード分類に対する適用条件と単一置換のモデルを対象とする。Rust の解析器そのものの証明ではない。文字コード、構文、保存 plan の検証は公開 CLI と CPython 3.14 のテストで別途確認する。[^issue-696]
 
-[^issue-696]: [設計・証明範囲](../../work/reports/issue-696/design.md)、[実装計画](../../work/reports/issue-696/plan.md)。
+[^issue-696]: [設計・証明範囲](../../work/reports/statement-deletion/design.md)、[実装計画](../../work/reports/statement-deletion/plan.md)。
 
 # 通常の整数リテラルの隣接値（Issue #697）
 
 `integer_literal_neighbor` は既定で有効で、通常の十進整数と単項負号付き整数を隣接値に変更する。絶対値の上限は u64::MAX で、範囲外の隣接値は生成しない。添字・スライス、型式、パターン、代入・削除ターゲットは対象外とし、括弧付き置換で優先順位を保つ。Lean は隣接値の算術モデルを証明し、構文・AST との対応は別途テストする。[^issue-697]
 
-[^issue-697]: [設計と証明範囲](../../work/reports/issue-697/design.md)。
+[^issue-697]: [設計と証明範囲](../../work/reports/integer-literal-neighbors/design.md)。
 
 # if/elif 条件の定数化（Issue #698）
 
 `condition_constant` は明示選択時だけ if/elif の条件全体を True/False に置換し、条件の評価と副作用を省く。既存の真偽値リテラル、代入式・await・yield を含む条件は除外する。focused profile の main guard 除外も維持する。Lean の分岐選択モデルと公開 CLI の検証を区別する。[^issue-698]
 
-[^issue-698]: [設計とモデル範囲](../../work/reports/issue-698/design.md)。
+[^issue-698]: [設計とモデル範囲](../../work/reports/constant-conditions/design.md)。
 
 # 関数本体の空化（Issue #699）
 
 `function_body_erase` は明示選択時だけ、値を返さない同期関数の本体を pass に置換する。docstring・シグネチャ・デコレータを残し、generator・特殊名・空の本体は除外する。行選択の起点は最初に消す文で、シンボルは外側の対象関数を使う。生存から実行の有無や同値性を判定せず、細かな演算子の代用ともしない。[^issue-699]
 
-[^issue-699]: [設計と制限](../../work/reports/issue-699/design.md)、[モデル・検証範囲](../../work/reports/issue-699/review.md)。
+[^issue-699]: [設計と制限](../../work/reports/function-body-erasure/design.md)、[モデル・検証範囲](../../work/reports/function-body-erasure/review.md)。
 
 明示選択の `enum_member_replace` は、同一モジュールの確定した Enum 定義を索引化し、異なる値の代表メンバーへ属性名だけを置換する。同値の別名は候補を増やさない。名前の隠蔽、動的な名前空間操作、未対応の定義や値は保守的に除外する。識別子の元の綴りを保存し、解析器が値を区別できないサロゲート文字列は診断する。[^issue-700]
 
-[^issue-700]: [Enum の設計と制約](../../work/reports/issue-700/design.md)・[レビューと検証](../../work/reports/issue-700/review.md)
+[^issue-700]: [Enum の設計と制約](../../work/reports/enum-member-replacement/design.md)・[レビューと検証](../../work/reports/enum-member-replacement/review.md)
 
 `augmented_to_assignment` は単純な名前への複合代入だけを対象に、演算子トークンを `=` に置換する。旧値の読み出しと in-place 演算がなくなることを変異の意味に含める。右辺・空白・コメントは保存し、既存の演算子置換候補と共存する。[^issue-701]
 
-[^issue-701]: [複合代入置換の設計](../../work/reports/issue-701/design.md)・[レビューと検証](../../work/reports/issue-701/review.md)
+[^issue-701]: [複合代入置換の設計](../../work/reports/augmented-assignment-replacement/design.md)・[レビューと検証](../../work/reports/augmented-assignment-replacement/review.md)
 
 `return_tuple_swap` は同期・非ジェネレーター関数が直接返す2要素タプルの単純な要素を交換する。AST の要素範囲を使い、区切り・コメント・括弧を保存してタプル全体を1範囲として置換する。名前の実行時型の一致は仮定しない。入れ子関数の本体と、その場で評価される引数初期値などのスコープを区別する。[^issue-702]
 
-[^issue-702]: [戻り値タプル交換の設計](../../work/reports/issue-702/design.md)・[レビューと検証](../../work/reports/issue-702/review.md)
+[^issue-702]: [戻り値タプル交換の設計](../../work/reports/return-tuple-swap/design.md)・[レビューと検証](../../work/reports/return-tuple-swap/review.md)
 
 `string_literal_empty` は単一トークンの非空 str リテラル全体を空文字列に置換する。空判定には復号した値を使い、docstring・型の式・パターン・補間文字列を除外する。明示的な TypeAlias マーカーは引用・括弧を含め保守的に認識する。通常のメッセージ文字列を関数名の綴りだけで除外しない。[^issue-703]
 
-[^issue-703]: [文字列の空文字化の設計](../../work/reports/issue-703/design.md)・[レビューと検証](../../work/reports/issue-703/review.md)
+[^issue-703]: [文字列の空文字化の設計](../../work/reports/string-literal-erasure/design.md)・[レビューと検証](../../work/reports/string-literal-erasure/review.md)
 
 while_condition_false は while 条件全体を偽にし、条件評価と本体を省略する。else は保持し、真偽値定数と束縛・中断を含む条件を除外する。 [^issue-704]
 
-[^issue-704]: [設計](../../work/reports/issue-704/design.md)
+[^issue-704]: [設計](../../work/reports/while-condition-false/design.md)
 
 condition_clause_delete は if/elif の最上位 BoolOp から1項だけ除き、残りの式の順序と木構造を保つ。短絡評価の変化を含む変異であり、束縛・中断を含む条件は除外する。 [^issue-705]
 
-[^issue-705]: [設計](../../work/reports/issue-705/design.md)
+[^issue-705]: [設計](../../work/reports/condition-clause-deletion/design.md)
 
 container_element_delete は list・括弧付き tuple・dict から1要素を除く。型、残る式の順序、dict の組を保持し、型式・パターン・代入ターゲットと展開・束縛・中断を含むリテラルを除外する。 [^issue-706]
 
-[^issue-706]: [設計](../../work/reports/issue-706/design.md)
+[^issue-706]: [設計](../../work/reports/container-element-deletion/design.md)
 
 conversion_call_remove は builtin と解決できる単純名の変換呼び出しを括弧付き引数に置換し、引数評価を1回残す。変換・コピー等は省略し、再束縛・展開・generator・束縛・中断・型式・代入ターゲットは除外する。 [^issue-707]
 
-[^issue-707]: [設計](../../work/reports/issue-707/design.md)
+[^issue-707]: [設計](../../work/reports/conversion-call-removal/design.md)
 
 optional_keyword_delete は一意な同一モジュール関数への呼び出しの引数束縛を検証し、default のある明示キーワードを1つ除く。残る引数の順序と既存 default を保ち、曖昧な束縛や関数の流出、型式、代入ターゲットを除外する。 [^issue-708]
 
-[^issue-708]: [設計](../../work/reports/issue-708/design.md)
+[^issue-708]: [設計](../../work/reports/optional-keyword-deletion/design.md)
 
 # 既定の演算子選択（2026-10-07）
 
@@ -1539,9 +1539,9 @@ container-only matrices, so their after revision remains `e4e3a1d4`, not the fin
 source revision.[^issue-978-evidence]
 
 [^issue-972-handler]: [Fixed handler settings and lifetime implementation](../../../../crates/hoimin-cli/src/analyzer/mod.rs).
-[^issue-977-evidence]: [Selection construction counters and verification](../../work/maintenance/2026-10-18-issues-971-979/task-8-report.md).
+[^issue-977-evidence]: [Selection construction counters and verification](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-8-report.md).
 [^issue-978-payload]: [Shared logical payload owner](https://github.com/HayaoSuzuki/hoimin/blob/4ebed4457519920e9a28f8f653d8ce96985acdad/crates/hoimin-cli/src/analyzer/payload.rs). Historical evidence; [current owner](../../../../crates/hoimin-python/src/analyzer/payload.rs).
-[^issue-978-evidence]: [Accounting, charged peaks, release comparison and early-stop fix](../../work/maintenance/2026-10-18-issues-971-979/task-9-report.md).
+[^issue-978-evidence]: [Accounting, charged peaks, release comparison and early-stop fix](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-9-report.md).
 
 # Single if/elif visitation (Issue #986)
 
@@ -1614,7 +1614,7 @@ and independent semantic controls.[^issue-987-evidence]
 [^issue-1005-graph]: [Shared graph implementation](../../../../crates/hoimin-python/src/analyzer/exception_import_graph.rs).
 [^issue-1005-tests]: [Source, boundary, work and cancellation tests](../../../../crates/hoimin-python/src/analyzer/exception_import_graph_tests.rs).
 [^issue-1005-properties]: [Independent graph reference and properties](../../../../crates/hoimin-python/src/analyzer/exception_import_graph_properties.rs).
-[^issue-1005-evidence]: [Issue #1005 evidence and limits](../../work/maintenance/2026-10-19-issue-1005/report.md).
+[^issue-1005-evidence]: [Issue #1005 evidence and limits](../../work/maintenance/2026-10-19-eager-import-graph/report.md).
 
 
 # Prepared admission and deferred positions (Issues #1006 and #1008)
@@ -1667,7 +1667,7 @@ measure stack equality.[^perf-three-r6][^perf-three-d1]
 [^perf-three-selection]: [Private per-file admission](../../../../crates/hoimin-python/src/analyzer/rust/selection.rs).
 [^issue-1060-selection]: [Prepared symbol admission](../../../../crates/hoimin-python/src/analyzer/rust/selection.rs).
 [^perf-three-context]: [Source-bound validation context](../../../../crates/hoimin-core/src/candidate.rs).
-[^perf-three-r6]: [Task-local ASCII protocol, observations and open acceptance](../../work/maintenance/2026-10-20-issue-1008/r6/README.md).
+[^perf-three-r6]: [Task-local ASCII protocol, observations and open acceptance](../../work/maintenance/2026-10-20-lazy-candidate-location-index/r6/README.md).
 
 [^perf-three-d1]: [D1 acceptance decision and scoped independent review](../../work/maintenance/2026-10-20-perf-three/reports/task-3-d1-review.md).
 
@@ -1692,7 +1692,7 @@ requires its own work and summary-entry budget. The change does not claim a
 bound independent of output size or remove scans over the importer's bindings.
 [^issue-1029-members]
 
-The [integration record](../../work/maintenance/2026-10-20-issues-1029-1030/README.md)
+The [integration record](../../work/maintenance/2026-10-20-analyzer-admission-and-exception-visibility/README.md)
 links deterministic operation regressions and fixed release observations.
 Recheck admission tests when changing whole-call producers or selection rules,
 and visibility oracles when changing class resolution, module loading or import
@@ -1724,10 +1724,10 @@ an exhaustive reference checks sparse and dense outcomes.[^six-perf-hierarchy][^
 
 [^six-perf-lookup-tests]: [exception_lookup_tests.rs](../../../../crates/hoimin-python/src/analyzer/exception_lookup_tests.rs).
 
-The [implementation and measurement record](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md) separates operation gates,
+The [implementation and measurement record](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md) separates operation gates,
 retained heap, guarded elapsed observations and sampled RSS limits.[^six-perf-record]
 
-[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-issues-1039-1040-1041-1042-1044-1045/README.md).
+[^six-perf-record]: [Six-issue implementation, measurements and validation](../../work/maintenance/2026-10-21-analysis-and-preview-performance/README.md).
 
 The typed hierarchy follow-up uses `ExceptionSite` for raise/handler policy and
 `RelatedEligibility` for the three pre-visibility outcomes. Empty candidate
@@ -1755,7 +1755,7 @@ fingerprint エラーが先の解析エラーに隠れない。prepared origin �
 [^issue-1074-builder]: [Borrowed-source summary builder](../../../../crates/hoimin-python/src/analyzer/exception_hierarchy.rs).
 
 小さい実入力での allocation 観測、回帰試験と測定範囲は
-[実装記録](../../work/maintenance/2026-10-22-issues-1073-1074-1075/README.md)に記す。
+[実装記録](../../work/maintenance/2026-10-22-session-admission-and-run-identity/README.md)に記す。
 
 # Borrowed token storage (Issue #1086)
 
@@ -1768,7 +1768,7 @@ their existing responsibilities.[^issue-1086-tokens]
 
 Temporary instrumentation of the actual token-view acquisition, candidate/output
 comparison and its limits are recorded in the
-[implementation evidence](../../work/maintenance/2026-10-22-issues-1085-1086-1087/README.md).
+[implementation evidence](../../work/maintenance/2026-10-22-session-hardlinks-and-borrowed-data/README.md).
 
 [^issue-1086-tokens]: [Token discovery over parser storage](../../../../crates/hoimin-python/src/analyzer/rust.rs).
 

@@ -1,6 +1,6 @@
 # Issue 466 disposition plan and evidence
 
-Spec: ../specs/2026-09-14-issue-466-retired-blank-line-discovery-design.md
+[Design](../designs/2026-09-14-issue-466-retired-blank-line-discovery-design.md)
 
 ## Plan and execution
 

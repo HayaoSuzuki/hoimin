@@ -26,7 +26,7 @@ else:
 GENERATOR_VERSION = "0.5.10"
 CAPTURE_MARKER = ".hoimin-sbom-capture"
 CAPTURE_DRAFT = "capture.json"
-MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python", "hoimin-budget-math")
+MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python")
 SIDECAR = "hoimin-release-sbom.json"
 
 

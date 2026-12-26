@@ -31,15 +31,24 @@ public references separate from contributor procedures and development records.
 | CI, releases and dependencies | `docs/development/ci/`, `releases/`, `dependencies/` | Maintained development procedures, grouped by responsibility |
 | Architecture and performance | `docs/development/architecture/`, `performance/` | Maintained views, performance registry and executable probes |
 | Knowledge | `docs/development/knowledge/` | Existing OKF contracts, decisions and evidence summaries |
-| Development records | `docs/development/work/<issue-or-topic>/` | A task's design, plan, reviews and durable evidence |
+| Development records | `docs/development/work/<topic>/` | A task's design, plan, reviews and durable evidence |
 | Site assets | `docs/assets/` | Explicitly published styles and other site assets |
+
+Name each task directory for its subject, such as `seeded-sampling` or
+`mutation-based-fault-localization`. Keep issue numbers and links in the
+record. A date can precede the subject for a chronological maintenance entry.
 
 Update the owning page for an existing topic. Add a category directory when its
 content needs a separate entry point, and link it from the audience index. Keep
-current procedures in guides; use the knowledge catalog to explain decisions and
-link to evidence. Historical category directories under `work/` retain earlier
-records. Preserve their scope, revisions and raw measurement contents when moving
-them; paths inside raw outputs remain evidence of the original execution.
+current procedures in guides and link decisions in the knowledge catalog to
+their evidence.
+
+Keep each [development record](../work/index.md) self-contained. Store the
+measurements and review notes it needs alongside the report. Choose an output
+directory outside `target/` for new runs so that `cargo clean` cannot erase
+the results. When moving historical records, preserve their scope, revisions,
+measurements and original hashes. If you replace a machine-specific path with
+`<work-dir>`, document it and update checksums for the published files.
 
 When moving a file, update Markdown links, OKF source resources, generated-file
 checks, schema consumers, CI selection and tool defaults that address it. Preserve

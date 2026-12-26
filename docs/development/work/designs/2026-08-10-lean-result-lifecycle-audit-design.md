@@ -216,7 +216,7 @@ The planned additions are:
 - a self-contained report under `docs/development/work/reports/`;
 - a counterexample ledger when a mismatch is found;
 - this design and a task-by-task implementation plan under
-  `docs/superpowers/`.
+  [development records](../index.md).
 
 `HoiminOracle.lean` imports the model, proofs, and cheap case definitions. The
 library root does not import `ResultLifecycleAuditMain`; exhaustive search,

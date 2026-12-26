@@ -77,7 +77,7 @@ Commands ran in the managed research worktree with two Cargo build jobs, two Rus
 | `cargo test --locked -j 2 --quiet -p hoimin-cli --test operator_function_contracts --test default_operator_selection research -- --test-threads=2` | Exit 0 on CPython 3.15.1. 192 runtime cases and 23 default/saved cases passed. |
 | `cargo test --locked -j 2 --quiet -p hoimin-cli --test regex_heap -- --test-threads=2 --nocapture` | Exit 0. All 12 shape/selector rows passed. |
 | `cargo fmt --all -- --check`, `cargo run --locked -j 2 --quiet -p hoimin-cli --example generate_cli_reference -- --check`, `uv run --frozen --no-sync python -m tools.docs_site --output site` | Each exited 0. |
-| `cargo build --locked -j 2 --quiet -p hoimin-cli --bin hoimin`, then managed CPython 3.14.9 running `.superpowers/sdd/research-mutations/task-5-replay.py` | Both exited 0. The rebuilt CLI was hoimin 0.15.0, SHA-256 `545acdf919ac7dd8073077cd8e1f3b44d94e5377372e80a4700d46149c6779eb`. |
+| `cargo build --locked -j 2 --quiet -p hoimin-cli --bin hoimin`, then managed CPython 3.14.9 running `task-5-replay.py` from the [evidence archive](records/evidence.zip) | Both exited 0. The rebuilt CLI was hoimin 0.15.0, SHA-256 `545acdf919ac7dd8073077cd8e1f3b44d94e5377372e80a4700d46149c6779eb`. |
 | `git diff --check` | Exit 0. Git reported its existing line-ending warning on this host. |
 
 The heap measurements below show candidate count and peak bytes as `count / bytes`. These measurements use identical per-shape source and K=3.

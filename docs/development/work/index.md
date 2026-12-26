@@ -15,12 +15,19 @@ tasks. Use the [development guides](../index.md) for maintained procedures and t
 | Dated performance evidence | [Measurements](performance/) |
 | Documentation reorganization | [Layout and verification plan](documentation-layout/plan.md) |
 
-For new work, keep a task's design, plan, review and durable evidence together in
-`docs/development/work/<issue-or-topic>/`. The category directories above retain
-existing records and their cross-references. Add current conclusions to the owning
-guide or knowledge concept; do not require users to read a dated record to use hoimin.
+Keep a task's design, plan, review and durable evidence together in
+`docs/development/work/<topic>/`. Name the directory after the subject, as in
+[mutation-based fault localization](mutation-based-fault-localization/README.md).
+Record issue numbers and links in the documents. Keep reusable conclusions in
+the owning guide or knowledge concept.
 
-Raw measurement outputs and receipts retain their recorded contents. Paths inside
-those outputs describe the original execution. Markdown links point to the current
-location; recorded revisions and hashes continue to identify the historical evidence.
-Use Git history with rename following to find a source's path at that revision.
+Keep the report, measurements and supporting files needed to interpret a result
+under `docs/`. Run new measurements in a fresh directory outside Cargo's
+`target/` so that `cargo clean` leaves them intact. Copy the evidence you intend
+to keep into the topic directory and link it from the report.
+
+In archived measurements, `<work-dir>` stands for the original local working
+directory. Timings, exit codes and binary hashes retain their recorded values.
+Historical source hashes identify the inputs used at the time. Where a file's
+paths or links have changed, the archive documents how to check the current
+copy separately.

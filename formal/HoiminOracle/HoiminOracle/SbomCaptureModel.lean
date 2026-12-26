@@ -114,8 +114,11 @@ theorem success_separate_keeps_lock_and_clears_sidecars (attempt : Attempt)
     · simp [capture, separate, started, completed, afterBody] at success
   · simp [capture, separate, started] at success
 
+-- The generator writes one sidecar each for the CLI, core and Python analysis.
+def memberCount : Nat := 3
+
 def aliasAttempt (destination : Destination) : Attempt :=
-  { stale := List.replicate 4 .file, generated := List.replicate 4 .file, destination := destination }
+  { stale := List.replicate memberCount .file, generated := List.replicate memberCount .file, destination := destination }
 
 theorem managed_destination_rejected_before_preclean (attempt : Attempt)
     (managed : attempt.destination ≠ .separate) :
@@ -129,12 +132,12 @@ theorem failed_replacement_preserves_output (files : List Sidecar) :
     finish files .replaceFailed = ⟨.writeFailed, .original, files, .previous⟩ := by rfl
 
 theorem unchecked_output_can_overwrite_lock :
-    uncheckedFinish (List.replicate 4 .missing) .lock =
-      ⟨.success, .capture, List.replicate 4 .missing, .capture⟩ := by decide
+    uncheckedFinish (List.replicate memberCount .missing) .lock =
+      ⟨.success, .capture, List.replicate memberCount .missing, .capture⟩ := by decide
 
 theorem unchecked_output_can_recreate_sidecar :
-    uncheckedFinish (List.replicate 4 .missing) (.sidecar 0) =
-      ⟨.success, .original, [.capture, .missing, .missing, .missing], .capture⟩ := by decide
+    uncheckedFinish (List.replicate memberCount .missing) (.sidecar 0) =
+      ⟨.success, .original, [.capture, .missing, .missing], .capture⟩ := by decide
 
 namespace Recovery
 

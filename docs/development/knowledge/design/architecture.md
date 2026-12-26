@@ -20,9 +20,9 @@ sources:
   sha256: cb53d6166cfe5bff6452f9367780465b1e95f8ffeb99f529d752cefdc856f57e
 - id: c4-runtime-views
   resource: ../../architecture/c4-model.md
-  revision: d153ffb6896174b5515416b08c3a97b9745eb03a
-  working_tree: modified
-  sha256: 36e5bd887981fcdddeb80697902d4fdac70e13fd5839c5b0e20fca9e529cfcef
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: 2b785ebbb17576cd58b55ef84553f0b16b207633197129b6608db3e00bf7fffa
 - id: relative-path-policy
   resource: ../../../../crates/hoimin-core/src/relative_path.rs
   working_tree: untracked
@@ -99,12 +99,14 @@ sources:
   working_tree: clean
 - id: core
   resource: ../../../../crates/hoimin-core/Cargo.toml
-  revision: a7daea0b557cd435c1e55b540392fbdd116348e1
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
+  sha256: f13f0f6845526fd90160e523a794b12f4436af6d46d3408c2862072f1d05347a
 - id: machine
   resource: ../../../../crates/hoimin-core/src/machine.rs
-  revision: a7daea0b557cd435c1e55b540392fbdd116348e1
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
+  sha256: 39465adc9a578a5478c8b1bb6e4ce06fcd94ca018200a497b779167e215abcaf
 - id: analyzer
   resource: ../../../../crates/hoimin-python/src/lib.rs
   revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
@@ -116,9 +118,9 @@ sources:
   sha256: b146daf296d69374ad01ac86d5a5becd30b721b1983d5a54507cd0f1750ef3e7
 - id: issue-984-c4
   resource: ../../architecture/c4-model.md
-  revision: e808dda124f8fdc7fd08ed2a49cb352bca90155e
-  working_tree: modified
-  sha256: 8cda66e46748a04d9971f26b5633e80a59e8ae252bbd94340b8d342800431717
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  working_tree: clean
+  sha256: 2b785ebbb17576cd58b55ef84553f0b16b207633197129b6608db3e00bf7fffa
 - id: source-file-boundary
   resource: ../../../../crates/hoimin-cli/src/source_file.rs
   revision: d153ffb6896174b5515416b08c3a97b9745eb03a
@@ -286,14 +288,13 @@ Issue 477では、path-only `.pth` に登録した元のsrcディレクトリが
 [^candidate-path-tests]: [crates/hoimin-core/tests/candidate_policy.rs](../../../../crates/hoimin-core/tests/candidate_policy.rs)。
 
 
-## Production budget arithmetic boundary
+## Budget projection
 
-`hoimin-budget-math` owns duration value types, auto timeout and pure budget
-projection. Core and CLI depend directly on this crate; it has no dependency on
-state machines or OS handlers. Creusot verifies these production bodies, while
-BudgetLedger transitions and OS timing retain their separate verification scope.
-See the [proof contract](../creusot-budget-proofs.md) and
-[updated C4 view](../../architecture/c4-model.md).
+`hoimin-core` owns the timeout types, automatic timeout and budget projection.
+The run machine compares capacity with the remaining budget and waits for
+acknowledgement of any warning before starting analysis. The CLI uses the
+core timeout policy when reducing tests. See [budget projection](../budget-projection.md)
+and the [crate dependency graph](../../architecture/c4-model.md).[^c4-runtime-views]
 
 ## Shared file access and test-support ownership (PR #1105)
 

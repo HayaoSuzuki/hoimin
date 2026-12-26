@@ -5,6 +5,11 @@ description: Current formats, usage changes and release versioning.
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: budget-release-floor
+  resource: ../../user/reference/compatibility.md
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
+  working_tree: clean
+  sha256: 25899a39fc0241acb66f101e2b6670fe4de3fbe644ca82d32ee1731fc96e54f5
 - id: zstandard-cutover
   resource: ../../user/reference/compatibility.md
   revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
@@ -64,9 +69,9 @@ sources:
   resource: ../work/plans/2026-10-14-issue-887.md
 - id: release
   resource: ../releases/index.md
-  revision: 5237d1e53a2c8b34fca80f6eeb7d644a01d732e2
-  working_tree: modified
-  sha256: 9702fae5c3fe2d64dab60343a6a67dcda74e6e6c73e74dff10372596037194b7
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
+  working_tree: clean
+  sha256: 88c619d6378538ea6970609349b4f3a8b1ffeae51a7367b8c22241074d9a89d4
 - id: template
   resource: ../../../.github/pull_request_template.md
   revision: 4759e485282bbf212687a814ddf7bd4f9d1c9aa3
@@ -96,7 +101,7 @@ sources:
   sha256: 1110a08a917fae5ff9be9098330e8fa78837b4e72b11c551e7a5700a888b4200
 
 - id: priority-six-graph-evidence
-  resource: ../work/maintenance/2026-10-19-issue-1005/report.md
+  resource: ../work/maintenance/2026-10-19-eager-import-graph/report.md
   revision: 3aaf82b0d5b695a548dda33ea248ceaa1dd68219
   working_tree: clean
   sha256: f00dd5b9e1daa9f50c1289a0b3a1f2f684be377ce954a8ceae19ed1e55c247f0
@@ -134,7 +139,10 @@ documents.[^current-jsonl-contract]
 
 # Current saved formats and release floor
 
-The 0.16.0 package floor accompanies the Zstandard cutover.[^zstandard-cutover]
+The 0.17.0 release floor accompanies the move of budget calculations into
+`hoimin-core`. Existing plans and sessions remain valid. This change keeps
+the Zstandard report format introduced in 0.16.0.[^budget-release-floor][^zstandard-cutover]
+
 Progress output uses schema 3 in both details
 modes, with required null details when not requested and a details
 object when requested, including unavailable comparisons. The canonical schema
@@ -175,7 +183,7 @@ See the [current progress format](../../user/reference/compatibility.md#single-p
 The earlier notices below retain the versions introduced by each change.
 
 [^priority-six-compatibility]: [Combined cleanup, result and Rust API migration](../../user/reference/compatibility.md#structured-startup-cleanup-in-0140).
-[^priority-six-graph-evidence]: [Release graph measurements and their limits](../work/maintenance/2026-10-19-issue-1005/report.md).
+[^priority-six-graph-evidence]: [Release graph measurements and their limits](../work/maintenance/2026-10-19-eager-import-graph/report.md).
 
 # Earlier discovery and baseline formats (Issues #979 and #984)
 
@@ -234,10 +242,11 @@ fingerprint checks still enforce valid inputs and correct result reuse.
 
 # Release decisions
 
-The floor is a minimum, not an exact next tag. The existing allocator chooses
-between it and the next stable patch. All five manifests/lockfiles must agree
-when the floor changes. Published tags and artifacts remain immutable, and the
-TestPyPI/PyPI gates remain in force. [^release]
+The allocator chooses the higher of the release floor and the next stable
+patch. Keep both manifests and all four lockfiles in sync when the floor
+changes, including the separate fuzz and Quint workspaces. Published tags
+and artifacts remain immutable, and the TestPyPI/PyPI gates remain in force.
+[^release]
 
 CLI and format changes do not themselves require a minor-version increase.
 The PR template describes current usage, format changes and any required
@@ -264,6 +273,7 @@ contracts, defaults, supported environments or package layout. The policy is a
 review procedure, not proof of compatibility or retrospective migration.
 
 [^policy]: [Compatibility policy](../../user/reference/compatibility.md).
+[^budget-release-floor]: [0.17.0 release floor and compatibility](../../user/reference/compatibility.md#choosing-the-release-floor).
 [^release]: [Release guide](../releases/index.md).
 [^template]: [PR template](../../../.github/pull_request_template.md).
 

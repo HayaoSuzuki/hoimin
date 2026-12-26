@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path('/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-1003-safe-reads-1002-escape-1004-config-1015-cleanup-1010-status-1005-cycles')
+ROOT = Path.cwd()
 OUT = Path('/tmp/hoimin-priority-six-task7')
 OUT.mkdir(exist_ok=True)
 ENV = os.environ.copy()
@@ -29,7 +29,7 @@ CHECKS = {
     'python-types': UV + ['ty', 'check'],
     'python-tests': UV + ['pytest', '-q'],
     'performance-gates': UV + ['python', 'tools/performance_shapes.py', 'gate', '--output', str(OUT / 'performance-gates')],
-    'okf': UV + ['python', '.superpowers/sdd/2026-10-19-priority-six/validate-task7-okf.py'],
+    'okf': UV + ['python', str(Path(__file__).resolve().with_name('validate-task7-okf.py'))],
 }
 
 def read_command(args):

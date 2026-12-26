@@ -540,7 +540,7 @@ Run:
 
 ```bash
 git diff main...HEAD -- crates/hoimin-core/src/resume.rs docs/user/reference/json-schema
-git diff main...HEAD -- ':!docs/superpowers' | rg "fingerprint_files|fingerprint-file"
+git diff main...HEAD -- ':!docs/development/work' | rg "fingerprint_files|fingerprint-file"
 ```
 
 Expected: no changes to fingerprint encoding or public schema files; every new config field, call site, report, test, and README entry is visible in the grep output.

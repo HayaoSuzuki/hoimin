@@ -1,6 +1,6 @@
 # Issue 457 implementation plan and evidence
 
-Spec: ../specs/2026-09-14-issue-457-fingerprint-shared-walk-design.md
+[Design](../designs/2026-09-14-issue-457-fingerprint-shared-walk-design.md)
 
 ## Plan
 

@@ -2,7 +2,7 @@
 
 値を伴わない名前の型注釈を実行時の再代入と区別し、builtinや無条件module importのaliasについて、既知の参照先を維持したい。
 
-既存の[collection operator設計](https://github.com/tokyogas-tech/hoimin/blob/5e631ef/docs/superpowers/specs/2026-08-06-collection-and-structural-mutation-operators-design.md)は保守的な候補欠落を許容している。そのため、今回の起票は候補精度の改善であり、不適切な候補生成の安全性違反ではない。
+既存の[collection operator設計](../../designs/2026-08-06-collection-and-structural-mutation-operators-design.md)（確認時点 `5e631ef`）は保守的な候補欠落を許容している。そのため、今回の起票は候補精度の改善であり、不適切な候補生成の安全性違反ではない。
 
 対象HEADは `5e631ef`、macOS arm64、CPython 3.14.7。debug/release両方で確認した。#558は遅延注釈評価と実際の再代入、#560は代入の評価順序であり、今回の値を代入しない注釈とは条件が異なる。
 

@@ -16,7 +16,7 @@
 
 The analyzer concept now distinguishes the exact measured runner snapshot from later formatting/type-only tool changes. Its actual reread Task 6 report has a clean known revision and SHA-256. New compatibility sources likewise record actual read bytes; existing historical source entries and execution results were not refreshed.
 
-`docs/development/work/plans/2026-10-19-priority-six-execution.md` links the plan to full task reports and independent reviews/re-reviews, the acceptance matrix, six selected issue bodies, full controller rulings, review-stage index and check receipts. The evidence directory retains decisive log excerpts with original hashes and line numbers. Task 6 scripts/raw results stay at `docs/development/work/maintenance/2026-10-19-issue-1005/`; the manifest references them instead of copying them.
+`docs/development/work/plans/2026-10-19-priority-six-execution.md` links the plan to full task reports and independent reviews/re-reviews, the acceptance matrix, six selected issue bodies, full controller rulings, review-stage index and check receipts. The evidence directory retains decisive log excerpts with original hashes and line numbers. Task 6 scripts/raw results stay at `docs/development/work/maintenance/2026-10-19-eager-import-graph/`; the manifest references them instead of copying them.
 
 ## Five implementation reviews
 
@@ -42,7 +42,7 @@ All commands below exited 0 on native macOS 15.7.7 arm64. The checked product HE
 | `uv run --frozen --no-sync pytest -q` | 1,201 passed, 11 skipped | `python-tests.log` |
 | Frozen no-sync performance shape gate | 40 registered gates passed, 40 executed tests, no pending gate entries | `performance-gates.log`, `performance-gates/result.json` |
 | Task-owned coherence and OKF checkers | Both passed within the explicit scope below | `coherence.log`, `okf.log`, `static-checks.json` |
-| `uv run --frozen --no-sync python .superpowers/sdd/2026-10-19-priority-six/verify-task7-archive.py` | 63 archive hashes, 24 linked artifacts, 105 indexed passes and 13 full rulings verified | `archive-verification.log` in the durable evidence directory |
+| `uv run --frozen --no-sync python docs/development/work/plans/2026-10-19-priority-six-evidence/tools/verify-task7-archive.py` | 63 archive hashes, 24 linked artifacts, 105 indexed passes and 13 full rulings verified | `archive-verification.log` in the durable evidence directory |
 
 Rust top-level counts use the last `test result:` line in each Cargo `Running ...` / `Doc-tests ...` segment. In workspace and CLI-contracts logs, the `hoimin_cli` library segment contains two earlier successful one-test child-helper summaries; those two passes are excluded from top-level totals. Raw printed sums are 3,336/2,185; the reported parent-harness totals are 3,334/2,183. Ignored/skipped cases are not reported as standalone executions.
 

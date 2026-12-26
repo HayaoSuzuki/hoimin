@@ -1,7 +1,7 @@
 # Issue 564 implementation plan
 
 Goal: suppress nullable additions for shadowed builtin type names without losing proven builtin candidates.
-Spec: ../specs/2026-09-24-issue-564-nullable-provenance.md
+[Design](../designs/2026-09-24-issue-564-nullable-provenance.md)
 Execution: inline in the independent issue-564 worktree, authorized through PR preparation.
 
 ## Constraints and review focus

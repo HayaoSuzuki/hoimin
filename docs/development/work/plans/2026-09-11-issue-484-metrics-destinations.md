@@ -1,8 +1,8 @@
 # Issue 484 implementation plan
 
-Spec: ../specs/2026-09-11-issue-484-metrics-destinations-design.md
+[Design](../designs/2026-09-11-issue-484-metrics-destinations-design.md)
 
-This worktree starts from4adf809. The controller owns docs/superpowers and docs/development/knowledge. One architecture implementer owns Rust metrics/shell code, a narrow path helper if needed, tests and current README/development documentation. No merges, delegation or cargo-mutants. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`; run only one Cargo command at a time. The untracked .venv symlink supplies CPython3.14.7 and must not be committed. Keep logs in /private/tmp/issue484-*. Destructive RED tests use only temporary fixtures created for this task.
+This worktree starts from `4adf809`. The controller owns docs/development/work and docs/development/knowledge. One architecture implementer owns Rust metrics/shell code, a narrow path helper if needed, tests and current README/development documentation. No merges, delegation or cargo-mutants. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`; run only one Cargo command at a time. The untracked .venv symlink supplies CPython 3.14.7 and must not be committed. Include the key log excerpts in the report. Destructive RED tests use only temporary fixtures created for this task.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ This worktree starts from4adf809. The controller owns docs/superpowers and docs/
 
 ## Task 1: Protect input entries from metrics replacement
 
-Read the spec, /private/tmp/issue484-preflight-notes.md and issue484 in /private/tmp/hoimin-bug-issues.json. Worktree: /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-484; base4adf809; branch fix/issue-484-metrics-destinations. Own relevant metrics/shell/path/session helper code, tests and current README/development docs. The controller owns docs/superpowers and docs/development/knowledge. Do not spawn agents, push or create a PR. Send concrete evidence and the smallest sound alternative before a material design expansion or compatibility change; the controller will decide within the user's authorization.
+Read the design linked above for the reproduction and scope of issue #484. Use an independent checkout of `4adf809` on branch `fix/issue-484-metrics-destinations`. Own relevant metrics/shell/path/session helper code, tests and current README/development docs. The controller owns docs/development/work and docs/development/knowledge. Do not spawn agents, push or create a PR. Send concrete evidence and the smallest sound alternative before a material design expansion or compatibility change; the controller will decide within the user's authorization.
 
 - [x] Capture controlled RED with the actual CLI replacing a temporary selected source after a passing baseline. Reproduce session entry replacement if useful without depending on WAL repair. Use portable repository Python and bounded subprocesses; never mutate user files.
 - [x] Implement destination identity for NamedTempFile.persist. Protect selected source, explicit fingerprint inputs, configured/actual session DB entries and exact active sidecar/ownership namespaces as justified by the implementation. Handle absolute/CWD-relative paths, dot/dotdot, parent aliases and OS case behavior. Preserve safe replacement of a distinct hardlink or final symlink. Do not substitute inode equality, blind final canonicalization or global lowercasing. Document platform limits and identity-query failure handling.
@@ -27,7 +27,7 @@ Read the spec, /private/tmp/issue484-preflight-notes.md and issue484 in /private
 - [x] Public run tests cover source/fingerprint/new and existing DB collisions, aliases/case and active artifacts. Require explicit nonzero failure before the baseline marker, unchanged bytes/hash, no JSON replacement and normal cleanup. Test the actual collision finalizer, not only a comparator. Controls retain normal in-root metrics, updates, distinct link replacements and failed-baseline metrics; inspect the protected referent after replacement.
 - [x] Preserve existing metrics_write_failure_warns_without_changing_run_result and metrics_finish_baseline_timing_before_early_cleanup. Do not weaken them to permit a new fatal error for an ordinary unwritable destination. Inspect earlier target/preflight failure guarantees before changing their output behavior.
 - [x] Run focused metrics/public/shell lifecycle tests, then `cargo test --workspace --all-features`, `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings`. Use Lean only for a useful new permission-state claim with implementation correspondence. Any Lean command must use the existing serial guard:30 seconds,2048MiB RSS,250ms sampling, -j1 and -DElab.async=false, no limit increase. IDE MCP last reported hoimin not open; use Cargo and do not inspect unrelated projects.
-- [x] Perform three implementation and three test self-reviews. Report exact commands, logs, diagnosed failures, platform limits and decisions. Commit only owned files and write .superpowers/sdd/2026-09-11-issue-484-metrics-destinations/task-1-report.md. Stop for review; do not rerun a green full suite without a new concern.
+- [x] Perform three implementation and three test self-reviews. Report exact commands, logs, diagnosed failures, platform limits and decisions. Commit only owned files and write the implementation record below. Stop for review; do not rerun a green full suite without a new concern.
 
 ## Controller ruling on prospective identity
 
@@ -51,7 +51,7 @@ Tests:1 read original destructive RED and finalizer-fallback sensitivity evidenc
 
 Design and OKF refinement:1 updated the design to final directory caching, Linux int/FS scope and OS-specific SQLite sidecars;2 documented missing-parent/trailing-separator refinements and distinguished known collision from withheld output in all three concepts;3 refreshed all four source hashes and validated16 pages,311 source-footnote pairs,614 local links, reachability and161 source/index/display entries.
 
-PR:1 describe the concrete source overwrite and resulting prebaseline rejection/finalizer permission;2 report final tests separately from intermediate RED/GREEN, with native Windows/Linux locally unexecuted;3 link this issue and current docs, retain the substantive uncertainty ruling and output-omission/platform cost, and preserve OKF checklist scope. PR draft/private/tmp/hoimin-pr-484.md.
+PR:1 describe the concrete source overwrite and resulting prebaseline rejection/finalizer permission;2 report final tests separately from intermediate RED/GREEN, with native Windows/Linux locally unexecuted;3 link this issue and current docs, retain the substantive uncertainty ruling and output-omission/platform cost, and preserve OKF checklist scope.
 
 ## Persisted implementation report
 
@@ -59,7 +59,7 @@ PR:1 describe the concrete source overwrite and resulting prebaseline rejection/
 
 Latest completed revision: `76390dcf95f86e736aa9dfa5d51910bd33bb1064`. Follow-up final verification: 1636 passed / 0 failed / 13 ignored; fmt and Clippy clean. See terminal-directory-syntax follow-up below.
 
-Status: implementation and verification complete. Owned commit: `913101a4bfaafdccabac493d765423b52f5e704e` (`fix(metrics): protect input entries from metrics replacement`). Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-484`, branch `fix/issue-484-metrics-destinations`, base `4adf809`. No push, PR creation, subagents or cargo-mutants. The controller owns docs/superpowers and docs/development/knowledge; those changes remain outside this commit. The `.venv` symlink is untracked and excluded.
+Status: implementation and verification complete. Owned commit: `913101a4bfaafdccabac493d765423b52f5e704e` (`fix(metrics): protect input entries from metrics replacement`). Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-484`, branch `fix/issue-484-metrics-destinations`, base `4adf809`. No push, PR creation, subagents or cargo-mutants. The controller owns docs/development/work and docs/development/knowledge; those changes remain outside this commit. The `.venv` symlink is untracked and excluded.
 
 ## Result
 

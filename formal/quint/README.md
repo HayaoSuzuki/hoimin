@@ -3,7 +3,7 @@
 This follows the finite model and negative control in `pytest-allpair/formal/quint`.
 Quint describes TLA state machines; TLC enumerates their reachable finite states.
 Apalache 0.62.4 translates Quint to TLA+, while TLC performs the check. These
-checks complement the existing Lean and Creusot proofs.
+checks complement the Lean proofs and Rust replay tests.
 
 ## Run
 
@@ -1330,7 +1330,8 @@ uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 ### Release version writes
 
 `set-version` acquires a checkout lock before reading the two manifests and
-two lockfiles. It uses the parsed TOML to update seven version fields. Cargo
+two lockfiles. It updates six version fields in the parsed TOML, including the
+three workspace packages in `Cargo.lock`. Cargo
 uses `-dev.N` and Python uses `.devN` for development releases. All four
 files are staged on the checkout filesystem and checked byte-for-byte before
 installation. The updater replaces `Cargo.toml`, `pyproject.toml`,
@@ -4213,10 +4214,11 @@ negative control warns at the exact threshold.
 The [Lean model](../HoiminOracle/HoiminOracle/VerifyBudgetGate.lean)
 uses the budget projection for each first observation. For positive jobs
 and the production time units and maximum, `analysis_order` relates any
-result satisfying the translated Creusot contracts to the accepted inputs
-before analysis. A shortfall requires an observation followed by a warning
-acknowledgement. Otherwise only the observation is accepted. Rejected
-callbacks preserve the state, and no callback can restart a stopped gate.
+result satisfying the [projection equations](../HoiminOracle/HoiminOracle/TopBudgetRefinement.lean)
+to the accepted inputs before analysis. A shortfall requires an observation
+followed by a warning acknowledgement. Otherwise only the observation is
+accepted. Rejected callbacks preserve the state, and no callback can
+restart a stopped gate.
 These results allow arbitrary finite histories and nanosecond observations.
 They do not guarantee that a pending request eventually receives a reply.
 

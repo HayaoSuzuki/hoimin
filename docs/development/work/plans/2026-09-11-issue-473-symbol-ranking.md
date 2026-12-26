@@ -1,8 +1,8 @@
 # Issue 473 implementation plan
 
-Spec: ../specs/2026-09-11-issue-473-symbol-ranking-design.md
+[Design](../designs/2026-09-11-issue-473-symbol-ranking-design.md)
 
-Global constraints: independent worktree from origin/main, no merging; three self-reviews per stage. Controller owns docs/superpowers and docs/development/knowledge. Implementer owns ranking/plan Rust code/tests and README/docs/development current behavior. No cargo-mutants, no broad analyzer refactor, no historical audit rewriting.
+Global constraints: independent worktree from origin/main, no merging; three self-reviews per stage. Controller owns docs/development/work and docs/development/knowledge. Implementer owns ranking/plan Rust code/tests and README/docs/development current behavior. No cargo-mutants, no broad analyzer refactor, no historical audit rewriting.
 
 ## Plan self-review
 
@@ -18,15 +18,15 @@ Global constraints: independent worktree from origin/main, no merging; three sel
 
 ## Task 1: Align explicit-symbol ranking with descendant selection
 
-Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-473`, base4adf809. Own `crates/hoimin-cli/src/plan/ranking.rs`, ranking_tests.rs, relevant plan.rs header diagnostic, `crates/hoimin-cli/tests/plan.rs`, README.md and docs/development/guides/contributing.md. Controller owns spec/plan/OKF. No subagents.
+Use an independent checkout of `4adf809`. Own `crates/hoimin-cli/src/plan/ranking.rs`, ranking_tests.rs, relevant plan.rs header diagnostic, `crates/hoimin-cli/tests/plan.rs`, README.md and docs/development/guides/contributing.md. Controller owns spec/plan/OKF. No subagents.
 
-- [x] Read spec and /private/tmp/issue473-preflight-notes.md. Actual `PLAN_SCHEMA_VERSION` is3; old currentdocs2 are wrong, don'tchangeproduction to2. Capture semantic RED in ranking tests and public plan order before production edit.
+- [x] Read the linked design. Preserve `PLAN_SCHEMA_VERSION` 3 and correct the documentation that still says 2. Capture semantic RED in ranking tests and public plan order before production edit.
 - [x] Keep per-file HashSet indexing; match full candidate symbol and borrowed dot-boundary ancestors, no allocation per ancestor or full selector scan. Award one +250 reason once, preserve other reasons, path semantics and order.
 - [x] Advance RANKING_RULE_VERSION3→4; schema stays3. Existing header rejection gains regenerate guidance as needed. Current README/development text explains descendant bonus, exact boundary, schema3/ranking4 and old-plan regeneration. Preserve historical audit/spec descriptions.
 - [x] Unit matrix: exact, class/method, nestedfunction/nestedclass, BoxOther negative, duplicate parent+child, cross-file/missing symbol. Check literal scores and single reason/order, maintain existing index/selection regressions.
 - [x] Public two-file plan example --source . --symbolcalc:Box boolean_literal: calc:Box.check rank1score350, a:other score100. Actual CLI verify --top1 executes the planned class candidate (ID/path/symbol), baseline0, genuine boolean kill. Old ranking3 plan with unchanged schema3 rejected before baseline with regeneration guidance. Keep plan/sourcebytes stable.
-- [x] Focused ranking/plan tests and existing Lean candidate-ranking oracle; full `cargo test --workspace --all-features`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`. EveryCargo `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`; no other Cargo implementer. .venv symlinkCPython3.14.7 nevercommitted. No new Lean model for explicit_symbol resolver; report existingoracle's boolean-input boundary accurately.
-- [x] Three implementation and three test selfreviews with concrete checks/findings. Report exactcommands/rawlogs `/private/tmp/issue473-*.log`, totalpass/ignoredcounts and limitations. Commit only ownedfiles, no pushPR; report at suppliedscratchpath. No fullsuite repeats aftergreen withoutnewchange/failure.
+- [x] Focused ranking/plan tests and existing Lean candidate-ranking oracle; full `cargo test --workspace --all-features`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`; no other Cargo implementer. .venv symlinkCPython 3.14.7 nevercommitted. No new Lean model for explicit_symbol resolver; report existingoracle's boolean-input boundary accurately.
+- [x] Document three implementation reviews and three test reviews. Record the exact commands, results, passed and ignored test counts and limitations below. Commit only the files in scope. Stop before publishing, and repeat a passing suite only after a new change or failure.
 
 ## Implementation and verification record
 

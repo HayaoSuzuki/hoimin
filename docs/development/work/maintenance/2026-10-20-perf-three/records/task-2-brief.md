@@ -1,6 +1,6 @@
 ### Task 2: Share immutable manifest storage (#1007)
 
-**Files:** Modify `crates/hoimin-cli/src/workspace/manifest.rs`, `copy.rs`; focused lifecycle tests in existing workspace modules; add isolated metadata heap test binary(s) alongside `tests/workspace_heap.rs`; evidence under `docs/development/work/maintenance/2026-10-20-issue-1007/`.
+**Files:** Modify `crates/hoimin-cli/src/workspace/manifest.rs`, `copy.rs`; focused lifecycle tests in existing workspace modules; add isolated metadata heap test binary(s) alongside `tests/workspace_heap.rs`; evidence under `docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/`.
 
 **Interfaces:** Consumes current WorkspaceManifest value API. Produces same methods/structural equality and cheap Clone via private Arc<ManifestStorage{entries,directories,logical_bytes}>. Remove const only where required (`logical_bytes`, `WorkspacePlan::completed`). Plan/worker field types and transfer signatures remain unchanged. No state shared with Task1's selection index.
 
@@ -35,4 +35,4 @@
 - Write full report to this task's sibling `task-2-report.md` with exact HEAD/diff, five separate design/implementation/validation reviews each, RED/GREEN commands and outputs, measurements and limitations, any concerns. Return only status DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT, commits, one-line tests/concerns, report path (under15lines).
 
 - Read `issue-1007.json` and `manifest-design.md` from this SDD directory; discovery is design evidence only, not completed implementation/validation.
-- Raw artifacts: `/tmp/hoimin-perf-three-task2`; tracked reproducibility evidence: `docs/development/work/maintenance/2026-10-20-issue-1007/`. Representation is one private immutable Arc storage; retain plan/worker fields and all lifecycle authority. Two required const removals are intentional. Existing exact lifecycle test paths and caveats are in the design report; reuse these harnesses before writing larger fixtures.
+- Raw artifacts: `/tmp/hoimin-perf-three-task2`; tracked reproducibility evidence: `docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/`. Representation is one private immutable Arc storage; retain plan/worker fields and all lifecycle authority. Two required const removals are intentional. Existing exact lifecycle test paths and caveats are in the design report; reuse these harnesses before writing larger fixtures.

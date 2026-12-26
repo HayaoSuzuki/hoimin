@@ -64,10 +64,11 @@ The archive manifest records SHA-256 for each member.
 Review packages are reproducible from the recorded Git ranges and are omitted from the archive.
 Build outputs, the temporary base checkout, native executables and package caches are omitted.
 
-Historical reports name `.superpowers/sdd/research-mutations` paths.
-Archive members use paths relative to that directory.
-To repeat the recorded replay in the same worktree, restore the archive there, retain the exact old manifests and source, and run the archived replay script with the indicated interpreter after building the CLI.
-The manifests contain original absolute paths; moving the worktree requires a separately identified relocation experiment rather than claiming byte-identical replay.
+The [archive](records/evidence.zip) includes the replay script and its inputs.
+The [manifest](records/evidence-manifest.json) gives a SHA-256 digest for each
+member. Extract the archive into a separate directory to inspect the inputs.
+The recorded manifests contain absolute paths from the original checkout.
+A replay in a different directory changes those paths.
 
 The original user checkout and the managed implementation worktree are preserved.
 The implementation is committed locally; this task does not push, merge, or close issues.

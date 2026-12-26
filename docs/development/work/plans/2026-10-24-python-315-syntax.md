@@ -5,7 +5,7 @@
 **Goal:** Analyze Python 3.15 syntax using Ruff 0.17.2 while preserving Python 3.14 compatibility.
 **Architecture:** Update the vendored parser from upstream, align AST dependencies at the same immutable upstream source revision, retain hoimin safety patches and adapt hoimin visitors. Treat lazy import bindings conservatively.
 **Tech Stack:** Rust 1.99, CPython 3.14.9 and 3.15.1, uv, Cargo, Ruff.
-**Spec:** ../specs/2026-10-24-python-315-syntax-design.md
+[Design](../designs/2026-10-24-python-315-syntax-design.md)
 
 The dependency-source follow-up is recorded in [the registry migration plan](2026-10-24-python-315-registry.md). Only the patched parser remains vendored; the completed steps below record the initial syntax implementation.
 

@@ -65,8 +65,8 @@ handle has closed.
 - Work only in an isolated worktree on branch `feat/disk-safe-mutation`, tracking
   `origin/feat/disk-safe-mutation`. `origin/main` is the PR base/comparison ref, not this
   branch's upstream; do not change the upstream to `origin/main`.
-- Before each task, require a clean tracked worktree and record the exact HEAD. Preserve
-  ignored evidence under `.superpowers/sdd/2026-08-27-disk-safe-mutation-execution/`.
+- Before each task, require a clean tracked worktree and record the exact HEAD. Keep
+  the candidate revision in the same shell until the remote check completes.
 - Use `apply_patch` for source and documentation edits. Do not delete repository
   `target/`, Cargo caches, user output, or any path not created by the current task.
 - Use `superpowers:test-driven-development` for every behavior change,
@@ -2203,8 +2203,7 @@ gate.
 - Modify: `tests/test_focused_mutation_reporting.py`
 - Modify: `tools/focused_mutation.py`
 - Modify: `tools/focused_mutation_support/disk.py`
-- Create ignored evidence under:
-  `.superpowers/sdd/2026-08-27-disk-safe-mutation-execution/`
+- Record the tested revision and the command outcomes in the task report.
 
 **Interfaces:**
 
@@ -2238,8 +2237,8 @@ git fetch origin
 git rebase origin/main
 test -z "$(git status --porcelain=v1 --untracked-files=all)"
 git diff --check origin/main...HEAD
-mkdir -p .superpowers/sdd/2026-08-27-disk-safe-mutation-execution
-git rev-parse HEAD > .superpowers/sdd/2026-08-27-disk-safe-mutation-execution/candidate-sha.txt
+CANDIDATE_SHA="$(git rev-parse HEAD)"
+export CANDIDATE_SHA
 ```
 
 Resolve only expected documentation/config fixture overlaps while preserving both sides'
@@ -2253,7 +2252,7 @@ and after every Cargo, Lean, Python-test, contract, and wheel command:
 
 ```bash
 set -e
-candidate_sha="$(cat .superpowers/sdd/2026-08-27-disk-safe-mutation-execution/candidate-sha.txt)"
+candidate_sha="${CANDIDATE_SHA:?Capture the candidate revision before testing}"
 test "$(git rev-parse HEAD)" = "$candidate_sha"
 test -z "$(git status --porcelain=v1 --untracked-files=all)"
 check_disk() { python3 -c 'import os, pathlib, shutil, sys, tempfile; roots=[pathlib.Path("."), pathlib.Path(tempfile.gettempdir()), pathlib.Path(os.environ.get("CARGO_HOME", pathlib.Path.home()/".cargo")), pathlib.Path(os.environ.get("UV_CACHE_DIR", pathlib.Path.home()/".cache/uv"))]; existing=[]; [(lambda p: existing.append(p))(next(x for x in [p,*p.parents] if x.exists())) for p in roots]; seen=set(); free=[]
@@ -2354,8 +2353,7 @@ following only if the user explicitly selects the push/PR option:
 ```bash
 git push -u origin feat/disk-safe-mutation
 gh pr create --base main --head feat/disk-safe-mutation \
-  --title "Prevent mutation runs from exhausting disk" \
-  --body-file /tmp/hoimin-disk-safe-pr-body.md
+  --title "Prevent mutation runs from exhausting disk"
 ```
 
 The PR body links the approved design, states defaults/limits, enumerates native evidence,
@@ -2366,7 +2364,7 @@ GitHub Actions every 10 seconds:
 
 ```bash
 set -e
-candidate_sha="$(cat .superpowers/sdd/2026-08-27-disk-safe-mutation-execution/candidate-sha.txt)"
+candidate_sha="${CANDIDATE_SHA:?Capture the candidate revision before testing}"
 remote_sha="$(gh pr view --json headRefOid --jq .headRefOid)"
 test "$remote_sha" = "$candidate_sha"
 gh pr checks --watch --interval 60

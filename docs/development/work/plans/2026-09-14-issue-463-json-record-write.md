@@ -1,6 +1,6 @@
 # Issue 463 implementation plan and evidence
 
-Spec: ../specs/2026-09-14-issue-463-json-record-write-design.md
+[Design](../designs/2026-09-14-issue-463-json-record-write-design.md)
 
 ## Plan
 

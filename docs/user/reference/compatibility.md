@@ -97,7 +97,7 @@ selector families. Candidate counts and capped prefixes can change; explicit
 selections remain explicit. Create a new plan to inspect the new defaults.
 No saved schema, ranking rule version, dependency or Python support change is
 included. See [applicability](../guides/usage.md#loop-continuation-comparison-delegation-and-exception-causes)
-and the [seven-issue evaluation](../../development/work/reports/issues-1125-1131/README.md).
+and the [seven-issue evaluation](../../development/work/reports/behavioral-mutation-evaluation/README.md).
 
 ## Slice-bound and division defaults (Issues 1121 and 1124)
 
@@ -841,11 +841,16 @@ does not recover past reports. Canonical output shapes are unchanged.
 
 ## Choosing the release floor
 
-The manifests contain a minimum version, not the next exact patch number.
+The current release floor is `0.17.0`. Budget calculation and timeout checks
+now live in `hoimin-core`. This change leaves the CLI defaults, saved formats
+and session fingerprints unchanged. Existing plans and sessions need no
+regeneration for this update.
+
 [Release automation](../../development/releases/index.md#github-releases) chooses the higher of that
 floor and the next patch after the highest stable tag, with the existing history
-and atomic reservation checks. Changing the floor must keep `Cargo.toml`,
-`pyproject.toml`, `Cargo.lock`, `uv.lock` and `fuzz/Cargo.lock` consistent.
+and atomic reservation checks. A floor change must keep `Cargo.toml`,
+`pyproject.toml`, `Cargo.lock`, `uv.lock`, `fuzz/Cargo.lock` and
+`formal/quint/connect/Cargo.lock` consistent.
 
 Keep the current floor unless a release decision explicitly selects a new
 series. Changes to CLI arguments, defaults, exit codes, schemas, saved inputs or
@@ -870,8 +875,8 @@ operators automatically. Selector families and the full operator catalog retain
 their separate meanings.
 
 This internal source migration adds no compatibility adapter and requires no
-independent version-floor increase. The combined release floor is 0.13.0 for
-the baseline restoration change above. CLI defaults, saved formats, fingerprints
+independent version-floor increase. The baseline restoration change above raised
+the floor to 0.13.0 at the time. CLI defaults, saved formats, fingerprints
 and candidate identities are unchanged by this API cleanup.
 Existing valid plans need no regeneration for this change.
 
@@ -942,7 +947,7 @@ The operator and changes above are examples, not claims about a shipped release.
 ## Before merging a release-affecting PR
 
 1. Classify the interfaces and default behavior affected by the final diff.
-2. Check the version floor and all five manifests/lockfiles if it changes.
+2. Check the version floor and the [manifests and lockfiles](#choosing-the-release-floor) if it changes.
 3. Describe current usage and link the updated usage/schema documentation.
 4. Run checks for the changed contract; reuse existing tests rather than adding
    wording checks or a separate documentation E2E suite.

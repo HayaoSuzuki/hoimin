@@ -12,24 +12,24 @@ sources:
   sha256: 58b33d337cf9fb63b8b65719f98b32c5c50623a59f1744a808cf349e6caa75f3
 - id: python-requirements
   resource: ../../../pyproject.toml
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
   working_tree: clean
-  sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
+  sha256: 3718f46effc6ec86cc79c96fd7a59be99ab50738369958de42546527302cda8e
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: f77d23d4abdaaf6bb60eacf2d8192544aad6c244
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 1c38fe451c4cbf3b5454fcd90e80e3266f63b136aa7d3add50cca4296db7d5aa
+  sha256: d41db4879289a5ea68ce2bcb431329c5b62dc7716a83341e8f92ece5c3abd888
 - id: policy
   resource: ../dependencies/policy.md
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 72acc78974e6e0ac8e973cf48c4961d987f0b6501e65d0a10a2ddcb09e5fcebc
+  sha256: 27ce7c7cf99108c96b673c95cb45c5e3b9ad9b01d38eb9c32aec0d6531317d4d
 - id: config
   resource: ../../../deny.toml
-  revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
-  working_tree: modified
-  sha256: 2760ce59a174f361a9f407ec887e38265fb7bc3a1d265b43402fea3a916689b5
+  revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
+  working_tree: clean
+  sha256: 91ae7d4bd05eb224ab7df7880a82862172c48d666101f1354e67646f79fb929e
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
   revision: bb7a738f812e362387a6253b960d80b1797f91fa
@@ -37,9 +37,9 @@ sources:
   sha256: 01a0570da10f6738567bb902d7c7b65615c2d960712af296c38e27c16594c94b
 - id: development
   resource: ../guides/contributing.md
-  revision: bb7a738f812e362387a6253b960d80b1797f91fa
+  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
-  sha256: 15e483f6532eb5e14be1c6079398ba8aef66456dae4514b31b6a101a9a6518f4
+  sha256: 37b39a82f291040bb3f2d7a31430467cb5efb946e22b42af39aacedafa9db72a
 ---
 
 # Check scope
@@ -50,8 +50,8 @@ This includes normal, build, development, and other-OS dependencies; it does not
 # Allowances and exceptions
 
 Reject unapproved licenses and unknown registry/git sources.
-Limit ELv2 to `hoimin-budget-math`, `hoimin-core`, `hoimin-python` and
-`hoimin-cli` versions `>=0.16.0, <0.17.0`,
+Limit ELv2 to `hoimin-core`, `hoimin-python` and
+`hoimin-cli` versions `>=0.17.0, <0.18.0`,
 plus the `hoimin-fuzz` 0.0.0 harness. NCSA remains limited to libfuzzer-sys 0.4.13.
 Review local paths through repository diffs; passing automated checks does not establish safety or fulfillment of license obligations.[^policy][^config]
 
@@ -87,8 +87,8 @@ for updating all groups.[^python-requirements][^development]
 
 General Rust 0.x dependencies use explicit `<1` upper bounds to permit minor
 updates. The vendored Ruff parser and its exactly pinned companion crates share
-an upstream release to preserve AST type identity. `creusot-std` is pinned to
-the proof toolchain. The [dependency update procedure](../dependencies/policy.md#dependency-updates) covers
+an upstream release to preserve AST type identity. The
+[dependency update procedure](../dependencies/policy.md#dependency-updates) covers
 both Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
@@ -107,23 +107,13 @@ The vendored parser, its companion crates and release SBOMs share a Ruff
 version. Check the main, fuzz and Quint Connect lockfiles together when
 updating Ruff.[^policy]
 
-The December 21 inventory records 183 main-workspace packages and 99 fuzz packages
-from locked, all-feature metadata. The updates to `cc` and `toml_edit` leave
-both build-script lists unchanged. The Ruff refresh updates the version of
-`ruff_unicode_names2` to 0.0.25 in both inventories.[^inventory]
+The December 26 inventory records 179 main-workspace packages and 83 fuzz
+packages from locked, all-feature metadata. The main workspace has 38 packages
+with build scripts and the fuzz workspace has 21. The fuzz workspace no
+longer pulls in the build scripts for `wasm-bindgen` and
+`wasm-bindgen-shared`.[^inventory]
 
 [^update-rules]: [Renovate rules](../../../renovate.json).
 [^python-requirements]: [Python package and development requirements](../../../pyproject.toml).
 [^inventory]: [Build script inventory](../dependencies/build-scripts.md).
 [^development]: [Development guide](../guides/contributing.md).
-
-
-# Verification-only dependencies
-
-`creusot-std` and `creusot-std-proc` have exact 0.16.0 LGPL-2.1-or-later
-exceptions. Normal target builds exclude their cfg-gated macros and libraries;
-unfiltered lock audits include them. Upgrades require review of upstream source,
-macro output, generated proof artifacts and notices. The
-[licensing record](../../user/about/licensing.md#creusot-verification-dependencies) distinguishes
-these facts from redistribution compliance. See the
-[proof contract](creusot-budget-proofs.md).[^policy][^config]

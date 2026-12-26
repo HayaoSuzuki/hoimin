@@ -10,7 +10,7 @@ HEAD `623dd808612dbc34775e16814845eec0bc52dff9`, 2026-09-11. Read-only audit of 
 
 ## Outcome
 
-One new, producer-generated discrepancy confirmed: best-effort runs claim `run.resource_control.mode=hard`, with empty `mechanism`, and reused determinate mutants change from persisted `best_effort` to synthetic `hard`. Full issue-ready draft: `/tmp/hoimin-exhaustive-issue-resource-metadata.md`. Real natural incomplete-run/resume script: `/tmp/hoimin-report-resume-probe.py`. No database or report manipulation is needed.
+One new, producer-generated discrepancy confirmed: best-effort runs claim `run.resource_control.mode=hard`, with empty `mechanism`, and reused determinate mutants change from persisted `best_effort` to synthetic `hard`. The [resource reporting design for #487](../../designs/2026-09-11-issue-487-resource-report-policy-design.md) describes the incomplete run and resume case. No database or report manipulation is needed.
 
 Existing #460 and #483 cover progress's acceptance of inconsistent outcome data. Further probes show the same reader validation omission includes the newer output-close-timeout fields; fold this into #460 rather than file one issue per field. No evidence found that the actual producer emits these forged status/output-state combinations.
 

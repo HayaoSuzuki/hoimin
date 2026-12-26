@@ -38,7 +38,7 @@
 
 ## 性能監査の入力
 
-[操作数テスト](../../../../crates/hoimin-cli/src/analyzer/rust/loop_transfer_tests.rs)に、監査と同じforループ深さ18／19／20と、import・int注釈数512／1,024／2,048を追加した。6入力は元の測定スクリプトが作るsourceと一致する。演算子選択・未選択の計12条件で候補、診断、truncationと訪問回数・clone回数・コピー要素数を検査する。
+[操作数テスト](../../../../crates/hoimin-python/src/analyzer/rust/loop_transfer_tests.rs)に、監査と同じforループ深さ18／19／20と、import・int注釈数512／1,024／2,048を追加した。6入力は元の測定スクリプトが作るsourceと一致する。演算子選択・未選択の計12条件で候補、診断、truncationと訪問回数・clone回数・コピー要素数を検査する。
 
 [台帳](../../performance/shapes.json)の `audit-promoted-546` と `audit-promoted-547` はactiveで、exact指定した各1テストの実行成功を確認した。旧監査の36回の時間・RSS測定は履歴として保持し、CIの時間閾値にはしない。既存の候補生成対照と旧再走査を有効にする感度テストも保持した。
 

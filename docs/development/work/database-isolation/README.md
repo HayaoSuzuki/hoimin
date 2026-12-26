@@ -853,9 +853,13 @@ child receipts and verifies one destroy per handle across two shutdowns.
 Three schedules use `register_run`. Publication and release can occur in
 the same poll, so these schedules observe their combined effect. The
 fourth uses `Pool::run` and the activity guard inside a test-owned task
-with barriers before claim and after publication. The eight cases passed
-20 repeated runs. These private interleavings do not imply that the CLI
-scheduler submits conflicting tests for a worker.
+with barriers before claim and after publication. A cancellation at the
+start gate can leave the resource supervisor's guard live while a blocking
+thread destroys it. At the publication barrier the fixture keeps the task
+guards in place and waits for that extra guard to drop before comparing
+the count with the trace. The eight cases passed 20 repeated runs. These
+private interleavings do not imply that the CLI scheduler submits
+conflicting tests for a worker.
 
 ### Which request supplies destroy
 

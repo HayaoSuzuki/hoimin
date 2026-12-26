@@ -1,8 +1,8 @@
 import HoiminOracle.TopBudgetProjectionProofs
 
-namespace HoiminOracle.TopBudgetProjection.Creusot
+namespace HoiminOracle.TopBudgetProjection.Specification
 
--- Natural-number views of the production contracts in hoimin-budget-math.
+-- Specify projection fields directly in nanoseconds over natural numbers.
 -- Positive jobs keep the numerator nonnegative and the divisor nonzero.
 -- Neither the numerator nor the product uses machine arithmetic.
 def durationMaxNanos : Nat := (2^64 - 1) * 1000000000 + 999999999
@@ -15,36 +15,18 @@ def timeout (i : Input) : Nat :=
   | .auto => autoTimeoutNanos i.baseline
   | .fixed value => value
 
--- The audit checks the text of each translated clause against the same
--- manifest used by the production proof. The translation itself is reviewed.
-structure Clause where
-  source : String
-  holds : Input → Projection → Prop
-
-def projection : List Clause := [
-  ⟨"ensures(result.selected == selected)", fun i r => r.selected = i.selected⟩,
-  ⟨"ensures(result.jobs@ == jobs@)", fun i r => r.jobs = i.jobs⟩,
-  ⟨"ensures(result.planned_total_timeout@ == planned_total_timeout@)",
-    fun i r => r.plannedTotalTimeout = i.plannedTotalTimeout⟩,
-  ⟨"ensures(result.baseline@ == baseline@)", fun i r => r.baseline = i.baseline⟩,
-  ⟨"ensures(result.remaining@ == remaining@)", fun i r => r.remaining = i.remaining⟩,
-  ⟨"ensures(result.waves@ == (selected@ + jobs@ - 1) / jobs@)",
-    fun i r => r.waves = (i.selected + i.jobs - 1) / i.jobs⟩,
-  ⟨"ensures(match mutant_timeout { MutantTimeout::Auto => " ++
-    "result.effective_mutant_timeout@ == auto_timeout_nanos(baseline@), " ++
-    "MutantTimeout::Fixed(value) => result.effective_mutant_timeout@ == value@, })",
-    fun i r => r.effectiveMutantTimeout = timeout i⟩,
-  ⟨"ensures(result.projected_capacity@ == " ++
-    "(result.effective_mutant_timeout@ * result.waves@).min(duration_max_nanos()))",
-    fun _ r => r.projectedCapacity = min (r.effectiveMutantTimeout * r.waves) durationMaxNanos⟩
-]
-
-def shortfall : Clause :=
-  ⟨"ensures(result == (self.projected_capacity@ > self.remaining@))",
-    fun _ r => r.shortfall = decide (r.projectedCapacity > r.remaining)⟩
-
+-- Keep the closed-form calculation independent of the oracle's implementation
+-- of rounding and saturation. Rust tests compare these fields on the corpus.
 def Satisfies (i : Input) (r : Projection) : Prop :=
-  projection.foldr (fun c rest => c.holds i r ∧ rest) (shortfall.holds i r)
+  r.selected = i.selected ∧
+  r.jobs = i.jobs ∧
+  r.plannedTotalTimeout = i.plannedTotalTimeout ∧
+  r.baseline = i.baseline ∧
+  r.remaining = i.remaining ∧
+  r.waves = (i.selected + i.jobs - 1) / i.jobs ∧
+  r.effectiveMutantTimeout = timeout i ∧
+  r.projectedCapacity = min (r.effectiveMutantTimeout * r.waves) durationMaxNanos ∧
+  r.shortfall = decide (r.projectedCapacity > r.remaining)
 
 theorem ceiling_eq_waves (n j : Nat) (positive : 0 < j) :
     (n + j - 1) / j = waves n j := by
@@ -75,8 +57,7 @@ theorem satisfies_iff (i : Input) (r : Projection) (positive : 0 < i.jobs)
     (maximum : i.durationMax = durationMax) (units : i.ticksPerSecond = ticksPerSecond) :
     Satisfies i r ↔ r = project i := by
   have cap : durationMaxNanos = i.durationMax := by rw [maximum]; decide
-  simp only [Satisfies, projection, List.foldr_cons, List.foldr_nil, shortfall,
-    ceiling_eq_waves _ _ positive, timeout_eq i maximum units, cap]
+  simp only [Satisfies, ceiling_eq_waves _ _ positive, timeout_eq i maximum units, cap]
   constructor
   · cases r
     dsimp only
@@ -85,4 +66,4 @@ theorem satisfies_iff (i : Input) (r : Projection) (positive : 0 < i.jobs)
   · rintro rfl
     simp [project, saturatingMul, Nat.min_comm]
 
-end HoiminOracle.TopBudgetProjection.Creusot
+end HoiminOracle.TopBudgetProjection.Specification

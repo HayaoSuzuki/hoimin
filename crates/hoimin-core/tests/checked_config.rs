@@ -3,8 +3,8 @@ use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use hoimin_core::{
-    CommandArg, ConfigError, DiscoveryConfig, EnvironmentSnapshot, OutputConfig, RawRunConfig,
-    RunConfig, RunConfigData,
+    CommandArg, ConfigError, DiscoveryConfig, EnvironmentSnapshot, NonZeroDuration, OutputConfig,
+    RawRunConfig, RunConfig, RunConfigData,
 };
 
 fn accepted_config() -> RunConfig {
@@ -88,7 +88,7 @@ rejected_plan_conversion_cases! {
     plan_conversion_rejects_escaping_root: |plan| plan.import_roots = vec!["../escape".into()]
         => ConfigError::InvalidImportRoot { path: "../escape".into() };
     plan_conversion_rejects_discovery_timeout: |plan| {
-        plan.discovery.analyzer_timeout = hoimin_budget_math::NonZeroDuration::new(
+        plan.discovery.analyzer_timeout = NonZeroDuration::new(
             hoimin_core::MAX_TIMEOUT + Duration::from_nanos(1),
         ).unwrap();
     } => ConfigError::InvalidLimit("analyzer_timeout");

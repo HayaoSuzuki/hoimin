@@ -33,7 +33,7 @@
 
 ### Task 1: Index analyzer line selection (#1006)
 
-**Files:** Create `crates/hoimin-python/src/analyzer/rust/selection.rs` and focused test module(s); modify private call sites in `crates/hoimin-python/src/analyzer/rust.rs`; add public selection coverage in appropriate CLI tests; add bounded evidence under `docs/development/work/maintenance/2026-10-20-issue-1006/` and performance registry if suitable.
+**Files:** Create `crates/hoimin-python/src/analyzer/rust/selection.rs` and focused test module(s); modify private call sites in `crates/hoimin-python/src/analyzer/rust.rs`; add public selection coverage in appropriate CLI tests; add bounded evidence under `docs/development/work/maintenance/2026-10-20-analyzer-selection-index/` and performance registry if suitable.
 
 **Interfaces:** Consumes unchanged public AnalyzeRequest and LineRange. Produces private CandidateSelection::new(request, cancelled) -> Result<Self, AnalysisCancelled>, includes(line:u32,symbol:Option<&str>)->bool, is_unrestricted()->bool. It borrows request metadata and owns the prepared interval Vec; public analyzers stay unchanged. No dependency on later tasks. Source position LineIndex stays distinct.
 
@@ -47,7 +47,7 @@
 
 ### Task 2: Share immutable manifest storage (#1007)
 
-**Files:** Modify `crates/hoimin-cli/src/workspace/manifest.rs`, `copy.rs`; focused lifecycle tests in existing workspace modules; add isolated metadata heap test binary(s) alongside `tests/workspace_heap.rs`; evidence under `docs/development/work/maintenance/2026-10-20-issue-1007/`.
+**Files:** Modify `crates/hoimin-cli/src/workspace/manifest.rs`, `copy.rs`; focused lifecycle tests in existing workspace modules; add isolated metadata heap test binary(s) alongside `tests/workspace_heap.rs`; evidence under `docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/`.
 
 **Interfaces:** Consumes current WorkspaceManifest value API. Produces same methods/structural equality and cheap Clone via private Arc<ManifestStorage{entries,directories,logical_bytes}>. Remove const only where required (`logical_bytes`, `WorkspacePlan::completed`). Plan/worker field types and transfer signatures remain unchanged. No state shared with Task1's selection index.
 
@@ -61,7 +61,7 @@
 
 ### Task 3: Defer candidate validation location indexes (#1008)
 
-**Files:** Modify `crates/hoimin-core/src/candidate.rs`; add focused core tests and CLI heap/pipeline tests (`source_encoding_heap.rs` plus isolated Unicode flow test); adjust only necessary private analyzer location method plumbing; evidence under `docs/development/work/maintenance/2026-10-20-issue-1008/`.
+**Files:** Modify `crates/hoimin-core/src/candidate.rs`; add focused core tests and CLI heap/pipeline tests (`source_encoding_heap.rs` plus isolated Unicode flow test); adjust only necessary private analyzer location method plumbing; evidence under `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/`.
 
 **Interfaces:** Consumes existing immutable CandidateValidationContext and strict validator. Produces private OnceLock<Result<CandidateSourceIndex,CandidateValidationError>> with eager raw/decoded size checks, existing public constructor/validator signatures and unchanged Send/Sync. No public separate source/index argument. Task1's private CandidateSelection remains independent and unchanged.
 

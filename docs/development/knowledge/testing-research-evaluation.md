@@ -5,12 +5,12 @@ description: Seven scoped evaluations, adopted test-design guidance, and remaini
 status: draft
 sources:
 - id: pbt-state-fault
-  resource: ../work/reports/issue-1176-1178-1180/README.md
+  resource: ../work/reports/property-stateful-and-resilience-testing/README.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 2e333bc0886195d2aea1f0d5cf62dce711a3d4a355e31ebbcae6f909a10697d5
 - id: relations-contracts
-  resource: ../work/reports/issue-1177-1179-1182-1186/README.md
+  resource: ../work/reports/metamorphic-combinatorial-and-contract-testing/README.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
   working_tree: clean
   sha256: 131c48c9cb3cf5128e52b838f62d8cf60099ae68eda92c46094e0187798633ea
@@ -48,8 +48,8 @@ candidate results and failure diagnostics are retained in the reports:
 
 | Evaluation record | Research commit | Population and scope |
 | --- | --- | --- |
-| [Property, history and fault testing](../work/reports/issue-1176-1178-1180/README.md) | `1e23185e` | 27 distinct candidates, 66 executions, 12 comparisons; three controlled subjects and a real retry-function projection [^pbt-state-fault] |
-| [Relations, combinations, contracts and amplification](../work/reports/issue-1177-1179-1182-1186/README.md) | `10f06abe` | 19 distinct candidates, 140 executions, 25 comparisons; copies of three real code regions in hoimin's Python tooling [^relations-contracts] |
+| [Property, history and fault testing](../work/reports/property-stateful-and-resilience-testing/README.md) | `1e23185e` | 27 distinct candidates, 66 executions, 12 comparisons; three controlled subjects and a real retry-function projection [^pbt-state-fault] |
+| [Relations, combinations, contracts and amplification](../work/reports/metamorphic-combinatorial-and-contract-testing/README.md) | `10f06abe` | 19 distinct candidates, 140 executions, 25 comparisons; copies of three real code regions in hoimin's Python tooling [^relations-contracts] |
 
 The first record has 646 subject cases and 453 evidence/boundary checks (1,099 in
 total), 12 separate upstream propagation cases, and 21 failure replays.
@@ -159,7 +159,7 @@ amplification and developer adoption. No human acceptance rate, review-time savi
 or cross-project productivity result was measured here. Keep those questions open
 when deciding whether dedicated product features would repay their complexity.
 
-[^pbt-state-fault]: [Property, history and fault evaluation report](../work/reports/issue-1176-1178-1180/README.md).
-[^relations-contracts]: [Relations, combinations, contracts and amplification report](../work/reports/issue-1177-1179-1182-1186/README.md).
+[^pbt-state-fault]: [Property, history and fault evaluation report](../work/reports/property-stateful-and-resilience-testing/README.md).
+[^relations-contracts]: [Relations, combinations, contracts and amplification report](../work/reports/metamorphic-combinatorial-and-contract-testing/README.md).
 [^improvement-skill]: [Mutation improvement skill](../../../skills/hoimin-mutation-improvement/SKILL.md).
 [^test-design]: [Test-design guide](../../../skills/hoimin-mutation-improvement/test-design.md).

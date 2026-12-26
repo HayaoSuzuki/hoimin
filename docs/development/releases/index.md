@@ -75,11 +75,15 @@ artifacts and failure gates.
 
 The workspace version in `Cargo.toml` is the minimum version for the next
 release. CI chooses the higher of that minimum and the highest stable tag's
-next patch version. When raising the minimum, keep `Cargo.toml`,
-`pyproject.toml`, `Cargo.lock` and `uv.lock` consistent. Also update the
-`hoimin-core` and `hoimin-python` entries in `fuzz/Cargo.lock` so the separate
-fuzz workspace remains consistent. Update the three shipping repository-package
-license exception ranges in `deny.toml` when crossing a minor-version boundary.
+next patch version. To raise the minimum in the repository, run
+`python -m tools.release set-version VERSION` to update `Cargo.toml`,
+`pyproject.toml`, `Cargo.lock` and `uv.lock`. Update the local package versions
+in `fuzz/Cargo.lock` and `formal/quint/connect/Cargo.lock` as well. Check both
+workspaces with `cargo metadata --locked --format-version 1 --manifest-path`
+and the corresponding `Cargo.toml` path. Regenerate the CLI reference with
+`cargo run --locked -p hoimin-cli --example generate_cli_reference`.
+When crossing a minor-version boundary, update the three shipping packages'
+license exception ranges in `deny.toml`.
 CI embeds the reserved version into root `Cargo.toml`, `pyproject.toml`, root
 `Cargo.lock` and `uv.lock` in its build checkout, without committing version
 changes back to `main`.
@@ -455,11 +459,8 @@ the build configuration. See the [design](../work/designs/2026-10-10-issue-741-s
 and [verification record](../work/reports/2026-10-10-issue-741-sbom.md)
 for the tested scope and native-platform limitations.
 
-
-The shipping internal crates now include `hoimin-budget-math` alongside core,
-Python analysis and CLI. Source distributions include its actual annotated Rust
-sources and manifest; normal builds require no Creusot installation. Shipping
-SBOM validation requires one matching-version component for each internal
-library. Verification-only registry dependencies remain visible in unfiltered
-Cargo lock audits; consult [licensing](../../user/about/licensing.md#creusot-verification-dependencies)
-when distributing proof tools, generated artifacts or custom cfg builds.
+The release tool stamps `hoimin-cli`, `hoimin-core` and `hoimin-python` with the
+workspace version in `Cargo.lock`. The shipping SBOM uses `hoimin-cli` as its
+root and requires one matching-version component for each internal library.
+The source distribution includes the `hoimin-core` manifest, its timeout types
+and its budget projection implementation.

@@ -1,6 +1,6 @@
 ### Task 3: Defer candidate validation location indexes (#1008)
 
-**Files:** Modify `crates/hoimin-core/src/candidate.rs`; add focused core tests and CLI heap/pipeline tests (`source_encoding_heap.rs` plus isolated Unicode flow test); adjust only necessary private analyzer location method plumbing; evidence under `docs/development/work/maintenance/2026-10-20-issue-1008/`.
+**Files:** Modify `crates/hoimin-core/src/candidate.rs`; add focused core tests and CLI heap/pipeline tests (`source_encoding_heap.rs` plus isolated Unicode flow test); adjust only necessary private analyzer location method plumbing; evidence under `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/`.
 
 **Interfaces:** Consumes existing immutable CandidateValidationContext and strict validator. Produces private OnceLock<Result<CandidateSourceIndex,CandidateValidationError>> with eager raw/decoded size checks, existing public constructor/validator signatures and unchanged Send/Sync. No public separate source/index argument. Task1's private CandidateSelection remains independent and unchanged.
 
@@ -35,4 +35,4 @@
 - Write full report to this task's sibling `task-3-report.md` with exact HEAD/diff, five separate design/implementation/validation reviews each, RED/GREEN commands and outputs, measurements and limitations, any concerns. Return only status DONE/DONE_WITH_CONCERNS/BLOCKED/NEEDS_CONTEXT, commits, one-line tests/concerns, report path (under15lines).
 
 - Read `issue-1008.json` and `source-index-design.md` from this SDD directory; discovery is design evidence only, not completed implementation/validation.
-- Raw artifacts: `/tmp/hoimin-perf-three-task3`; tracked evidence: `docs/development/work/maintenance/2026-10-20-issue-1008/`. Preserve Task1 CandidateSelection independently of LineIndex. OnceLock caches the existing fallible location-index construction; raw and decoded bounds remain eager. Force real validation in the pre-existing Latin1 heap gate. Two sequential UTF8 builds are an explicit limitation, not a failure; actual peak/build counts, small controls and actual CLI pipeline evidence remain mandatory.
+- Raw artifacts: `/tmp/hoimin-perf-three-task3`; tracked evidence: `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/`. Preserve Task1 CandidateSelection independently of LineIndex. OnceLock caches the existing fallible location-index construction; raw and decoded bounds remain eager. Force real validation in the pre-existing Latin1 heap gate. Two sequential UTF8 builds are an explicit limitation, not a failure; actual peak/build counts, small controls and actual CLI pipeline evidence remain mandatory.

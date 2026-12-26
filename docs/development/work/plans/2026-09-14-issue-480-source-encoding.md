@@ -5,7 +5,7 @@
 **Goal:** Analyze UTF-8, ASCII and Latin-1 Python while keeping candidate and worker byte identities exact.
 **Architecture:** Shared core decoding/mapping/encoding; source-aware validation; analyzer span conversion; worker codec writeback.
 **Tech Stack:** Rust, Ruff, existing Tokio and CPython test fixtures. No new production dependency.
-**Spec:** ../specs/2026-09-14-issue-480-source-encoding-design.md
+[Design](../designs/2026-09-14-issue-480-source-encoding-design.md)
 
 ## Constraints
 

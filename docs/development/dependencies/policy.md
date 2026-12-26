@@ -51,10 +51,6 @@ SBOMs. Refresh `Cargo.lock`, `fuzz/Cargo.lock` and
 `formal/quint/connect/Cargo.lock` together. Run `pytest tests/test_sbom_graph_oracle.py`
 to check that all three resolve the Ruff version recorded in release SBOMs.
 
-`creusot-std` stays pinned to the verifier
-in `formal/creusot/toolchain.json`; update the proof environment and artifacts
-together when changing that version.
-
 The version ranges do not widen the license exceptions below. A new resolved
 version of `libfuzzer-sys` still requires the corresponding source
 review and scoped exception update.
@@ -68,7 +64,7 @@ than another project's policy. crates.io is the only allowed registry; there
 are no git-source exceptions. Local paths are reviewed in repository diffs;
 the source check does not prove their origin or safety.
 
-The repository's Elastic-2.0 license is allowed only for `hoimin-budget-math`, `hoimin-core`,
+The repository's Elastic-2.0 license is allowed only for `hoimin-core`,
 `hoimin-python` and `hoimin-cli` in the 0.16 series and the private `hoimin-fuzz` 0.0.0 harness. The
 harness declares the license that already governs repository code. This does
 not allow unrelated ELv2 dependencies. `libfuzzer-sys` 0.4.13 has a scoped NCSA
@@ -104,12 +100,3 @@ review procedure; SBOM records remain separate release evidence.
 The optional Rust `contracts` feature uses repository macros and adds no
 third-party contract dependency or MPL-2.0 exception. The October 12 adoption
 review and preserved notice describe the removed dependency.
-
-`creusot-std` and `creusot-std-proc` 0.16.0 have exact-version
-LGPL-2.1-or-later exceptions for verification. `cfg(creusot)` selects them;
-ordinary all-features builds exclude them, while unfiltered dependency audits
-include them. Neither package has a custom build script; the latter executes
-as a proc macro during verification. Review its generated artifacts separately
-from the shipping dependency graph. [Licensing](../../user/about/licensing.md#creusot-verification-dependencies)
-records the upstream license, preserved notice, distribution boundary and
-upgrade conditions. The global allow-list is unchanged.

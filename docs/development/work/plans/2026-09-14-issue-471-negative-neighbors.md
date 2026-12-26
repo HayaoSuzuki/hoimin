@@ -5,7 +5,7 @@
 **Goal:** Generate correct negative index/slice neighbors and detect a tail off-by-one through verify.
 **Architecture:** Retain existing collector/span/suppression logic; extend decimal extraction and bounded arithmetic only.
 **Tech stack:** Rust, Ruff AST, CPython 3.14, public CLI integration tests.
-**Spec:** ../specs/2026-09-14-issue-471-negative-neighbors-design.md
+[Design](../designs/2026-09-14-issue-471-negative-neighbors-design.md)
 
 ## Global constraints
 

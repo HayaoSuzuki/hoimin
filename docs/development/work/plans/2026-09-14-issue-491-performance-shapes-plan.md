@@ -5,7 +5,7 @@
 **Goal:** Make performance dimensions and executable evidence traceable and reproducible.
 **Architecture:** Versioned registry, exact-test gate, bounded subprocess release measurements using existing resource guard.
 **Tech Stack:** Python 3.14 standard library, Rust tests, existing Lean corpus.
-**Spec:** ../specs/2026-09-14-issue-491-performance-shapes-design.md
+[Design](../designs/2026-09-14-issue-491-performance-shapes-design.md)
 
 ## Global Constraints
 

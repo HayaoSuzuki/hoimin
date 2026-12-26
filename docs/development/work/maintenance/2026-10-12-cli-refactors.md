@@ -88,6 +88,6 @@ Consulted the same compatibility and knowledge workflow sources as #826 and the 
 
 ## Resource and documentation checks
 
-Builds used two jobs and tests used two threads. A resource check during verification reported about 4.4 GiB of free physical memory. After all Rust checks finished, `cargo clean` removed 3,682 files (1.3 GiB) from the checked task-owned `.superpowers/runtime-improvements/target` path. The C: drive then had 182,464,925,696 bytes free (about 170 GiB). The ordinary workspace target was not cleaned.
+Builds used two jobs and tests used two threads. A resource check during verification reported about 4.4 GiB of free physical memory. After all Rust checks finished, `cargo clean` removed 3,682 files (1.3 GiB) from the task-specific Cargo build directory. The C: drive then had 182,464,925,696 bytes free (about 170 GiB). The ordinary workspace target was not cleaned.
 
 The strict site build checks the changed maintainer guide and its link to this repository-only record. The record remains outside the publication allowlist. Historical audit results and ignored tests do not contribute to the execution claims here.

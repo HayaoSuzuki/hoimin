@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 import pytest
-from sbom_fixtures import COMMIT, attach_sboms
+from sbom_fixtures import COMMIT, attach_sboms, raw_bom
 from test_release import release_assets
 
 from tools import release, sbom
@@ -21,7 +21,10 @@ from hypothesis import given, settings  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 
-@given(st.permutations(range(5)), st.permutations(range(6)))
+@given(
+    st.permutations(range(len(raw_bom()["components"]))),
+    st.permutations(range(len(raw_bom()["dependencies"]))),
+)
 @settings(max_examples=100, deadline=None)
 def test_graph_order_does_not_change_validation(
     components: list[int],
@@ -69,7 +72,26 @@ def locations(
     return result
 
 
-def structural_mutations(original: dict[str, Any]) -> Iterator[object]:
+def expected_mutation_result(
+    location: tuple[str | int, ...],
+    before: object,
+    replacement: object,
+    *,
+    deleted: bool,
+) -> bool:
+    match location:
+        case "dependencies", _, "dependsOn", _:
+            # Either edge to core can go. The other still reaches it.
+            return deleted and before == "hoimin-core"
+        case "components", _, "name":
+            # The external library's name can be any string. Its version,
+            # Cargo purl and graph reference stay intact.
+            return not deleted and before == "stacker" and isinstance(replacement, str)
+        case _:
+            return False
+
+
+def structural_mutations(original: dict[str, Any]) -> Iterator[tuple[object, bool]]:
     paths = locations(original)
     rng = random.Random(741)  # noqa: S311 -- Reproducible fuzzing, not cryptography.
     replacements = [None, False, 0, "", "wrong", [], {}, [None], {"name": "x"}]
@@ -77,17 +99,23 @@ def structural_mutations(original: dict[str, Any]) -> Iterator[object]:
         data = copy.deepcopy(original)
         location = rng.choice(paths)
         replacement = rng.choice(replacements)
+        expected = False
         if not location:
             data = replacement
         else:
             parent: Any = data
             for key in location[:-1]:
                 parent = parent[key]
-            if rng.randrange(2):
-                del parent[location[-1]]
+            key = location[-1]
+            deleted = bool(rng.randrange(2))
+            expected = expected_mutation_result(
+                location, parent[key], replacement, deleted=deleted
+            )
+            if deleted:
+                del parent[key]
             else:
-                parent[location[-1]] = replacement
-        yield data
+                parent[key] = replacement
+        yield data, expected
 
 
 def accepts_sbom(path: Path, asset: Path) -> bool:
@@ -98,14 +126,10 @@ def accepts_sbom(path: Path, asset: Path) -> bool:
     return True
 
 
-# Accepted optional-field mutations in the original seed-741 regression corpus.
-ACCEPTED_SEEDED_MUTATIONS = frozenset(
-    {184, 188, 331, 334, 376, 468, 482, 519, 574, 786, 813}
-)
-
-
 @pytest.fixture(scope="module")
-def seeded_mutations(tmp_path_factory: pytest.TempPathFactory) -> list[object]:
+def seeded_mutations(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> list[tuple[object, bool]]:
     directory = tmp_path_factory.mktemp("sbom-structural-corpus")
     assets = release_assets(directory)
     path = attach_sboms(assets)[0]
@@ -117,12 +141,12 @@ def seeded_mutations(tmp_path_factory: pytest.TempPathFactory) -> list[object]:
     "mutation_index", range(1000), ids=lambda index: f"seed-741-mutation-{index}"
 )
 def test_seeded_structural_mutation(
-    tmp_path: Path, seeded_mutations: list[object], mutation_index: int
+    tmp_path: Path, seeded_mutations: list[tuple[object, bool]], mutation_index: int
 ) -> None:
     assets = release_assets(tmp_path)
     path = attach_sboms(assets)[0]
-    path.write_text(json.dumps(seeded_mutations[mutation_index]))
-    expected = mutation_index in ACCEPTED_SEEDED_MUTATIONS
+    mutation, expected = seeded_mutations[mutation_index]
+    path.write_text(json.dumps(mutation))
 
     accepted = accepts_sbom(path, assets[0])
 

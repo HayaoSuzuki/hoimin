@@ -91,7 +91,7 @@ private def fileName : File → String
 
 private def editName : Edit → String
   | .workspace => "workspace" | .project => "project" | .cli => "cli"
-  | .budgetMath => "budget_math" | .core => "core" | .python => "python" | .lockProject => "lock_project"
+  | .core => "core" | .python => "python" | .lockProject => "lock_project"
 
 private def requestName : Request → String
   | .stable => "1.2.3" | .dev => "1.2.3-dev.7" | .invalid => "invalid"
@@ -248,7 +248,7 @@ private def textTemplate : File → List Formatted.Line
   | .cargoLock =>
     [unbound "version = 4", unbound "[[package]]", unbound "name = 'external'",
       unbound "version = '0.16.0'"] ++ cargoPackage "hoimin-cli" .cli ++
-    cargoPackage "hoimin-budget-math" .budgetMath ++ cargoPackage "hoimin-core" .core ++
+    cargoPackage "hoimin-core" .core ++
     cargoPackage "hoimin-python" .python
   | .pythonLock => [
     unbound "version = 1", unbound "[[package]]", unbound "name = 'external'",
@@ -300,7 +300,7 @@ private def corpus : String :=
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("ignore_cached_reread_fault", fun attempt => stamp { attempt with readOverride := fun edit =>
-    if edit == .budgetMath || edit == .core || edit == .python then none else attempt.readOverride edit }),
+    if edit == .core || edit == .python then none else attempt.readOverride edit }),
   ("rollback_persisted_prefix", fun attempt =>
     let actual := stamp attempt
     if actual.issue.isSome then { actual with disk := attempt.disk } else actual),

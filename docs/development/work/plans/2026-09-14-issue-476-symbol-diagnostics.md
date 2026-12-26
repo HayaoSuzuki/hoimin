@@ -5,7 +5,7 @@
 **Goal:** Reject missing explicit definitions before baseline across run, plan and verify.
 **Architecture:** Parse symbol-selected files during shared target resolution before Git intersection; collect exact AST qualnames independently of mutation eligibility.
 **Tech Stack:** Rust, Ruff AST, Tokio, existing integration fixtures.
-**Spec:** ../specs/2026-09-14-issue-476-symbol-diagnostics-design.md
+[Design](../designs/2026-09-14-issue-476-symbol-diagnostics-design.md)
 
 ## Global Constraints
 

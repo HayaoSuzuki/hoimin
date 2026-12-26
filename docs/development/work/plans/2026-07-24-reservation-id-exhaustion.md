@@ -417,9 +417,7 @@ git commit -m "fix: propagate reservation ID exhaustion"
 - Modify only if a survivor exposes missing coverage:
   `crates/hoimin-core/src/budget.rs`
   `crates/hoimin-core/tests/budget.rs`
-- Create ignored reports:
-  `.superpowers/sdd/issue-26-task-3-report.md`
-  `.superpowers/sdd/issue-26-pr-body.md`
+- Include the focused test results and any remaining limitations in the PR description.
 
 **Interfaces:**
 - Consumes: Tasks 1 and 2 completed behavior.
@@ -521,7 +519,7 @@ the relevant mutation and verification commands.
 
 - [ ] **Step 7: Prepare and create the dedicated PR**
 
-Write `.superpowers/sdd/issue-26-pr-body.md`:
+Use this draft for the pull request description and fill in the observed results.
 
 ```markdown
 ## Summary
@@ -549,8 +547,7 @@ git push -u origin fix/issue-26-reservation-id-exhaustion
 gh pr create \
   --base main \
   --head fix/issue-26-reservation-id-exhaustion \
-  --title "fix: reject exhausted reservation identifiers" \
-  --body-file .superpowers/sdd/issue-26-pr-body.md
+  --title "fix: reject exhausted reservation identifiers"
 ```
 
 - [ ] **Step 8: Let code-change CI complete**

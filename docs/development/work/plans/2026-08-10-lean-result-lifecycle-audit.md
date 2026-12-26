@@ -530,8 +530,7 @@ critical and important audit-artifact defects before publishing.
 
 ```bash
 git push -u origin audit/lean-result-lifecycle
-gh pr create --title "test: audit result lifecycle consistency with Lean" \
-  --body-file /private/tmp/hoimin-lean-result-lifecycle-pr.md
+gh pr create --title "test: audit result lifecycle consistency with Lean"
 ```
 
 The PR body summarizes the claim, finite boundary, theorem scope, adapter

@@ -5,7 +5,7 @@ description: Bounded evidence and the first-order comparator for composite mutat
 status: draft
 sources:
 - id: assessment
-  resource: ../work/reports/issue-763-764/README.md
+  resource: ../work/reports/second-order-mutation-assessment/README.md
   revision: 3c3a7d6
   working_tree: modified
   sha256: da0624a1c113ab60bc5622a0e4a5d45ebcaa0c86330f4954c9255b3acb353a85
@@ -37,4 +37,4 @@ reasonable first-order comparison and its incremental benefit justifies those
 maintenance and execution costs. The dedicated #762 kill-matrix proposal remains
 outside this work.[^assessment]
 
-[^assessment]: [Second-order assessment](../work/reports/issue-763-764/README.md), literature, experiment limits, comparator, timings and retained evidence.
+[^assessment]: [Second-order assessment](../work/reports/second-order-mutation-assessment/README.md), literature, experiment limits, comparator, timings and retained evidence.

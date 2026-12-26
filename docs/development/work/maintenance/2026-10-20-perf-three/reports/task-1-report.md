@@ -55,7 +55,7 @@ The index adds exactly8*R requested bytes and one allocation for nonempty raw R.
 - `crates/hoimin-python/src/analyzer/rust/selection_tests.rs`:34 focused unit cases/property/operation/cancellation tests.
 - `crates/hoimin-cli/tests/analyzer_line_selection.rs`:3 public CLI tests with bounded20s child commands.
 - `docs/development/performance/shapes.json`:4 deterministic operations gates, no timing gate.
-- `docs/development/work/maintenance/2026-10-20-issue-1006/`: bounded raw/summary measurements, probe/build/measurement/resource-wrapper sources and verification/source/tool/rlib hash receipt.
+- `docs/development/work/maintenance/2026-10-20-analyzer-selection-index/`: bounded raw/summary measurements, probe/build/measurement/resource-wrapper sources and verification/source/tool/rlib hash receipt.
 - Detailed logs in `/tmp/hoimin-perf-three-task1`; all build/test/commit environment uses required bounded Cargo settings, Python environment on PATH. No simultaneous benchmarks/builds.
 
 Final commit/hook result to be appended after normal hooks complete.

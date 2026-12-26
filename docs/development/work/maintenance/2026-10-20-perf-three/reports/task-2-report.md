@@ -41,7 +41,7 @@ All commands use the exact bounded environment from the brief: CARGO_BUILD_JOBS=
 
 Matched public-API probes were built with the same rustc `-O -C lto=thin -C embed-bitcode=yes`, linking all dependencies from either the untouched original release or current release directory. Current library build: `cargo build --locked -p hoimin-cli --release --lib`; `release.log`. Exact before/after rustc invocations are retained in `build-before.log` and `build-after.log`, reproduced by tracked build_probe.py. The current production code was unchanged after release build; subsequent edits strengthened test assertions and added the pending test's metadata check. No baseline release files were written or cleaned.
 
-Measurement command: `python3 -u docs/development/work/maintenance/2026-10-20-issue-1007/measure.py /tmp/hoimin-perf-three-task2/probe-before /tmp/hoimin-perf-three-task2/probe-after docs/development/work/maintenance/2026-10-20-issue-1007/measurement.json`; `measurements.log`, exit0. Exactly144 independent process samples:1000/4000 files ×0/64 bytes ×clone/actual-worker modes ×1/4/16 owners ×3 alternating pairs ×2 revisions. Total368.76s. Maximum fixture4000 source files/40 directories,16 workers,64 bytes/file; sequential cleanup between invocations. No expanded repeats or extra RSS runs.
+Measurement command: `python3 -u docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/measure.py /tmp/hoimin-perf-three-task2/probe-before /tmp/hoimin-perf-three-task2/probe-after docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/measurement.json`; `measurements.log`, exit0. Exactly144 independent process samples:1000/4000 files ×0/64 bytes ×clone/actual-worker modes ×1/4/16 owners ×3 alternating pairs ×2 revisions. Total368.76s. Maximum fixture4000 source files/40 directories,16 workers,64 bytes/file; sequential cleanup between invocations. No expanded repeats or extra RSS runs.
 
 Retained requested bytes were identical across both payload sizes and all three samples:
 
@@ -78,7 +78,7 @@ Changed files:
 - `crates/hoimin-cli/src/workspace/mod.rs`:6 test-only lines checking retained pending manifest size/hash in existing depth/cleanup harness.
 - `crates/hoimin-cli/tests/workspace_manifest_heap.rs`, `workspace_worker_metadata_heap.rs`: isolated real retained-heap regressions.
 - `docs/development/performance/shapes.json`: two active retained_heap gates.
-- `docs/development/work/maintenance/2026-10-20-issue-1007/{README.md,probe.rs,build_probe.py,measure.py,receipt.py,measurement.json,verification.json}`: reproducible public probes and fresh observations/provenance.
+- `docs/development/work/maintenance/2026-10-20-shared-workspace-manifest/{README.md,probe.rs,build_probe.py,measure.py,receipt.py,measurement.json,verification.json}`: reproducible public probes and fresh observations/provenance.
 
 Normal `git commit` hooks were enabled and passed on first attempt: workspace fmt, vendored parser fmt, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, and vendored parser locked/lib/no-deps clippy. Bounded exact environment applied through run.py; no bypass flags. Log `/tmp/hoimin-perf-three-task2/commit-hooks.log`, SHA256 `78a92df293557b2dccadccaa4d6c9f06113bad9c818b1a1a0ff4574079d6ad88`. Initial default sandbox index write required ordinary escalation for git metadata; escalation succeeded with no approval-review rejection. No push, CI, integration sweep or cleanup performed.
 

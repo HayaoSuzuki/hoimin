@@ -2,7 +2,7 @@
 // Writes begin only after the complete plan has passed the match checks.
 module ReleaseVersionWrite {
   type File = CargoManifest | PythonManifest | CargoLock | PythonLock
-  type Edit = Workspace | Project | Cli | BudgetMath | Core | Python | LockProject
+  type Edit = Workspace | Project | Cli | Core | Python | LockProject
   type Request = Stable | Dev | Invalid
   type Version = Old | StableVersion | CargoDev | PythonDev | NoVersion
   type Content = { version: Version, crlf: bool, tail: bool, fragment: bool }
@@ -19,7 +19,7 @@ module ReleaseVersionWrite {
 
   var s: State
   pure val files = [CargoManifest, PythonManifest, CargoLock, PythonLock]
-  pure val edits = [Workspace, Project, Cli, BudgetMath, Core, Python, LockProject]
+  pure val edits = [Workspace, Project, Cli, Core, Python, LockProject]
   pure val allFiles = files.indices().map(i => files.nth(i))
   pure val standard: Inputs = { request: Stable, crlf: false, wrongEdit: Set(), badRead: Set(),
     changedRead: Set(), failedFile: CargoLock, transfer: Saved }

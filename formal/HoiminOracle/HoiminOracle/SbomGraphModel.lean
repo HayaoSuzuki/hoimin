@@ -183,7 +183,7 @@ inductive Outcome
   | badVendor | accepted
   deriving DecidableEq, Repr
 
-def members := ["hoimin-budget-math", "hoimin-core", "hoimin-python"]
+def members := ["hoimin-core", "hoimin-python"]
 
 def sameRefs (left right : List String) : Bool := left.all right.contains && right.all left.contains
 

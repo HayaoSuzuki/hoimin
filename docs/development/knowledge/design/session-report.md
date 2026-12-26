@@ -156,7 +156,7 @@ sources:
   working_tree: untracked
   sha256: 1a4183d460853dc06a835d518042a69b23e076ff05486dfd91ed1bff34a5959b
 - id: issues-1054-evidence
-  resource: ../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md
+  resource: ../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md
   revision: f55f42c66b21861ae5302c057b4b600ec5d765c1
   working_tree: untracked
   sha256: be5e14dd130bf7616f3847d7837e37cda43cb1464fd50128cbc774e361e233f3
@@ -451,12 +451,12 @@ sources:
   resource: ../../work/plans/2026-10-14-issue-887.md
 
 - id: issue-895-design
-  resource: ../../work/reports/issue-895/design.md
+  resource: ../../work/reports/typed-mutation-outcomes/design.md
   revision: 62cee6bbd684d13dd69a67bd3a627901103f8624
   working_tree: clean
   sha256: 283d6d959f953906bb88271e7146d18ecc9a39a7ca12813f13552247a30f544d
 - id: issue-895-review
-  resource: ../../work/reports/issue-895/review.md
+  resource: ../../work/reports/typed-mutation-outcomes/review.md
   revision: 48d7f94968289be7a8469fd06f42d0702fc9ffba
   working_tree: modified
   sha256: e40737eaa4b50c6cfaa94d52f2859040c7f69c1813bb011f12f6493fbf1fb946
@@ -488,7 +488,7 @@ sources:
   sha256: 3db98744cba6c95b2828d98298038c52242135a2607f2855c58d100205243fb4
 
 - id: issue-973-evidence
-  resource: ../../work/maintenance/2026-10-18-issues-971-979/task-4-report.md
+  resource: ../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-4-report.md
   working_tree: untracked
   sha256: 7734e75cb40e9041460b3c816ebf2b8f5b56d72f4a63e8db5ee8f7d0cf74236f
 - id: issue-985-admission
@@ -866,8 +866,8 @@ Recheck execution classification, reuse and stopped-drain semantics, strict JSON
 payloads, transaction replacement and diagnostic preservation, schema fixtures,
 and both report/progress oracle projections when changing this boundary.
 
-[^issue-895-design]: [Typed mutation outcome design](../../work/reports/issue-895/design.md).
-[^issue-895-review]: [Issue 895 review and verification ledger](../../work/reports/issue-895/review.md).
+[^issue-895-design]: [Typed mutation outcome design](../../work/reports/typed-mutation-outcomes/design.md).
+[^issue-895-review]: [Issue 895 review and verification ledger](../../work/reports/typed-mutation-outcomes/review.md).
 
 [^issue-895-outcome]: [MutationOutcome and result domain](../../../../crates/hoimin-core/src/resume.rs).
 [^issue-895-session-schema]: [Current session schema](../../../../crates/hoimin-cli/src/session/schema.rs).
@@ -995,7 +995,7 @@ all use the preflight fingerprint. Enabled sessions without it still fail with
 does not begin a session. No compatibility constructor remains.[^issue-973-evidence]
 
 [^issue-979-compatibility]: [Current format and fingerprint migration](../../../user/reference/compatibility.md).
-[^issue-973-evidence]: [Fingerprint-flow characterization and constructor removal](../../work/maintenance/2026-10-18-issues-971-979/task-4-report.md).
+[^issue-973-evidence]: [Fingerprint-flow characterization and constructor removal](../../work/maintenance/2026-10-18-cli-ownership-and-resource-limits/task-4-report.md).
 
 # Regular-file report inputs (Issue #985)
 
@@ -1099,7 +1099,7 @@ compatibility path.[^issue-1027-reader]
 Regression matrices cover valid, unknown-field and duplicate-key inputs across
 event variants and nested objects in JSON and JSONL. Producer output and golden
 fixtures remain accepted; invalid progress/review inputs return exit 2. The
-[report review record](../../work/maintenance/2026-10-20-issues-1026-1034/report.md)
+[report review record](../../work/maintenance/2026-10-20-git-report-and-runtime-boundaries/report.md)
 records the executed scopes. These tests establish the closure boundary, not
 general equivalence between every JSON Schema constraint and Rust validation.
 Recheck new event variants and nested wire objects at both the schema and typed
@@ -1231,7 +1231,7 @@ semantics. Review's bounded-input policy and persistence remain unchanged.
 Current implementation and bounded verification evidence: see the change record.
 [^issues-1054-evidence]
 
-[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-issues-1054-1055-1056/README.md).
+[^issues-1054-evidence]: [Implementation and validation record](../../work/maintenance/2026-10-21-git-capture-and-streaming-inputs/README.md).
 
 # Optional duplicate confirmation and review decoding (Issues #1061 and #1062)
 
@@ -1284,7 +1284,7 @@ scope is recorded separately.[^issue-1071-tests]
 [^issue-1071-store]: [Private review-store initialization and publication](../../../../crates/hoimin-cli/src/review/store.rs).
 [^issue-1071-tests]: [Review-store failure and concurrent-initialization regressions](../../../../crates/hoimin-cli/src/review/store_tests.rs).
 
-See [Issues #1070–#1071 evidence](../../work/maintenance/2026-10-22-issues-1070-1071/README.md)
+See [Issues #1070–#1071 evidence](../../work/maintenance/2026-10-22-manifest-reads-and-review-publication/README.md)
 for current verification, rather than extending earlier formal-model results to
 filesystem publication.
 
@@ -1311,7 +1311,7 @@ lookup・保存・finish は確立した session にだけ実行する。既存�
 [^issue-1073-schema]: [Session admission and initialization](../../../../crates/hoimin-cli/src/session/schema.rs).
 [^issue-1075-identity]: [Single run-identity owner](../../../../crates/hoimin-core/src/machine.rs).
 
-動作検証と保証の範囲は [実装記録](../../work/maintenance/2026-10-22-issues-1073-1074-1075/README.md)
+動作検証と保証の範囲は [実装記録](../../work/maintenance/2026-10-22-session-admission-and-run-identity/README.md)
 を参照する。過去の Lean モデルの結果を、新しい DB 識別処理の証明として扱わない。
 
 [^issue-1073-correspondence]: [Schema oracle correspondence modes](../../../../formal/HoiminOracle/HoiminOracle/SchemaMigrationCases.lean).
@@ -1358,7 +1358,7 @@ and single-link empty/current databases keep the existing admission behavior.
 This protects pre-existing aliases, including a session path sharing an empty
 project source. It is not synchronization against concurrent path replacement or
 link creation. No schema version, legacy reader or migration is introduced.
-See the [implementation evidence](../../work/maintenance/2026-10-22-issues-1085-1086-1087/README.md)
+See the [implementation evidence](../../work/maintenance/2026-10-22-session-hardlinks-and-borrowed-data/README.md)
 for public CLI and closed-database regression coverage.
 
 [^issue-1085-admission]: [Session admission before SQLite access](../../../../crates/hoimin-cli/src/session/schema.rs).
@@ -1379,7 +1379,7 @@ matching, stable identity, permission and write ordering retain their checks.
 Source bytes and runtime-contract evidence retain ownership independently of
 the descriptor view.[^issue-1089-mutation]
 
-See the [implementation evidence](../../work/maintenance/2026-10-22-issue-1089/README.md)
+See the [implementation evidence](../../work/maintenance/2026-10-22-borrowed-descriptor-validation/README.md)
 for measured representative validation/comparison windows and limits.
 
 [^issue-1089-plan]: [crates/hoimin-cli/src/plan.rs](../../../../crates/hoimin-cli/src/plan.rs).
@@ -1401,7 +1401,7 @@ No unlink/repair/journal-mode conversion, schema migration, public setting,
 dependency or project-wide inode index is introduced. Single-link sessions and
 actual incomplete-run resume remain supported. The checks do not synchronize
 with concurrent pathname replacement or link creation. See the
-[implementation evidence](../../work/maintenance/2026-10-23-issue-1094/README.md) for the
+[implementation evidence](../../work/maintenance/2026-10-23-session-companion-hardlinks/README.md) for the
 RED/GREEN matrices, normal controls and platform verification scope.
 
 [^issue-1094-admission]: [Pre-connection companion and native unit checks](../../../../crates/hoimin-cli/src/session/schema.rs).

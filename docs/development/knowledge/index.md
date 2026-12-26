@@ -9,7 +9,7 @@ historical evidence. Begin with the guide for your task, then follow its linked
 contract and original sources. See the [scope and evidence guide](overview.md)
 before interpreting a historical result as a current guarantee.
 
-- [Production budget arithmetic proofs](creusot-budget-proofs.md) — same production bodies, proof maintenance and evidence boundaries.
+- [Budget projection and warning order](budget-projection.md) — timeout calculations, model proofs and Rust replay coverage.
 
 - [Inheritance mutation research 1123](mutation-research-1123.md) — restricted override deletion and delegation movement, overlap and evidence limits.
 - [Behavioral mutation research 1125–1131](mutation-research-1125-1131.md) — seven restricted defaults, reconsidered methods and execution evidence.
@@ -130,7 +130,7 @@ not a claim that every current host or commit passed the same checks:
 
 Read the conclusion and limitations before reviving a deferred feature:
 
-- [Mutation-based fault localization](../work/issue-1188-localization/README.md) - Historical Python failures, coverage comparison, bounded mutation evidence, and remaining adoption questions for #1188.
+- [Mutation-based fault localization](../work/mutation-based-fault-localization/README.md) - Historical Python failures, coverage comparison, bounded mutation evidence, and remaining adoption questions for #1188.
 - [Runtime performance and maintenance](../work/performance/2026-10-12-runtime-improvements.md) - Measured decisions for #813–#815 and artifact-reader/release-policy ownership for #816–#817.
 - [Second-order mutation adoption](second-order-mutation.md) - Bounded research, first-order comparison and the decision to defer composite infrastructure.
 - [Constrained mutation search and differential test generation](mutation-search.md) - Measurements on fixed functions, adopted scope, guided search and CrossHair limits.

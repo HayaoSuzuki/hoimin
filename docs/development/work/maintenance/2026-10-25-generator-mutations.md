@@ -70,7 +70,6 @@ Full locked workspace suite passed: **3797 passed, 32 ignored,0failed**, across1
 4. Primary main checkout retains its original .gitignore SHA256 unchanged.
 5. Parent PRs1110/1111 have completed CI without failures; new PR will target1111's
    iterator-stop-insert branch. Cleanup is limited to this worktree's owned output.
-Local detailed logs are retained under `.superpowers/generator-mutations/`.
 
 
 PR: https://github.com/HayaoSuzuki/hoimin/pull/1112 (base iterator-stop-insert).

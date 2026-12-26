@@ -2,7 +2,7 @@
 
 Read original task-3-brief.md and task-3-report.md for existing task requirements and history. Fix base952ab52780b181ae8de316e4b1f45988b5d0d1b0. Read exact review task-3-review.md. The full open finding follows verbatim.
 
-**I1. Small-ASCII no-burden acceptance cannot yet be marked satisfied.** `docs/development/work/maintenance/2026-10-20-issue-1008/README.md:21`, `verification.json:29`, `small_controls.py:7`.
+**I1. Small-ASCII no-burden acceptance cannot yet be marked satisfied.** `docs/development/work/maintenance/2026-10-20-lazy-candidate-location-index/README.md:21`, `verification.json:29`, `small_controls.py:7`.
 
 The original three-pair ordinary small-plan medians are 5.244→8.726 ms and remain preserved. The one bounded 12-pair confirmation has aggregate medians 5.510→5.850 ms; reconstructing matched pairs gives an after-minus-before median of **+0.2365205 ms**, mean +0.245913 ms, with **8 positive and 4 negative** differences and range −0.634333…+1.049833 ms. These observations must not be called no regression. Conversely, twelve noisy observations and a cumulative original→Tasks1/2/3 comparison do not establish that #1008 causes a slowdown; treating 8/12 as decisive would overstate the evidence. The more local small API pipeline is nearly flat (aggregate 0.298958→0.299271 ms; paired median +0.003125 ms; six increases/six decreases), which helps isolate the affected flow but cannot discharge the ordinary CLI condition.
 

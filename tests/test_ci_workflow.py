@@ -1696,7 +1696,6 @@ def test_rust_jobs_install_only_their_classified_toolchain() -> None:
         workflow_jobs(decoded)
     ) == REPOSITORY_RUST_JOBS | COMPATIBILITY_RUST_JOBS | LEAN_JOBS | {
         "changes",
-        "creusot",
         "workflow-lint",
         "quint",
         "result",
@@ -2001,7 +2000,6 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     expected_remaining.extend(
         ["lake", "exe", "generate_top_budget_projection", "--", flag, path]
         for flag, path in (
-            ("--check-creusot", "../creusot/obligations.json"),
             ("--check-quint", "../quint/traces"),
             ("--check-overlap", "corpus/budget-overlap.jsonl"),
         )

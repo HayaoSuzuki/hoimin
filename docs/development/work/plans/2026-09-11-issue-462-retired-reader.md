@@ -1,6 +1,6 @@
 # Issue 462 disposition plan and execution
 
-Spec: ../specs/2026-09-11-issue-462-retired-reader-design.md
+[Design](../designs/2026-09-11-issue-462-retired-reader-design.md)
 
 ## Plan and execution
 

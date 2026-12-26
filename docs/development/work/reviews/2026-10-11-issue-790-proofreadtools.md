@@ -49,7 +49,7 @@ timeout時に次のarmへ進む経路と、採用した縮小結果を最終照�
 
 全体suiteはnox不足、次にOpenBLASのメモリ確保失敗を診断した。
 sample lockのnoxを追加し、1GiB上限を維持したままnative threadを各1へ制限した最終確認は5,053成功・PDF依存による6 skip・slow53除外だった。
-最終候補のhash、具体入力、新テストのfingerprint、元成功・変異assertion失敗、清掃完了は[機械可読の証拠](../reports/issue-790/evidence.json)へ保存した。
+最終候補のhash、具体入力、新テストのfingerprint、元成功・変異assertion失敗、清掃完了は[機械可読の証拠](../reports/proofreadtools-mutation-search/evidence.json)へ保存した。
 独立レビュアーは最終の文書・証拠・知識カタログも照合し、未解決の要対応指摘なしと判断した。
 
 ## PR #791のCI修正
