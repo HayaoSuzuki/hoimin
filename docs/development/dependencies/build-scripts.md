@@ -41,14 +41,20 @@ and license notices are unchanged.
 Removing `humantime` reduces the main graph by one package. Neither
 workspace gains or loses a build script.
 
+Selecting only UUID v4 support removes the `wasm-bindgen` and
+`wasm-bindgen-shared` build scripts from the main workspace. Disabling
+the unused `proptest` bit-set strategies also removes the `borsh` build
+script. The fuzz harness still uses `blake3` and `thiserror` through the
+workspace crates, so removing its direct declarations leaves its inventory
+unchanged.
+
 ## main workspace
 
-Graph packages: 178. Normal, build and dev dependencies included.
+Graph packages: 162. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
 | blake3 | 1.8.9 |
-| borsh | 1.9.0 |
 | camino | 1.2.6 |
 | cap-fs-ext | 4.0.3 |
 | cap-primitives | 4.0.3 |
@@ -80,8 +86,6 @@ Graph packages: 178. Normal, build and dev dependencies included.
 | stacker | 0.1.25 |
 | thiserror | 2.0.22 |
 | valuable | 0.1.1 |
-| wasm-bindgen | 0.2.130 |
-| wasm-bindgen-shared | 0.2.130 |
 | zmij | 1.0.23 |
 | zstd-safe | 8.5.0 |
 | zstd-sys | 2.2.1+zstd.1.6.0 |

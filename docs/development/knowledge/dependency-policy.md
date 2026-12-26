@@ -17,9 +17,9 @@ sources:
   sha256: 8a5e554608622ce9d27524fb7a078b11fca18450b89cd3b891fa5e992ad2348b
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
-  working_tree: clean
-  sha256: 6bb99a1b436ecd0c30c627094143e3b9afd7944eb73c92b0db0f66eee3c04c5f
+  revision: a2fb1931f59c08d1a400e1a7cc01108cc522225d
+  working_tree: modified
+  sha256: 9666e3463fe28902474cd0ac13d5e076fb80ad46fb0ccc007764d6e45984216e
 - id: policy
   resource: ../dependencies/policy.md
   revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
@@ -113,11 +113,11 @@ adapters stay disabled so that the verification lockfile excludes
 `serde_with` and `chrono`. Recheck both paths when updating `itf` or
 `quint-connect`.[^policy]
 
-The December 26 inventory records 178 main-workspace packages and 83 fuzz
-packages from locked, all-feature metadata. The main workspace has 38 packages
-with build scripts and the fuzz workspace has 21. The fuzz workspace no
-longer pulls in the build scripts for `wasm-bindgen` and
-`wasm-bindgen-shared`.[^inventory]
+The December 26 inventory records 162 main-workspace packages and 83 fuzz
+packages from locked, all-feature metadata. The main workspace has 35 packages
+with build scripts and the fuzz workspace has 21. Limiting the features of
+`uuid` and `proptest` removes the `wasm-bindgen`, `wasm-bindgen-shared`
+and `borsh` build scripts from the main workspace.[^inventory]
 
 [^update-rules]: [Renovate rules](../../../renovate.json).
 [^python-requirements]: [Python package and development requirements](../../../pyproject.toml).
