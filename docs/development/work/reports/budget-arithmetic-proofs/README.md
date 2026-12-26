@@ -20,9 +20,10 @@ python3 evidence/final-publication/validate-bookkeeping.py
 ```
 
 [SHA256SUMS](SHA256SUMS) covers the files as published here, including the
-[original checksums](SHA256SUMS.original). Those earlier hashes identify the
-copies before the links and the bookkeeping verifier changed. The compressed
-logs are unchanged. Paths in them describe the original execution environment.
+[original checksums](SHA256SUMS.original) and the [upstream license notice](creusot-LGPL-2.1-or-later.txt).
+The earlier hashes identify the copies before the links and the bookkeeping
+verifier changed. The compressed logs are unchanged. Paths in them describe
+the original execution environment.
 
 The [proof guide at adoption](https://github.com/HayaoSuzuki/hoimin/blob/1e6200d71237c6e445f337babf02f5f0354b610f/formal/creusot/README.md)
 describes the tools that produced this evidence. Current checks are documented

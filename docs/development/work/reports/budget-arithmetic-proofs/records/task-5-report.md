@@ -82,7 +82,7 @@ the upstream root license, macro dispatch, `requires`/`ensures` contract-item
 expansion and structural DeepModel generation, plus actual generated Coma and
 the normal dependency tree. Published `creusot-std` has no packaged LICENSE;
 we preserve the pinned upstream root license verbatim in
-[the notice](../../../../../../licenses/creusot-LGPL-2.1-or-later.txt). Its upstream blob is
+[the notice](../creusot-LGPL-2.1-or-later.txt). Its upstream blob is
 `8000a6faacf471c537530805ab29523c7732e11a` at
 `65349025c67e69fcd7479f1f420fa5904f69bc27`. Task 3's source-equality check for all
 Rust files of both Creusot packages and `pearlite-syn` remains source evidence.
@@ -93,9 +93,8 @@ The stable math normal/build tree contains Serde and its macros only. Cfg-gated
 Creusot imports, models and attributes are absent before normal macro expansion.
 These graph observations, source equality and cargo-deny success are not a legal
 compatibility or redistribution conclusion. The
-[licensing guide](../../../../../user/about/licensing.md#creusot-verification-dependencies) states
-notice/source review conditions for upgrades, custom builds, generated proof
-artifacts and proof images. Hoimin-authored sources retain ELv2.
+[licensing guide](../../../../../user/about/licensing.md#creusot-verification-dependencies) links
+the notice to the archived review. Hoimin-authored sources retain ELv2.
 
 Regenerated build-script metadata contains 213 root packages / 45 custom-build
 targets and 111 fuzz packages / 21 targets. Against the dated inventory, root

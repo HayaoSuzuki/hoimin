@@ -36,6 +36,6 @@ distribution notices and are not dependencies of the shipped CLI or wheels.
 
 ## Creusot verification dependencies
 
-Hoimin no longer depends on Creusot. The [third-party notice](../../../licenses/creusot-LGPL-2.1-or-later.txt)
+Hoimin no longer depends on Creusot. The [third-party notice](../../development/work/reports/budget-arithmetic-proofs/creusot-LGPL-2.1-or-later.txt)
 and [archived review](../../development/work/reports/2026-10-19-issue-999-creusot-adoption.md)
 document the former use of the verifier and its generated proof artifacts.
