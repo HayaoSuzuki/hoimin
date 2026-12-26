@@ -1,5 +1,8 @@
 # Issue #431 class comprehension lookup scopes
 
+The [implementation report](2026-09-08-class-comprehension-implementation.md)
+records the failing examples and the regression test for restoring the enclosing class scope.
+
 ## Outcome
 
 The `operator_function` analyzer now distinguishes the two lookup scopes in a

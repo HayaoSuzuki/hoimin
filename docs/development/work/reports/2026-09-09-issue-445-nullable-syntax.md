@@ -1,5 +1,8 @@
 # Issue #445 nullable annotation syntax repair
 
+The [implementation report](2026-09-09-nullable-annotation-implementation.md)
+records the failing replacements and the changes made during both review rounds.
+
 Nullable-removal candidates now preserve the source syntax required by the
 retained type expression. Union removal retains explicit operand parentheses
 through Ruff token boundaries. Optional removal locates its own brackets after
