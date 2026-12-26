@@ -996,7 +996,7 @@ def exercise_cli(
             "--max-candidates",
             "64",
             "--total-timeout",
-            "60s",
+            "60000",
             "--allow-best-effort-memory",
             "--report-out",
             str(report),

@@ -82,12 +82,12 @@ async fn auto_timeout_is_reported_by_the_public_json_command() {
 async fn fixed_timeout_is_reported_by_the_public_jsonl_command() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("sample.py"), "x = True\n").unwrap();
-    let (exit, text) = invoke(run_args(root.path(), Some("1.234567891s"), "pass")).await;
+    let (exit, text) = invoke(run_args(root.path(), Some("1234"), "pass")).await;
     let report: serde_json::Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
     assert_eq!(exit, 0);
     assert_eq!(
         report["resolved_mutant_timeout"],
-        serde_json::json!({"secs":1,"nanos":234_567_891})
+        serde_json::json!({"secs":1,"nanos":234_000_000})
     );
 }
 
@@ -115,21 +115,23 @@ async fn failed_baseline_does_not_report_an_auto_timeout_as_resolved() {
 
 #[tokio::test]
 async fn failed_baseline_does_not_report_a_fixed_timeout_as_resolved() {
-    assert_failed_baseline_leaves_timeout_unresolved(Some("1.234567891s")).await;
+    assert_failed_baseline_leaves_timeout_unresolved(Some("1234")).await;
 }
 
 #[tokio::test]
-async fn verify_reports_the_saved_fixed_timeout() {
+async fn verify_preserves_sub_millisecond_precision_in_a_saved_fixed_timeout() {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("sample.py"), "x = True\n").unwrap();
-    let mut args = run_args(root.path(), Some("1.234567891s"), "pass");
+    let mut args = run_args(root.path(), Some("1234"), "pass");
     args[1] = "plan".into();
     let index = args.iter().position(|arg| arg == "--max-mutants").unwrap();
     args.drain(index..index + 2);
     let (exit, text) = invoke(args).await;
     assert_eq!(exit, 0);
     let manifest = root.path().join("plan.json");
-    std::fs::write(&manifest, text).unwrap();
+    let mut plan: serde_json::Value = serde_json::from_str(&text).unwrap();
+    plan["normalized_config"]["limits"]["mutant_timeout"]["fixed"]["nanos"] = 234_567_891.into();
+    std::fs::write(&manifest, serde_json::to_vec(&plan).unwrap()).unwrap();
     let (exit, text) = invoke(vec![
         "hoimin".into(),
         "verify".into(),

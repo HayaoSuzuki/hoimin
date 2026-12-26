@@ -1724,11 +1724,13 @@ mod runtime_coverage {
             OsString::from("--file"),
             OsString::from("target.py"),
             OsString::from("--allow-best-effort-memory"),
-            OsString::from("--total-timeout"),
-            OsString::from("1ns"),
             OsString::from("--"),
             OsString::from("unused-baseline-command"),
         ]);
+        let mut data = config.into_data();
+        data.limits.total_timeout =
+            hoimin_core::NonZeroDuration::new(Duration::from_nanos(1)).unwrap();
+        let config = RunConfig::try_from(data).unwrap();
         let output = crate::plan::create(
             config,
             hoimin_core::DiscoveryConfig::new(Duration::from_secs(10)).unwrap(),

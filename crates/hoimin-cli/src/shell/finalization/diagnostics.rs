@@ -94,7 +94,7 @@ fn project(
         r#"
 [tool.hoimin.environments.database]
 inputs = ["destroy.sh", "reset.sh"]
-timeout = "10s"
+timeout = 10000
 create = ["/usr/bin/true"]
 reset = ["/bin/sh", "reset.sh"]
 destroy = ["/bin/sh", "destroy.sh"]

@@ -556,7 +556,7 @@ fn build_cli_command(
             OsString::from("--total-timeout"),
             OsString::from(total_timeout),
             OsString::from("--mutant-timeout"),
-            OsString::from("30s"),
+            OsString::from("30000"),
         ]);
     }
     args.extend([
@@ -658,7 +658,7 @@ async fn run_cli_with_durable_timeout_premise(
     fixture: &Fixture,
     metrics_path: &Path,
 ) -> Result<FixtureRun, String> {
-    let total_timeout = format!("{}s", TIMEOUT_FIXTURE_RUN_LIMIT.as_secs());
+    let total_timeout = TIMEOUT_FIXTURE_RUN_LIMIT.as_millis().to_string();
     let command = build_cli_command(fixture, true, false, metrics_path, Some(&total_timeout))?;
     run_durable_timeout_command(command, &fixture.session).await
 }

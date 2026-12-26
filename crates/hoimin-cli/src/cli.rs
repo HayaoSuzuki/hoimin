@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::fmt::{self, Write as _};
-use std::num::NonZeroUsize;
+use std::num::{NonZeroU64, NonZeroUsize};
 use std::path::PathBuf;
 
 use camino::Utf8PathBuf;
@@ -229,20 +229,20 @@ struct RawMutationArgs {
     #[arg(long, default_value_t = 10_000)]
     max_candidates: usize,
 
-    /// Baseline test timeout.
-    #[arg(long, default_value = "60s", value_name = "DURATION")]
+    /// Baseline test timeout in positive integer milliseconds.
+    #[arg(long, default_value = "60000", value_name = "MS")]
     baseline_timeout: String,
 
-    /// Per-mutant timeout or `auto`.
-    #[arg(long, default_value = "auto", value_name = "DURATION|auto")]
+    /// Per-mutant timeout in positive integer milliseconds or `auto`.
+    #[arg(long, default_value = "auto", value_name = "MS|auto")]
     mutant_timeout: String,
 
-    /// Run time budget, including environment capture, fingerprint reads, and execution setup.
+    /// Run time budget in positive integer milliseconds, including environment capture, fingerprint reads, and execution setup.
     ///
     /// Verify starts this budget after saved-plan validation and reanalysis. Preparation
     /// consumes execution time; shutdown uses one additional two-second grace. An OS
     /// operation already in progress may finish later while retaining its resource owners.
-    #[arg(long, default_value = "5m", value_name = "DURATION")]
+    #[arg(long, default_value = "300000", value_name = "MS")]
     total_timeout: String,
 
     /// Memory limit (Windows: per root process tree, committed memory; jobs multiplies total allowance).
@@ -302,8 +302,8 @@ pub struct RunArgs {
 
 #[derive(Debug, Args)]
 struct RawPlanArgs {
-    /// Cooperative deadline for discovery across all selected targets, inherited by verify.
-    #[arg(long, default_value = "30s", value_name = "DURATION")]
+    /// Cooperative discovery deadline in positive integer milliseconds across all targets, inherited by verify.
+    #[arg(long, default_value = "30000", value_name = "MS")]
     analyzer_timeout: String,
 
     #[command(flatten)]
@@ -434,7 +434,7 @@ impl PlanArgs {
         ),
         CliError,
     > {
-        let discovery = hoimin_core::DiscoveryConfig::new(parse_duration(
+        let discovery = hoimin_core::DiscoveryConfig::new(parse_timeout_ms(
             &self.analyzer_timeout,
             "--analyzer-timeout",
         )?)?;
@@ -522,7 +522,7 @@ impl fmt::Display for CliError {
                 "--analyzer-timeout" | "--baseline-timeout" | "--mutant-timeout"
                 | "--total-timeout" => write!(
                     formatter,
-                    "invalid {name}: {value}; expected a duration such as 90s or 5m"
+                    "invalid {name}: {value}; expected a positive integer in milliseconds, e.g. 90000"
                 ),
                 "--line" => write!(
                     formatter,
@@ -757,13 +757,13 @@ fn raw_config(args: RunArgs) -> Result<RawRunConfig, CliError> {
         jobs: args.jobs,
         max_mutants: args.max_mutants,
         max_candidates: args.max_candidates,
-        baseline_timeout: parse_duration(&args.baseline_timeout, "--baseline-timeout")?,
+        baseline_timeout: parse_timeout_ms(&args.baseline_timeout, "--baseline-timeout")?,
         mutant_timeout: if args.mutant_timeout == "auto" {
             None
         } else {
-            Some(parse_duration(&args.mutant_timeout, "--mutant-timeout")?)
+            Some(parse_timeout_ms(&args.mutant_timeout, "--mutant-timeout")?)
         },
-        total_timeout: parse_duration(&args.total_timeout, "--total-timeout")?,
+        total_timeout: parse_timeout_ms(&args.total_timeout, "--total-timeout")?,
         max_memory: parse_bytes(&args.max_memory, "--max-memory")?,
         max_output: parse_bytes(&args.max_output, "--max-output")?,
         max_copy_size: parse_bytes(&args.max_copy_size, "--max-copy-size")?,
@@ -872,8 +872,16 @@ fn parse_symbol_selection(value: &str) -> Result<SymbolSelection, CliError> {
     })
 }
 
-fn parse_duration(value: &str, name: &'static str) -> Result<std::time::Duration, CliError> {
-    humantime::parse_duration(value).map_err(|_| CliError::InvalidValue {
+pub(crate) fn parse_timeout_ms(
+    value: &str,
+    name: &'static str,
+) -> Result<std::time::Duration, CliError> {
+    if !value.starts_with('+')
+        && let Ok(ms) = value.parse::<NonZeroU64>()
+    {
+        return Ok(std::time::Duration::from_millis(ms.get()));
+    }
+    Err(CliError::InvalidValue {
         name,
         value: value.to_owned(),
     })

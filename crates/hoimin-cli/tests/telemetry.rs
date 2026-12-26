@@ -322,7 +322,7 @@ async fn debug_logging_to_stalled_stderr_keeps_the_execution_deadline() {
             "--file",
             "target.py",
             "--total-timeout",
-            "1s",
+            "1000",
             "--min-free-space",
             "1B",
             "--allow-best-effort-memory",

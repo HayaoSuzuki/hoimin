@@ -424,8 +424,7 @@ fn discovery_timeout_out_of_range(analyzer_timeout: Duration) -> EffectFailed {
         EffectId(0),
         "analyzer.timeout",
         format!(
-            "--analyzer-timeout duration {} is outside the supported deadline range",
-            humantime::format_duration(analyzer_timeout)
+            "--analyzer-timeout duration {analyzer_timeout:?} is outside the supported deadline range"
         ),
     )
 }
@@ -434,10 +433,7 @@ fn discovery_timeout(analyzer_timeout: Duration) -> EffectFailed {
     EffectFailed::other(
         EffectId(0),
         "analyzer.timeout",
-        format!(
-            "--analyzer-timeout expired after {}",
-            humantime::format_duration(analyzer_timeout)
-        ),
+        format!("--analyzer-timeout expired after {analyzer_timeout:?}"),
     )
 }
 

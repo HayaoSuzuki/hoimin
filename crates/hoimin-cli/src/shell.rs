@@ -12963,7 +12963,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn total_timeout_bounds_paused_materialization_at_first_shutdown_deadline() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "200ms");
+        let config = paused_materialization_config(&project, "200");
         let (control, mut pause_controller) =
             RunControl::with_materialization_pause_and_shutdown_grace(0, Duration::from_millis(80));
         let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
@@ -13034,7 +13034,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn repeated_cancellation_does_not_extend_paused_materialization_shutdown() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "5s");
+        let config = paused_materialization_config(&project, "5000");
         let (control, mut pause_controller) =
             RunControl::with_materialization_pause_and_shutdown_grace(
                 0,
@@ -13115,7 +13115,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn cancellation_released_inside_grace_finishes_orderly() {
         let project = tempfile::tempdir().unwrap();
-        let config = paused_materialization_config(&project, "5s");
+        let config = paused_materialization_config(&project, "5000");
         let (control, mut pause_controller) = RunControl::with_materialization_pause(0);
         let cancelling = control.clone();
         let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();

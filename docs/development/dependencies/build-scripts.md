@@ -38,9 +38,12 @@ script checks which stack probing flags the C compiler supports and tracks
 the entire WebAssembly shim directory. The bundled Zstandard 1.6.0 source
 and license notices are unchanged.
 
+Removing `humantime` reduces the main graph by one package. Neither
+workspace gains or loses a build script.
+
 ## main workspace
 
-Graph packages: 179. Normal, build and dev dependencies included.
+Graph packages: 178. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |

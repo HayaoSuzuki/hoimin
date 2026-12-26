@@ -94,7 +94,7 @@ pub(super) async fn runner_input_with_disk_limits(
             candidate: vec![manifest["candidates"][0]["id"].as_str().unwrap().to_owned()],
             test: vec!["checks.py:test_value".into()],
             keep: vec![],
-            total_timeout: "60s".into(),
+            total_timeout: "60000".into(),
             min_reduction: "5".into(),
             output: output.path().join("reduction"),
         }),

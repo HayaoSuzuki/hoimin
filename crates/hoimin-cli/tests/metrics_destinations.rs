@@ -49,7 +49,7 @@ async fn run_script(root: &Path, metrics: Option<&Path>, options: &[&str], scrip
         "--min-free-space",
         "1B",
         "--total-timeout",
-        "20s",
+        "20000",
     ]);
     if let Some(metrics) = metrics {
         command.arg("--metrics").arg(metrics);

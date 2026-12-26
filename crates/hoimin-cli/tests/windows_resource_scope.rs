@@ -168,9 +168,9 @@ async fn assert_scope(
             "--min-free-space",
             "1B",
             "--mutant-timeout",
-            "40s",
+            "40000",
             "--total-timeout",
-            "90s",
+            "90000",
             "--",
         ])
         .arg(python())
