@@ -5,6 +5,11 @@ description: Artifact/attestation identity, source identity, publication gates a
   hosted evidence.
 status: draft
 sources:
+- id: tooling
+  resource: ../../../pyproject.toml
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
+  working_tree: modified
+  sha256: 8a5e554608622ce9d27524fb7a078b11fca18450b89cd3b891fa5e992ad2348b
 - id: maintenance-policy
   resource: ../../../tools/release_maintenance.py
   revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
@@ -12,14 +17,14 @@ sources:
   sha256: 9a923834e3e56891ebdc1c7d6557bdf9b2ad50832d5dd537c6c3841ed9e63ffb
 - id: workflow
   resource: ../../../.github/workflows/release.yml
-  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
   working_tree: clean
-  sha256: c423e9c7ef1b0ec7dbfe813081b828610b2e574b8ef2edbc10abd21fd0b4eabb
+  sha256: fb32d3b293888a5ffa35c71d827887e5690cb760783d3145cf02775cb4f68c6e
 - id: validator
   resource: ../../../tools/release.py
-  revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
-  working_tree: clean
-  sha256: d733f4cc8277614659d2930a188885874d08de95990874ef2a47971b66470f2b
+  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
+  working_tree: modified
+  sha256: 727eb81f2ccf684f1c4c06ed2b53436227cce4e7c10738bd1754e2c0d4a384a5
 - id: guide
   resource: ../releases/index.md
   revision: 65b4e732f590226bbf713f60563b943d0316295c
@@ -102,4 +107,8 @@ Recheck when changing triggers, permissions, official Actions, GH CLI, artifact 
 [^review]: [Issue #750 verification record](../work/reviews/2026-10-10-issue-750-release-provenance.md).
 [^hosted]: [v0.3.4 certificate attributes, published digests and rejection results](../work/reviews/2026-10-10-issue-750-hosted-verification.json).
 
-Release bootstrap installs locked internal-tooling before importing the typed version helpers; provenance-only setup includes the same group. See [typed results and contracts](typed-results-and-contracts.md).[^validator][^workflow]
+Release jobs install the locked `internal-tooling` group before importing
+the release helpers. The group provides `tomlkit` for editing version files.
+See [release version checks](typed-results-and-contracts.md).[^validator][^workflow][^tooling]
+
+[^tooling]: [Python dependency groups](../../../pyproject.toml).

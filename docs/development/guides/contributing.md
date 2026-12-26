@@ -1717,14 +1717,13 @@ uv sync --frozen --only-group internal-tooling --no-install-project
 uv run --frozen --no-sync python tools/release.py --help
 ```
 
-The normal dev and provenance groups include this group. CI selection remains
-standard-library-only. `tools.release.parse_stable_version` returns
-`Result[VersionTuple, ValueError]`, and `check_release_version` returns
-`Result[None, ValueError]`. Expected input errors are `Failure` values. Existing
-`version_tuple` and `validate_version` adapters raise the contained `ValueError`
-for callers which use exceptions. deal checks relationships on these pure
-transformations; it does not replace input validation or wrap publication I/O.
-An incorrect successful result is a programming error, not an invalid-input error.
+The dev and provenance groups include `internal-tooling` for editing TOML
+files with `tomlkit`. CI selection and version checks use the standard library.
+`tools.release.validate_version` checks the spelling of stable and `-dev.N`
+versions. `version_tuple` accepts only stable versions and returns three
+integers for numeric tag ordering. Invalid input raises `ValueError`. If
+joining the converted components does not reproduce the input, `version_tuple`
+raises `RuntimeError` to signal a conversion defect.
 
 Rust's optional `contracts` feature enables the repository's standard-library
 `contract_require!` and `contract_ensure!` macros without an external contract
@@ -1740,9 +1739,8 @@ Contract diagnostics include the condition, context and stable
 `budget.total.invariant` or `budget.reserve.accounting` ID. The repository's own
 CI still tests feature-enabled builds. The
 [October 12 review](../work/reviews/2026-10-12-typed-results-and-contracts.md) records the
-former third-party macro adoption; it does not describe the current Rust
-implementation. Python deal/returns checks and Lean proofs
-retain their separate scopes.
+former third-party macro adoption. Python release checks and Lean proofs
+have separate scopes.
 
 Use the normal Rust tests, contract tests, and Lean oracle checks to validate
 changes to the Rust implementation. Select a package, integration test, or test

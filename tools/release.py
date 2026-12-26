@@ -15,10 +15,7 @@ import tomllib
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
-
-import deal
-from returns.result import Failure, Result, Success
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -102,7 +99,6 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = PLATFORM_NAMES
 TAG_ATTEMPTS = 5
 RELEASE_STATE_REF = "refs/heads/hoimin-release-state"
-VERSION_COMPONENT_COUNT = 3
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 CHECKSUM_NAME = "SHA256SUMS"
 CHECKSUM_STAGE = ".checksums-stage"
@@ -116,61 +112,26 @@ ASSEMBLY_STAGE_MARKER = ".hoimin-release-assembly"
 type VersionTuple = tuple[int, int, int]
 
 
-def _stable_result_matches(
-    version: str, *, result: Result[VersionTuple, ValueError]
-) -> bool:
-    parts = result.value_or(None)
-    return parts is None or (
-        len(parts) == VERSION_COMPONENT_COUNT
-        and all(part >= 0 for part in parts)
-        and ".".join(map(str, parts)) == version
-    )
-
-
 def _version_components(major: str, minor: str, patch: str) -> VersionTuple:
     return int(major), int(minor), int(patch)
 
 
-@deal.ensure(_stable_result_matches)
-def parse_stable_version(version: str) -> Result[VersionTuple, ValueError]:
-    # returns uses Any for a variant's absent type parameter. These immutable
-    # constructors carry only the concrete value/error below; narrow that slot
-    # explicitly for ty without suppressing checks on the surrounding code.
+def version_tuple(version: str) -> VersionTuple:
     match = re.fullmatch(SEMVER, version)
     if match is None:
         msg = f"expected MAJOR.MINOR.PATCH, got {version!r}"
-        return cast("Result[VersionTuple, ValueError]", Failure(ValueError(msg)))
-    try:
-        parts = _version_components(match[1], match[2], match[3])
-    except ValueError as error:
-        return cast("Result[VersionTuple, ValueError]", Failure(error))
-    return cast("Result[VersionTuple, ValueError]", Success(parts))
-
-
-def _release_result_matches(version: str, *, result: Result[None, ValueError]) -> bool:
-    valid = re.fullmatch(SEMVER + r"(?:-dev\.(0|[1-9][0-9]*))?", version) is not None
-    return isinstance(result, Success) == valid and result.value_or(None) is None
-
-
-@deal.ensure(_release_result_matches)
-def check_release_version(version: str) -> Result[None, ValueError]:
-    if re.fullmatch(SEMVER + r"(?:-dev\.(0|[1-9][0-9]*))?", version) is None:
-        msg = f"invalid release version: {version!r}"
-        return cast("Result[None, ValueError]", Failure(ValueError(msg)))
-    return cast("Result[None, ValueError]", Success(None))
-
-
-def version_tuple(version: str) -> VersionTuple:
-    result = parse_stable_version(version)
-    if isinstance(result, Failure):
-        raise result.failure()
-    return result.unwrap()
+        raise ValueError(msg)
+    parts = _version_components(match[1], match[2], match[3])
+    if ".".join(map(str, parts)) != version:
+        msg = f"inconsistent version components for {version!r}"
+        raise RuntimeError(msg)
+    return parts
 
 
 def validate_version(version: str) -> None:
-    result = check_release_version(version)
-    if isinstance(result, Failure):
-        raise result.failure()
+    if re.fullmatch(SEMVER + r"(?:-dev\.(0|[1-9][0-9]*))?", version) is None:
+        msg = f"invalid release version: {version!r}"
+        raise ValueError(msg)
 
 
 def git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
