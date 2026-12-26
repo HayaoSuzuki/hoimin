@@ -121,20 +121,15 @@ See the [evaluation results](../performance/nextest/2026-10-11-linux.md) for mea
 Nightly shuffle, contracts, and OS-specific validation also remain in place.
 
 
-## Required production arithmetic proof
+## Budget projection checks
 
-The `creusot` job in `ci.yml` runs on Linux x86_64 and participates in `CI result`.
-It builds or loads the pinned tool image, checks installed tools and effective
-project configuration, then invokes `tools/verify_creusot.py`. Each of the three
-release targets gets fresh Coma generation and no-cache strategy replay.
-Missing contracts/tools, empty or stale output, unproved final goals, timeouts
-and unintended job skips fail acceptance. The workflow measures setup within
-its 30-minute job budget; solver processes each have a 30-second deadline and
-2-GiB address-space limit, with at most two solvers and sequential targets.
-Tool-image caching does not cache successful proof answers. See the
-[proof guide](../../../formal/creusot/README.md) for maintenance and recorded cold/warm
-costs. This workflow change does not modify remote branch-protection settings.
+Changes to `hoimin-core` select the Rust and formal checks. The Lean audit
+checks the projection fixtures, replays the Quint histories and compares the
+reachable states and transitions with the model. Rust tests replay the same
+inputs against the production functions and the run machine. See
+[budget projection](../knowledge/budget-projection.md) for the scope of each check.
 
+## Non-Linux test concurrency
 
 The manual non-Linux Rust job runs the complete Windows workspace test suite
 with `--test-threads=2`. This bounds test-harness contention while Python-based

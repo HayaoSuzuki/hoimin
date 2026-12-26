@@ -6,7 +6,7 @@ progress and integration handoffs. `records/progress.md` preserves every
 controller `Ruling:` and its recorded cost; earlier failed attempts retain their
 original classification. These copies preserve historical wording, including
 then-pending checks and original scratch paths. The adoption report gives the
-current disposition.
+outcome at the time of integration.
 
 `evidence/task-N.tar.gz` preserves the actual logs, summaries, generated proof
 artifacts and measurement sidecars for that task. Extract into a separate
@@ -14,13 +14,16 @@ directory with `tar -xzf evidence/task-N.tar.gz -C DESTINATION`; its top-level
 `task-N/` maps to the original task evidence directory. Task 2 maps to the
 original `evidence/task-2/`. Task 4 includes native warm/cold acceptance and the
 failed cold/Windows attempts, separate from local ARM development runs.
-`SHA256SUMS` covers archived files. Historical absolute runtime paths in logs
-identify the original environment; they need not exist on the reader's machine.
+Use the [original archive](https://github.com/HayaoSuzuki/hoimin/tree/1e6200d71237c6e445f337babf02f5f0354b610f/docs/superpowers/reports/issue-999)
+to verify `SHA256SUMS`. The manifest covers the original Markdown files, whose
+links changed when the documentation moved. The evidence files here retain
+their original bytes. Absolute paths in logs refer to the original environment.
 
-The archive contains execution evidence, not a reusable solver-answer cache.
-Use current sources and the [proof guide](../../../../../formal/creusot/README.md)
-to run fresh verification. Review generated content and applicable upstream
-licenses before repackaging proof artifacts; see
+The [proof guide at adoption](https://github.com/HayaoSuzuki/hoimin/blob/1e6200d71237c6e445f337babf02f5f0354b610f/formal/creusot/README.md)
+describes the tools that produced this evidence. Current checks are documented
+in [budget projection](../../../knowledge/budget-projection.md).
+Review generated content and applicable upstream licenses before repackaging
+proof artifacts. See
 [licensing](../../../../user/about/licensing.md#creusot-verification-dependencies).
 
 `evidence/task-5-final-ci.tar.gz` preserves the final hosted CI collection under

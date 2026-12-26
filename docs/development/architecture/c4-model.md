@@ -115,10 +115,9 @@ All hoimin crates execute inside the CLI container:
 
 | Crate | Responsibility | Internal crate dependencies |
 | --- | --- | --- |
-| `hoimin-cli` | CLI, source acquisition, scheduling, processes, storage and output | core, Python analysis, budget math |
-| `hoimin-core` | Typed configuration, execution state, effects/events, budgets and report models | budget math |
+| `hoimin-cli` | CLI, source acquisition, scheduling, processes, storage and output | core, Python analysis |
+| `hoimin-core` | Typed configuration, execution state, effects/events, timeouts, budget projection and report models | None |
 | `hoimin-python` | In-process Python parsing, candidate generation and exception analysis | core |
-| `hoimin-budget-math` | Duration types, automatic timeout and pure budget arithmetic | None |
 
 The following graph shows compile-time crate dependencies. Each arrow points
 from the dependent crate to its dependency; core has no dependency on the Python
@@ -132,9 +131,7 @@ title: hoimin - compile-time crate dependencies
 flowchart TD
     CLI["hoimin-cli"] --> CORE["hoimin-core"]
     CLI --> PY["hoimin-python"]
-    CLI --> MATH["hoimin-budget-math"]
     PY --> CORE
-    CORE --> MATH
 ```
 
 The Python analysis crate uses core's shared vocabulary, including `ByteSpan`,
@@ -217,8 +214,7 @@ flowchart LR
     subgraph CLI["hoimin CLI application container"]
         CMD["Command front ends<br/>cli / lib / plan<br/>Normalize arguments and prepare checked execution"]
         SH["Execution coordinator<br/>shell<br/>Dispatch effects, accept completions and finalize owners"]
-        CORE["Execution policy<br/>hoimin-core<br/>Pure transitions, budgets and admission"]
-        MATH["Budget arithmetic<br/>hoimin-budget-math<br/>Durations, timeout and budget projection"]
+        CORE["Execution policy<br/>hoimin-core<br/>Pure transitions, timeout and budget policy"]
         DISC["Discovery<br/>target / analyzer / hoimin-python<br/>Select paths, analyze source and spool candidates"]
         WS["Workspace ownership<br/>workspace<br/>Copy, mutate, restore and reclaim"]
         PROC["Process and resource control<br/>process / resource<br/>Execute test trees, capture output and apply OS limits"]
@@ -231,7 +227,6 @@ flowchart LR
     CMD -->|Progress or review request| FEEDBACK
     SH -->|Accepted events and lifecycle observations| CORE
     CORE -->|Next state, effects and admission decisions| SH
-    CORE -->|Pure arithmetic| MATH
     SH -->|Target, analysis and candidate replay requests| DISC
     SH -->|Owned workspace effects and cleanup| WS
     SH -->|Baseline/mutant dispatch, drain and backend close| PROC
@@ -552,13 +547,12 @@ Captured output, report storage and external command side effects have separate
 owners and limits. See the [resource contract](../../user/guides/usage.md#limits-and-defaults)
 and [disk-safe execution](../../user/guides/usage.md#disk-safe-execution).
 
-Creusot contracts cover the production arithmetic bodies in
-`hoimin-budget-math`; they do not prove scheduling, wall-clock timing, SQLite,
-serialization or cleanup. Lean models and implementation-oracle comparisons
-cover selected state/lifecycle behavior with their own evidence limits. These
-are development tools and artifacts, not runtime services. See
-[production arithmetic proofs](../../../formal/creusot/README.md) and
-[Lean evidence limits](../knowledge/audits/lean-evidence.md).
+The core crate computes [timeouts](../../../crates/hoimin-core/src/config/duration.rs)
+and [budget projections](../../../crates/hoimin-core/src/budget_projection.rs).
+Lean proves the projection equations and the order of budget observations and
+warnings in the model. Rust tests compare the implementation with generated
+examples and replay Quint histories. See [budget projection](../knowledge/budget-projection.md)
+and [Lean evidence limits](../knowledge/audits/lean-evidence.md).
 
 Development adapters keep CLI configuration construction in
 [CLI test support](../../../crates/hoimin-cli/tests/support/exception_hierarchy_config.rs).

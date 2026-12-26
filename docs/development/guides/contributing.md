@@ -1741,7 +1741,7 @@ Contract diagnostics include the condition, context and stable
 CI still tests feature-enabled builds. The
 [October 12 review](../work/reviews/2026-10-12-typed-results-and-contracts.md) records the
 former third-party macro adoption; it does not describe the current Rust
-implementation. Python deal/returns checks and existing Lean/Creusot proofs
+implementation. Python deal/returns checks and Lean proofs
 retain their separate scopes.
 
 Use the normal Rust tests, contract tests, and Lean oracle checks to validate
@@ -2534,17 +2534,24 @@ and [Issue 967 verification record](../work/maintenance/2026-10-17-issue-967.md)
 generation retention, completion evidence and formal-model limits.
 
 
-## Production budget proofs (Issue #999)
+## Budget projection and timeout checks
 
-`hoimin-budget-math` owns the production duration types, auto timeout and budget
-projection. Stable Rust 1.99.0 builds it without proof tools, including with all
-features. Core and CLI call that owner directly. The separate pinned Linux
-Creusot job generates and proves all three release targets from current source.
-See the [maintenance commands and proof boundary](../../../formal/creusot/README.md),
-[knowledge contract](../knowledge/creusot-budget-proofs.md) and
-[execution record](../work/reports/2026-10-19-issue-999-creusot-adoption.md).
-The existing Lean corpus correspondence and runtime contracts remain required;
-arithmetic proof does not establish BudgetLedger, persistence or OS timing.
+`hoimin-core` owns the [duration types and automatic timeout](../../../crates/hoimin-core/src/config/duration.rs)
+and [budget projection](../../../crates/hoimin-core/src/budget_projection.rs).
+The CLI uses the same timeout policy when it reduces tests. Run the focused
+checks from the workspace root after changing the arithmetic or its JSON format.
+
+```sh
+cargo test --locked -p hoimin-core --test budget_arithmetic --test budget_projection \
+  --test timeout_serialization --test lean_timeout_limit_oracle \
+  --test lean_top_budget_projection_oracle
+cargo test --locked -p hoimin-core --test machine -- quint_verify_budget
+```
+
+The [projection specification](../knowledge/budget-projection.md) states
+the equations proved in Lean and the cases compared with Rust. Changes to
+warning order also require the [ordered verification budget](../../../formal/quint/README.md#ordered-verification-budget)
+checks. Keep the Lean fixtures and Quint traces in sync with the model.
 
 
 ## Immutable metadata and location-index performance

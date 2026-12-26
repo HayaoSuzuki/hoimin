@@ -24,9 +24,10 @@ No merge, release or proof-image publication was performed.
 
 ## Source and evidence map
 
-The approved design is [here](../designs/2026-10-19-issue-999-creusot-adoption-design.md);
-maintenance commands and contract scope are in the
-[proof guide](../../../../formal/creusot/README.md). The
+The [approved design](../designs/2026-10-19-issue-999-creusot-adoption-design.md)
+and [proof guide at adoption](https://github.com/HayaoSuzuki/hoimin/blob/1e6200d71237c6e445f337babf02f5f0354b610f/formal/creusot/README.md)
+describe the verification tools used for this report. For the current checks,
+see [budget projection](../../knowledge/budget-projection.md). The
 [durable archive](issue-999/README.md) preserves task briefs/reports, independent
 reviews, controller Rulings, failed attempts and measurement evidence with a
 SHA-256 manifest. Historical reports retain their original status wording.

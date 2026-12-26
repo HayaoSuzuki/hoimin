@@ -455,11 +455,8 @@ the build configuration. See the [design](../work/designs/2026-10-10-issue-741-s
 and [verification record](../work/reports/2026-10-10-issue-741-sbom.md)
 for the tested scope and native-platform limitations.
 
-
-The shipping internal crates now include `hoimin-budget-math` alongside core,
-Python analysis and CLI. Source distributions include its actual annotated Rust
-sources and manifest; normal builds require no Creusot installation. Shipping
-SBOM validation requires one matching-version component for each internal
-library. Verification-only registry dependencies remain visible in unfiltered
-Cargo lock audits; consult [licensing](../../user/about/licensing.md#creusot-verification-dependencies)
-when distributing proof tools, generated artifacts or custom cfg builds.
+The release tool stamps `hoimin-cli`, `hoimin-core` and `hoimin-python` with the
+workspace version in `Cargo.lock`. The shipping SBOM uses `hoimin-cli` as its
+root and requires one matching-version component for each internal library.
+The source distribution includes the `hoimin-core` manifest, its timeout types
+and its budget projection implementation.
