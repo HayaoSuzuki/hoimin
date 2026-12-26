@@ -55,6 +55,29 @@ The version ranges do not widen the license exceptions below. A new resolved
 version of `libfuzzer-sys` still requires the corresponding source
 review and scoped exception update.
 
+## Optional Chrono dependency in Quint Connect
+
+The [Quint Connect lockfile](../../../formal/quint/connect/Cargo.lock) lists
+`chrono` 0.4.46 as an optional dependency of `serde_with` 3.25.0. The
+verification harness uses `itf` both directly and through `quint-connect`.
+`itf` selects the default features of `serde_with`, leaving `chrono_0_4`
+disabled. The CLI and fuzz lockfiles contain no `chrono` package.
+
+Auditing the verification lockfile reports the maintenance warning
+[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
+Keep the advisory visible and let Cargo manage the lockfile. When updating
+the harness or its dependencies, check the active features and reverse
+dependencies from the repository root.
+
+```console
+cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -e features -i serde_with
+cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -i chrono
+```
+
+The second command currently prints an empty tree. If a dependency starts
+compiling `chrono`, review the feature that enabled it and the upstream
+alternatives. Retire this note when the upstream dependency graph drops it.
+
 ## Licenses and sources
 
 Unlisted licenses and unknown registry/git sources fail. The allow-list selects
