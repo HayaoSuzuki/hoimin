@@ -28,4 +28,6 @@ zstd = { version = "0.14.5", default-features = false }
 rstest = { version = "0.29", default-features = false }
 
 [patch.crates-io]
+# Both ITF consumers use the trace reader without the serde_with adapters.
+itf = { path = "../../../vendor/itf" }
 rstest_macros = { path = "../../../vendor/rstest_macros" }

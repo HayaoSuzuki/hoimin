@@ -55,28 +55,29 @@ The version ranges do not widen the license exceptions below. A new resolved
 version of `libfuzzer-sys` still requires the corresponding source
 review and scoped exception update.
 
-## Optional Chrono dependency in Quint Connect
+## ITF in Quint Connect
 
-The [Quint Connect lockfile](../../../formal/quint/connect/Cargo.lock) lists
-`chrono` 0.4.46 as an optional dependency of `serde_with` 3.25.0. The
-verification harness uses `itf` both directly and through `quint-connect`.
-`itf` selects the default features of `serde_with`, leaving `chrono_0_4`
-disabled. The CLI and fuzz lockfiles contain no `chrono` package.
+The [Quint Connect workspace](../../../formal/quint/connect/Cargo.toml)
+uses the [local ITF patch](../../../vendor/itf/HOIMIN_PATCH.md) for both
+the direct `itf` dependency and the one in `quint-connect`. The trace reader
+works without the optional `serde_with` field adapters. This keeps
+`serde_with`, `serde_with_macros` and `chrono` out of the
+[verification lockfile](../../../formal/quint/connect/Cargo.lock) and
+removes the [Chrono maintenance warning](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+without an audit exception. The main and fuzz workspaces do not use this patch.
 
-Auditing the verification lockfile reports the maintenance warning
-[RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
-Keep the advisory visible and let Cargo manage the lockfile. When updating
-the harness or its dependencies, check the active features and reverse
-dependencies from the repository root.
+After updating either crate, check that both paths select the same ITF
+reader, run the lockfile regression test and replay the live traces.
 
 ```console
-cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -e features -i serde_with
-cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -i chrono
+cargo tree --locked --manifest-path formal/quint/connect/Cargo.toml --all-features --target all -i itf
+cargo audit --file formal/quint/connect/Cargo.lock
+uv run --frozen pytest tests/test_verify_quint_connect.py
+uv run --frozen python tools/verify_quint_connect.py
 ```
 
-The second command currently prints an empty tree. If a dependency starts
-compiling `chrono`, review the feature that enabled it and the upstream
-alternatives. Retire this note when the upstream dependency graph drops it.
+Remove the local patch when the upstream crates can satisfy these checks
+without enabling the adapters.
 
 ## Licenses and sources
 

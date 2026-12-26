@@ -17,14 +17,14 @@ sources:
   sha256: 3718f46effc6ec86cc79c96fd7a59be99ab50738369958de42546527302cda8e
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
+  revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
   working_tree: clean
-  sha256: d41db4879289a5ea68ce2bcb431329c5b62dc7716a83341e8f92ece5c3abd888
+  sha256: 6bb99a1b436ecd0c30c627094143e3b9afd7944eb73c92b0db0f66eee3c04c5f
 - id: policy
   resource: ../dependencies/policy.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 27ce7c7cf99108c96b673c95cb45c5e3b9ad9b01d38eb9c32aec0d6531317d4d
+  revision: 8ba542d93e8f7575b5b0421f7536991e5ba8ab64
+  working_tree: modified
+  sha256: b2f05966e110f983d83390826ab7c0eb268f7f7503cfb800bb0fa1cbb4567612
 - id: config
   resource: ../../../deny.toml
   revision: b6681f6e4d5ff9a3d7408172e99d3fe4264a40e2
@@ -89,7 +89,7 @@ General Rust 0.x dependencies use explicit `<1` upper bounds to permit minor
 updates. The vendored Ruff parser and its exactly pinned companion crates share
 an upstream release to preserve AST type identity. The
 [dependency update procedure](../dependencies/policy.md#dependency-updates) covers
-both Cargo workspaces and the source-review conditions for license exceptions.
+all three Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
 Renovate applies a three-day minimum release age to routine updates for both
@@ -107,7 +107,13 @@ The vendored parser, its companion crates and release SBOMs share a Ruff
 version. Check the main, fuzz and Quint Connect lockfiles together when
 updating Ruff.[^policy]
 
-The December 26 inventory records 179 main-workspace packages and 83 fuzz
+The [Quint Connect workspace](../dependencies/policy.md#itf-in-quint-connect)
+uses a local ITF reader for both dependency paths. Its optional Serde field
+adapters stay disabled so that the verification lockfile excludes
+`serde_with` and `chrono`. Recheck both paths when updating `itf` or
+`quint-connect`.[^policy]
+
+The December 26 inventory records 178 main-workspace packages and 83 fuzz
 packages from locked, all-feature metadata. The main workspace has 38 packages
 with build scripts and the fuzz workspace has 21. The fuzz workspace no
 longer pulls in the build scripts for `wasm-bindgen` and
