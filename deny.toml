@@ -37,17 +37,17 @@ allow = ["BSD-2-Clause", "BSD-3-Clause"]
 # ELv2 is the repository's license, not a blanket approval for third parties.
 [[licenses.exceptions]]
 name = "hoimin-core"
-version = ">=0.16.0, <0.17.0"
+version = ">=0.17.0, <0.18.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]
 name = "hoimin-python"
-version = ">=0.16.0, <0.17.0"
+version = ">=0.17.0, <0.18.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]
 name = "hoimin-cli"
-version = ">=0.16.0, <0.17.0"
+version = ">=0.17.0, <0.18.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]

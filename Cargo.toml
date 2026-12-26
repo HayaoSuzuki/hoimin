@@ -14,7 +14,7 @@ ruff_text_size = "=0.0.25"
 rstest_macros = { path = "vendor/rstest_macros" }
 
 [workspace.package]
-version = "0.16.0"
+version = "0.17.0"
 edition = "2024"
 rust-version = "1.100.1"
 license = "Elastic-2.0"
