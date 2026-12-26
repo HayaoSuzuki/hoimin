@@ -1,8 +1,8 @@
 # Issue 478 implementation plan
 
-Spec: ../specs/2026-09-11-issue-478-analysis-depth-design.md
+[Design](../designs/2026-09-11-issue-478-analysis-depth-design.md)
 
-Independent worktree from4adf809; no merges. Controller owns docs/superpowers and docs/development/knowledge. One architecture-level implementer owns Rust analyzer/error propagation/public regressions, README and docs/development current contract. No subagents/cargo-mutants. Every Cargo uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target, one active implementer. CPython3.14.7 via untracked .venv symlink. Keep stdout/stderr bounded and record raw logs in /private/tmp/issue478-*.log.
+Independent worktree from `4adf809`; no merges. Controller owns docs/development/work and docs/development/knowledge. One architecture-level implementer owns Rust analyzer/error propagation/public regressions, README and docs/development current contract. No subagents/cargo-mutants. Every Cargo command uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR="$HOME/hoimin-build/shared", one active implementer. CPython 3.14.7 via untracked .venv symlink. Keep stdout/stderr bounded and include relevant log excerpts in the report.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent worktree from4adf809; no merges. Controller owns docs/superpowers an
 
 ## Task 1: Bound AST analysis depth and preserve typed failure/cleanup
 
-Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-478`, base4adf809. Read full spec, this plan, /private/tmp/issue478-preflight-notes.md and originalissue body in /private/tmp/hoimin-bug-issues.json. Own relevant Rust core/CLI files only if needed, analyzer code/tests/public CLI tests, README/docs/development. Controller owns all docs/superpowers/knowledge. No delegation. Report concrete design concerns and smallest sound alternative before material expansion or deviation; controller will refine design autonomously.
+Use an independent checkout of `4adf809`. Read the linked design and this plan for the scope of issue #478. Own relevant Rust core/CLI files only if needed, analyzer code/tests/public CLI tests, README/docs/development. Controller owns all docs/development/work and docs/development/knowledge. No delegation. Report concrete design concerns and smallest sound alternative before material expansion or deviation; controller will refine design autonomously.
 
 - [x] Known-source semantic RED: CPython3.14 normal compile, old debug2k/release10k flat binary terms or measured equivalents with --max-candidates1. Use bounded subprocesses and core dumps disabled; do not run an unbounded overflow inside the main test runner. Existingmain target/release binary has unknown provenance: label diagnostic-only or build controlledbase; never claim its sourcecommit unverified.
 - [x] Check pinned Ruff SourceOrderVisitor/AnyNodeRef immediate-child protocol; implement structural worklist guard before AstFacts/name/annotation passes, covering all recursive AST kinds. Initial limit128 must be confirmed with exact depth counting and measured normal/2MiB boundary tests. Do not use source-size/candidate cap/raised worker stack as proxy.
@@ -26,7 +26,7 @@ Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-478`, base4adf8
 - [x] Introduce explicit depth-error distinction from cancellation; both discover and run analyzer callers must map it to source path/cause and failed/incomplete outcome. Preserve invalid syntax/cancellation semantics and existing ordering/IDs/spans. Adapt noncancellable test helper honestly rather than returning a fake successfulempty result.
 - [x] Tests: exact-at-limitaccepted+first-overrejected, belowlimit realcandidate, flatbreadth unaffected, binop/name-resolution/type-annotation/f-string/typeparam/pattern ASTchildren as validgrammar permits, cancellation, repeatedrejections/disposal inoneprocess, originalsource preserved and candidate-store/workspacecleanup. Include largeguarded public run/plan subprocesses (debug+release) proving normalnonzero diagnostic, no SIGABRT, no completedemptyplan. Document baseline timing accurately, do not change unrelatedrunpipelineorder.
 - [x] Currentdocs describefinite supporteddepth/rejection diagnostic and distinctionfrommaxcandidates; explain actualtestinglimits. Lean onlyifmeaningfulabstractguard claimwith implementationcorrespondence; do notclaimRuffcoverage/native-stack/parser/drop safety fromabstractproof. If no newLean needed, retain/downstreamexistingoracles tests and stateboundary.
-- [x] Run focusedanalyzer/core/publicregressions, controlledreleasevalidation, fullworkspaceallfeatures, fmtcheck, Clippyalltargetsallfeatures-Dwarnings. Exactcommands/logs/failuresandfollowups required. Do not run concurrentCargo orcreatemanytargets; disk~19GiBfree atpreflight, monitorbeforereleasebuild ifneeded.
+- [x] Run focusedanalyzer/core/publicregressions, controlledreleasevalidation, fullworkspaceallfeatures, fmtcheck, Clippyalltargetsallfeatures-Dwarnings. Exactcommands/logs/failuresandfollowups required. Do not run concurrent Cargo commands orcreatemanytargets; disk~19GiBfree atpreflight, monitorbeforereleasebuild ifneeded.
 - [x] Threeimplementation andthreetestselfreviews withconcreteevidence. Commitonlyownedfiles, no pushPR; fullreport to scratchtask-1-report.md. Do not repeatgreenfullsuite without newchange/failure. IDE MCPcannotaccesshoimin becauseprojectnotopen; Cargo providesdiagnostics.
 
 ## Ruling: explicit AST disposal is required
@@ -125,7 +125,7 @@ No new Lean model was needed: the material obligations are correspondence with p
 
 ## Commit and handoff
 
-Committed only the eight owned implementation/test/current-doc files as `4e10799` (`fix(analyzer): reject unsupported AST depth and dispose safely`). No push or PR. Controller's docs/development/knowledge and docs/superpowers changes remain uncommitted for controller review; `.venv` remains untracked. The ignored scratch report is the handoff artifact and is not part of the commit.
+Committed only the eight owned implementation/test/current-doc files as `4e10799` (`fix(analyzer): reject unsupported AST depth and dispose safely`). No push or PR. Controller's docs/development/knowledge and docs/development/work changes remain uncommitted for controller review; `.venv` remains untracked. The ignored scratch report is the handoff artifact and is not part of the commit.
 
 ## Controller PR self-review
 

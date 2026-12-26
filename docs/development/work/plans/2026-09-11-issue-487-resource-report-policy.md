@@ -1,8 +1,8 @@
 # Issue 487 implementation plan
 
-Spec: ../specs/2026-09-11-issue-487-resource-report-policy-design.md
+[Design](../designs/2026-09-11-issue-487-resource-report-policy-design.md)
 
-Independent base4adf809. Controller owns docs/superpowers and docs/development/knowledge; one architecture implementer owns Rust, tests and current documentation. Do not merge, delegate or run cargo-mutants. Every Cargo invocation is serial with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`. Use existing untracked .venv CPython3.14.7 and /private/tmp/issue487-* logs.
+Independent base `4adf809`. Controller owns docs/development/work and docs/development/knowledge. One implementer owns Rust, tests and current documentation. Do not merge, delegate or run cargo-mutants. Every Cargo invocation is serial with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`. Use existing untracked .venv CPython 3.14.7 and a separate directory for logs.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent base4adf809. Controller owns docs/superpowers and docs/development/k
 
 ## Task 1: Carry selected resource policy into run output
 
-Read the spec, /private/tmp/issue487-preflight-notes.md and issue487 in /private/tmp/hoimin-bug-issues.json. Worktree /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-487; branch fix/issue-487-resource-report-policy; base4adf809. Own relevant Rust/backend/core/shell/report tests and current README/development docs. Controller owns docs/superpowers and docs/development/knowledge. Do not delegate, push or create PRs. Send concrete evidence and smallest sound alternative before a material design expansion.
+Read the design linked above for the reproduction and scope of issue #487. Use an independent checkout of `4adf809` on branch `fix/issue-487-resource-report-policy`. Own relevant Rust/backend/core/shell/report tests and current README/development docs. Controller owns docs/development/work and docs/development/knowledge. Do not delegate, push or create PRs. Send concrete evidence and smallest sound alternative before a material design expansion.
 
 - [x] Capture public JSON and JSONL RED on actual best-effort fresh execution and timeout+killed natural-incomplete session followed by resume, DB outside project. Preserve saved result provenance without SQL edits.
 - [x] Inspect selected backend variants/mode, ProcessHandler access, RunState constructors/selection variants, RunStarted::minimal and all synthetic output call sites. Define one typed description with stable nonempty mechanism derived from actual backend, not approval flags or a diagnostic sentence.
@@ -27,7 +27,7 @@ Read the spec, /private/tmp/issue487-preflight-notes.md and issue487 in /private
 - [x] Add meaningful core controls for both modes, all selection paths and cancelled/not-started results. Public fresh/resume JSON+JSONL tests must observe baseline, actual timeout, reused killed and mechanism. Hard-native capability is separate from supplied-policy unit evidence; no captured skip counted as native proof.
 - [x] Assess whether Lean adds independent transition evidence. If used, derive policy/output expectations and compare actual Rust transitions; state supplied-backend premise and no OS proof. Guard Lean serial30seconds/2048MiB/250ms, -j1 and -DElab.async=false. Exact generator/CI inventory changes require full tests/test_ci_workflow.py.
 - [x] Run focused resource/report/resume/core tests, full cargo test --workspace --all-features, fmt and Clippy all targets/features. IDE MCP does not have hoimin open; use Cargo without inspecting unrelated projects.
-- [x] Perform three implementation and three test self-reviews. Record RED/GREEN commands, exact totals, decisions and limitations in .superpowers/sdd/2026-09-11-issue-487-resource-report-policy/task-1-report.md. Commit only owned files and stop for review; no repeated green suites without new evidence or changes.
+- [x] Perform three implementation and three test self-reviews. Record RED/GREEN commands, exact totals, decisions and limitations in the implementation record below. Commit only owned files and stop for review; no repeated green suites without new evidence or changes.
 
 ## Controller API decision
 

@@ -2,7 +2,7 @@
 
 `contains_disallowed_annotation` が複数の型引数を表す `Expr::Tuple` の内部を検査しないため、対象外と定めたAny、object、TypeVar、文字列前方参照、Annotated、Callableを含む注釈へnullable追加を生成する。単一型引数では抑制されるので、同じ要素が型引数の個数によって許可・拒否される。
 
-[型アノテーション設計](https://github.com/tokyogas-tech/hoimin/blob/5e631ef/docs/superpowers/specs/2026-07-20-type-annotation-mutation-design.md)は、対象外構文を含まないTだけを `T | None` へ変えると定める。今回の問題は型引数の再帰検査であり、#548/#558の名前解決や#559の集合ABC名とは異なる。
+[型アノテーション設計](../../designs/2026-07-20-type-annotation-mutation-design.md)（確認時点 `5e631ef`）は、対象外構文を含まないTだけを `T | None` へ変えると定める。今回の問題は型引数の再帰検査であり、#548/#558の名前解決や#559の集合ABC名とは異なる。
 
 対象HEAD `5e631ef`、macOS arm64、CPython 3.14.7。debug/releaseとも再現した。
 

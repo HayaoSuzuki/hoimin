@@ -489,8 +489,7 @@ Important findings must be fixed and all gates rerun.
 git push -u origin fix/issue-24-reap-after-termination-errors
 gh pr create --repo tokyogas-tech/hoimin --base main \
   --head fix/issue-24-reap-after-termination-errors \
-  --title "fix: reap roots after termination errors" \
-  --body-file .superpowers/issue-24-pr-body.md
+  --title "fix: reap roots after termination errors"
 ```
 
 The body must contain `Fixes #24`, summarize primary-error preservation and

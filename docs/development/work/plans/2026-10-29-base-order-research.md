@@ -6,7 +6,7 @@
 **Architecture:** Extend the existing AST prototype and comparison runner; retain
 historical receipts and save a separate base-order result file.
 **Tech stack:** Python 3.14, standard library, pytest, existing hoimin CLI.
-**Spec:** ../specs/2026-10-29-base-order-research-design.md
+[Design](../designs/2026-10-29-base-order-research-design.md)
 
 ## Global constraints
 

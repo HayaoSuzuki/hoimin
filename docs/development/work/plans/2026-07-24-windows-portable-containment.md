@@ -408,8 +408,7 @@ git commit -m "fix: contain Windows portable children before resume"
 - Modify only if a survivor exposes missing coverage:
   `crates/hoimin-cli/src/resource/portable.rs`
   `crates/hoimin-cli/src/resource/suspended.rs`
-- Create ignored local report:
-  `.superpowers/sdd/issue-23-task-3-report.md`
+- Include the focused test results and any remaining limitations in the PR description.
 
 **Interfaces:**
 - Consumes: final Task 1 and Task 2 Windows startup functions.
@@ -526,7 +525,7 @@ the relevant verification before continuing.
 
 - [ ] **Step 3: Push and open the dedicated PR**
 
-Write `.superpowers/sdd/issue-23-pr-body.md`:
+Use this draft for the pull request description and fill in the observed results.
 
 ```markdown
 ## Summary
@@ -554,8 +553,7 @@ git push -u origin fix/issue-23-windows-portable-containment
 gh pr create \
   --base main \
   --head fix/issue-23-windows-portable-containment \
-  --title "fix: contain Windows portable children before execution" \
-  --body-file .superpowers/sdd/issue-23-pr-body.md
+  --title "fix: contain Windows portable children before execution"
 ```
 
 The PR body lists the suspended-startup ordering, Windows RED/GREEN evidence,

@@ -25,4 +25,4 @@ Command: `uv run --frozen --no-sync pytest -vv --tb=short --randomly-seed=236715
 | Lean guard fixtures | Two tests assume POSIX process-group and signal support | Apply or simulate the actual tested platform prerequisites |
 | Documentation fixture | str(Path(relpath)) inserts Windows backslashes into Markdown URLs | Use as_posix() in the fixture; production rewrite_url already does so |
 
-These are test-platform corrections, not changes to mutation semantics. Keep them in a separate commit and verify the affected tests before the final full run. Detailed diagnostic logs are in the ignored `.superpowers/sdd/research-mutations/` workspace.
+These are test-platform corrections, not changes to mutation semantics. Keep them in a separate commit and verify the affected tests before the final full run. The [audit record](audit-records.md) describes the saved diagnostic logs.

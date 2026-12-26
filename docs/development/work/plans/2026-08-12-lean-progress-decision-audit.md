@@ -434,7 +434,7 @@ If the strict adapter is RED, this commit intentionally records the reproducible
 
 - [ ] **Step 1: Minimize and record the mismatch**
 
-Use the Lean executable's shrink order and the adapter's case filter to reduce to one case. Record its exact reports, patience, expected observation, actual observation, and differing fields in `/tmp/hoimin-progress-mismatch.md`. Confirm all premises are `strict`; otherwise reclassify as `model-only` or `infrastructure-error` and make no Rust production change.
+Use the Lean executable's shrink order and the adapter's case filter to reduce to one case. Record its exact reports, patience, expected observation, actual observation, and differing fields in the counterexample ledger alongside the audit report. Confirm all premises are `strict`; otherwise reclassify as `model-only` or `infrastructure-error` and make no Rust production change.
 
 - [ ] **Step 2: Add the public Rust regression and verify RED**
 

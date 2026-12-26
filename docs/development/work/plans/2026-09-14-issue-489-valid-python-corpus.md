@@ -5,7 +5,7 @@
 **Goal:** Detect missing/excess/invalid candidates across four producer paths using valid CPython3.14 input.
 **Architecture:** Lean-owned fixture/rule corpus → direct analyzer and public plan → shared validator, independent source positions and CPython compile/runtime.
 **Tech Stack:** Lean 4.32.2, Rust, CPython3.14, existing bounded CI guard.
-**Spec:** ../specs/2026-09-14-issue-489-valid-python-corpus-design.md
+[Design](../designs/2026-09-14-issue-489-valid-python-corpus-design.md)
 
 ## Constraints
 

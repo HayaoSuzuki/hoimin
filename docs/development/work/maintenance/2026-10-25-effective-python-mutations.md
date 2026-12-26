@@ -53,8 +53,7 @@ Full locked workspace suite passed: **3812 passed, 32 ignored,
 feature Clippy with warnings denied, formatting, CLI reference freshness/seven
 generator tests, Ruff, ty, site build and reference inventory passed. 57 OKF
 frontmatter pages plus three navigation indexes were checked; spec hashes match.
-Final updated-document tests: 21 passed. Detailed local logs remain in
-`.superpowers/effective-python-mutations/`.
+Final updated-document tests: 21 passed.
 
 
 Documentation self-check using technical-documentation: 10/10 diagnostic rows

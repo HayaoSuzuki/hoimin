@@ -84,7 +84,7 @@ Consulted `docs/user/reference/compatibility.md`, `docs/development/guides/okf-w
 
 ## Resource and documentation checks
 
-Builds used the task-owned `.superpowers/issue-828/target`, two build jobs/test threads, and disabled incremental compilation and debug information. A check during verification reported about 3.7 GiB of free physical memory. After Rust checks completed, `cargo clean` removed 3,671 files (1.3 GiB) from the checked absolute target path. The C: drive then had 182,216,232,960 bytes free (about 170 GiB). The ordinary workspace target was not cleaned.
+Builds used the isolated Cargo build directory, two build jobs/test threads, and disabled incremental compilation and debug information. A check during verification reported about 3.7 GiB of free physical memory. After Rust checks completed, `cargo clean` removed 3,671 files (1.3 GiB) from the checked absolute target path. The C: drive then had 182,216,232,960 bytes free (about 170 GiB). The ordinary workspace target was not cleaned.
 
 The strict site build validates the maintainer guide and its link to this repository-only record. This record remains outside the site publication allowlist. The final check uses `python -m tools.docs_site --output site` with the existing Python 3.14 environment.
 

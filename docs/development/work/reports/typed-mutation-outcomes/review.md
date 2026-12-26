@@ -133,7 +133,7 @@ Verification review pass 7 inspected the contract-only inventory against helper 
 
 ## Packaged smoke projection follow-up
 
-The macOS wheel CI job reached a real mutation run but failed in tests/wheel_smoke.py:93 with KeyError on mutant["status"]. The shared wheel/archive assertion still used the retired flat result shape. Primary CI evidence is retained externally at `.superpowers/targets/issue-895-macos-wheel-ci.log` (run 38648876104, job 116143168030). New typed smoke tests observed nine failures against that reader before the correction, including generated Executed/Reused acceptance and flat-wire rejection.
+The macOS wheel CI job reached a real mutation run but failed in tests/wheel_smoke.py:93 with KeyError on mutant["status"]. The shared wheel/archive assertion still used the retired flat result shape. The failure occurred in [run 38648876104, job 116143168030](https://github.com/HayaoSuzuki/hoimin/actions/runs/38648876104/job/116143168030). New typed smoke tests observed nine failures against that reader before the correction, including generated Executed/Reused acceptance and flat-wire rejection.
 
 The shared helper now projects only the smoke check's conclusive-outcome predicate: Executed with complete output and integer Exit, or Reused with killed/survived status. All other typed outcomes fail that predicate. It requires the current outcome field and has no flat-status fallback. This remains a private smoke assertion, not a second schema decoder or a general Python status framework. Archive smoke imports the same exercise helper; its mocked current-wire fixtures were also updated.
 
@@ -143,7 +143,7 @@ Wheel/archive helper suites pass 64 tests with one skipped. Whole-repository Ruf
 
 ## Fuzz harness boundary follow-up
 
-CI's fuzz build artifact exposed six compile errors in report_sequence.rs: the harness constructed removed MutantFinished fields and mutated bad.status for an obsolete typed contradiction. Primary build evidence is retained externally at `.superpowers/targets/issue-895-fuzz-evidence/_temp/fuzz-report/build.log`. The shipping workspace checks do not compile the separately rooted fuzz workspace, so their earlier success did not cover this harness.
+CI's fuzz build artifact exposed six compile errors in report_sequence.rs: the harness constructed removed MutantFinished fields and mutated bad.status for an obsolete typed contradiction. The fuzz report recorded these failures in `_temp/fuzz-report/build.log`. The shipping workspace checks do not compile the separately rooted fuzz workspace, so their earlier success did not cover this harness.
 
 Migrated generated valid lifecycles to owned MutationOutcome inputs: Executed with complete or close-timed-out output, Reused with either conclusive status, and NotRun. Summary status derives from the supplied outcome. The contradictory-domain mutation is replaced by serializing a current finish, inserting a forbidden raw status field, and asserting OutputEvent decoding rejects it. No domain-state repair or invalid typed value is introduced. Parent independent review found the remaining recovery sequence redundant for a decoder rejection; removed it, retaining only that one raw-boundary concern. Existing valid lifecycle checks already exercise the original finish.
 

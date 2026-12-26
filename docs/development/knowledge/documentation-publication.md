@@ -8,9 +8,9 @@ catalog_revision: 2b29a8630ac8411a0545f17fabdf99f6fb848c00
 sources:
 - id: guide
   resource: ../guides/documentation.md
-  revision: 4c499aeecc91b158df121b5cd39d6a367a2f4e45
-  working_tree: modified
-  sha256: 8db3e8b902a0b240093fb32547ec11ba180806f3e5d97487e4aaf252e4633b78
+  revision: 05bf4bcf2f031ba78dbdb43f59fbdb532916d1d6
+  working_tree: clean
+  sha256: 4699e56ea22badfd5d9019b7dce4dbc5ea828f47697100539b15170f8dc28089
 - id: builder
   resource: ../../../tools/docs_site.py
   revision: 4c499aeecc91b158df121b5cd39d6a367a2f4e45
@@ -47,8 +47,10 @@ CI, releases, dependency policy, architecture, performance and this knowledge
 catalog. Original designs, plans, reviews, audits and measurements live under
 [development records](../work/index.md). New task-specific records belong together
 in `docs/development/work/<topic>/`. Choose a descriptive directory name and
-put issue references in the record. Reusable procedures stay in their owning
-guide.[^guide]
+put issue references in the record. Keep the evidence needed to interpret
+a result with its report. Use a fresh directory outside Cargo’s build tree
+for reruns so that cleaning build artifacts leaves the measurements intact.
+Reusable procedures stay in their owning guide.[^guide]
 
 The builder maps reorganized repository sources to established public page paths.
 Moving a source therefore preserves its published URL. The rendering plugin maps

@@ -585,8 +585,7 @@ Critical and Important findings must be fixed and reverified before push.
 git push -u origin fix/issue-25-reject-progress-set-mismatch
 gh pr create --repo tokyogas-tech/hoimin --base main \
   --head fix/issue-25-reject-progress-set-mismatch \
-  --title "fix: reject mismatched progress candidate sets" \
-  --body-file .superpowers/issue-25-pr-body.md
+  --title "fix: reject mismatched progress candidate sets"
 ```
 
 The PR body must link `Fixes #25`, summarize the exact ID-set gate and

@@ -5,7 +5,7 @@
 **Goal:** Share source preprocessing once per requested file during verify.
 **Architecture:** Group candidate references by path, lazily validate one file, retain per-ID results and consume them in existing order. Release source bytes before reading the next file.
 **Tech Stack:** Rust 1.98.0, Tokio, existing hoimin-core validation APIs.
-**Spec:** ../specs/2026-09-14-issue-456-validation-context-design.md
+[Design](../designs/2026-09-14-issue-456-validation-context-design.md)
 
 ## Global Constraints
 

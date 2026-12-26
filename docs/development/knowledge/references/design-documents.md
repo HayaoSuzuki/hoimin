@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: 設計書の原文一覧
-description: docs/superpowers/specs内の全Markdownを先頭見出しと出典版付きで案内する。
+description: 開発記録の設計書を、先頭見出しと出典の版とともに一覧にする。
 status: draft
 catalog_revision: a7daea0b557cd435c1e55b540392fbdd116348e1
 sources:

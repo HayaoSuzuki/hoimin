@@ -111,8 +111,8 @@ and the existing generative property. Runtime was about 0.03 seconds after build
 standalone probe. The entire CLI integration suite was not rerun locally.
 
 ```powershell
-cargo test --locked --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir .superpowers/issue-805-target -j 1
-cargo clippy --locked --all-targets --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir .superpowers/issue-805-target -j 1 -- -D warnings
+cargo test --locked --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir target/sampling-research -j 1
+cargo clippy --locked --all-targets --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir target/sampling-research -j 1 -- -D warnings
 ```
 
 During the trial, a test-only serde_json dependency enabled the imported

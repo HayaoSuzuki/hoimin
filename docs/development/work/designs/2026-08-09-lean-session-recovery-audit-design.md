@@ -167,7 +167,7 @@ diff.
 - a self-contained audit report under `docs/development/work/reports/`;
 - a counterexample ledger if any implementation mismatch is found;
 - this design and a task-by-task implementation plan under
-  `docs/superpowers/`.
+  [development records](../index.md).
 
 ## Verification and cost reporting
 

@@ -105,8 +105,8 @@ Verification performed for this extension:
   CPython 3.14/3.15-beta receipts unchanged.
 - Default runner path on CPython 3.14.9: **15 examples and 290 mutant checks**,
   zero unexecuted candidates, temporary directory removed. Descriptors/verdicts
-  for the original nine examples agree with the historical receipt. This replay
-  was saved locally under ignored `.superpowers/`, not over historical evidence.
+  for the original nine examples agree with the historical receipt. The replay
+  left the historical evidence intact.
 - `python -m pytest -q -p no:randomly`: **1258 passed, 50 skipped** in 351.17 s.
   The focused research tests live outside the default testpaths and were run
   separately. No Rust workspace suite was run because product code is unchanged.

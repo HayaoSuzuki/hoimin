@@ -574,8 +574,7 @@ git push -u origin fix/issue-27-plan-config-validation
 gh pr create \
   --base main \
   --head fix/issue-27-plan-config-validation \
-  --title "fix: validate normalized plan configuration" \
-  --body-file /private/tmp/issue27-pr-body.md
+  --title "fix: validate normalized plan configuration"
 ```
 
 The PR body must summarize the early validation boundary, list normal and

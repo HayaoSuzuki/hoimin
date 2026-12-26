@@ -1,8 +1,8 @@
 # Issue 485 implementation plan
 
-Spec: ../specs/2026-09-11-issue-485-mapping-pattern-keys-design.md
+[Design](../designs/2026-09-11-issue-485-mapping-pattern-keys-design.md)
 
-This independent worktree starts from4adf809. The controller owns docs/superpowers and docs/development/knowledge. One architecture implementer owns analyzer Rust code, public tests and relevant current documentation. No merges, delegation or cargo-mutants. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`; only one Cargo process at a time. Use the untracked .venv symlink for CPython3.14.7 and /private/tmp/issue485-* for logs. Destructive mutation checks use temporary fixtures only.
+This independent worktree starts from `4adf809`. The controller owns docs/development/work and docs/development/knowledge. One architecture implementer owns analyzer Rust code, public tests and relevant current documentation. No merges, delegation or cargo-mutants. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`; only one Cargo process at a time. Use the untracked .venv symlink for CPython 3.14.7. Include relevant log excerpts in the report. Destructive mutation checks use temporary fixtures only.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ This independent worktree starts from4adf809. The controller owns docs/superpowe
 
 ## Task 1: Exclude mapping-key edits that introduce literal duplicates
 
-Read the spec, /private/tmp/issue485-preflight-notes.md and issue485 in /private/tmp/hoimin-bug-issues.json. Worktree: /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-485; base4adf809; branch fix/issue-485-mapping-pattern-keys. Own relevant analyzer Rust code, public tests and current README/development docs if needed. The controller owns docs/superpowers and docs/development/knowledge. Do not spawn agents, push or create a PR. Send concrete evidence and the smallest sound alternative before materially changing the design or adding a numeric dependency.
+Read the design linked above for the reproduction and scope of issue #485. Use an independent checkout of `4adf809` on branch `fix/issue-485-mapping-pattern-keys`. Own relevant analyzer Rust code, public tests and current README/development docs if needed. The controller owns docs/development/work and docs/development/knowledge. Do not spawn agents, push or create a PR. Send concrete evidence and the smallest sound alternative before materially changing the design or adding a numeric dependency.
 
 - [x] Reproduce the reported boolean-pair and complex-conjugate mapping failures through actual public plan candidates. Prove original fixtures compile, then apply candidate edits and use CPython compile to capture RED; an ast.parse-only result is insufficient. Capture the actual import-only false-kill result with a passing baseline.
 - [x] Inspect Ruff AST mapping context, numeric literal representation and candidate construction. Select a sound bounded numeric comparison for the actual boolean/complex edit domain, or justify an existing maintained numeric representation. Do not use source text, structural literal Eq, epsilon equality or indiscriminate f64 casts. Account for complex construction rounding, radix/underscore real integers, infinity and signed zero. Communicate the algorithm and limits before committing to implementation.
@@ -27,7 +27,7 @@ Read the spec, /private/tmp/issue485-preflight-notes.md and issue485 in /private
 - [x] Actual run no longer counts the reported invalid edits as kills; baseline succeeds, originals remain unchanged. Positive controls preserve noncolliding edits, single-key patterns, nested/adjacent mappings, mapping values and ordinary dict behavior. Explicit boolean/binary operator selections keep the independent #468 unary grammar issue outside this patch.
 - [x] Decide whether Lean can establish a concrete useful equality/collision obligation with executable Rust correspondence. Abstract uniqueness alone is not numerical evidence. If used, follow existing serial30second/2048MiB/250ms guard, -j1 and -DElab.async=false; register exact generator/CI/corpus metadata and run tests/test_ci_workflow.py if CI changes. Do not enlarge limits or invent broad proofs.
 - [x] Run focused analyzer/public compilation/run checks, full `cargo test --workspace --all-features`, `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings`. IDE MCP currently reports hoimin not open; use Cargo diagnostics and avoid unrelated projects.
-- [x] Perform three implementation and three test self-reviews. Report precise commands, logs, RED/GREEN and any justified limits. Commit only owned files and write .superpowers/sdd/2026-09-11-issue-485-mapping-pattern-keys/task-1-report.md. Stop for review, without repeating a green full suite absent a new concern.
+- [x] Perform three implementation and three test self-reviews. Report precise commands, logs, RED/GREEN and any justified limits. Commit only owned files and write the implementation record below. Stop for review, without repeating a green full suite absent a new concern.
 
 ## Numeric design refinement
 
@@ -47,7 +47,7 @@ Tests:1 inspected CPython3.14.7 RED using actual pre-fix candidate IDs and byte 
 
 Design/OKF:1 updated bounded numeric model and dependency decision with its cost;2 checked finite digit guards preserve all four radix boundaries and kept invalid originals outside acceptance evidence;3 refreshed both source hashes, validated16 pages/309 source-footnote pairs/612 links/reachability and161 design files/index/display entries.
 
-PR:1 describe duplicate-key compilation failure and candidate-local resulting behavior;2 report actual public RED/GREEN and final verification with correct2001-key wide fixture, no claim of #468 or general numeric proof;3 include dependency/temporary-allocation cost, OKF checklist and issue closure, then submit for independent task and whole-branch review. Draft/private/tmp/hoimin-pr-485.md.
+PR:1 describe duplicate-key compilation failure and candidate-local resulting behavior;2 report actual public RED/GREEN and final verification with correct2001-key wide fixture, no claim of #468 or general numeric proof;3 include dependency/temporary-allocation cost, OKF checklist and issue closure, then submit for independent task and whole-branch review.
 
 ## Persisted implementation report
 

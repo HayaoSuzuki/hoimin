@@ -5,7 +5,7 @@
 **Goal:** Normalize session intent into a single valid state.
 **Architecture:** Keep raw CLI inputs; normalize to SessionMode once and match the mode at execution.
 **Tech Stack:** Rust, serde, proptest, Python fixture checks.
-**Spec:** ../specs/2026-10-15-issue-896-typed-session-design.md
+[Design](../designs/2026-10-15-issue-896-typed-session-design.md)
 
 ## Global constraints
 

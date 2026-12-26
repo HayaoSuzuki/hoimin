@@ -59,10 +59,10 @@ Three separate consumers matter: builtin source/destination pairs (`NameResoluti
 2. `/tmp/hoimin-analyzer-binding-runtime.py` -> `/tmp/hoimin-analyzer-binding-runtime.json`: executes original and selected candidate. Generic function/class originals print `[1, 2]`; list→tuple mutants fail with `'typing.TypeVar' object is not callable`. NFKC positives behave as above.
 3. Controlled class namespace: `Meta.__prepare__` returns `{'list': lambda x: 'custom'}`; class body `result=list((1,2))`. Analyzer emits list→tuple; baseline returns `'custom'`, mutant `(1,2)`. O:180 explicitly states a metaclass can supply names without AST Store and excludes class loads. Builtin resolver R:739 lacks that protection. This is a confirmed provenance difference, but blanket exclusions would reduce intended class-body coverage (T:2678); recommend one explicit policy/coverage task, not asserting arbitrary runtime mutation must always be inferred statically.
 
-Issue-ready bodies:
+The two follow-up designs document the failures and regression cases.
 
-- `/tmp/hoimin-exhaustive-issue-pattern.md`
-- `/tmp/hoimin-exhaustive-issue-typeparams.md`
+- [Duplicate mapping pattern keys, #485](../../designs/2026-09-11-issue-485-mapping-pattern-keys-design.md)
+- [Type parameter bindings, #486](../../designs/2026-09-11-issue-486-type-parameter-bindings-design.md)
 
 ## Recommended coherent coverage work
 

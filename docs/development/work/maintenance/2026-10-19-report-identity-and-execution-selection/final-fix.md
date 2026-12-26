@@ -4,7 +4,7 @@ Corrected `docs/development/releases/index.md` to name the four distinct files t
 
 ## Self-review passes
 
-1. **Finding correspondence:** Re-read the Minor finding in `.superpowers/sdd/2026-10-19-issues-992-998/final-review.md`; it identifies only the inaccurate “those five files” sentence and asks for the four files to be stated explicitly.
+1. **Finding correspondence:** Re-read the Minor finding in [the review record](reviews.md); it identifies only the inaccurate “those five files” sentence and asks for the four files to be stated explicitly.
 2. **Implementation path count:** Inspected `tools/release.py:set_version`; it has edits for root `Cargo.toml`, `pyproject.toml`, root `Cargo.lock` (three package entries) and `uv.lock`, giving four distinct paths.
 3. **Workflow invocation:** Inspected `.github/workflows/release.yml` around “Set release version in manifests and lockfiles”; the workflow invokes `tools/release.py set-version` in the build checkout.
 4. **Fuzz lock preservation:** Re-read the preceding release-guide lines and confirmed the separate `fuzz/Cargo.lock` minimum-version maintenance instruction remains intact.

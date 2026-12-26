@@ -95,8 +95,7 @@ The shared root Python environment is reused without dependency changes.
 
 The pre-commit hooks additionally passed both formatting checks and workspace /
 vendored-parser Clippy. The resulting local `target` directory (about 5.6 GiB)
-and generated site were removed after verification; test logs remain outside
-version control in `.superpowers/implementation-1070-1071/`.
+and generated site were removed after verification.
 
 ## Native execution and CI follow-up
 

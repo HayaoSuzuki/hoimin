@@ -1,6 +1,6 @@
 # Issue 465 disposition plan and execution
 
-Spec: ../specs/2026-09-11-issue-465-retired-discovery-design.md
+[Design](../designs/2026-09-11-issue-465-retired-discovery-design.md)
 
 ## Plan and execution
 

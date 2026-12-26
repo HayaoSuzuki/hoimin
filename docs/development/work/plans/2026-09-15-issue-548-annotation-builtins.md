@@ -5,7 +5,7 @@
 **Goal:** Collection annotation mutations require actual builtin provenance.
 **Architecture:** Reuse lexical scope facts with annotation-aware deferred lookup and gate only concrete collection pairs.
 **Tech Stack:** Rust, Lean 4, CPython 3.14.
-**Spec:** ../specs/2026-09-15-issue-548-annotation-builtins-design.md
+[Design](../designs/2026-09-15-issue-548-annotation-builtins-design.md)
 
 ## Constraints
 

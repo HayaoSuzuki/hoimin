@@ -1,7 +1,7 @@
 # Issue 560 implementation plan
 
 Goal: resolve builtin provenance at Python evaluation events while preserving source spans.
-Spec: ../specs/2026-09-24-issue-560-evaluation-order.md
+[Design](../designs/2026-09-24-issue-560-evaluation-order.md)
 Execution: implement inline in the issue worktree, as authorized by the user.
 
 ## Constraints and review focus

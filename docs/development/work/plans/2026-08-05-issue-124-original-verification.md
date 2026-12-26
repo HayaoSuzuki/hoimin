@@ -164,7 +164,7 @@ Expected: all commands exit 0.
 
 - [ ] **Step 3: Check documentation and diff hygiene**
 
-Run: `rg -n "original workspace changed|verify_originals" crates/hoimin-cli/src crates/hoimin-cli/tests docs/superpowers`
+Run: `rg -n "original workspace changed|verify_originals" crates/hoimin-cli/src crates/hoimin-cli/tests docs/development/work`
 
 Run: `git diff --check origin/main...HEAD`
 
@@ -181,7 +181,7 @@ git commit -m "docs: report issue 124 performance results"
 
 ```bash
 git push -u origin perf/issue-124-original-verification
-gh pr create --base main --head perf/issue-124-original-verification --title "perf(workspace): avoid original scans per mutant" --body-file /private/tmp/hoimin-issue-124-pr-body.md
+gh pr create --base main --head perf/issue-124-original-verification --title "perf(workspace): avoid original scans per mutant"
 gh pr checks <pr-number> --watch
 gh pr merge <pr-number> --squash --delete-branch
 ```

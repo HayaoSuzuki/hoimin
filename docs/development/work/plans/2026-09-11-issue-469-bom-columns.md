@@ -1,6 +1,6 @@
 # Issue 469 implementation plan
 
-Spec: ../specs/2026-09-11-issue-469-bom-column-design.md
+[Design](../designs/2026-09-11-issue-469-bom-column-design.md)
 
 Global constraints: independent worktree from origin/main; no merging; three self-reviews per stage. Controller owns docs/development/knowledge/design/plan/review/publication. Implementation owns Rust source/tests. No cargo-mutants, no source normalization, no unrelated newline fix.
 
@@ -18,15 +18,15 @@ Global constraints: independent worktree from origin/main; no merging; three sel
 
 ## Task 1: Shared BOM-aware source columns with public regressions
 
-Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-469`. Read spec above relative to docs/development/work/plans. Own `crates/hoimin-core/src/candidate.rs`, analyzer `rust.rs`, relevant core/public CLI/analyzer tests; no controller docs. No subagents.
+Read the linked design in a dedicated checkout. Own `crates/hoimin-core/src/candidate.rs`, analyzer `rust.rs`, relevant core/public CLI/analyzer tests; no controller docs. No subagents.
 
 - [x] Inspect core CandidateValidationContext/validate_candidate_with_context and analyzer LineIndex. Existing analyzer tests at line_index_ignores_only_a_leading_file_bom_in_columns and reports_columns_without_counting_a_leading_file_bom pin the contract and should stay valid.
 - [x] Add failing core and public-discovery/CLI regressions first, record red against base, then introduce a shared core helper such as `python_source_column(source: &str, line_start: usize, offset: usize) -> Option<u32>` and use it from both caller paths. `.get(line_start..offset)` gives checked UTF-8 bounds; strip_prefix of one FEFF only for line_start==0; checked code-point count. Document public behavior/invariants. Do not duplicate BOM logic or weaken exact coordinate validation.
 - [x] Test correct first-line coordinates accepted, old BOM-counted coordinate rejected, source hash/span/stable ID preserved, byte offset0/afterBOM, plain file, multibyte text, later line and later/in-string FEFF. Include meaningful invalid range/UTF-8-boundary checks if helper is public. Existing size/byte validation must retain its precedence.
 - [x] Use public discovery and actual CLI plan→verify/run for BOM-first-line, no-BOM, BOM comment then second line, multibyte prefix and interior FEFF cases. Keep fixtures small and reuse test helpers. Assert actual baseline success, selected boolean mutation execution and expected killed/survived result, plus unchanged original BOM/source bytes and exact manifest hashes/spans. A genuine boolean assertion test should kill the valid mutant, unlike a syntax failure. Do not rely solely on private LineIndex tests.
-- [x] No new Lean model; deterministic boundaries plus actual CPython execution suffice. Run focused red/green and full workspace all-feature tests, fmt and all-target/all-feature Clippy with warnings denied. Every cargo uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`. Worktree `.venv` symlinks root CPython3.14.7; never commit it. No other Cargo implementer active.
+- [x] No new Lean model; deterministic boundaries plus actual CPython execution suffice. Run focused red/green and full workspace all-feature tests, fmt and all-target/all-feature Clippy with warnings denied. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`. Worktree `.venv` symlinks root CPython 3.14.7; never commit it. No other Cargo implementer active.
 - [x] Perform and record three concrete implementation reviews and three test reviews: shared semantics, byte/UTF-8 boundaries, unchanged ID/hash/worker behavior, negative coordinate rejection, nonvacuous public pipeline and environment limitations.
-- [x] Preserve command output in report (raw logs in /private/tmp/issue469-*.log when convenient) and report total workspace pass/ignore counts. Commit only owned source/tests after verification; no push/PR. User authorizes issue branch commits, use escalation for sandboxed Git metadata. Full task report goes at supplied scratch path. Return concise status/commit/test summary/concerns.
+- [x] Preserve command output in report and report total workspace pass/ignore counts. Commit only owned source/tests after verification; no push/PR. User authorizes issue branch commits, use escalation for sandboxed Git metadata. Full task report goes at supplied scratch path. Return concise status/commit/test summary/concerns.
 
 If the proposed helper signature has a material compatibility/idiom issue, explain it to controller and propose the smallest alternative. Continue independent checks while resolving substantive ambiguity.
 

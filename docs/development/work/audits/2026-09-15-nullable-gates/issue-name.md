@@ -2,7 +2,7 @@
 
 `type_nullable_add` がint/strなどの綴りだけで対象を判定し、先行する再代入や同名の利用者定義クラスを考慮せず `T | None` を生成する。listのsubscriptにも同じ抜けがある。
 
-[型アノテーション設計](https://github.com/tokyogas-tech/hoimin/blob/5e631ef/docs/superpowers/specs/2026-07-20-type-annotation-mutation-design.md)では、既知の型構成子だけを対象とし、任意の利用者定義型・型エイリアスは除外する。#548のcollection変異にはbuiltin解決の確認が入ったが、nullable追加の経路には入っていない。
+[型アノテーション設計](../../designs/2026-07-20-type-annotation-mutation-design.md)（確認時点 `5e631ef`）では、既知の型構成子だけを対象とし、任意の利用者定義型・型エイリアスは除外する。#548のcollection変異にはbuiltin解決の確認が入ったが、nullable追加の経路には入っていない。
 
 対象HEAD `5e631ef`、macOS arm64、CPython 3.14.7。debug/releaseとも再現した。
 

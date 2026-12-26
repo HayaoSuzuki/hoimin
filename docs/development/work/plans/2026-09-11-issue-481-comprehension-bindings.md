@@ -1,8 +1,8 @@
 # Issue 481 implementation plan
 
-Spec: ../specs/2026-09-11-issue-481-comprehension-bindings-design.md
+[Design](../designs/2026-09-11-issue-481-comprehension-bindings-design.md)
 
-Independent worktree from4adf809. Controller owns docs/superpowers and docs/development/knowledge; one architecture implementer owns Rust, applicable current README/development and formal source/corpus/consumer changes. User authorized implementation/commit/push/PR and3selfreviews perstage. No merge, no cargo-mutants, no worker delegation. Every Cargo uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target. No concurrentCargo. Repository .venv symlink is CPython3.14.7, untracked and never committed. Logs in /private/tmp/issue481-*.
+Independent worktree from `4adf809`. Controller owns docs/development/work and docs/development/knowledge. One implementer owns Rust, applicable current README/development and formal source/corpus/consumer changes. User authorized implementation/commit/push/PR and three self-reviews per stage. No merge, no cargo-mutants, no worker delegation. Every Cargo command uses CARGO_INCREMENTAL=0 and CARGO_TARGET_DIR="$HOME/hoimin-build/shared". No concurrent Cargo commands. Repository .venv symlink is CPython 3.14.7, untracked and never committed. Record results in the formal audit below.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent worktree from4adf809. Controller owns docs/superpowers and docs/deve
 
 ## Task 1: Correct comprehension named-expression binding and verify runtime correspondence
 
-Read spec above and /private/tmp/issue481-preflight-notes.md and issue481 in /private/tmp/hoimin-bug-issues.json. Worktree /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-481, base4adf809, branch fix/issue-481-comprehension-bindings. Own Rust analyzer and relevant tests, current README/development only if contract needs updating, formal/HoiminOracle scoped model/proof/generator/corpus/consumer changes. Do not edit docs/superpowers or docs/development/knowledge; send design findings to controller before material expansion. No subagents/push/PR.
+Read the design linked above for the reproduction and scope of issue #481. Use an independent checkout of `4adf809` on branch `fix/issue-481-comprehension-bindings`. Own Rust analyzer and relevant tests, current README/development only if contract needs updating, formal/HoiminOracle scoped model/proof/generator/corpus/consumer changes. Do not edit docs/development/work or docs/development/knowledge; send design findings to controller before material expansion. No subagents/push/PR.
 
 - [x] Reproduce publicplan wrong source/destination builtin candidate before production changes and execute matching CPython source to establish actual bindings. Use actual controlledbinary, repositoryPython and boundedportable subprocesses. Preserve originalsource and normal positive control.
 - [x] Route named targets through nearest non-comprehension containing scope, stopping at lambda/function; reuse globals/nonlocals and existing binding/fact machinery. Keep RHS evaluation scope/order and ordinary for-targetlocality. Review nestedcomp, directives declaredincontainingfunction, outerloopbackedge and nameoccurrence handling.
@@ -27,7 +27,7 @@ Read spec above and /private/tmp/issue481-preflight-notes.md and issue481 in /pr
 - [x] All Lean commands serial guarded: formal/HoiminOracle/tools/lean_resource_guard.py --timeout-seconds30 --rss-limit-mib2048 --sample-ms250 --stats /private/tmp/issue481-NAME.json -- COMMAND; syntax uses separate flag/value args. Retain package -j1 -DElab.async=false. Use worktree-local copied .lake cache (never symlink maincache); no aggregate unbounded build/limitincrease/admit/sorry/manualcorpus. Sandbox ps monitor may need require_escalated; infrastructureerror is not semantic evidence. Reference prior issue460 audit for successful workflow if useful, without editing that branch.
 - [x] Tests module/function/nested/list/set/dict/generator/global/nonlocal/lambda and both source/dest. Empty/lazy cases reflect unknown versus staticlocal, ordinaryiterationtargets do not leak, unrelatednames/scopes still generate real candidates. Actualrun falsekill becomes zero relevantcandidate and passingbaseline. Publicplan candidates agree with CPython runtime checks. Extend builtinpairs as meaningful to sharedresolver, no broad unrelated annotation/operator refactor.
 - [x] Focused Rust/public/formalcorrespondence then fullworkspaceallfeatures, fmtcheck, alltarget/allfeatureClippy-Dwarnings; record commands/results and diagnosed failures. Existingformaloracles remain required. Check IDEMCP if availablehoimin only; lastquery reportsprojectnotopen, don't inspect unrelatedprojects.
-- [x] Three concrete implementation and three test selfreviews; report model/correspondence/CPythonlimits, exactlogs and any controller decisions. Commitonlyownedfiles and write .superpowers/sdd/2026-09-11-issue-481-comprehension-bindings/task-1-report.md. Stop after report/commit for taskreview; no push/PR or repeatedgreenfullsuite.
+- [x] Record three implementation reviews and three test reviews. Document model correspondence, CPython limitations, test results and controller decisions below. Commit only the files in scope and stop for review before pushing, opening a PR or repeating a passing suite.
 
 ## Scope clarification from implementation inspection
 
@@ -114,7 +114,7 @@ New `ComprehensionBindingModel.lean` imports the existing BindingFlow model, der
 
 Explicit broken variants are old current-scope write, ignoring containing directives, crossing function boundaries, and dropping static declarations when a body does not execute. Global/lambda/static witnesses change candidate outcomes; nonlocal owner sensitivity is model-only since Rust's enclosing static local already suppresses the candidate. Transactions/idempotency do not apply. Corpus `owner` is metadata, not a Rust owner observation. Shared Frame.directive is bounded to these sources and untouched-name mapping; no claim about arbitrary per-name directive combinations. Source-to-model paths are explicit fixtures, not a verified Python parser. Public strict observation is candidate eligibility; CPython independently checks actual value/UnboundLocalError behavior. No arbitrary generator interprocedural/lifetime analysis or illegal class-body walrus semantics claimed.
 
-Detailed correspondence worksheet and reproducible commands are `/private/tmp/issue481-formal-audit.md` for controller persistence.
+See the [formal audit](#formal-audit-record) and [verification commands](#sensitivity-and-execution) above.
 
 Every Lean run was serial, with worktree-local copied cache and guard `python3 tools/lean_resource_guard.py --timeout-seconds 30 --rss-limit-mib 2048 --sample-ms 250 --stats /private/tmp/issue481-NAME.json -- COMMAND`; package arguments remain `-j1 -DElab.async=false`.
 

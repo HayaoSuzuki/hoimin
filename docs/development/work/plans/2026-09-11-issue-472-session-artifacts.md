@@ -1,6 +1,6 @@
 # Issue 472 implementation plan
 
-Spec: ../specs/2026-09-11-issue-472-session-artifacts-design.md
+[Design](../designs/2026-09-11-issue-472-session-artifacts-design.md)
 
 Global constraints: independent worktree from origin/main; no merges. Three self-reviews per stage. Controller owns design/plan/OKF; implementer owns Rust source/tests and relevant README behavior documentation. No cargo-mutants. Preserve lock enforcement, source integrity, current-directory path semantics and user copy-policy precedence.
 
@@ -18,16 +18,16 @@ Global constraints: independent worktree from origin/main; no merges. Three self
 
 ## Task 1: Integrate active session artifacts with workspace selection
 
-Worktree `/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-472`, base `4adf809`. Own session module/ownership, shell setup, workspace options/manifest and necessary option constructor callsites, focused integration tests, README session explanation. Controller owns docs/superpowers and docs/development/knowledge. No subagents.
+Use an independent checkout of `4adf809`. Own session module/ownership, shell setup, workspace options/manifest and necessary option constructor callsites, focused integration tests, README session explanation. Controller owns docs/development/work and docs/development/knowledge. No subagents.
 
-- [x] Read spec and /private/tmp/issue472-preflight-notes.md; inspect current code, reproduce the actual in-root baseline failure in a public regression before production edits. Preserve useful raw RED evidence.
+- [x] Read the linked design and inspect the code. Reproduce the actual in-root baseline failure in a public regression before production edits. Preserve useful raw RED evidence.
 - [x] Implement one session-owned artifact path/naming description. Resolve existing DB or existing parent+new leaf without creating DB; preserve CWD-relative semantics and aliases. Make SQLite/ownership consume the same resolved database. Avoid unresolved/dangling aliases silently diverging from excluded paths.
 - [x] Add small typed literal file/tree exclusion policy to CopyOptions; update bounded callsites with defaults. Validate normalized relative rules, share predicate across both walks, preserve normal includes/excludes/default policy. Store policy through all WorkspacePlan inventory/snapshot/recheck paths. Exact active files + lock tree only; no broad globs or recheck-only exception.
 - [x] Direct tests: in/out root, new/existing, exact names versus similar prefixes/subdirectory matches, file/tree distinction, supported metacharacter names, include restoration, canonical root/parent/DB aliases, platform path behavior. Assert copied ordinary DB fixture bytes and omission of active artifacts; genuine source/ordinary fixture changes still fail.
 - [x] Actual public CLI tests: absolute and CWD-relative session paths, new/existing DB, jobs2, naturally incomplete session then resume, baseline plus actual mutant execution. Reuse existing failure-safe subprocess helpers; do not mutate process-wide CWD/environment during parallel tests. Retain or extend real live ownership refusal coverage. Use bounded synchronization rather than fragile sleeps where concurrency is needed.
 - [x] README documents exact active-artifact exclusions and ordinary DB behavior. Review against implementation; do not claim all-platform execution from local tests.
-- [x] Three concrete implementation reviews and three test reviews, with findings and resolutions in task report. Run focused red/green, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`. Every Cargo uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`. `.venv` symlink provides CPython3.14.7; never commit it. No other implementer using Cargo.
-- [x] Commit owned implementation/tests/README only, no push or PR. Write complete task report with exact command/result counts, raw logs `/private/tmp/issue472-*.log`, three reviews per owned stage, limitations, and commit hash. Controller handles review/publication. No extra full-suite reruns after green without a change/failure that requires one.
+- [x] Three concrete implementation reviews and three test reviews, with findings and resolutions in task report. Run focused red/green, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`. Every Cargo command uses `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`. `.venv` symlink provides CPython 3.14.7; never commit it. No other implementer using Cargo.
+- [x] Commit owned implementation/tests/README only, no push or PR. Write complete task report with exact command/result counts, relevant log excerpts, three reviews per owned stage, limitations, and commit hash. Controller handles review/publication. No extra full-suite reruns after green without a change/failure that requires one.
 
 If code inspection reveals a material incompatibility in the proposed path policy, report the concrete issue and a small alternative while continuing independent work; do not silently alter lock semantics.
 
@@ -83,7 +83,7 @@ All Cargo commands used this exact prefix from worktree `/Users/hayao/RustroverP
 
 README.md; crates/hoimin-cli/src/{plan.rs,shell.rs,session/mod.rs,session/ownership.rs,workspace/mod.rs,workspace/manifest.rs,workspace/copy.rs}; crates/hoimin-cli/tests/{run_e2e.rs,session_handler.rs,workspace_handler.rs}.
 
-Controller-owned docs/superpowers, docs/development/knowledge and untracked .venv are excluded from the implementation commit. No cargo-mutants, process-wide environment changes, new lock/lifecycle behavior, push or PR.
+Controller-owned docs/development/work, docs/development/knowledge and untracked .venv are excluded from the implementation commit. No cargo-mutants, process-wide environment changes, new lock/lifecycle behavior, push or PR.
 
 
 ## Preflight placement fix and three additional self-checks

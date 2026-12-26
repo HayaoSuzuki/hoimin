@@ -1,10 +1,20 @@
 ---
 type: Reference
 title: 監査・報告の原文一覧
-description: docs/auditsとdocs/superpowers/reports内の全Markdownを追跡状態付きで案内する。
+description: 開発記録の監査資料と報告書を、出典と追跡状態とともに一覧にする。
 status: draft
 catalog_revision: a7daea0b557cd435c1e55b540392fbdd116348e1
 sources:
+- id: class-comprehension-implementation
+  resource: ../../work/reports/2026-09-08-class-comprehension-implementation.md
+  revision: 5ac74786f5005ceab608b8fb9c9bd8d0cbe7b1cf
+  working_tree: clean
+  sha256: 78b4a37fb297843f881ff5a454f315f0e901e905d9601bb58643a5069fda4139
+- id: nullable-annotation-implementation
+  resource: ../../work/reports/2026-09-09-nullable-annotation-implementation.md
+  revision: 5ac74786f5005ceab608b8fb9c9bd8d0cbe7b1cf
+  working_tree: clean
+  sha256: 6bc447cb16f3b921095d602ac078566095547d9809cf550caa70b1f290312559
 - id: testing-2026-11-22-issue-1176-1178-1180-design
   resource: ../../work/reports/property-stateful-and-resilience-testing/design.md
   revision: 10f06abe036791947e29d3cc127e192033dde2c5
@@ -1177,6 +1187,7 @@ sources:
 | [2026-09-09-issue-447-fingerprint-memory.md](../../work/reports/2026-09-09-issue-447-fingerprint-memory.md) | Issue #447 fingerprint input memory report [^doc-008] | 追跡済み |
 | [2026-09-09-issue-446-line-ranking.md](../../work/reports/2026-09-09-issue-446-line-ranking.md) | Issue #446: explicit-line ranking index [^doc-009] | 追跡済み |
 | [2026-09-09-issue-445-nullable-syntax.md](../../work/reports/2026-09-09-issue-445-nullable-syntax.md) | Issue #445 nullable annotation syntax repair [^doc-010] | 追跡済み |
+| [2026-09-09-nullable-annotation-implementation.md](../../work/reports/2026-09-09-nullable-annotation-implementation.md) | Nullable annotation syntax and regression cases [^nullable-annotation-implementation] | 追跡済み |
 | [2026-09-09-issue-442-candidate-spool.md](../../work/reports/2026-09-09-issue-442-candidate-spool.md) | Issue #442 candidate spool write report [^doc-011] | 追跡済み |
 | [2026-09-09-issue-441-structural-syntax.md](../../work/reports/2026-09-09-issue-441-structural-syntax.md) | Issue #441 structural syntax repair [^doc-012] | 追跡済み |
 | [2026-09-09-issue-438-ranking-index.md](../../work/reports/2026-09-09-issue-438-ranking-index.md) | Issue #438 ranking index [^doc-013] | 追跡済み |
@@ -1185,6 +1196,7 @@ sources:
 | [2026-09-08-issue-433-diverse-selection.md](../../work/reports/2026-09-08-issue-433-diverse-selection.md) | Issue #433: diverse selection report [^doc-016] | 追跡済み |
 | [2026-09-08-issue-432-progress-memory.md](../../work/reports/2026-09-08-issue-432-progress-memory.md) | Issue #432: Progress history memory report [^doc-017] | 追跡済み |
 | [2026-09-08-issue-431-class-comprehensions.md](../../work/reports/2026-09-08-issue-431-class-comprehensions.md) | Issue #431 class comprehension lookup scopes [^doc-018] | 追跡済み |
+| [2026-09-08-class-comprehension-implementation.md](../../work/reports/2026-09-08-class-comprehension-implementation.md) | Class comprehension traversal and scope restoration [^class-comprehension-implementation] | 追跡済み |
 | [2026-09-08-issue-369-lean-ci-audit.md](../../work/reports/2026-09-08-issue-369-lean-ci-audit.md) | Issue #369: Lean CI audit [^doc-019] | 追跡済み |
 | [2026-09-08-issue-350-resume-limit-compatibility.md](../../work/reports/2026-09-08-issue-350-resume-limit-compatibility.md) | Issue #350: resume-compatible operational limits [^doc-020] | 追跡済み |
 | [2026-09-08-issue-342-resource-waits.md](../../work/reports/2026-09-08-issue-342-resource-waits.md) | Resource wait isolation verification (#342) [^doc-021] | 追跡済み |
@@ -1269,6 +1281,7 @@ sources:
 [^doc-008]: [2026-09-09-issue-447-fingerprint-memory.md](../../work/reports/2026-09-09-issue-447-fingerprint-memory.md)。
 [^doc-009]: [2026-09-09-issue-446-line-ranking.md](../../work/reports/2026-09-09-issue-446-line-ranking.md)。
 [^doc-010]: [2026-09-09-issue-445-nullable-syntax.md](../../work/reports/2026-09-09-issue-445-nullable-syntax.md)。
+[^nullable-annotation-implementation]: [2026-09-09-nullable-annotation-implementation.md](../../work/reports/2026-09-09-nullable-annotation-implementation.md)。
 [^doc-011]: [2026-09-09-issue-442-candidate-spool.md](../../work/reports/2026-09-09-issue-442-candidate-spool.md)。
 [^doc-012]: [2026-09-09-issue-441-structural-syntax.md](../../work/reports/2026-09-09-issue-441-structural-syntax.md)。
 [^doc-013]: [2026-09-09-issue-438-ranking-index.md](../../work/reports/2026-09-09-issue-438-ranking-index.md)。
@@ -1277,6 +1290,7 @@ sources:
 [^doc-016]: [2026-09-08-issue-433-diverse-selection.md](../../work/reports/2026-09-08-issue-433-diverse-selection.md)。
 [^doc-017]: [2026-09-08-issue-432-progress-memory.md](../../work/reports/2026-09-08-issue-432-progress-memory.md)。
 [^doc-018]: [2026-09-08-issue-431-class-comprehensions.md](../../work/reports/2026-09-08-issue-431-class-comprehensions.md)。
+[^class-comprehension-implementation]: [2026-09-08-class-comprehension-implementation.md](../../work/reports/2026-09-08-class-comprehension-implementation.md)。
 [^doc-019]: [2026-09-08-issue-369-lean-ci-audit.md](../../work/reports/2026-09-08-issue-369-lean-ci-audit.md)。
 [^doc-020]: [2026-09-08-issue-350-resume-limit-compatibility.md](../../work/reports/2026-09-08-issue-350-resume-limit-compatibility.md)。
 [^doc-021]: [2026-09-08-issue-342-resource-waits.md](../../work/reports/2026-09-08-issue-342-resource-waits.md)。

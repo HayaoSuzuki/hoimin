@@ -203,7 +203,7 @@ Review the complete `origin/main..HEAD` range for reset correctness, capability 
 git add docs/development/work/reports/2026-08-05-issue-125-dirty-reset.md
 git commit -m "docs: report issue 125 performance results"
 git push -u origin perf/issue-125-dirty-reset
-gh pr create --base main --head perf/issue-125-dirty-reset --title "perf(workspace): reset workers in one content pass" --body-file /private/tmp/hoimin-issue-125-pr-body.md
+gh pr create --base main --head perf/issue-125-dirty-reset --title "perf(workspace): reset workers in one content pass"
 gh pr checks --watch
 gh pr merge --squash --delete-branch
 ```

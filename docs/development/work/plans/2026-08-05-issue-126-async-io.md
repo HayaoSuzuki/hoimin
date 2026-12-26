@@ -252,7 +252,7 @@ Review `origin/main..HEAD` for worker ownership loss, duplicate completion handl
 git add crates/hoimin-cli/src/shell.rs docs/development/work/reports/2026-08-05-issue-126-async-io.md
 git commit -m "docs: report issue 126 performance results"
 git push -u origin perf/issue-126-async-io
-gh pr create --base main --head perf/issue-126-async-io --title "perf(shell): dispatch filesystem effects concurrently" --body-file /private/tmp/hoimin-issue-126-pr-body.md
+gh pr create --base main --head perf/issue-126-async-io --title "perf(shell): dispatch filesystem effects concurrently"
 gh pr checks --watch
 gh pr merge --squash --delete-branch
 ```

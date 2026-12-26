@@ -145,8 +145,7 @@ Final local verification:
 
 Counts take the final result in each Cargo target section so nested subprocess
 reports are not counted twice. Native CI is started separately and reported
-without frequent polling. All local commands and failure/measurement logs remain
-in this worktree's ignored .superpowers/implementation-1089 directory.
+without frequent polling. See the [allocation measurements](allocations.json).
 
 The audit's separate session-companion hardlink finding remains a recorded,
 unresolved design question. It is not implemented or closed by #1089. Historical

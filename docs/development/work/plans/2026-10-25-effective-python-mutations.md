@@ -5,7 +5,7 @@
 **Goal:** Add eleven opt-out behavior mutations, including the requested expansions.
 **Architecture:** Local AST builders and existing selection/admission machinery.
 **Tech Stack:** Rust, vendored Ruff AST, CPython3.14/3.15, uv.
-**Spec:** ../specs/2026-10-25-effective-python-mutations-design.md
+[Design](../designs/2026-10-25-effective-python-mutations-design.md)
 
 ## Global constraints
 

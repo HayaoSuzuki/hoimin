@@ -1,8 +1,8 @@
 # Issue 486 implementation plan
 
-Spec: ../specs/2026-09-11-issue-486-type-parameter-bindings-design.md
+[Design](../designs/2026-09-11-issue-486-type-parameter-bindings-design.md)
 
-Independent base4adf809. Controller owns docs/superpowers and docs/development/knowledge; one architecture implementer owns affected Rust resolver code, tests and current user/development docs. No merges, delegation or cargo-mutants. All Cargo runs serially with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`. Use untracked .venv (CPython3.14.7), temporary fixtures and /private/tmp/issue486-* logs.
+Independent base `4adf809`. Controller owns docs/development/work and docs/development/knowledge. One implementer owns affected Rust resolver code, tests and current user/development docs. No merges, delegation or cargo-mutants. All Cargo runs serially with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`. Use untracked .venv (CPython 3.14.7), temporary fixtures and a separate directory for logs.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent base4adf809. Controller owns docs/superpowers and docs/development/k
 
 ## Task 1: Resolve type-parameter binding scopes
 
-Read the spec, /private/tmp/issue486-preflight-notes.md and issue486 in /private/tmp/hoimin-bug-issues.json. Worktree: /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-486; branch fix/issue-486-type-parameter-bindings; base4adf809. Own relevant analyzer Rust code, public tests and current documentation. Controller owns docs/superpowers and docs/development/knowledge. Do not delegate, push or create PRs. Send concrete evidence and the smallest sound alternative before a material scope/design expansion.
+Read the design linked above for the reproduction and scope of issue #486. Use an independent checkout of `4adf809` on branch `fix/issue-486-type-parameter-bindings`. Own relevant analyzer Rust code, public tests and current documentation. Controller owns docs/development/work and docs/development/knowledge. Do not delegate, push or create PRs. Send concrete evidence and the smallest sound alternative before a material scope/design expansion.
 
 - [x] Capture public plan RED for generic function/class names shadowing both builtin substitution endpoints, using CPython-valid original fixtures. Reproduce an actual incorrect run result where it adds evidence; no production Python dependency.
 - [x] Inspect NameResolutionBuilder, every scope resolver branch, parameter/header traversal and existing type-parameter name extraction conventions. Establish a narrow annotation/type-parameter scope between outer and body; do not substitute ordinary body locals or skip whole generic declarations.
@@ -27,7 +27,7 @@ Read the spec, /private/tmp/issue486-preflight-notes.md and issue486 in /private
 - [x] Public matrix covers source/destination names across collection, any/all, min/max, sorted/reversed and exception families, generic functions/classes and legal TypeVar/TypeVarTuple/ParamSpec declarations. Assert real retained positive IDs/spans at outside/header/body boundaries. Force CPython lazy annotation/bound/default evaluation for observations when required, and compile originals first.
 - [x] Determine whether bounded Lean scope semantics would add useful evidence. If used, derive lookup/routing and generated expectations, compare with actual Rust/CPython observations, and document abstraction limits. Follow existing serial30second/2048MiB/250ms guard, -j1 and -DElab.async=false. Register exact generator/corpus/CI inventory and run tests/test_ci_workflow.py when CI changes. No limit increases or table-only proof claims.
 - [x] Run focused public/binding tests, full `cargo test --workspace --all-features`, fmt and Clippy all targets/features. IDE MCP last reports hoimin notopen; use Cargo diagnostics and avoid unrelated projects.
-- [x] Perform three implementation and three test self-reviews. Record commands, RED/GREEN evidence, exact final totals, limits and rulings. Commit only owned files and write .superpowers/sdd/2026-09-11-issue-486-type-parameter-bindings/task-1-report.md. Stop for review without repeating green suites absent a concrete concern.
+- [x] Perform three implementation and three test self-reviews. Record commands, RED/GREEN evidence, exact final totals, limits and rulings. Commit only owned files and write the implementation record below. Stop for review without repeating green suites absent a concrete concern.
 
 ## Lookup architecture refinement
 
@@ -81,7 +81,7 @@ Every Cargo build/test used `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/R
 - `cargo fmt --all -- --check` and `git diff --check`: exit 0.
 - Initial scratch CPython probe omitted the required method argument; corrected it to `method(None)` before retaining the fixture.
 
-Controller-owned docs/superpowers and docs/development/knowledge changes are deliberately excluded from the implementation commit; `.venv` remains untracked.
+Controller-owned docs/development/work and docs/development/knowledge changes are deliberately excluded from the implementation commit; `.venv` remains untracked.
 
 Commit initially hit the sandbox index.lock write restriction; the authorized commit succeeded through sandbox escalation. No automatic-review rejection occurred. Final strict Clippy after the fixture correction exited 0 (0.55 seconds).
 

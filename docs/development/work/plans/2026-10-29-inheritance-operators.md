@@ -6,7 +6,7 @@
 **Architecture:** A shared conservative same-module class/method index and pure
 source builders, integrated into the existing statement collector.
 **Tech stack:** Rust, Ruff AST/tokens, existing name resolution and CPython tests.
-**Spec:** ../specs/2026-10-29-inheritance-operators-design.md and the issue-1123 report.
+[Design](../designs/2026-10-29-inheritance-operators-design.md) and the [issue #1123 report](../reports/inheritance-mutation-evaluation/README.md).
 
 ## Global constraints
 

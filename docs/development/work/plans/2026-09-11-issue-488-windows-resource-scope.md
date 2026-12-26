@@ -1,8 +1,8 @@
 # Issue 488 implementation plan
 
-Spec: ../specs/2026-09-11-issue-488-windows-resource-scope-design.md
+[Design](../designs/2026-09-11-issue-488-windows-resource-scope-design.md)
 
-Independent base4adf809, no stacking on #487. Controller owns docs/superpowers and docs/development/knowledge, native workflow dispatch, PR and ledger. One architecture implementer owns Windows/backend/test/current docs and exact CI contracts. All Cargo commands serial with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-451/target`. No cargo-mutants or unrelated Windows base fixes. Logs /private/tmp/issue488-*; .venv CPython3.14.7 remains untracked.
+Independent base `4adf809`, no stacking on #487. Controller owns docs/development/work and docs/development/knowledge, native workflow dispatch, PR and ledger. One architecture implementer owns Windows/backend/test/current docs and exact CI contracts. All Cargo commands serial with `CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$HOME/hoimin-build/shared"`. No cargo-mutants or unrelated Windows base fixes. Include results in the report. The .venv for CPython 3.14.7 remains untracked.
 
 ## Plan self-review
 
@@ -18,7 +18,7 @@ Independent base4adf809, no stacking on #487. Controller owns docs/superpowers a
 
 ## Task 1: Align Windows scope and prove native request correspondence
 
-Read spec, /private/tmp/issue488-preflight-notes.md and issue488 body in /private/tmp/hoimin-bug-issues.json. Worktree /Users/hayao/RustroverProjects/hoimin/.worktrees/issue-488; branch fix/issue-488-windows-resource-scope; base4adf809. Own relevant Rust Windows/backend/test files, README/CLI help/current docs, .github/workflows/non-linux-ci.yml and tests/test_ci_workflow.py. Controller owns docs/superpowers and docs/development/knowledge. Do not delegate, push, dispatch or create PRs. Send concrete evidence before material scope expansion.
+Read the design linked above for the reproduction and scope of issue #488. Use an independent checkout of `4adf809` on branch `fix/issue-488-windows-resource-scope`. Own relevant Rust Windows/backend/test files, README/CLI help/current docs, .github/workflows/non-linux-ci.yml and tests/test_ci_workflow.py. Controller owns docs/development/work and docs/development/knowledge. Do not delegate, push, dispatch or create PRs. Send concrete evidence before material scope expansion.
 
 - [x] Reproduce the public contract/request-value mismatch with focused checks before edits. Trace every WindowsBackend constructor/test helper and actual ProcessLimits path, outer kill-only job and inner cap configuration. Inspect existing #340 attribution and cleanup tests.
 - [x] Remove unused RunLimits constructor parameters and misleading validation documentation; set explicit actual ProcessLimits in each affected native fixture. Add native readback for inner JobMemoryLimit/ActiveProcessLimit/flags and outer kill-only/no-cap flags without a public native-handle API.
@@ -27,7 +27,7 @@ Read spec, /private/tmp/issue488-preflight-notes.md and issue488 body in /privat
 - [x] Preserve offender-plus-healthy-sibling cases for memory/process and verify attribution and descendant cleanup. Fix formerly unbounded or misleading relevant fixtures with finite loads. Fail or explicitly report unavailable capability; no captured skip interpreted as native execution.
 - [x] Add independent manual Windows resource-scope CI job with pinned setup, bounded timeout and exact focused native test commands. Preserve existing shared manual/automatic steps equality; assert the dedicated job separately and run full tests/test_ci_workflow.py. No broad assertion relaxation or dependencies on known unrelated base failures.
 - [x] Run local focused contracts, workspace all features, fmt and all-target/all-feature Clippy serially. No new Lean model unless a real unresolved state-machine claim needs derived expectations and actual Rust correspondence; native configuration/load evidence is essential here.
-- [x] Record three implementation and three test self-reviews, exact commands/results and local/native distinction in .superpowers/sdd/2026-09-11-issue-488-windows-resource-scope/task-1-report.md. Commit owned files and stop for task review. Controller will push reviewed branch, dispatch native CI and return concrete failures if any; native acceptance remains pending until actual Windows results.
+- [x] Record three implementation and three test self-reviews, exact commands/results and local/native distinction in the implementation record below. Commit owned files and stop for task review. Controller will push reviewed branch, dispatch native CI and return concrete failures if any; native acceptance remains pending until actual Windows results.
 
 ## Task 2: Native acceptance and PR completion (controller)
 

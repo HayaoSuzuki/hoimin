@@ -7,7 +7,7 @@
 collection, registered in core configuration and CLI ranking. No runtime MRO
 index or new dependencies.
 **Tech stack:** Rust, Ruff AST, existing BLAKE3 and CPython integration tests.
-**Spec:** ../specs/2026-10-29-base-order-operator-design.md
+[Design](../designs/2026-10-29-base-order-operator-design.md)
 
 ## Global constraints
 

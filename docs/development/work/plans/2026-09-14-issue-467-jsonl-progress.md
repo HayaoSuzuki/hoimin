@@ -1,7 +1,7 @@
 # JSONL progress implementation plan
 
 Goal: compare completed current run JSONL alongside legacy/current JSON.
-Spec: ../specs/2026-09-14-issue-467-jsonl-progress-design.md.
+[Design](../designs/2026-09-14-issue-467-jsonl-progress-design.md).
 
 Execute inline in enhancement/issue-467 under user-authorized autonomy.
 
