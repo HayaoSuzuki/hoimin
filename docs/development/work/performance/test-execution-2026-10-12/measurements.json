@@ -14166,7 +14166,7 @@
   "rust_build": {
     "seconds": 327.7030556,
     "exit_code": 0,
-    "target": "C:\\Users\\hayao\\PycharmProjects\\hoimin\\.superpowers\\test-performance\\cargo-target"
+    "target": "<work-dir>/cargo-target"
   },
   "rust_workspace": {
     "seconds": 604.7575451,
@@ -14176,7 +14176,7 @@
     {
       "step": "workspace",
       "target": "tests\\valid_python_corpus.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\valid_python_corpus-0d6c4cfb5e659a6c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/valid_python_corpus-0d6c4cfb5e659a6c.exe",
       "status": "ok",
       "passed": 285,
       "failed": 0,
@@ -14186,7 +14186,7 @@
     {
       "step": "workspace",
       "target": "tests\\run_e2e.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\run_e2e-aca44c37f4f5cf62.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/run_e2e-aca44c37f4f5cf62.exe",
       "status": "ok",
       "passed": 68,
       "failed": 0,
@@ -14196,7 +14196,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_nullable_gate_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_nullable_gate_oracle-29c5251409dbde7c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_nullable_gate_oracle-29c5251409dbde7c.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14206,7 +14206,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_environment_fingerprint_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_environment_fingerprint_oracle-ae0cfb7230795c1f.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_environment_fingerprint_oracle-ae0cfb7230795c1f.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14216,7 +14216,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_changed_lines_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_changed_lines_oracle-4368e88c4d837cc6.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_changed_lines_oracle-4368e88c4d837cc6.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14226,7 +14226,7 @@
     {
       "step": "workspace",
       "target": "tests\\collection_annotation_builtins.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\collection_annotation_builtins-4e86347585e33bb9.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/collection_annotation_builtins-4e86347585e33bb9.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14236,7 +14236,7 @@
     {
       "step": "workspace",
       "target": "tests\\plan.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\plan-11e0d4889af87419.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/plan-11e0d4889af87419.exe",
       "status": "ok",
       "passed": 92,
       "failed": 0,
@@ -14246,7 +14246,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_changed_context_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_changed_context_oracle-d8279f1576315a73.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_changed_context_oracle-d8279f1576315a73.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14256,7 +14256,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_progress_input_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_progress_input_oracle-0eb1ae1e90704b92.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_progress_input_oracle-0eb1ae1e90704b92.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14266,7 +14266,7 @@
     {
       "step": "workspace",
       "target": "unittests src\\lib.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\hoimin_cli-485888edb557e9ab.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/hoimin_cli-485888edb557e9ab.exe",
       "status": "ok",
       "passed": 852,
       "failed": 0,
@@ -14276,7 +14276,7 @@
     {
       "step": "workspace",
       "target": "tests\\function_body_return_constant.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\function_body_return_constant-154a352cc231abe0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/function_body_return_constant-154a352cc231abe0.exe",
       "status": "ok",
       "passed": 9,
       "failed": 0,
@@ -14286,7 +14286,7 @@
     {
       "step": "workspace",
       "target": "tests\\mapping_pattern_keys.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\mapping_pattern_keys-2dc65f0d6c1ce8c2.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/mapping_pattern_keys-2dc65f0d6c1ce8c2.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14296,7 +14296,7 @@
     {
       "step": "workspace",
       "target": "tests\\report_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\report_handler-430a54af16a5da95.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/report_handler-430a54af16a5da95.exe",
       "status": "ok",
       "passed": 31,
       "failed": 0,
@@ -14306,7 +14306,7 @@
     {
       "step": "workspace",
       "target": "tests\\target_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\target_handler-838a5be82bee266a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/target_handler-838a5be82bee266a.exe",
       "status": "ok",
       "passed": 39,
       "failed": 0,
@@ -14316,7 +14316,7 @@
     {
       "step": "workspace",
       "target": "tests\\type_parameter_bindings.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\type_parameter_bindings-4a1d592578ba992f.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/type_parameter_bindings-4a1d592578ba992f.exe",
       "status": "ok",
       "passed": 8,
       "failed": 0,
@@ -14326,7 +14326,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_source_order_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_source_order_oracle-7e731697b32580ab.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_source_order_oracle-7e731697b32580ab.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14336,7 +14336,7 @@
     {
       "step": "workspace",
       "target": "tests\\source_encoding.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\source_encoding-b1094d6fba15cba1.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/source_encoding-b1094d6fba15cba1.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -14346,7 +14346,7 @@
     {
       "step": "workspace",
       "target": "tests\\fingerprint_env.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\fingerprint_env-298098503b8d64dd.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/fingerprint_env-298098503b8d64dd.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14356,7 +14356,7 @@
     {
       "step": "workspace",
       "target": "tests\\resume_budget.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\resume_budget-14aa65f9b2af58fd.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/resume_budget-14aa65f9b2af58fd.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14366,7 +14366,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_prepared_namespace_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_prepared_namespace_oracle-212a4c987d3f8b01.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_prepared_namespace_oracle-212a4c987d3f8b01.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14376,7 +14376,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_private_annotation_import_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_private_annotation_import_oracle-7172f12ec9f1ba14.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_private_annotation_import_oracle-7172f12ec9f1ba14.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14386,7 +14386,7 @@
     {
       "step": "workspace",
       "target": "tests\\string_segment_empty.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\string_segment_empty-2add3e9afcd2d4eb.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/string_segment_empty-2add3e9afcd2d4eb.exe",
       "status": "ok",
       "passed": 9,
       "failed": 0,
@@ -14396,7 +14396,7 @@
     {
       "step": "workspace",
       "target": "tests\\manifest_buffer_lifetime.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\manifest_buffer_lifetime-ddc5dc39dc751d23.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/manifest_buffer_lifetime-ddc5dc39dc751d23.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14406,7 +14406,7 @@
     {
       "step": "workspace",
       "target": "tests\\comprehension_named_bindings.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\comprehension_named_bindings-690284f4ade7a353.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/comprehension_named_bindings-690284f4ade7a353.exe",
       "status": "ok",
       "passed": 15,
       "failed": 0,
@@ -14416,7 +14416,7 @@
     {
       "step": "workspace",
       "target": "tests\\operator_function_contracts.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\operator_function_contracts-38ec25f47314c3b4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/operator_function_contracts-38ec25f47314c3b4.exe",
       "status": "ok",
       "passed": 18,
       "failed": 0,
@@ -14426,7 +14426,7 @@
     {
       "step": "workspace",
       "target": "tests\\abstract_set_provider.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\abstract_set_provider-4780adb55f159716.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/abstract_set_provider-4780adb55f159716.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14436,7 +14436,7 @@
     {
       "step": "workspace",
       "target": "tests\\process_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\process_handler-0e2405ac6af181d3.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/process_handler-0e2405ac6af181d3.exe",
       "status": "ok",
       "passed": 26,
       "failed": 0,
@@ -14446,7 +14446,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_result_lifecycle_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_result_lifecycle_oracle-d3034dbd5eee7177.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_result_lifecycle_oracle-d3034dbd5eee7177.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14456,7 +14456,7 @@
     {
       "step": "workspace",
       "target": "tests\\container_element_delete.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\container_element_delete-ebdd7571a07829ea.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/container_element_delete-ebdd7571a07829ea.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14466,7 +14466,7 @@
     {
       "step": "workspace",
       "target": "tests\\progress_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\progress_heap-6f6e3ec27b50191b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/progress_heap-6f6e3ec27b50191b.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14476,7 +14476,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_exception_match_binding_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_exception_match_binding_oracle-95727e73812302aa.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_exception_match_binding_oracle-95727e73812302aa.exe",
       "status": "ok",
       "passed": 8,
       "failed": 0,
@@ -14486,7 +14486,7 @@
     {
       "step": "workspace",
       "target": "tests\\rust_analyzer.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\rust_analyzer-cf3c82cf21b098c6.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/rust_analyzer-cf3c82cf21b098c6.exe",
       "status": "ok",
       "passed": 300,
       "failed": 0,
@@ -14496,7 +14496,7 @@
     {
       "step": "workspace",
       "target": "tests\\method_call_remove.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\method_call_remove-b1e47a1942a15230.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/method_call_remove-b1e47a1942a15230.exe",
       "status": "ok",
       "passed": 7,
       "failed": 0,
@@ -14506,7 +14506,7 @@
     {
       "step": "workspace",
       "target": "tests\\nullable_builtin_provenance.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\nullable_builtin_provenance-cb49cd973d7f7425.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/nullable_builtin_provenance-cb49cd973d7f7425.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14516,7 +14516,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_prepared_annotation_import_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_prepared_annotation_import_oracle-5f615c212f1c836c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_prepared_annotation_import_oracle-5f615c212f1c836c.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14526,7 +14526,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_exception_hierarchy_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_exception_hierarchy_oracle-f175fb38a00b441f.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_exception_hierarchy_oracle-f175fb38a00b441f.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14536,7 +14536,7 @@
     {
       "step": "workspace",
       "target": "tests\\optional_keyword_delete.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\optional_keyword_delete-7a6d10b5ec781462.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/optional_keyword_delete-7a6d10b5ec781462.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -14546,7 +14546,7 @@
     {
       "step": "workspace",
       "target": "tests\\string_literal_empty.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\string_literal_empty-76c3fde8a3488c28.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/string_literal_empty-76c3fde8a3488c28.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14556,7 +14556,7 @@
     {
       "step": "workspace",
       "target": "tests\\metrics_destinations.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\metrics_destinations-213e560750b8a244.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/metrics_destinations-213e560750b8a244.exe",
       "status": "ok",
       "passed": 19,
       "failed": 0,
@@ -14566,7 +14566,7 @@
     {
       "step": "workspace",
       "target": "tests\\exception_hierarchy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\exception_hierarchy-48580a90caf088bc.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/exception_hierarchy-48580a90caf088bc.exe",
       "status": "ok",
       "passed": 22,
       "failed": 0,
@@ -14576,7 +14576,7 @@
     {
       "step": "workspace",
       "target": "tests\\declaration_only_annotations.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\declaration_only_annotations-4bd307e1089519fe.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/declaration_only_annotations-4bd307e1089519fe.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14586,7 +14586,7 @@
     {
       "step": "workspace",
       "target": "tests\\import_roots.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\import_roots-4b080e53d82f5f9d.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/import_roots-4b080e53d82f5f9d.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -14596,7 +14596,7 @@
     {
       "step": "workspace",
       "target": "tests\\negative_neighbors.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\negative_neighbors-8689e114fcacdc54.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/negative_neighbors-8689e114fcacdc54.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14606,7 +14606,7 @@
     {
       "step": "workspace",
       "target": "tests\\condition_constant.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\condition_constant-93d9fdbc82b5ec9b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/condition_constant-93d9fdbc82b5ec9b.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14616,7 +14616,7 @@
     {
       "step": "workspace",
       "target": "tests\\deferred_annotation_imports.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\deferred_annotation_imports-301a371494862571.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/deferred_annotation_imports-301a371494862571.exe",
       "status": "ok",
       "passed": 13,
       "failed": 0,
@@ -14626,7 +14626,7 @@
     {
       "step": "workspace",
       "target": "tests\\progress.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\progress-cb109b17b1b36962.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/progress-cb109b17b1b36962.exe",
       "status": "ok",
       "passed": 94,
       "failed": 0,
@@ -14636,7 +14636,7 @@
     {
       "step": "workspace",
       "target": "tests\\session_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\session_handler-436587dedf5bc59f.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/session_handler-436587dedf5bc59f.exe",
       "status": "ok",
       "passed": 33,
       "failed": 0,
@@ -14646,7 +14646,7 @@
     {
       "step": "workspace",
       "target": "tests\\enum_member_replace.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\enum_member_replace-95dfe3ef179d7b4f.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/enum_member_replace-95dfe3ef179d7b4f.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14656,7 +14656,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_progress_decision_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_progress_decision_oracle-07d43de87f7e21b2.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_progress_decision_oracle-07d43de87f7e21b2.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14666,7 +14666,7 @@
     {
       "step": "workspace",
       "target": "tests\\ranking_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\ranking_heap-b1e1a632a8beb897.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/ranking_heap-b1e1a632a8beb897.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14676,7 +14676,7 @@
     {
       "step": "workspace",
       "target": "tests\\missing_source.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\missing_source-5266bbec5f853b88.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/missing_source-5266bbec5f853b88.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14686,7 +14686,7 @@
     {
       "step": "workspace",
       "target": "tests\\resume_diagnostics.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\resume_diagnostics-53823807e26945b9.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/resume_diagnostics-53823807e26945b9.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14696,7 +14696,7 @@
     {
       "step": "workspace",
       "target": "tests\\changed_git_scope.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\changed_git_scope-404ab7ffab7d14f3.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/changed_git_scope-404ab7ffab7d14f3.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14706,7 +14706,7 @@
     {
       "step": "workspace",
       "target": "tests\\integer_literal_neighbor.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\integer_literal_neighbor-0d33b4f6d18b4ae9.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/integer_literal_neighbor-0d33b4f6d18b4ae9.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14716,7 +14716,7 @@
     {
       "step": "workspace",
       "target": "tests\\condition_clause_delete.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\condition_clause_delete-9d33e8bd69b6ccfa.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/condition_clause_delete-9d33e8bd69b6ccfa.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14726,7 +14726,7 @@
     {
       "step": "workspace",
       "target": "tests\\conversion_call_remove.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\conversion_call_remove-8d13b8ec6a3621fc.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/conversion_call_remove-8d13b8ec6a3621fc.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14736,7 +14736,7 @@
     {
       "step": "workspace",
       "target": "tests\\baseline_output.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\baseline_output-401f8dee275f8a77.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/baseline_output-401f8dee275f8a77.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14746,7 +14746,7 @@
     {
       "step": "workspace",
       "target": "tests\\sampling.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\sampling-536cc4c7965769f5.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/sampling-536cc4c7965769f5.exe",
       "status": "ok",
       "passed": 8,
       "failed": 0,
@@ -14756,7 +14756,7 @@
     {
       "step": "workspace",
       "target": "tests\\boundary_selection.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\boundary_selection-aa7b4bfc4e011e8e.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/boundary_selection-aa7b4bfc4e011e8e.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14766,7 +14766,7 @@
     {
       "step": "workspace",
       "target": "tests\\augmented_to_assignment.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\augmented_to_assignment-d22159f04969658d.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/augmented_to_assignment-d22159f04969658d.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14776,7 +14776,7 @@
     {
       "step": "workspace",
       "target": "tests\\analysis_depth.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\analysis_depth-c058b5bce1175e0a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/analysis_depth-c058b5bce1175e0a.exe",
       "status": "ok",
       "passed": 10,
       "failed": 0,
@@ -14786,7 +14786,7 @@
     {
       "step": "workspace",
       "target": "tests\\function_body_erase.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\function_body_erase-28e0ddac343b9254.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/function_body_erase-28e0ddac343b9254.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -14796,7 +14796,7 @@
     {
       "step": "workspace",
       "target": "tests\\with_suppression.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\with_suppression-4cd9f93d984a68b0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/with_suppression-4cd9f93d984a68b0.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14806,7 +14806,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_resume_diagnostic_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_resume_diagnostic_oracle-d5de85ce88ebad1e.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_resume_diagnostic_oracle-d5de85ce88ebad1e.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14816,7 +14816,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_stream_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_stream_heap-f495146c820106ac.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_stream_heap-f495146c820106ac.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14826,7 +14826,7 @@
     {
       "step": "workspace",
       "target": "tests\\builtin_evaluation_order.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\builtin_evaluation_order-6fecebf0842296d4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/builtin_evaluation_order-6fecebf0842296d4.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14836,7 +14836,7 @@
     {
       "step": "workspace",
       "target": "tests\\statement_delete.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\statement_delete-a36f1230dce2df0a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/statement_delete-a36f1230dce2df0a.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -14846,7 +14846,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_candidate_ranking_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_candidate_ranking_oracle-9a3fdb5b2d4b5e0b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_candidate_ranking_oracle-9a3fdb5b2d4b5e0b.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14856,7 +14856,7 @@
     {
       "step": "workspace",
       "target": "tests\\progress_compare_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\progress_compare_heap-cd98553059e9fc4a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/progress_compare_heap-cd98553059e9fc4a.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14866,7 +14866,7 @@
     {
       "step": "workspace",
       "target": "tests\\fingerprint_input_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\fingerprint_input_heap-779f56d7ad4a1b51.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/fingerprint_input_heap-779f56d7ad4a1b51.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14876,7 +14876,7 @@
     {
       "step": "workspace",
       "target": "tests\\return_tuple_swap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\return_tuple_swap-fef08d0641fa6dcb.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/return_tuple_swap-fef08d0641fa6dcb.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14886,7 +14886,7 @@
     {
       "step": "workspace",
       "target": "tests\\while_condition_false.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\while_condition_false-8d7e38d42e15b0e7.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/while_condition_false-8d7e38d42e15b0e7.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14896,7 +14896,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_handler-c4bc6bb4dd0fea38.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_handler-c4bc6bb4dd0fea38.exe",
       "status": "ok",
       "passed": 30,
       "failed": 0,
@@ -14906,7 +14906,7 @@
     {
       "step": "workspace",
       "target": "tests\\telemetry.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\telemetry-5bc3483b8fd4e484.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/telemetry-5bc3483b8fd4e484.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14916,7 +14916,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_changed_target_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_changed_target_oracle-d82e36145980c308.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_changed_target_oracle-d82e36145980c308.exe",
       "status": "ok",
       "passed": 7,
       "failed": 0,
@@ -14926,7 +14926,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_session_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_session_oracle-a2e4f1eff81d23b7.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_session_oracle-a2e4f1eff81d23b7.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14936,7 +14936,7 @@
     {
       "step": "workspace",
       "target": "tests\\windows_resource_scope.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\windows_resource_scope-4d618fefdaf33573.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/windows_resource_scope-4d618fefdaf33573.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -14946,7 +14946,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_implicit_finally_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_implicit_finally_oracle-3a4f5992b9e198e5.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_implicit_finally_oracle-3a4f5992b9e198e5.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14956,7 +14956,7 @@
     {
       "step": "workspace",
       "target": "tests\\line_diverse.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\line_diverse-6935773e18156284.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/line_diverse-6935773e18156284.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -14966,7 +14966,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_empty_directories.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_empty_directories-ec6119c4ae0fd589.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_empty_directories-ec6119c4ae0fd589.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -14976,7 +14976,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_candidate_span_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_candidate_span_oracle-cfe3df09713f5cc3.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_candidate_span_oracle-cfe3df09713f5cc3.exe",
       "status": "ok",
       "passed": 9,
       "failed": 0,
@@ -14986,7 +14986,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_preflight_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_preflight_heap-cdf85cbe3c0ca743.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_preflight_heap-cdf85cbe3c0ca743.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -14996,7 +14996,7 @@
     {
       "step": "workspace",
       "target": "tests\\fingerprint_env_plan.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\fingerprint_env_plan-68018200e0838500.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/fingerprint_env_plan-68018200e0838500.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -15006,7 +15006,7 @@
     {
       "step": "workspace",
       "target": "tests\\progress_details_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\progress_details_heap-7cec3b59b0cad96b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/progress_details_heap-7cec3b59b0cad96b.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15016,7 +15016,7 @@
     {
       "step": "workspace",
       "target": "tests\\default_operator_selection.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\default_operator_selection-e9dc0777b339021d.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/default_operator_selection-e9dc0777b339021d.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15026,7 +15026,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_line_diverse_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_line_diverse_oracle-58151811df1babc6.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_line_diverse_oracle-58151811df1babc6.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15036,7 +15036,7 @@
     {
       "step": "workspace",
       "target": "tests\\progress_jsonl_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\progress_jsonl_heap-61a0f6d7c2228cf4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/progress_jsonl_heap-61a0f6d7c2228cf4.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15046,7 +15046,7 @@
     {
       "step": "workspace",
       "target": "tests\\exception_hierarchy_scopes.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\exception_hierarchy_scopes-b0ebc552dc031be0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/exception_hierarchy_scopes-b0ebc552dc031be0.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -15056,7 +15056,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_stream.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_stream-90b2a6252d62ac3b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_stream-90b2a6252d62ac3b.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15066,7 +15066,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_paging_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_paging_oracle-237e6eb9f929b442.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_paging_oracle-237e6eb9f929b442.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15076,7 +15076,7 @@
     {
       "step": "workspace",
       "target": "tests\\disk_shutdown.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\disk_shutdown-786a4dd1bf2729fc.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/disk_shutdown-786a4dd1bf2729fc.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15086,7 +15086,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_recovery.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_recovery-030132b717b831a6.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_recovery-030132b717b831a6.exe",
       "status": "ok",
       "passed": 22,
       "failed": 0,
@@ -15096,7 +15096,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_binding_flow_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_binding_flow_oracle-458a6803628b888c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_binding_flow_oracle-458a6803628b888c.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15106,7 +15106,7 @@
     {
       "step": "workspace",
       "target": "unittests src\\main.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\hoimin-abcd16626e014dd4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/hoimin-abcd16626e014dd4.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -15116,7 +15116,7 @@
     {
       "step": "workspace",
       "target": "tests\\source_encoding_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\source_encoding_heap-93419cecac9eda23.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/source_encoding_heap-93419cecac9eda23.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15126,7 +15126,7 @@
     {
       "step": "workspace",
       "target": "tests\\report_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\report_heap-55d803c80d0d16f9.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/report_heap-55d803c80d0d16f9.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15136,7 +15136,7 @@
     {
       "step": "workspace",
       "target": "tests\\source_discovery.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\source_discovery-778c16efd07f7754.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/source_discovery-778c16efd07f7754.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -15146,7 +15146,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_heap-590de578b3b36515.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_heap-590de578b3b36515.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15156,7 +15156,7 @@
     {
       "step": "workspace",
       "target": "tests\\machine.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\machine-6646094a5f4cb339.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/machine-6646094a5f4cb339.exe",
       "status": "ok",
       "passed": 76,
       "failed": 0,
@@ -15166,7 +15166,7 @@
     {
       "step": "workspace",
       "target": "tests\\disk_workspace.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\disk_workspace-2527fb41f1fdd991.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/disk_workspace-2527fb41f1fdd991.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15176,7 +15176,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_annotation_scope_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_annotation_scope_oracle-e993f51d5021f38a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_annotation_scope_oracle-e993f51d5021f38a.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15186,7 +15186,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_schema_migration_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_schema_migration_oracle-036ce4900f865b50.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_schema_migration_oracle-036ce4900f865b50.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -15196,7 +15196,7 @@
     {
       "step": "workspace",
       "target": "tests\\analyzer_handler.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\analyzer_handler-940b5c0b10e7e5e8.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/analyzer_handler-940b5c0b10e7e5e8.exe",
       "status": "ok",
       "passed": 40,
       "failed": 0,
@@ -15206,7 +15206,7 @@
     {
       "step": "workspace",
       "target": "tests\\cli_config.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\cli_config-a10790ee5e845fe0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/cli_config-a10790ee5e845fe0.exe",
       "status": "ok",
       "passed": 56,
       "failed": 0,
@@ -15216,7 +15216,7 @@
     {
       "step": "workspace",
       "target": "tests\\diagnostic_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\diagnostic_heap-7bfa6712caafbf5c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/diagnostic_heap-7bfa6712caafbf5c.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15226,7 +15226,7 @@
     {
       "step": "workspace",
       "target": "tests\\review_cli.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\review_cli-e7e008c1b07e7d61.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/review_cli-e7e008c1b07e7d61.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -15236,7 +15236,7 @@
     {
       "step": "workspace",
       "target": "tests\\fingerprint_inputs.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\fingerprint_inputs-344078f054054b54.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/fingerprint_inputs-344078f054054b54.exe",
       "status": "ok",
       "passed": 22,
       "failed": 0,
@@ -15246,7 +15246,7 @@
     {
       "step": "workspace",
       "target": "tests\\resume_policy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\resume_policy-135feb3fb15dbbe4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/resume_policy-135feb3fb15dbbe4.exe",
       "status": "ok",
       "passed": 23,
       "failed": 0,
@@ -15256,7 +15256,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_workspace_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_workspace_oracle-f6c735c88c3eadb0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_workspace_oracle-f6c735c88c3eadb0.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15266,7 +15266,7 @@
     {
       "step": "workspace",
       "target": "tests\\source_encoding_properties.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\source_encoding_properties-f15438384b165ed2.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/source_encoding_properties-f15438384b165ed2.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15276,7 +15276,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_bounded_candidate_discovery_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_bounded_candidate_discovery_oracle-cff33c8023f999d8.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_bounded_candidate_discovery_oracle-cff33c8023f999d8.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15286,7 +15286,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_compound_pattern_guard_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_compound_pattern_guard_oracle-fa6d6c8009b68665.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_compound_pattern_guard_oracle-fa6d6c8009b68665.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15296,7 +15296,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_multiple_handler_join_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_multiple_handler_join_oracle-6e93a6b3aadfac0b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_multiple_handler_join_oracle-6e93a6b3aadfac0b.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15306,7 +15306,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_except_star_flow_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_except_star_flow_oracle-4df58b93035a9444.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_except_star_flow_oracle-4df58b93035a9444.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15316,7 +15316,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_nested_match_exit_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_nested_match_exit_oracle-045fbf7b092d930b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_nested_match_exit_oracle-045fbf7b092d930b.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15326,7 +15326,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_nested_try_flow_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_nested_try_flow_oracle-b886845faba6308b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_nested_try_flow_oracle-b886845faba6308b.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15336,7 +15336,7 @@
     {
       "step": "workspace",
       "target": "tests\\method_replacement_selection.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\method_replacement_selection-115520ba22b82d5e.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/method_replacement_selection-115520ba22b82d5e.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15346,7 +15346,7 @@
     {
       "step": "workspace",
       "target": "tests\\selection_heap.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\selection_heap-340fdd831678d9f2.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/selection_heap-340fdd831678d9f2.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15356,7 +15356,7 @@
     {
       "step": "workspace",
       "target": "unittests src\\lib.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\hoimin_core-819a86baccd4a020.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/hoimin_core-819a86baccd4a020.exe",
       "status": "ok",
       "passed": 33,
       "failed": 0,
@@ -15366,7 +15366,7 @@
     {
       "step": "workspace",
       "target": "tests\\changed_excluded_paths.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\changed_excluded_paths-05865fe695da9916.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/changed_excluded_paths-05865fe695da9916.exe",
       "status": "ok",
       "passed": 0,
       "failed": 0,
@@ -15376,7 +15376,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_disk_shutdown_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_disk_shutdown_oracle-8bf7e93e3448cb13.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_disk_shutdown_oracle-8bf7e93e3448cb13.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15386,7 +15386,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_glob_selection_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_glob_selection_oracle-b601a1e7c4199266.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_glob_selection_oracle-b601a1e7c4199266.exe",
       "status": "ok",
       "passed": 0,
       "failed": 0,
@@ -15396,7 +15396,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_shutdown_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_shutdown_oracle-921eb51613297e7c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_shutdown_oracle-921eb51613297e7c.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -15406,7 +15406,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_survivor_review_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_survivor_review_oracle-03e67eb420672535.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_survivor_review_oracle-03e67eb420672535.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15416,7 +15416,7 @@
     {
       "step": "workspace",
       "target": "tests\\budget.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\budget-48f49694a8133220.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/budget-48f49694a8133220.exe",
       "status": "ok",
       "passed": 11,
       "failed": 0,
@@ -15426,7 +15426,7 @@
     {
       "step": "workspace",
       "target": "tests\\budget_projection.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\budget_projection-386b3591a1354379.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/budget_projection-386b3591a1354379.exe",
       "status": "ok",
       "passed": 8,
       "failed": 0,
@@ -15436,7 +15436,7 @@
     {
       "step": "workspace",
       "target": "tests\\candidate_policy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\candidate_policy-6f9c5c1274e4adc6.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/candidate_policy-6f9c5c1274e4adc6.exe",
       "status": "ok",
       "passed": 18,
       "failed": 0,
@@ -15446,7 +15446,7 @@
     {
       "step": "workspace",
       "target": "tests\\config_json.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\config_json-902600238a3f06fc.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/config_json-902600238a3f06fc.exe",
       "status": "ok",
       "passed": 7,
       "failed": 0,
@@ -15456,7 +15456,7 @@
     {
       "step": "workspace",
       "target": "tests\\contracts.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\contracts-cdd8b8f11ddacb49.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/contracts-cdd8b8f11ddacb49.exe",
       "status": "ok",
       "passed": 3,
       "failed": 0,
@@ -15466,7 +15466,7 @@
     {
       "step": "workspace",
       "target": "tests\\disk_policy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\disk_policy-0d5d5a084ff4ba8a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/disk_policy-0d5d5a084ff4ba8a.exe",
       "status": "ok",
       "passed": 14,
       "failed": 0,
@@ -15476,7 +15476,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_budget_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_budget_oracle-45fa20e608bbd31c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_budget_oracle-45fa20e608bbd31c.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -15486,7 +15486,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_disk_guard_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_disk_guard_oracle-cad6bd9504eb35de.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_disk_guard_oracle-cad6bd9504eb35de.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15496,7 +15496,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_mutation_score_exit_policy_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_mutation_score_exit_policy_oracle-5bd8979ca302a71b.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_mutation_score_exit_policy_oracle-5bd8979ca302a71b.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15506,7 +15506,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_oracle-84043c872fc5777a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_oracle-84043c872fc5777a.exe",
       "status": "ok",
       "passed": 6,
       "failed": 0,
@@ -15516,7 +15516,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_process_output_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_process_output_oracle-2af332adb26adaf4.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_process_output_oracle-2af332adb26adaf4.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15526,7 +15526,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_report_sequence_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_report_sequence_oracle-dc6b28c1e8d9edba.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_report_sequence_oracle-dc6b28c1e8d9edba.exe",
       "status": "ok",
       "passed": 5,
       "failed": 0,
@@ -15536,7 +15536,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_timeout_limit_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_timeout_limit_oracle-f2f81f3348c346da.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_timeout_limit_oracle-f2f81f3348c346da.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15546,7 +15546,7 @@
     {
       "step": "workspace",
       "target": "tests\\lean_top_budget_projection_oracle.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\lean_top_budget_projection_oracle-77fe5f7611e52b9c.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/lean_top_budget_projection_oracle-77fe5f7611e52b9c.exe",
       "status": "ok",
       "passed": 2,
       "failed": 0,
@@ -15556,7 +15556,7 @@
     {
       "step": "workspace",
       "target": "tests\\line_selection_index.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\line_selection_index-3e20d4b5d8076f93.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/line_selection_index-3e20d4b5d8076f93.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -15566,7 +15566,7 @@
     {
       "step": "workspace",
       "target": "tests\\operator_selection.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\operator_selection-3e7438d8589b7e0d.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/operator_selection-3e7438d8589b7e0d.exe",
       "status": "ok",
       "passed": 16,
       "failed": 0,
@@ -15576,7 +15576,7 @@
     {
       "step": "workspace",
       "target": "tests\\plan_config.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\plan_config-31d7f9e9f14becf1.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/plan_config-31d7f9e9f14becf1.exe",
       "status": "ok",
       "passed": 18,
       "failed": 0,
@@ -15586,7 +15586,7 @@
     {
       "step": "workspace",
       "target": "tests\\report_policy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\report_policy-19e01b0da91fa7aa.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/report_policy-19e01b0da91fa7aa.exe",
       "status": "ok",
       "passed": 40,
       "failed": 0,
@@ -15596,7 +15596,7 @@
     {
       "step": "workspace",
       "target": "tests\\report_resume.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\report_resume-6f03ab3cf15640d1.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/report_resume-6f03ab3cf15640d1.exe",
       "status": "ok",
       "passed": 1,
       "failed": 0,
@@ -15606,7 +15606,7 @@
     {
       "step": "workspace",
       "target": "tests\\source_encoding.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\source_encoding-9a4064bcc6fe2466.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/source_encoding-9a4064bcc6fe2466.exe",
       "status": "ok",
       "passed": 8,
       "failed": 0,
@@ -15616,7 +15616,7 @@
     {
       "step": "workspace",
       "target": "tests\\target_policy.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\target_policy-f7c34ff4723635c0.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/target_policy-f7c34ff4723635c0.exe",
       "status": "ok",
       "passed": 39,
       "failed": 0,
@@ -15626,7 +15626,7 @@
     {
       "step": "workspace",
       "target": "tests\\telemetry.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\telemetry-33b7e5717615234a.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/telemetry-33b7e5717615234a.exe",
       "status": "ok",
       "passed": 14,
       "failed": 0,
@@ -15636,7 +15636,7 @@
     {
       "step": "workspace",
       "target": "tests\\workspace_effects.rs",
-      "binary": ".superpowers\\test-performance\\cargo-target\\debug\\deps\\workspace_effects-f57d7be278b8745e.exe",
+      "binary": "<work-dir>/cargo-target/debug/deps/workspace_effects-f57d7be278b8745e.exe",
       "status": "ok",
       "passed": 4,
       "failed": 0,
@@ -17104,7 +17104,7 @@
     "exit_code": 0,
     "free_bytes_after": 184893186048,
     "owned_bytes_before": 4632745033.0,
-    "target": "C:\\Users\\hayao\\PycharmProjects\\hoimin\\.superpowers\\test-performance\\cargo-target"
+    "target": "<work-dir>/cargo-target"
   },
   "python_profile": {
     "scope": "test_sbom_properties.py, test_ci_selection.py, and full Lean orchestration case after change",

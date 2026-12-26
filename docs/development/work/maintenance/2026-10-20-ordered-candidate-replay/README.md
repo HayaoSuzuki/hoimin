@@ -152,9 +152,7 @@ toolchain and a shared Cargo target directory.
 | Release comparison and independent evidence audit | 120 executions / 60 pairs passed |
 
 [Rust result counts](test-counts.json) exclude nested filtered test-process output
-to avoid double counting. Local raw command logs remain under
-`.superpowers/issue-1031/`; focused shell/store logs are
-`/tmp/issue-1031-retired-replay-*.log`.
+to avoid double counting.
 
 The [independent review record](reviews.md) distinguishes its initial stop
 finding, correction and final evidence audit. This work does not claim a new

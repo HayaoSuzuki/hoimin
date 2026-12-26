@@ -17,11 +17,11 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 baseline = pathlib.Path('/tmp/hoimin-perf-three-baseline')
-original = json.loads((root / '.superpowers/sdd/2026-10-20-perf-three/baseline-release-receipt.json').read_text())
+original = json.loads((here.parent / '2026-10-20-perf-three/receipts/baseline-release-receipt.json').read_text())
 assert digest(baseline / 'release/hoimin') == original['binary_sha256']
 sources = ['crates/hoimin-cli/src/workspace/manifest.rs', 'crates/hoimin-cli/src/workspace/copy.rs',
            'crates/hoimin-cli/tests/workspace_manifest_heap.rs', 'crates/hoimin-cli/tests/workspace_worker_metadata_heap.rs',
-           'docs/performance/shapes.json', 'Cargo.lock', 'Cargo.toml']
+           'docs/development/performance/shapes.json', 'Cargo.lock', 'Cargo.toml']
 source_hashes = {name: digest(root / name) for name in sources}
 source_hashes.update({str(p.relative_to(root)): digest(p) for p in here.iterdir() if p.suffix in ('.rs', '.py', '.json') and p.name != 'verification.json'})
 rlibs = {}

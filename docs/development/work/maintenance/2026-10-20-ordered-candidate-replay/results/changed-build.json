@@ -39,7 +39,7 @@
     "--extern",
     "blake3=/Users/hayao/RustroverProjects/hoimin/target/issue-1031-release-new/release/deps/libblake3-6eec682d57919d01.rlib",
     "-o",
-    "/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-1031/.superpowers/issue-1031/probes/changed"
+    "<work-dir>/probes/changed"
   ],
   "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1\n",
   "build_elapsed_seconds": 26.08929629100021,
@@ -78,7 +78,7 @@
   "instrumentation": {
     "source": "/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-1031/crates/hoimin-cli/src/analyzer/store.rs",
     "original_sha256": "989870eabbed3c164022ef6f795572a45d9317353917b896402b9e998cbb7dcd",
-    "copy": "/Users/hayao/RustroverProjects/hoimin/.worktrees/issue-1031/.superpowers/issue-1031/probes/changed.store.rs",
+    "copy": "<work-dir>/probes/changed.store.rs",
     "instrumented_sha256": "46554014a2b9fce224f2f8578e35d4e457bee3711366bb6298caa2a3b56eede0",
     "anchor": "    if read == 0 {\n",
     "inserted_before_anchor": "    crate::io_counts::record_read(read);\n",

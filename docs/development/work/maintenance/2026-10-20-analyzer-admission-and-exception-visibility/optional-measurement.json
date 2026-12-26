@@ -16,7 +16,7 @@
   },
   "artifacts": {
     "before": {
-      "path": "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+      "path": "<work-dir>/optional-before",
       "sha256": "fe861e33d25a114c9feeeef8d56dda23d36931827c44c50195d83a285462ef86",
       "build": {
         "command": [
@@ -41,7 +41,7 @@
           "--extern",
           "serde_json=/Users/hayao/RustroverProjects/hoimin/target/issues-1029-1030-base/release/deps/libserde_json-249d5adfc4d88833.rlib",
           "-o",
-          "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before"
+          "<work-dir>/optional-before"
         ],
         "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1\n",
         "source_sha256": {
@@ -60,7 +60,7 @@
       }
     },
     "after": {
-      "path": "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+      "path": "<work-dir>/optional-after",
       "sha256": "2a2980c21760e4e92dfe099d89b2b7ad98d1f7542122508e5202fd92c420bcb2",
       "build": {
         "command": [
@@ -85,7 +85,7 @@
           "--extern",
           "serde_json=/Users/hayao/RustroverProjects/hoimin/target/release/deps/libserde_json-249d5adfc4d88833.rlib",
           "-o",
-          "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after"
+          "<work-dir>/optional-after"
         ],
         "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)\nbinary: rustc\ncommit-hash: b940084d7eb6a299eb4bfeb8e34901bc051e7ac4\ncommit-date: 2026-09-28\nhost: aarch64-apple-darwin\nrelease: 1.99.0\nLLVM version: 23.1.1\n",
         "source_sha256": {
@@ -131,7 +131,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "all",
         "10",
@@ -164,7 +164,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "all",
         "10",
@@ -197,7 +197,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "all",
         "10",
@@ -230,7 +230,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "all",
         "10",
@@ -263,7 +263,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "all",
         "10",
@@ -296,7 +296,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "all",
         "10",
@@ -329,7 +329,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "all",
         "10",
@@ -362,7 +362,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "all",
         "10",
@@ -395,7 +395,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "all",
         "10",
@@ -428,7 +428,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "all",
         "10",
@@ -461,7 +461,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "selected",
         "10",
@@ -494,7 +494,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "selected",
         "10",
@@ -527,7 +527,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "selected",
         "10",
@@ -560,7 +560,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "selected",
         "10",
@@ -593,7 +593,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "selected",
         "10",
@@ -626,7 +626,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "selected",
         "10",
@@ -659,7 +659,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "selected",
         "10",
@@ -692,7 +692,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "selected",
         "10",
@@ -725,7 +725,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "selected",
         "10",
@@ -758,7 +758,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "selected",
         "10",
@@ -791,7 +791,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "excluded",
         "10",
@@ -824,7 +824,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "excluded",
         "10",
@@ -857,7 +857,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "excluded",
         "10",
@@ -890,7 +890,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "excluded",
         "10",
@@ -923,7 +923,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "excluded",
         "10",
@@ -956,7 +956,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "excluded",
         "10",
@@ -989,7 +989,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "excluded",
         "10",
@@ -1022,7 +1022,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "excluded",
         "10",
@@ -1055,7 +1055,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "excluded",
         "10",
@@ -1088,7 +1088,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "excluded",
         "10",
@@ -1121,7 +1121,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "32",
         "excluded",
         "10000",
@@ -1154,7 +1154,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "32",
         "excluded",
         "10000",
@@ -1187,7 +1187,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "32",
         "excluded",
         "10000",
@@ -1220,7 +1220,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "32",
         "excluded",
         "10000",
@@ -1253,7 +1253,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "32",
         "excluded",
         "10000",
@@ -1286,7 +1286,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "32",
         "excluded",
         "10000",
@@ -1319,7 +1319,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "32",
         "excluded",
         "10000",
@@ -1352,7 +1352,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "32",
         "excluded",
         "10000",
@@ -1385,7 +1385,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "32",
         "excluded",
         "10000",
@@ -1418,7 +1418,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "32",
         "excluded",
         "10000",
@@ -1451,7 +1451,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "10000",
@@ -1484,7 +1484,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "10000",
@@ -1517,7 +1517,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "10000",
@@ -1550,7 +1550,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "10000",
@@ -1583,7 +1583,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "10000",
@@ -1616,7 +1616,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "10000",
@@ -1649,7 +1649,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "10000",
@@ -1682,7 +1682,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "10000",
@@ -1715,7 +1715,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "10000",
@@ -1748,7 +1748,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "10000",
@@ -1781,7 +1781,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2000",
         "excluded",
         "10000",
@@ -1814,7 +1814,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2000",
         "excluded",
         "10000",
@@ -1847,7 +1847,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2000",
         "excluded",
         "10000",
@@ -1880,7 +1880,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2000",
         "excluded",
         "10000",
@@ -1913,7 +1913,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2000",
         "excluded",
         "10000",
@@ -1946,7 +1946,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2000",
         "excluded",
         "10000",
@@ -1979,7 +1979,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2000",
         "excluded",
         "10000",
@@ -2012,7 +2012,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2000",
         "excluded",
         "10000",
@@ -2045,7 +2045,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2000",
         "excluded",
         "10000",
@@ -2078,7 +2078,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2000",
         "excluded",
         "10000",
@@ -2111,7 +2111,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "4000",
         "excluded",
         "10000",
@@ -2144,7 +2144,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "4000",
         "excluded",
         "10000",
@@ -2177,7 +2177,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "4000",
         "excluded",
         "10000",
@@ -2210,7 +2210,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "4000",
         "excluded",
         "10000",
@@ -2243,7 +2243,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "4000",
         "excluded",
         "10000",
@@ -2276,7 +2276,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "4000",
         "excluded",
         "10000",
@@ -2309,7 +2309,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "4000",
         "excluded",
         "10000",
@@ -2342,7 +2342,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "4000",
         "excluded",
         "10000",
@@ -2375,7 +2375,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "4000",
         "excluded",
         "10000",
@@ -2408,7 +2408,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "4000",
         "excluded",
         "10000",
@@ -2441,7 +2441,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "10000",
@@ -2474,7 +2474,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "10000",
@@ -2507,7 +2507,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "10000",
@@ -2540,7 +2540,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "10000",
@@ -2573,7 +2573,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "10000",
@@ -2606,7 +2606,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "10000",
@@ -2639,7 +2639,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "10000",
@@ -2672,7 +2672,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "10000",
@@ -2705,7 +2705,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "10000",
@@ -2738,7 +2738,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "10000",
@@ -2771,7 +2771,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "1",
@@ -2804,7 +2804,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "1",
@@ -2837,7 +2837,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "1",
@@ -2870,7 +2870,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "1",
@@ -2903,7 +2903,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "1",
@@ -2936,7 +2936,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "1",
@@ -2969,7 +2969,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "1",
@@ -3002,7 +3002,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "1",
@@ -3035,7 +3035,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "excluded",
         "1",
@@ -3068,7 +3068,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "excluded",
         "1",
@@ -3101,7 +3101,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "1",
@@ -3134,7 +3134,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "1",
@@ -3167,7 +3167,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "1",
@@ -3200,7 +3200,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "1",
@@ -3233,7 +3233,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "1",
@@ -3266,7 +3266,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "1",
@@ -3299,7 +3299,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "1",
@@ -3332,7 +3332,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "1",
@@ -3365,7 +3365,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "10000",
         "excluded",
         "1",
@@ -3398,7 +3398,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "10000",
         "excluded",
         "1",
@@ -3431,7 +3431,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10000",
@@ -3464,7 +3464,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10000",
@@ -3497,7 +3497,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10000",
@@ -3530,7 +3530,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10000",
@@ -3563,7 +3563,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10000",
@@ -3596,7 +3596,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10000",
@@ -3629,7 +3629,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10000",
@@ -3662,7 +3662,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10000",
@@ -3695,7 +3695,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10000",
@@ -3728,7 +3728,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10000",
@@ -3761,7 +3761,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "1",
@@ -3794,7 +3794,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "1",
@@ -3827,7 +3827,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "1",
@@ -3860,7 +3860,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "1",
@@ -3893,7 +3893,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "1",
@@ -3926,7 +3926,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "1",
@@ -3959,7 +3959,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "1",
@@ -3992,7 +3992,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "1",
@@ -4025,7 +4025,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "1",
@@ -4058,7 +4058,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "1",
@@ -4091,7 +4091,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "0",
@@ -4124,7 +4124,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "0",
@@ -4157,7 +4157,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "0",
@@ -4190,7 +4190,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "0",
@@ -4223,7 +4223,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "0",
@@ -4256,7 +4256,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "0",
@@ -4289,7 +4289,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "0",
@@ -4322,7 +4322,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "0",
@@ -4355,7 +4355,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "0",
@@ -4388,7 +4388,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "0",
@@ -4421,7 +4421,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10",
@@ -4454,7 +4454,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10",
@@ -4487,7 +4487,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10",
@@ -4520,7 +4520,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10",
@@ -4553,7 +4553,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10",
@@ -4586,7 +4586,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10",
@@ -4619,7 +4619,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10",
@@ -4652,7 +4652,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10",
@@ -4685,7 +4685,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "64",
         "selected",
         "10",
@@ -4718,7 +4718,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "64",
         "selected",
         "10",
@@ -4751,7 +4751,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "10",
@@ -4784,7 +4784,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "10",
@@ -4817,7 +4817,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "10",
@@ -4850,7 +4850,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "10",
@@ -4883,7 +4883,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "10",
@@ -4916,7 +4916,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "10",
@@ -4949,7 +4949,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "10",
@@ -4982,7 +4982,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "10",
@@ -5015,7 +5015,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "10",
@@ -5048,7 +5048,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "10",
@@ -5081,7 +5081,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "1",
@@ -5114,7 +5114,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "1",
@@ -5147,7 +5147,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "1",
@@ -5180,7 +5180,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "1",
@@ -5213,7 +5213,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "1",
@@ -5246,7 +5246,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "1",
@@ -5279,7 +5279,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "1",
@@ -5312,7 +5312,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "1",
@@ -5345,7 +5345,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "symbol",
         "1",
@@ -5378,7 +5378,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "symbol",
         "1",
@@ -5411,7 +5411,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "optional-child",
         "10",
@@ -5444,7 +5444,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "optional-child",
         "10",
@@ -5477,7 +5477,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "optional-child",
         "10",
@@ -5510,7 +5510,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "optional-child",
         "10",
@@ -5543,7 +5543,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "optional-child",
         "10",
@@ -5576,7 +5576,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "optional-child",
         "10",
@@ -5609,7 +5609,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "optional-child",
         "10",
@@ -5642,7 +5642,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "optional-child",
         "10",
@@ -5675,7 +5675,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "2",
         "optional-child",
         "10",
@@ -5708,7 +5708,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "2",
         "optional-child",
         "10",
@@ -5741,7 +5741,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "boolean-child",
         "10",
@@ -5774,7 +5774,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "boolean-child",
         "10",
@@ -5807,7 +5807,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "boolean-child",
         "10",
@@ -5840,7 +5840,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "boolean-child",
         "10",
@@ -5873,7 +5873,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "boolean-child",
         "10",
@@ -5906,7 +5906,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "boolean-child",
         "10",
@@ -5939,7 +5939,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "boolean-child",
         "10",
@@ -5972,7 +5972,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "boolean-child",
         "10",
@@ -6005,7 +6005,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1",
         "boolean-child",
         "10",
@@ -6038,7 +6038,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1",
         "boolean-child",
         "10",
@@ -6071,7 +6071,7 @@
       "revision": "before",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "reversed",
         "10000",
@@ -6104,7 +6104,7 @@
       "revision": "after",
       "sample": 0,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "reversed",
         "10000",
@@ -6137,7 +6137,7 @@
       "revision": "after",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "reversed",
         "10000",
@@ -6170,7 +6170,7 @@
       "revision": "before",
       "sample": 1,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "reversed",
         "10000",
@@ -6203,7 +6203,7 @@
       "revision": "before",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "reversed",
         "10000",
@@ -6236,7 +6236,7 @@
       "revision": "after",
       "sample": 2,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "reversed",
         "10000",
@@ -6269,7 +6269,7 @@
       "revision": "after",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "reversed",
         "10000",
@@ -6302,7 +6302,7 @@
       "revision": "before",
       "sample": 3,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "reversed",
         "10000",
@@ -6335,7 +6335,7 @@
       "revision": "before",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-before",
+        "<work-dir>/optional-before",
         "1000",
         "reversed",
         "10000",
@@ -6368,7 +6368,7 @@
       "revision": "after",
       "sample": 4,
       "command": [
-        "/Users/hayao/RustroverProjects/hoimin/.worktrees/issues-1029-1030/.superpowers/issues-1029-1030/optional-after",
+        "<work-dir>/optional-after",
         "1000",
         "reversed",
         "10000",

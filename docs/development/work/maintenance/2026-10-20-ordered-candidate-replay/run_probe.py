@@ -1,6 +1,6 @@
 """Run baseline/changed probes serially, alternating order for five paired runs.
 
-Raw stdout/stderr and commands go to --logs (.superpowers/issue-1031/...).
+Raw stdout/stderr and commands go to the directory passed to --logs.
 Only JSON evidence is written to --results. No whole-process RSS claim is made.
 """
 import argparse

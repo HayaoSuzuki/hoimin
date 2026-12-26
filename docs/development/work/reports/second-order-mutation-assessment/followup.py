@@ -11,14 +11,15 @@ import subprocess
 import sys
 import time
 
-from probe import HERE, ROOT, Edit, apply_edits
+from probe import ROOT, Edit, apply_edits, work_directory
 
 CONFIRMATION_SECONDS = 240
 
 
 def main() -> None:
+    output = work_directory()
     started = time.perf_counter()
-    evidence = json.loads(gzip.decompress((HERE / "evidence.json.gz").read_bytes()))
+    evidence = json.loads(gzip.decompress((output / "evidence.json.gz").read_bytes()))
     target = evidence["targets"][1]
     source = target["source"]
     raw = source.encode()
@@ -43,8 +44,8 @@ def main() -> None:
     updated_tests = (ROOT / "tests/test_ci_selection.py").read_bytes()
     full_source = (ROOT / "tools/ci_selection.py").read_text(encoding="utf-8")
     assert full_source.count(source) == 1
-    work = ROOT / ".superpowers/issue-763-764-validation"
-    logs = HERE / "followup-logs"
+    work = output / "validation"
+    logs = output / "followup-logs"
     logs.mkdir(exist_ok=True)
     rows = []
     configurations = [
@@ -105,7 +106,7 @@ def main() -> None:
         "rows": rows,
         "elapsed_seconds": time.perf_counter() - started,
     }
-    (HERE / "followup.json").write_text(
+    (output / "followup.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8"
     )
 

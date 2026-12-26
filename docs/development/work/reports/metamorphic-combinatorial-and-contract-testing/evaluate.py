@@ -75,7 +75,6 @@ def prepare():
         header = f"import os, shutil, subprocess, sys\nfrom pathlib import Path\nimport pytest\nfrom tools import {name}\n\n"
         (PROJECT / f"test_upstream_{name}.py").write_text(header + "\n\n".join(selected), encoding="utf-8")
         provenance[str(source.relative_to(ROOT))] = digest(source)
-    sys.path.insert(0, str(ROOT / ".superpowers/evaluation-deps"))
     from allpairspy import AllPairs
     corpus = {}
     generation = []

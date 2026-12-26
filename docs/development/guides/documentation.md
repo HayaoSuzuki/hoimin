@@ -40,10 +40,15 @@ record. A date can precede the subject for a chronological maintenance entry.
 
 Update the owning page for an existing topic. Add a category directory when its
 content needs a separate entry point, and link it from the audience index. Keep
-current procedures in guides; use the knowledge catalog to explain decisions and
-link to evidence. Historical category directories under `work/` retain earlier
-records. Preserve their scope, revisions and raw measurement contents when moving
-them; paths inside raw outputs remain evidence of the original execution.
+current procedures in guides and link decisions in the knowledge catalog to
+their evidence.
+
+Keep each [development record](../work/index.md) self-contained. Store the
+measurements and review notes it needs alongside the report. Choose an output
+directory outside `target/` for new runs so that `cargo clean` cannot erase
+the results. When moving historical records, preserve their scope, revisions,
+measurements and original hashes. If you replace a machine-specific path with
+`<work-dir>`, document it and update checksums for the published files.
 
 When moving a file, update Markdown links, OKF source resources, generated-file
 checks, schema consumers, CI selection and tool defaults that address it. Preserve

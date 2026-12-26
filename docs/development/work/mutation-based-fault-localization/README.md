@@ -39,11 +39,12 @@ Build the binary with `cargo build -p hoimin-cli` if it isn't available. Run the
 following PowerShell commands from the hoimin repository root. The selected server
 tests require permission to bind to localhost; no external service is involved.
 
-1. Set paths for the scripts and a fresh, ignored output directory:
+1. Set paths for the scripts and a fresh output directory outside the checkout:
 
    ```powershell
    $study = "docs/development/work/mutation-based-fault-localization"
-   $work = ".superpowers/issue-1188-reproduction"
+   $work = Join-Path $HOME "hoimin-measurements/fault-localization/$([guid]::NewGuid())"
+   New-Item -ItemType Directory -Path $work
    ```
 
 2. Create the experiment environment and install the declared dependencies:

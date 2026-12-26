@@ -60,7 +60,7 @@ The generated regression seed is retained. Selected payload exhaustion and
 cancellation after the first constructed replacement already passed.
 The first RED run also exposed an incorrect test assumption that truncation
 has no diagnostic; corrected to the existing `CandidateLimitExceeded` contract.
-Detailed logs live under `.superpowers/issues-1029-1030/optional-*`.
+The [measurement record](optional-measurement.json) includes the commands and results.
 
 Corrected RED again failed 12 tests solely on the excess work observations.
 After adding the guard, all 14 tests passed, including 24 generated property
@@ -205,8 +205,8 @@ python3 docs/development/work/maintenance/2026-10-20-analyzer-admission-and-exce
 ```
 
 The recorded commands use absolute shared target paths; the example assumes
-execution from the checkout that owns those target directories. The two measured
-binaries are preserved in `.superpowers/issues-1029-1030/optional-{before,after}`.
+execution from the checkout that owns those target directories. The [measurement record](optional-measurement.json)
+identifies the two measured binaries by digest.
 These are synthetic local measurements, not native Linux/Windows results or a
 new formal proof.
 

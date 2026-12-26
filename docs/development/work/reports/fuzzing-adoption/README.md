@@ -66,7 +66,7 @@ before/after measurements. Automatic cmin in PR CI is not justified yet.
 Reacquire diagnostics while retained:
 
 ```powershell
-gh run download 38172184143 --name fuzz-report --dir .superpowers/issue-805-evidence
+gh run download 38172184143 --name fuzz-report --dir "$HOME/hoimin-measurements/fuzz-report"
 gh api --paginate 'repos/HayaoSuzuki/hoimin/actions/caches?per_page=100'
 ```
 
@@ -112,13 +112,13 @@ only this small duplicated oracle, keep the simpler existing harnesses.
 Reproduce on Windows from the repository root:
 
 ```powershell
-cargo build --locked --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir .superpowers/issue-805-target -j 1
+cargo build --locked --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir target/sampling-research -j 1
 $env:BOLERO_RANDOM_SEED = '1'
-.superpowers/issue-805-target/debug/hoimin-sampling-research.exe proptest
-.superpowers/issue-805-target/debug/hoimin-sampling-research.exe bolero
-.superpowers/issue-805-target/debug/hoimin-sampling-research.exe replay
+target/sampling-research/debug/hoimin-sampling-research.exe proptest
+target/sampling-research/debug/hoimin-sampling-research.exe bolero
+target/sampling-research/debug/hoimin-sampling-research.exe replay
 # Other modes: empty, full; corrupt-count/unique/range/prefix must exit nonzero.
-cargo clean --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir .superpowers/issue-805-target
+cargo clean --manifest-path docs/development/work/reports/fuzzing-adoption/probe/Cargo.toml --target-dir target/sampling-research
 ```
 
 Run each probe under a 60-second parent timeout as in the assessment. Rustfmt

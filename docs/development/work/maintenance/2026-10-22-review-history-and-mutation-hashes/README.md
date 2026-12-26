@@ -103,8 +103,9 @@ The temporary changes were restored to exact original source bytes after each
 run; no observation API or hash-logging remains in production. The
 [measurement script](measure-mutation-hashes.py) reproduces both observations in
 an idle checkout and restores both production source files
-without changing dependencies. It uses the existing standalone regression test;
-restore must finish before formatting, editing or another Cargo command.
+without changing dependencies. Pass `before` or `after` and `--work-dir DIRECTORY`
+to keep both logs outside Cargo’s build tree. Wait for the script to restore
+the sources before formatting, editing or running another Cargo command.
 
 Direct functional tests cover growth/shrink, Unicode byte-length changes, BOM,
 Latin-1 replacement, exact bytes/reset, unrepresentable Latin-1 replacement with

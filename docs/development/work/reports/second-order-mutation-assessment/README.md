@@ -239,21 +239,28 @@ Retained evidence:
 - `probe.py`, `followup.py`, `test_probe.py`: unsupported research artifacts;
   no product registration, new dependency or automatic execution path.
 
-To replay, use an authenticated GitHub contents API to retrieve the fixed
+Create a fresh directory outside the Cargo build tree to keep the results.
+
+```powershell
+$work = Join-Path $HOME "hoimin-measurements/second-order/$([guid]::NewGuid())"
+New-Item -ItemType Directory -Path "$work/sources"
+```
+
+Use the GitHub contents API to retrieve the pinned
 proofreadtools file and decode its base64 `content` into
-`.superpowers/issue-763-764-sources/src__proofreadtools__checks___variant_candidates.py`.
+`$work/sources/src__proofreadtools__checks___variant_candidates.py`.
 Use the stated hoimin base revision for the module/constants and Python 3.14:
 
 ```powershell
-python docs/development/work/reports/second-order-mutation-assessment/probe.py
-python docs/development/work/reports/second-order-mutation-assessment/followup.py
+python docs/development/work/reports/second-order-mutation-assessment/probe.py --work-dir $work
+python docs/development/work/reports/second-order-mutation-assessment/followup.py --work-dir $work
 python -m pytest tests/test_ci_selection.py docs/development/work/reports/second-order-mutation-assessment/test_probe.py -q
 python -m ruff check --no-force-exclude docs/development/work/reports/second-order-mutation-assessment
 python -m ty check --config 'src.include=["docs/development/work/reports/second-order-mutation-assessment"]' docs/development/work/reports/second-order-mutation-assessment
 ```
 
-The probe overwrites research evidence; use a separate checkout/output copy to
-retain original measurements. The confirmation gets old tests through
+The probe writes `evidence.json.gz` under `$work`. The confirmation reads it
+and writes its own logs and `followup.json` there. It gets old tests through
 `git show e7c0f98:tests/test_ci_selection.py`, and uses the current regression
 case for updated tests. Final analysis source computes the artificial expanded
 sets from observed validation rows and writes deterministic gzip; the original

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 import gzip
 import hashlib
@@ -19,8 +20,6 @@ from pathlib import Path
 from typing import cast
 
 ROOT = Path(__file__).resolve().parents[5]
-HERE = Path(__file__).resolve().parent
-SOURCES = ROOT / ".superpowers/issue-763-764-sources"
 MAX_EDITS = 16
 ARM_SECONDS = 60
 TOTAL_SECONDS = 540
@@ -400,7 +399,14 @@ def artificial() -> dict[str, object]:
     }
 
 
+def work_directory() -> Path:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work-dir", type=Path, required=True)
+    return Path(parser.parse_args().work_dir)
+
+
 def main() -> None:
+    work = work_directory()
     # Standalone root setup occurs before main; import only trusted constants.
     from tools import ci_selection  # noqa: PLC0415
 
@@ -409,7 +415,7 @@ def main() -> None:
         tuple[Path, str, dict[str, object], tuple[list[Case], list[Case]]]
     ] = [
         (
-            SOURCES / "src__proofreadtools__checks___variant_candidates.py",
+            work / "sources/src__proofreadtools__checks___variant_candidates.py",
             "_length_ratio_upper_bound",
             {},
             ratio_cases(),
@@ -418,9 +424,15 @@ def main() -> None:
             ROOT / "tools/ci_selection.py",
             "categories_for",
             {
-                "CATEGORIES": ci_selection.CATEGORIES,
-                "DOCUMENTATION_INPUTS": ci_selection.DOCUMENTATION_INPUTS,
-                "RELEASE_TOOLS": ci_selection.RELEASE_TOOLS,
+                key: value
+                for key, value in vars(ci_selection).items()
+                if key
+                in {
+                    "CATEGORIES",
+                    "DOCUMENTATION_INPUTS",
+                    "RELEASE_TOOLS",
+                    "TOOL_CATEGORIES",
+                }
             },
             path_cases(),
         ),
@@ -458,7 +470,7 @@ def main() -> None:
     evidence.update(
         targets=target_results, elapsed_seconds=time.perf_counter() - started
     )
-    (HERE / "evidence.json.gz").write_bytes(
+    (work / "evidence.json.gz").write_bytes(
         gzip.compress(
             (json.dumps(evidence, ensure_ascii=False, indent=2) + "\n").encode(),
             mtime=0,

@@ -1,7 +1,7 @@
 [
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -16,7 +16,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -31,7 +31,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -46,7 +46,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -61,7 +61,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -76,7 +76,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -91,7 +91,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "10",
       "32"
@@ -106,7 +106,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -121,7 +121,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -136,7 +136,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -151,7 +151,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -166,7 +166,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -181,7 +181,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -196,7 +196,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "100",
       "32"
@@ -211,7 +211,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -226,7 +226,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -241,7 +241,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -256,7 +256,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -271,7 +271,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -286,7 +286,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"
@@ -301,7 +301,7 @@
   },
   {
     "argv": [
-      ".superpowers\\runtime-improvements\\store-before.exe",
+      "<work-dir>/store-before.exe",
       "replay",
       "1000",
       "32"

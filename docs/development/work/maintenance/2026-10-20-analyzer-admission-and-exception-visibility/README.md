@@ -77,8 +77,7 @@ The first all-target/all-feature Clippy check rejected seven style violations
 in the new tests: intermediate formatted strings in fixture construction and
 empty-collection assertions. Fixture builders now append with `writeln!`, and
 empty outputs assert length zero. No production source, measured probe or test
-expectation changed. The initial lint failure log and result are retained under
-`.superpowers/issues-1029-1030/initial-*`; final checks run after these edits.
+expectation changed. The final validation below includes these lint corrections.
 
 
 ## Final integration validation

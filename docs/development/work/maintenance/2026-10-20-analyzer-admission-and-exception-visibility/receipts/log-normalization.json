@@ -1,5 +1,5 @@
 {
-  "transformation": "Trailing whitespace on lines and blank lines at EOF removed; all other log content preserved. Original captures remain under .superpowers/issues-1029-1030.",
+  "transformation": "Trailing whitespace on lines and blank lines at EOF removed; all other log content preserved.",
   "files": [
     {
       "file": "visibility-cli.log",

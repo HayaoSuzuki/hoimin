@@ -211,7 +211,7 @@ comparisons run with the same permissions and dedicated temporary roots.
 
 Rust uses `CARGO_BUILD_JOBS=2`, `CARGO_PROFILE_DEV_DEBUG=0`,
 `CARGO_PROFILE_TEST_DEBUG=0`, `CARGO_INCREMENTAL=0` and a fresh, task-owned
-`.superpowers/test-performance/cargo-target`. The initial build of all workspace
+Cargo build directory. The initial build of all workspace
 test artifacts took 327.70 seconds on Windows. This is a new target-directory
 build, not a cold operating-system or dependency-download cache. Cargo's warm
 command includes startup/freshness checks and the workspace's normal libtest

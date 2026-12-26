@@ -1,12 +1,15 @@
 """Temporary logging at real raw-hash call sites; restores exact bytes."""
 
+import argparse
 import os
 import subprocess
-import sys
 from pathlib import Path
 
-mode = sys.argv[1]
-assert mode in ("before", "after")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("mode", choices=("before", "after"))
+parser.add_argument("--work-dir", type=Path, required=True)
+args = parser.parse_args()
+mode = args.mode
 cli = Path("crates/hoimin-cli/src/workspace/mutation.rs")
 core = Path("crates/hoimin-core/src/candidate.rs")
 original = {cli: cli.read_bytes(), core: core.read_bytes()}
@@ -32,7 +35,7 @@ old = "            file_hash: blake3::hash(source).to_hex().to_string(),"
 new = '            file_hash: { eprintln!("mutation-raw-hash bytes={}", source.len()); blake3::hash(source).to_hex().to_string() },'
 assert core_source.count(old + "\n            source_index:") == 1
 core_source = core_source.replace(old, new, 1)
-log = Path(f".superpowers/implementation-1077-1078-1079/mutation-hashes-{mode}.log")
+log = args.work_dir / f"mutation-hashes-{mode}.log"
 log.parent.mkdir(parents=True, exist_ok=True)
 try:
     cli.write_text(source)

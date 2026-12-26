@@ -154,12 +154,12 @@ mutantは網羅的に生成したバグ集合ではなく、固定した演算�
 リポジトリ直下で、開発用Python、ビルド済み `target/debug/hoimin`、Gitを用意する。
 WindowsではPythonとバイナリに `.exe` が必要。
 以下はPowerShell用。CLIの一時workspace・プロセス制御が許可される環境で実行する。
+再実行すると `evidence/` と `project/` の内容が変わるため、測定用の作業コピーを用意する。
 
 ```powershell
-uv pip install --python .venv/Scripts/python.exe --target .superpowers/evaluation-deps allpairspy==2.5.1
-.venv/Scripts/python.exe docs/development/work/reports/metamorphic-combinatorial-and-contract-testing/evaluate.py
+uv run --frozen --with allpairspy==2.5.1 python docs/development/work/reports/metamorphic-combinatorial-and-contract-testing/evaluate.py
 .venv/Scripts/python.exe docs/development/work/reports/metamorphic-combinatorial-and-contract-testing/check_evidence.py
-.venv/Scripts/python.exe docs/development/work/reports/metamorphic-combinatorial-and-contract-testing/verify_model.py --lean C:/Users/hayao/.elan/toolchains/leanprover--lean4---v4.32.2/bin/lean.exe
+.venv/Scripts/python.exe docs/development/work/reports/metamorphic-combinatorial-and-contract-testing/verify_model.py --lean "$HOME/.elan/toolchains/leanprover--lean4---v4.32.2/bin/lean.exe"
 ```
 
 最後のコマンドのLeanパスは実環境に合わせる。
