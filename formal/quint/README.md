@@ -4213,10 +4213,11 @@ negative control warns at the exact threshold.
 The [Lean model](../HoiminOracle/HoiminOracle/VerifyBudgetGate.lean)
 uses the budget projection for each first observation. For positive jobs
 and the production time units and maximum, `analysis_order` relates any
-result satisfying the translated Creusot contracts to the accepted inputs
-before analysis. A shortfall requires an observation followed by a warning
-acknowledgement. Otherwise only the observation is accepted. Rejected
-callbacks preserve the state, and no callback can restart a stopped gate.
+result satisfying the [projection equations](../HoiminOracle/HoiminOracle/TopBudgetRefinement.lean)
+to the accepted inputs before analysis. A shortfall requires an observation
+followed by a warning acknowledgement. Otherwise only the observation is
+accepted. Rejected callbacks preserve the state, and no callback can
+restart a stopped gate.
 These results allow arbitrary finite histories and nanosecond observations.
 They do not guarantee that a pending request eventually receives a reply.
 

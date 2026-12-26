@@ -124,7 +124,7 @@ theorem analysis_order {i : Input} {n : Nat} {warned emitted : Bool}
     (path : Reached i before ⟨.analyzing n warned, emitted⟩ events)
     (positive : 0 < i.jobs) (maximum : i.durationMax = durationMax)
     (units : i.ticksPerSecond = ticksPerSecond) (r : Projection)
-    (contract : Creusot.Satisfies { i with remaining := n } r) :
+    (contract : Specification.Satisfies { i with remaining := n } r) :
     before = [.reset] ∧ warned = r.shortfall ∧
       events = if r.shortfall then [.observe n, .ack] else [.observe n] :=
   ⟨path.project.1, Gate.analysis_order path.project.2 positive maximum units r contract⟩

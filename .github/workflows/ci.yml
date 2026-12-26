@@ -1484,8 +1484,6 @@ jobs:
             lake exe generate_worker_settlement -- --check-receipt corpus/worker-receipt.jsonl
           run_guard check-worker-cleanup \
             lake exe generate_worker_settlement -- --check-cleanup corpus/worker-cleanup.jsonl
-          run_guard check-top-budget-contracts \
-            lake exe generate_top_budget_projection -- --check-creusot ../creusot/obligations.json
           run_guard check-top-budget-traces \
             lake exe generate_top_budget_projection -- --check-quint ../quint/traces
           run_guard check-budget-overlap \

@@ -100,16 +100,16 @@ theorem rejected_unchanged {i : Input} {s t : State} {e : Event} {reply : Reply}
   unfold step at ran
   split at ran <;> cases ran <;> first | rfl | contradiction
 
--- Relate the analysis barrier to any result satisfying the translated
--- production contracts, including the separate is_shortfall observation.
+-- Relate the analysis barrier to the projection specification, including
+-- the separate shortfall decision.
 theorem analysis_order {i : Input} {n : Nat} {warned : Bool} {events : List Event}
     (path : Reached i (.analyzing n warned) events)
     (positive : 0 < i.jobs) (maximum : i.durationMax = durationMax)
     (units : i.ticksPerSecond = ticksPerSecond) (r : Projection)
-    (contract : Creusot.Satisfies { i with remaining := n } r) :
+    (contract : Specification.Satisfies { i with remaining := n } r) :
     warned = r.shortfall ∧
       events = if r.shortfall then [.observe n, .ack] else [.observe n] := by
-  have eq := (Creusot.satisfies_iff { i with remaining := n } r positive maximum units).mp contract
+  have eq := (Specification.satisfies_iff { i with remaining := n } r positive maximum units).mp contract
   have decision : shortfall i n = warned := path.invariant.1
   rw [eq, path.invariant.2]
   change warned = shortfall i n ∧ _ = if shortfall i n then _ else _
