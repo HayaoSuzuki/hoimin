@@ -30,7 +30,7 @@ Q4: Prove all3shippingtargets Linuxx86_64/macOSarm64/Windowsx86_64, via proposed
 - Official specs include Duration nanosecondmodel/checked arithmetic and NonZero. Some convenience/conversion APIs require integrationwork; compilation/proofsuccess unverified.
 - --target is forwarded throughcargo check/rustc; nativeofficialCI doesnotdemonstrate requested3cross-targetruns.
 
-Q3..Q7 allapproved. Q5actualproductionpurecrate; Q6freshsourceallobligations+cache-free+fixedtools; Q7perprover30s/2GiB/max2parallel/job30minincludingenvironment. Alluserpolicyfrontierssettled; finalwritten-spec/shared-understandingconfirmationpending. Spec: /tmp/hoimin-issue999-design-mnk8miii/2026-10-19-issue-999-creusot-adoption-design.md
+Q3..Q7 allapproved. Q5actualproductionpurecrate; Q6freshsourceallobligations+cache-free+fixedtools; Q7perprover30s/2GiB/max2parallel/job30minincludingenvironment. Alluserpolicyfrontierssettled; finalwritten-spec/shared-understandingconfirmationpending. [Design document](../../../designs/2026-10-19-issue-999-creusot-adoption-design.md)
 
 FinalQ8written-spec/shared-understanding confirmation requested. REQUIRED response pending; do not install/build/changeproductorissue until confirmed. Questionlink points to completewritten107linespec, userwillthenauthorize issueupdate/plan/application/tests/PR. Finalskillpauseexplanation given with exactgrillingSKILLlinkandquote. Originalissue archived issue-original.json. No productfilechanges.
 

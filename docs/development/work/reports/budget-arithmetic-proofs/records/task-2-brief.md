@@ -32,7 +32,7 @@
 
 
 Approved spec: docs/development/work/designs/2026-10-19-issue-999-creusot-adoption-design.md
-Environment research handoff: /tmp/hoimin-issue999-design-mnk8miii/environment-handoff.md
+See the [environment handoff](environment-handoff.md).
 
 ## Resource-enforcement clarification
 

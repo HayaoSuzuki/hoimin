@@ -39,7 +39,7 @@ Execution approved by user: はい、進めて. No pending approval.
 - Task 1 BASE: 7110f2ef; dispatch pending.
 
 - Task 1 implementer: /root/issue999_math_extraction (gpt-6.1-sol high), baseline in progress. Clarified CLI direct dependencies/callers are within migration scope, no core compatibility reexports.
-- Environment read-only facts: /tmp/hoimin-issue999-design-mnk8miii/environment-handoff.md.
+- Environment read-only facts: [environment handoff](environment-handoff.md).
 
 Ruling: Replace the Task 1 plan's quotient/remainder test expectation with an independent minimal-covering-wave property and widened additive ceiling in the capacity oracle — the original planned expression mirrored production and weakened defect detection; the approved mathematical contract is unchanged — if wrong, tests may reject correct arithmetic or need target-width adjustments.
 
@@ -54,7 +54,7 @@ Ruling: Replace the Task 1 plan's quotient/remainder test expectation with an in
 
 - Task2 live milestones: pinned Ubuntu AMD64 image runs x86_64 through ARM64-host emulation. Source archives/checksums and dated Rust manifest hashes resolved. Initial 3 cold attempts stopped before tool installation due CA bootstrap/parent-directory execute permissions (~8s/~6s/~6s), all logged separately; TLS/signature checks retained. Fourth emulated no-layer-cache build start1792369881.844/deadline1792371681.844; context/logs /tmp/hoimin-issue999-cold-context. Pre-pulled base and original pull time must be distinguished from full native cold acceptance.
 - Task2 focused preflight30 tests pass, lint/types clean; missing/version/config/receipt/PATH/environment mismatches covered. OR-to-AND version-check mutation killed with passing baseline5858ms/mutant6231ms and clean cleanup. Full Python rerun in progress after environment-only sandbox/cache failures.
-- Future Task3 proof research and dependency/license boundary: /tmp/hoimin-issue999-design-mnk8miii/proof-handoff.md. Official creusot-std/proc manifest LGPL declarations identified; investigate cfg(creusot)-only annotation dependency without alternate production bodies, retain narrow policy/source/notice review.
+- Future Task3 proof research and dependency/license boundary: [proof handoff](proof-handoff.md). Official creusot-std/proc manifest LGPL declarations identified; investigate cfg(creusot)-only annotation dependency without alternate production bodies, retain narrow policy/source/notice review.
 
 Ruling: Use native Linux ARM64 locally for tool development while retaining the same pinned source versions, arithmetic implementation, three proof targets and the Linux x86_64 CI recipe — emulated AMD64 installation was still copying rustc-dev after 624.456s, so repeating it would waste the local resource budget; actual native x86_64 cold/warm measurement including setup remains mandatory in Task4 — if wrong, maintaining a second host-artifact manifest adds work and host-specific failures may require further CI repair. No proof scope or resource cap is relaxed.
 

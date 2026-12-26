@@ -116,7 +116,7 @@ Staged only the 32 task-owned files, checked `git diff --cached --check`, and co
 
 Commit: `b63329d725e3eed77ae77603ffda1570644bc93f` — `refactor: extract production budget arithmetic into internal crate`.
 
-`git status --short` after commit: empty (clean). The ignored worktree-local `.venv` link and `.superpowers` evidence/report remain available for the parent's subsequent tasks. Final free space:96GiB; task-owned shared target approximately12GiB. The projection file was detected as a 100% rename, corroborating unchanged arithmetic.
+`git status --short` after commit: empty (clean). Final free space:96GiB; task-owned shared target approximately12GiB. The projection file was detected as a 100% rename, corroborating unchanged arithmetic.
 
 All-files hook output (`hooks.log`), normal-hook commit output (`commit.log`).
 

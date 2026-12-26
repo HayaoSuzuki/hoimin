@@ -37,7 +37,7 @@
 
 
 
-Final integration research pointers: `/tmp/hoimin-issue999-design-mnk8miii/final-integration-handoff.md`. Read final Task3/4 reports and actual CI evidence before claiming acceptance. Final cargo-deny0.20.2 audit (root and fuzz, all features and no target filtering) is still mandatory; it was deferred until proof dependencies are settled. cfg(creusot)-only official creusot-std dependency declarations include LGPL licenses: inspect complete graph, source/generated-code/notice policy and use narrow exact exceptions if warranted; never equate cargo-deny pass with license compliance.
+See the [integration handoff](final-integration-handoff.md). Read final Task3/4 reports and actual CI evidence before claiming acceptance. Final cargo-deny0.20.2 audit (root and fuzz, all features and no target filtering) is still mandatory; it was deferred until proof dependencies are settled. cfg(creusot)-only official creusot-std dependency declarations include LGPL licenses: inspect complete graph, source/generated-code/notice policy and use narrow exact exceptions if warranted; never equate cargo-deny pass with license compliance.
 
 Durable archival before root deletes SDD scratch: all task reports/reviews, useful actual execution evidence, exact source commits and all `Ruling:` decisions/costs. Task2 selected-project/fixed-overlay/three-target smoke/limit-probe evidence is collected under `evidence/task-2` with SHA256 manifest; native ARM local evidence must remain distinct from native Linux x86_64 final CI evidence. Preserve descriptions of failed repair attempts where they explain actual cost/limits; never reclassify cached repaired setup as final cold.
 

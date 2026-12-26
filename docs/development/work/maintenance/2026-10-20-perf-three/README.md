@@ -30,9 +30,10 @@ hashes and scripts without duplication here.
 The [integration summary](receipts/integration-summary.json) preserves each
 command, timeout, exact head/diff hash, resource environment, exit and log hash.
 It counts the final Rust harness summary per top-level binary/doc-test section,
-excluding nested helper summaries. The full transient logs remain under
-`/tmp/hoimin-perf-three-integration` until controller cleanup; concise receipts
-retain all summary/ignore/warning lines and hashes. The
+excluding nested helper summaries. The receipts retain the summary, ignore
+and warning lines and full log hashes. The [archive manifest](archive-manifest.json)
+records the size and SHA-256 of each archived file. Where paths have changed,
+`original_bytes` and `original_sha256` identify the initial copy. The
 [protected-source receipt](receipts/protected-source.json) establishes an empty
 diff for 839 product/test/Cargo/tool/workflow/proof inputs against the frozen
 head. [Historical source checks](receipts/historical-source-hashes.json) verify

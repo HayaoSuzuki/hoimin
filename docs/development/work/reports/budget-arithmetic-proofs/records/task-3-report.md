@@ -39,7 +39,7 @@ contracts, compiler, solvers and Why3 remain the documented trust boundary.
 
 ## Repair history and RED/GREEN
 
-Evidence directory: `.superpowers/sdd/2026-10-19-issue-999-creusot-adoption/task-3-evidence/`.
+The [Task 3 archive](../evidence/task-3.tar.gz) contains the evidence under `task-3/`.
 
 1. `initial-generation.log`: a Cargo `-p` flag after `--` did not restrict
    Creusot's selected workspace packages; unrelated C dependencies attempted to

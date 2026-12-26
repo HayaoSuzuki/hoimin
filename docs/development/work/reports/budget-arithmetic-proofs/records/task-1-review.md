@@ -12,7 +12,7 @@
 - `crates/hoimin-budget-math/src/projection.rs:37`: extracting the unchanged production calculation preserves overflow behavior and warning-only projection semantics; `is_shortfall` still reads only the two documented fields (`:22`).
 - `crates/hoimin-budget-math/tests/arithmetic.rs:1`: mathematical expectations avoid repeating production ceiling arithmetic or overflowing their own product; boundary cases execute separately and serde coverage is feature-gated.
 - `tools/capture_sbom.py:25` and `tests/test_sbom.py:350`: integration includes generated-sidecar cleanup and negative identity validation, rather than only adding the crate to manifests.
-- `.superpowers/sdd/2026-10-19-issue-999-creusot-adoption/task-1-evidence/oracle-followup2.log:42`, `:54`: final follow-up evidence shows 29 arithmetic and 6 serialization tests passing. Existing logs independently total 133 baseline tests, 197 focused core tests, 29 no-serde tests, and 2916 workspace tests with zero failures; packaging evidence reports 124 passing tests. Final check/lint/hook/test logs inspected have no warning diagnostics. No passing tests were rerun during this review.
+- [Task 1 archive](../evidence/task-1.tar.gz), `task-1/oracle-followup2.log:42`, `:54`: final follow-up evidence shows 29 arithmetic and 6 serialization tests passing. Existing logs independently total 133 baseline tests, 197 focused core tests, 29 no-serde tests, and 2916 workspace tests with zero failures; packaging evidence reports 124 passing tests. Final check/lint/hook/test logs inspected have no warning diagnostics. No passing tests were rerun during this review.
 
 ### Issues
 

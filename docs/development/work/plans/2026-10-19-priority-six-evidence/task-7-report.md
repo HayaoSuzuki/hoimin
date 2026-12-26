@@ -42,7 +42,7 @@ All commands below exited 0 on native macOS 15.7.7 arm64. The checked product HE
 | `uv run --frozen --no-sync pytest -q` | 1,201 passed, 11 skipped | `python-tests.log` |
 | Frozen no-sync performance shape gate | 40 registered gates passed, 40 executed tests, no pending gate entries | `performance-gates.log`, `performance-gates/result.json` |
 | Task-owned coherence and OKF checkers | Both passed within the explicit scope below | `coherence.log`, `okf.log`, `static-checks.json` |
-| `uv run --frozen --no-sync python .superpowers/sdd/2026-10-19-priority-six/verify-task7-archive.py` | 63 archive hashes, 24 linked artifacts, 105 indexed passes and 13 full rulings verified | `archive-verification.log` in the durable evidence directory |
+| `uv run --frozen --no-sync python docs/development/work/plans/2026-10-19-priority-six-evidence/tools/verify-task7-archive.py` | 63 archive hashes, 24 linked artifacts, 105 indexed passes and 13 full rulings verified | `archive-verification.log` in the durable evidence directory |
 
 Rust top-level counts use the last `test result:` line in each Cargo `Running ...` / `Doc-tests ...` segment. In workspace and CLI-contracts logs, the `hoimin_cli` library segment contains two earlier successful one-test child-helper summaries; those two passes are excluded from top-level totals. Raw printed sums are 3,336/2,185; the reported parent-harness totals are 3,334/2,183. Ignored/skipped cases are not reported as standalone executions.
 

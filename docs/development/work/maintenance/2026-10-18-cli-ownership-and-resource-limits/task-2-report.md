@@ -62,7 +62,7 @@ Logs in `/tmp/hoimin-design-audit-5d3aee95/`:
 
 ## Completion preparation self-review (five passes)
 
-1. Scope audit: the commit contains five Rust files only; no Task 1 files, shared plan, brief or controller ledger edits. This report is retained locally under ignored .superpowers/sdd and is not committed. The initial commit mistakenly included this report; the controller authorized a packaging-only amend removing it from the index while preserving the local file. Maintained evidence is archived by controller Task 10.
+1. Scope audit: the commit contains five Rust files only; no Task 1 files, shared plan, brief or controller ledger edits. The initial commit mistakenly included this report; the controller authorized a packaging-only amend removing it from the index while preserving the local file. Maintained evidence is archived by controller Task 10.
 2. Acceptance audit: plan/report FIFO rejection, missing/existing-store FIFO source unavailability, fingerprint identity nonblocking opens, regular symlink input acceptance, store symlink rejection, alias protections and missing-source behavior all have focused coverage.
 3. Architecture audit: exactly one shared `open_regular_file` definition remains. `review/input.rs` has no `File::open`; no blocking wrapper or path-metadata-only replacement was introduced. Caller diagnostic/optional-confirmation/source-state policy remains outside the helper.
 4. Resource/claim audit: Unix O_NONBLOCK addresses waiting for a FIFO writer; this is not a general filesystem I/O latency guarantee. Deterministic concurrent growth injection and Windows runtime behavior were not separately exercised; the growth bound code is preserved and Windows does not compile the Unix flags.
@@ -75,7 +75,7 @@ Logs in `/tmp/hoimin-design-audit-5d3aee95/`:
 - `crates/hoimin-cli/src/review/input.rs`: use shared opener for store/protected descriptor identity; skip nonregular protected inputs for alias comparison.
 - `crates/hoimin-cli/src/review/tests.rs`: symlinked fingerprint identity remains protected.
 - `crates/hoimin-cli/tests/review_cli.rs`: five FIFO regressions with finite cleanup, and four compatibility scenarios.
-Local evidence outside the commit: `.superpowers/sdd/2026-10-18-issues-971-979/task-2-report.md` (this ignored report).
+This report is preserved in the [evidence archive](README.md).
 
 ## Commit
 
@@ -86,4 +86,4 @@ env CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARG
 `/tmp/hoimin-design-audit-5d3aee95/task-2-commit.log` records mandatory hooks and commit output. The controller receives the resulting commit SHA in the handoff; it is supplied in the controller handoff. Packaging-only amend uses the same resource environment with `git commit --amend --no-edit`; hooks remain enabled and log to task-2-amend.log. No tests are rerun for removal of the transient report from the commit.
 
 Packaging amendment completed: `1fb0409bf34fa2ebce9053c4111552116178e7e1`.
-`git diff e9acb80706043fe256c662fcbf7fead90a123373 HEAD --name-status` lists only removal of this transient report; all five Rust files are unchanged. Tracked status is clean, the local report exists and is ignored, and no `.superpowers` file is included in Task 2's amended commit. Hooks stayed enabled; they skipped automatically because the amend staged only the Markdown removal (see task-2-amend.log). The preceding source commit's four hooks had passed.
+`git diff e9acb80706043fe256c662fcbf7fead90a123373 HEAD --name-status` lists only removal of this transient report; all five Rust files are unchanged. Tracked status is clean, the local report exists and is ignored, and no working notes is included in Task 2's amended commit. Hooks stayed enabled; they skipped automatically because the amend staged only the Markdown removal (see task-2-amend.log). The preceding source commit's four hooks had passed.

@@ -79,7 +79,7 @@ The first authorized `git commit` attempt exited 1 with no commit created. Requi
 
 After the two assertion corrections, reran `cargo test --offline --locked -p hoimin-cli --test analyzer_handler -- --test-threads=2` under all four resource variables: exit 0, 30/30.
 
-Authorized index mutations used `sandbox_permissions=require_escalated`: staged only the seven listed task files, then staged the two corrected assertions. No `.superpowers` file was force-added.
+Authorized index mutations used `sandbox_permissions=require_escalated`: staged only the seven listed task files, then staged the two corrected assertions. The staging step excluded working notes.
 
 The second exact commit command was:
 

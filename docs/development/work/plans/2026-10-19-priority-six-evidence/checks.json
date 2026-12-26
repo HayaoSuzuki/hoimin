@@ -496,7 +496,7 @@
         "--frozen",
         "--no-sync",
         "python",
-        ".superpowers/sdd/2026-10-19-priority-six/validate-task7-coherence.py"
+        "docs/development/work/plans/2026-10-19-priority-six-evidence/tools/validate-task7-coherence.py"
       ],
       "head": "3aaf82b0d5b695a548dda33ea248ceaa1dd68219",
       "script_sha256": "b451e6946971399fdf98977d148830e4b9c15f5d4b8e4f36bab268f90f9046c8",
@@ -505,7 +505,8 @@
       "log": "/tmp/hoimin-priority-six-task7/coherence.log",
       "log_sha256": "cf1d58f389cc0632ea27b3251b227f8e3d73a450264af90eef8c19320cd1a4a6",
       "excerpt": "logs/final-coherence.txt",
-      "excerpt_sha256": "0784c309171c67b81b9d8549a4f6731ed12572cce2dfc5ad83727aff042a9cc3"
+      "excerpt_sha256": "aa20faa92d63d45d650e5dde1572186d1182c05c8649064fffb91359e81b363a",
+      "original_excerpt_sha256": "0784c309171c67b81b9d8549a4f6731ed12572cce2dfc5ad83727aff042a9cc3"
     },
     {
       "name": "okf",
@@ -515,7 +516,7 @@
         "--frozen",
         "--no-sync",
         "python",
-        ".superpowers/sdd/2026-10-19-priority-six/validate-task7-okf.py"
+        "docs/development/work/plans/2026-10-19-priority-six-evidence/tools/validate-task7-okf.py"
       ],
       "head": "3aaf82b0d5b695a548dda33ea248ceaa1dd68219",
       "script_sha256": "b3a4f0afd3f0c7826c6500050934ec5197ae2ae38ed47738ccd927922487bb62",
@@ -533,7 +534,8 @@
       "log": "/tmp/hoimin-priority-six-task7/okf.log",
       "log_sha256": "4714c34ff28f5bed36a498ac2cf056c91ce83e9c15b5723614bc67fe143eaaa9",
       "excerpt": "logs/final-okf.txt",
-      "excerpt_sha256": "c7f36dc97142373b261d01f37b69e82f4f70a18d8788f5d4c0e4740505b8508a"
+      "excerpt_sha256": "2194aa81aa70e5e60057011e9bd4dd3822c3dd146eecffc5f958122dcef2117d",
+      "original_excerpt_sha256": "c7f36dc97142373b261d01f37b69e82f4f70a18d8788f5d4c0e4740505b8508a"
     }
   ]
 }

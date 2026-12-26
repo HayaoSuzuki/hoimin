@@ -39,7 +39,7 @@
 
 ## Final integration handoff (controller-maintained)
 
-Read `/tmp/hoimin-issue999-design-mnk8miii/final-integration-handoff.md`, final Task 3/4 reports and review reports in this SDD directory. They contain exact evidence paths; do not repeat accepted suites unless new changes justify it. Task 5 BASE is `878be0d5496be231f0f15b6da1a8fe8f03659e6c` (clean feature branch after upstream merge). No Task 5 implementation has started yet.
+Read the [integration handoff](final-integration-handoff.md), the [Task 3 report](task-3-report.md), the [Task 4 report](task-4-report.md) and their reviews in this directory. They contain exact evidence paths; do not repeat accepted suites unless new changes justify it. Task 5 BASE is `878be0d5496be231f0f15b6da1a8fe8f03659e6c` (clean feature branch after upstream merge). No Task 5 implementation has started yet.
 
 ### Current acceptance and remaining code work
 

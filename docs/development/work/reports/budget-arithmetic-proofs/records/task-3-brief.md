@@ -35,7 +35,7 @@
 
 
 Approved spec: docs/development/work/designs/2026-10-19-issue-999-creusot-adoption-design.md
-Proof research handoff (reference, not proof evidence): /tmp/hoimin-issue999-design-mnk8miii/proof-handoff.md
+The [proof handoff](proof-handoff.md) gives the research background.
 
 Task2 report and formal/creusot/README.md are the authority for actual environment commands after its review is completed. Use the final task-owned native Linux development image; preserve native x86_64 CI acceptance as a later mandatory gate.
 

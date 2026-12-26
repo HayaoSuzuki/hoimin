@@ -3,10 +3,8 @@
 Start with the [adoption report](../2026-10-19-issue-999-creusot-adoption.md).
 `records/` preserves the task briefs, reports, independent reviews, controller
 progress and integration handoffs. `records/progress.md` preserves every
-controller `Ruling:` and its recorded cost; earlier failed attempts retain their
-original classification. These copies preserve historical wording, including
-then-pending checks and original scratch paths. The adoption report gives the
-outcome at the time of integration.
+controller ruling and its recorded cost. Earlier failed attempts retain their
+original classification. The adoption report gives the outcome at integration.
 
 `evidence/task-N.tar.gz` preserves the actual logs, summaries, generated proof
 artifacts and measurement sidecars for that task. Extract into a separate
@@ -14,10 +12,17 @@ directory with `tar -xzf evidence/task-N.tar.gz -C DESTINATION`; its top-level
 `task-N/` maps to the original task evidence directory. Task 2 maps to the
 original `evidence/task-2/`. Task 4 includes native warm/cold acceptance and the
 failed cold/Windows attempts, separate from local ARM development runs.
-Use the [original archive](https://github.com/HayaoSuzuki/hoimin/tree/1e6200d71237c6e445f337babf02f5f0354b610f/docs/superpowers/reports/issue-999)
-to verify `SHA256SUMS`. The manifest covers the original Markdown files, whose
-links changed when the documentation moved. The evidence files here retain
-their original bytes. Absolute paths in logs refer to the original environment.
+Run the following from this directory to check the archive and its links.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+python3 evidence/final-publication/validate-bookkeeping.py
+```
+
+[SHA256SUMS](SHA256SUMS) covers the files as published here, including the
+[original checksums](SHA256SUMS.original). Those earlier hashes identify the
+copies before the links and the bookkeeping verifier changed. The compressed
+logs are unchanged. Paths in them describe the original execution environment.
 
 The [proof guide at adoption](https://github.com/HayaoSuzuki/hoimin/blob/1e6200d71237c6e445f337babf02f5f0354b610f/formal/creusot/README.md)
 describes the tools that produced this evidence. Current checks are documented
