@@ -368,28 +368,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "creusot-std"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a590a6dbe4bf42449983fc7824c0585930dd84439ff22c6788c35250c14a630"
-dependencies = [
- "creusot-std-proc",
-]
-
-[[package]]
-name = "creusot-std-proc"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5c4957a99ce9212ad309be4cef3798f6a723b3defc9ca279cd94ebc1a8c4355"
-dependencies = [
- "pearlite-syn",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
- "uuid",
-]
-
-[[package]]
 name = "crossbeam-deque"
 version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -673,7 +651,6 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 name = "hoimin-budget-math"
 version = "0.16.0"
 dependencies = [
- "creusot-std",
  "serde",
 ]
 
@@ -1152,17 +1129,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6881983c52c2be976c49e2392997568cbc9a976c7d31462cb969fa058c3d486b"
 dependencies = [
  "indexmap 2.15.0",
-]
-
-[[package]]
-name = "pearlite-syn"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d75b792496bc561f515ea8c9d3fc08d47f4f1613cb3ad763f0653cd28b7f6d94"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]

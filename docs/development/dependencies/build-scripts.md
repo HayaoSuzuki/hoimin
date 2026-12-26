@@ -1,6 +1,6 @@
 # Build script inventory
 
-Observed 2026-12-21 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-26 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
@@ -25,9 +25,14 @@ The December 21 updates to `cc` and `toml_edit` leave both inventories unchanged
 The Ruff parser refresh moves `ruff_unicode_names2` to 0.0.25 in both graphs.
 Its build script, Unicode data and generator source are unchanged from 0.0.24.
 
+The December 26 removal of the proof-only dependencies leaves the main
+build-script list unchanged. In the fuzz workspace the removed proc macro
+was the only dependency on `uuid`. The fuzz graph therefore drops the
+build scripts for `wasm-bindgen` and `wasm-bindgen-shared`.
+
 ## main workspace
 
-Graph packages: 183. Normal, build and dev dependencies included.
+Graph packages: 180. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -72,7 +77,7 @@ Graph packages: 183. Normal, build and dev dependencies included.
 
 ## fuzz workspace
 
-Graph packages: 99. Normal, build and dev dependencies included.
+Graph packages: 84. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -96,6 +101,4 @@ Graph packages: 99. Normal, build and dev dependencies included.
 | serde_json | 1.0.157 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
-| wasm-bindgen | 0.2.130 |
-| wasm-bindgen-shared | 0.2.130 |
 | zmij | 1.0.23 |

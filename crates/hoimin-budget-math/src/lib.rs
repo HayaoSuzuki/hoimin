@@ -1,6 +1,5 @@
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]
 #![forbid(unsafe_code)]
-#![cfg_attr(creusot, deny(creusot::trusted_code))]
 
 mod duration;
 mod projection;

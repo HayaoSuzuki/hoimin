@@ -66,19 +66,6 @@ name = "libfuzzer-sys"
 version = "=0.4.13"
 allow = ["NCSA"]
 
-# Verification-only crates selected by cfg(creusot); normal builds exclude them.
-# Reviewed upstream license at Creusot v0.16.0, commit bd2a1c60706e73bbf0ab720f2399467d5d22ec8c.
-# Re-review source, macro output, proof artifacts and notices on any upgrade.
-[[licenses.exceptions]]
-name = "creusot-std"
-version = "=0.16.0"
-allow = ["LGPL-2.1-or-later"]
-
-[[licenses.exceptions]]
-name = "creusot-std-proc"
-version = "=0.16.0"
-allow = ["LGPL-2.1-or-later"]
-
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"

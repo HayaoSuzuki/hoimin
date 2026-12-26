@@ -3,7 +3,7 @@
 This follows the finite model and negative control in `pytest-allpair/formal/quint`.
 Quint describes TLA state machines; TLC enumerates their reachable finite states.
 Apalache 0.62.4 translates Quint to TLA+, while TLC performs the check. These
-checks complement the existing Lean and Creusot proofs.
+checks complement the Lean proofs and Rust replay tests.
 
 ## Run
 
