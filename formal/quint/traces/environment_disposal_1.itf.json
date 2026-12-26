@@ -12,9 +12,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": false,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -41,6 +46,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -106,9 +116,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": false,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -135,6 +150,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -200,9 +220,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": false,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -229,6 +254,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -294,9 +324,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": false,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -323,6 +358,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -388,9 +428,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -417,6 +462,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -482,9 +532,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -511,6 +566,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -576,9 +636,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -605,6 +670,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -670,9 +740,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "0"
+        },
         "last": {
           "#map": [
             [
@@ -699,6 +774,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -764,9 +844,14 @@
         "batches": {
           "#bigint": "1"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -793,6 +878,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -858,9 +948,14 @@
         "batches": {
           "#bigint": "1"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": false,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -887,6 +982,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -952,9 +1052,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -981,6 +1086,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1046,9 +1156,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1075,6 +1190,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1140,9 +1260,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1169,6 +1294,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1234,9 +1364,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1263,6 +1398,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "1"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1328,9 +1468,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1357,6 +1502,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "1"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1422,9 +1572,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1451,6 +1606,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "1"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1516,9 +1676,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1545,6 +1710,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "1"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1610,9 +1780,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1639,6 +1814,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "2"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1704,9 +1884,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1733,6 +1918,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "3"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -1798,9 +1988,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1827,6 +2022,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "3"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1892,9 +2092,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -1921,6 +2126,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -1986,9 +2196,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -2015,6 +2230,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -2080,9 +2300,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -2109,6 +2334,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": false,
         "polls": {
@@ -2174,9 +2404,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -2203,6 +2438,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {
@@ -2268,9 +2508,14 @@
         "batches": {
           "#bigint": "0"
         },
+        "cutoffs": {
+          "#bigint": "0"
+        },
         "detached": true,
         "drained": true,
-        "expired": false,
+        "grants": {
+          "#bigint": "1"
+        },
         "last": {
           "#map": [
             [
@@ -2297,6 +2542,11 @@
             ]
           ]
         },
+        "localSteps": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "lostReap": false,
         "observed": false,
         "owner": true,
         "polls": {

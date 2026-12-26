@@ -139,7 +139,7 @@
               "#bigint": "0"
             },
             {
-              "#bigint": "-1"
+              "#bigint": "0"
             }
           ],
           [
@@ -158,7 +158,7 @@
         "#bigint": "0"
       },
       "phase": {
-        "tag": "Stopping",
+        "tag": "Baseline",
         "value": {
           "#tup": []
         }
@@ -170,7 +170,7 @@
               "#bigint": "0"
             },
             {
-              "tag": "Ready",
+              "tag": "Reading",
               "value": {
                 "#tup": []
               }
@@ -201,7 +201,69 @@
               "#bigint": "0"
             },
             {
+              "#bigint": "0"
+            }
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            {
               "#bigint": "-1"
+            }
+          ]
+        ]
+      },
+      "contaminated": false,
+      "failed": false,
+      "kills": {
+        "#bigint": "0"
+      },
+      "phase": {
+        "tag": "Stopping",
+        "value": {
+          "#tup": []
+        }
+      },
+      "slots": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            {
+              "tag": "Dirty",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            {
+              "tag": "Ready",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "cells": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "0"
             }
           ],
           [
@@ -232,7 +294,7 @@
               "#bigint": "0"
             },
             {
-              "tag": "Ready",
+              "tag": "Dirty",
               "value": {
                 "#tup": []
               }

@@ -265,6 +265,14 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output:
     let control = RunControl::new();
     let origin = clock.block_on(async { Instant::now() });
     let mut pool = Pool::new(jobs, &control, width, delay_output);
+    let mut expected = Vec::new();
+    assert!(
+        pool.handler
+            .observe_registrations_for_tests()
+            .lock()
+            .unwrap()
+            .is_empty()
+    );
     let mut callers: [Option<Caller>; 2] = [None, None];
     let notice = Arc::new(AtWake {
         control: control.clone(),
@@ -298,7 +306,10 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output:
                 published = true;
             }
             Op::Dispatch => pool.dispatch(id),
-            Op::Insert => pool.insert(id),
+            Op::Insert => {
+                expected.push(effect(id));
+                pool.insert(id);
+            }
             Op::Spawn => {
                 let mut end = index + 1;
                 if width == 4 {
@@ -314,6 +325,17 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output:
                 index = end - 1;
             }
         }
+        // Compare the cumulative log even after a registration has
+        // finished. Equal activity counts can hide a wrong effect ID.
+        assert_eq!(
+            *pool
+                .handler
+                .observe_registrations_for_tests()
+                .lock()
+                .unwrap(),
+            expected,
+            "gate checkpoint {index}: {history:?}"
+        );
         pool.check(&checkpoints[index]);
         notice.check(first, published, origin);
         index += 1;

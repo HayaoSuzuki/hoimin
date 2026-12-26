@@ -231,6 +231,8 @@ jobs:
         run: rustup toolchain install
       - run: uv sync --frozen
       - run: cargo test --workspace
+      - name: Check the SQLite receipt and diagnostic comparisons
+        run: python tests/fixtures/database_isolation/test_managed.py
       - name: Compare isolated SQLite runs with the Lean oracle
         run: python tests/fixtures/database_isolation/replay.py target/debug/hoimin
       - name: Compare environment hook lifecycles with the Lean oracle
@@ -625,6 +627,7 @@ jobs:
             HoiminOracle.FactIndexModel
             HoiminOracle.Model
             HoiminOracle.MutationScoreExitPolicyModel
+            HoiminOracle.MutationScoreExitPolicyJson
             HoiminOracle.OutputRetentionModel
             HoiminOracle.ProcessOutputModel
             HoiminOracle.ProgressDecisionModel
@@ -1219,17 +1222,72 @@ jobs:
             HoiminOracle.MetricsValidationCases
             WorkerMetricsAuditMain
             HoiminOracle.DatabaseIsolationModel
+            HoiminOracle.DatabaseIsolationSession
             HoiminOracle.ManagedEnvironmentModel
+            HoiminOracle.ManagedEnvironmentInputs
             HoiminOracle.ManagedEnvironmentAdmission
+            HoiminOracle.ManagedEnvironmentPreflight
+            HoiminOracle.ManagedSelection
             HoiminOracle.ManagedEnvironmentPool
+            HoiminOracle.ManagedEnvironmentIsolation
             HoiminOracle.ManagedEnvironmentSession
             HoiminOracle.EnvironmentTrace
+            HoiminOracle.DatabaseIsolationITF
+            HoiminOracle.DatabaseIsolationReport
+            HoiminOracle.ManagedSelectionITF
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
             HoiminOracle.EnvironmentCleanupEvidence
+            HoiminOracle.ManagedEnvironmentCompletion
+            HoiminOracle.ManagedEnvironmentScoring
+            HoiminOracle.ManagedEnvironmentOutcomes
+            HoiminOracle.ManagedEnvironmentReuse
+            HoiminOracle.ManagedEnvironmentContention
+            HoiminOracle.ManagedEnvironmentOrder
+            HoiminOracle.ManagedEnvironmentSerialization
             HoiminOracle.EnvironmentDisposalBatch
+            HoiminOracle.EnvironmentCleanupAdmission
+            HoiminOracle.EnvironmentRetry
+            HoiminOracle.EnvironmentRegistration
+            HoiminOracle.EnvironmentReport
             HoiminOracle.EnvironmentHandoff
+            HoiminOracle.EnvironmentPoolReplay
+            HoiminOracle.EnvironmentPoolSettlement
+            HoiminOracle.ManagedEnvironmentDrain
+            HoiminOracle.ManagedEnvironmentRegistration
+            HoiminOracle.ManagedEnvironmentCoverage
+            HoiminOracle.ManagedEnvironmentSealed
+            HoiminOracle.ManagedEnvironmentInterruption
+            HoiminOracle.ManagedEnvironmentReadback
+            HoiminOracle.ManagedEnvironmentClaims
+            HoiminOracle.ManagedEnvironmentSparse
+            HoiminOracle.ManagedEnvironmentBinding
+            HoiminOracle.ManagedEnvironmentContentionITF
+            HoiminOracle.EnvironmentSessionHandoff
             HoiminOracle.EnvironmentProgress
+            HoiminOracle.EnvironmentRetryBounds
+            HoiminOracle.ManagedEnvironmentBound
+            HoiminOracle.ManagedEnvironmentSampling
+            HoiminOracle.ManagedEnvironmentDispatch
+            HoiminOracle.ManagedEnvironmentQuiescence
+            HoiminOracle.ManagedEnvironmentRouting
+            HoiminOracle.ManagedEnvironmentRoutingCases
+            HoiminOracle.ManagedEnvironmentSticky
+            HoiminOracle.ManagedEnvironmentStickyBound
+            HoiminOracle.ManagedEnvironmentStickyITF
+            HoiminOracle.EnvironmentLiveness
+            HoiminOracle.EnvironmentReachability
+            HoiminOracle.EnvironmentOrphan
+            HoiminOracle.EnvironmentOrphanSettlement
+            HoiminOracle.ManagedEnvironmentSparseHandoff
+            HoiminOracle.ManagedEnvironmentSparseCases
+            HoiminOracle.EnvironmentOrphanStability
+            HoiminOracle.EnvironmentOrphanLiveness
+            HoiminOracle.EnvironmentOrphanRegistration
+            HoiminOracle.EnvironmentBackendClose
+            HoiminOracle.EnvironmentBackendPermit
+            HoiminOracle.EnvironmentOrphanITF
+            HoiminOracle.EnvironmentBackendITF
             HoiminOracle.EnvironmentDisposalITF
             DatabaseIsolationAuditMain
             ManagedEnvironmentAuditMain
@@ -1404,6 +1462,8 @@ jobs:
             lake exe generate_worker_settlement -- --check-quint ../quint/traces
           run_guard check-completion-traces \
             lake exe generate_completion -- --check-quint ../quint/traces
+          run_guard check-database-isolation-traces \
+            lake exe generate_database_isolation -- --check-quint ../quint/traces
           run_guard check-managed-environment-traces \
             lake exe generate_managed_environment -- --check-quint ../quint/traces
           run_guard check-environment-disposal-traces \
@@ -1572,8 +1632,18 @@ jobs:
             lake exe generate_environment_fingerprint -- --check-target-path corpus/target-path.jsonl
           run_guard check-environment-inputs \
             lake exe generate_managed_environment -- --check-inputs corpus/environment-inputs.jsonl
+          run_guard check-environment-selection \
+            lake exe generate_managed_environment -- --check-selection corpus/environment-selection.jsonl
           run_guard check-environment-admission \
             lake exe generate_managed_environment -- --check-admission corpus/environment-admission.jsonl
+          run_guard check-environment-binding \
+            lake exe generate_managed_environment -- --check-binding corpus/environment-binding.jsonl
+          run_guard check-environment-routing \
+            lake exe generate_managed_environment -- --check-routing corpus/environment-routing.jsonl
+          run_guard check-environment-sparse \
+            lake exe generate_managed_environment -- --check-sparse corpus/environment-sparse.jsonl
+          run_guard check-environment-completion \
+            lake exe generate_environment_disposal -- --check-completion corpus/environment-completion.jsonl
           run_guard check-changed-config \
             lake exe generate_changed_context -- --check-config corpus/changed-config.jsonl
           run_guard check-selector-syntax \

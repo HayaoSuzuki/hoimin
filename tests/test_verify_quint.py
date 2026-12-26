@@ -183,7 +183,11 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                 apalache_heap_mib=512,
             ),
             verify_quint.Model(
-                "second.qnt", "Second", "second", scenarios=("targetStep",)
+                "second.qnt",
+                "Second",
+                "second",
+                scenarios=("targetStep",),
+                sample_steps=25,
             ),
         ),
     )
@@ -220,6 +224,11 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                 for arg in arguments
                 if arg.startswith("--main=")
             )
+            if component == "Second":
+                expected = 25 if "--step=step" in arguments else 12
+                assert f"--max-steps={expected}" in arguments
+            else:
+                assert "--max-steps=24" in arguments
             for index in range(4):
                 Path(pattern.replace("{seq}", str(index))).write_text(
                     json.dumps(

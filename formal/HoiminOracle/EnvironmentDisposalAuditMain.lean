@@ -1,6 +1,12 @@
 import HoiminOracle.EnvironmentDisposalITF
-import HoiminOracle.EnvironmentHandoff
+import HoiminOracle.EnvironmentBackendITF
+import HoiminOracle.EnvironmentCleanupAdmission
+import HoiminOracle.EnvironmentPoolSettlement
+import HoiminOracle.EnvironmentReachability
+import HoiminOracle.EnvironmentRegistration
+import HoiminOracle.EnvironmentReport
 import HoiminOracle.EnvironmentCleanupEvidence
+import HoiminOracle.ManagedEnvironmentCompletion
 import Lean.Data.Json
 
 open Lean HoiminOracle.EnvironmentDisposal
@@ -102,16 +108,41 @@ private def resetPair (n a b : Nat) (left right : Outcome) : Option Json := do
     [.submit true, .launch 1, .launch 0, .finish 1 right, .finish 0 left, .observe]
   let again := commands ++ [.acquire, .observe]
   let final ← Batch.execute (start 2) again
+  let whole ← Pool.run n drained (Global.translate [a, b] again)
+  guard (whole.gate == .drained && whole.active == 0 && (List.range n).all fun w =>
+    workers.contains w || whole.slots w == .unused)
   let receipts ← (List.finRange 2).mapM fun i => do
     let w ← workers[i.val]?
     let old := drained.slots w
     let localResult ← replay old (again.flatMap (events i))
-    guard (localResult == view old (final.slots i))
+    guard (localResult == view old (final.slots i) && localResult == whole.slots w)
     let first := [Input.admit false true]
     let hook := if i == 0 then left else right
     return workerRow (termination hook.termination) (some first)
       (commands.map (Batch.project i)) (again.map (Batch.project i))
   return row "peer_reset" receipts (ids := some workers)
+
+-- A new list after launch omits the live child. Empty eligibility
+-- also cannot distinguish successful publication from a lost receipt.
+open HoiminOracle.ManagedEnvironment HoiminOracle.EnvironmentHandoff in
+private def poolReplayControls : Bool := Id.run do
+  let some seed := Pool.run 1 {} [.worker 0 .create, .worker 0 .failed, .drain true true]
+    | return false
+  let some live := Pool.next 1 seed (.worker 0 .destroy) | return false
+  let some done := Pool.next 1 live (.worker 0 .removed) | return false
+  let some lost := Pool.next 1 live (.worker 0 .leak) | return false
+  let commands : List (Batch.Command 2) :=
+    [.submit true, .launch 1, .cutoff 0, .loseReceipt 1, .leave, .acquire, .submit true, .reject 0]
+  let worker := Pool.Command.worker
+  let expected := [worker 7 .destroy, worker 7 .leak, worker 1 .destroy, worker 1 .leak]
+  return ids 1 seed == [0] && [live, done, lost].all (fun p => (ids 1 p).isEmpty) &&
+    live.slots 0 == .destroying && done.slots 0 == .done && lost.slots 0 == .leaked &&
+    (Batch.execute (start 2) commands).isSome &&
+    Global.translate [1, 7] commands == expected &&
+    Global.translate [7, 1] commands != expected &&
+    Global.translate [1, 1] commands != expected &&
+    Global.translate [1, 7] (commands.take 3) == [worker 7 .destroy] &&
+    Global.translate [1, 7] (commands.take 7) != expected
 
 private def peerReset := resetPair 2 0 1 pass fail
 private def sparseReset := resetPair 8 1 7 fail pass
@@ -130,6 +161,61 @@ private def heldCutoff (name hook : String) (settle : Fin 2 → List (Batch.Comm
 
 private def failedCutoff :=
   heldCutoff "held_cutoff" (termination fail.termination) fun i => [.launch i, .finish i fail]
+
+-- Keep the registration history of held_cutoff. Lose one supervisor
+-- certificate after the first publication, before the second cutoff.
+private def blockedCutoff (name : String) (loss : Retry.Event 2) : Option Json := do
+  let history := Batch.ITF.lossPath loss
+  let retry ← Retry.run {} (history.take 10)
+  guard ((Batch.next retry.pool (.submit true)).isSome &&
+    (Retry.advance retry (.batch (.submit true))).isNone)
+  let _ ← Retry.run {} history
+  let select := fun k i => (Retry.commands (history.take k)).map (Batch.project i)
+  return row name ([0, 1].map fun i =>
+    workerRow (termination fail.termination) (some (select 9 i)) (select 13 i) (select 15 i))
+
+private def lostCases := [blockedCutoff "cutoff_lost_reap" .loseReap,
+  blockedCutoff "cutoff_lost_output" .loseOutput]
+
+-- The original worker is stopped, its gate is closed and its deadline
+-- has passed. Pause the first cleanup at entry or after argv validation.
+open CleanupAdmission in
+private def freshAttempt (name : String) (atEntry valid : Bool) : Option Json := do
+  let hook := if valid then termination pass.termination else "empty_argv"
+  let old : Request String := ⟨hook, ⟨1, 1⟩, 0⟩
+  let first := refresh old 2
+  let clock : HoiminOracle.AdmissionReads.Clock := fun p =>
+    if atEntry || p.index ≥ HoiminOracle.AdmissionReads.Point.finalClock.index then 2 else 1
+  let expired := classify first clock valid true
+  let second := refresh { first with signals := ⟨0, 1⟩ } 4
+  let now := fun _ => 3
+  let resumed := classify second now valid true
+  guard (expired == .defer && classify first now valid true == .defer &&
+    resumed == (if valid then .launch else .reject))
+  let i : Fin 1 := 0
+  let before : List (Batch.Command 1) :=
+    [.acquire, .reap, .drain, .submit true, .leave, command i expired, .acquire, .observe]
+  let after := before ++ [.acquire, .submit true, command i resumed] ++
+    (if resumed == .launch then [.finish i pass] else []) ++ [.observe]
+  let again := after ++ [.acquire, .observe]
+  let _ ← Batch.execute {} again
+  let select := Batch.project i
+  return row name [workerRow second.payload (some (before.map select))
+    (after.map select) (again.map select)]
+
+private def freshCases := [freshAttempt "fresh_entry" true true,
+  freshAttempt "fresh_setup" false true, freshAttempt "fresh_invalid" true false]
+
+open CleanupAdmission in
+private def detectsStale : Bool :=
+  let now := fun _ => 3
+  let old : Request Unit := ⟨(), ⟨1, 1⟩, 0⟩
+  let live := refresh old 4
+  classify live now true true == .launch &&
+  classify { live with signals := ⟨1, 0⟩ } now true true == .reject &&
+  classify { live with signals := ⟨0, 1⟩ } now true true == .reject &&
+  classify { live with deadline := old.deadline } now true true == .defer &&
+  classify live now true false == .reject
 
 private def rejectedCutoff :=
   heldCutoff "rejected_cutoff" "empty_argv" fun i => [.reject i]
@@ -195,7 +281,7 @@ def schedules : List Json :=
   (pairs.map fun (a, b) => row "normal" [worker .normal a, worker .normal b]) ++
   [row "running" [worker .running fail, worker .normal pass],
    row "partial_cutoff" [worker .normal pass true, worker .registeredCutoff pass]] ++
-  peerReset.toList ++ sparseReset.toList ++
+  peerReset.toList ++ sparseReset.toList ++ lostCases.filterMap id ++ freshCases.filterMap id ++
   failedCutoff.toList ++ rejectedCutoff.toList ++ rejectedPeer.toList ++
   (contendedCases ++ handoffCases).filterMap id
 
@@ -204,21 +290,36 @@ def projection (o : Outcome) : Json :=
     ("termination", toJson (termination o.termination)), ("complete", toJson o.complete),
     ("result", toJson (report (.terminal o)))]
 
+-- Each hook takes its outcome from the position of its own sorted
+-- name. Index the ordered, filtered report by the baseline name's rank.
+private def issueOrder (left right : State) : List (List Nat) :=
+  let byRank := fun (i : Fin 2) => if i = 0 then left else right
+  (List.finRange 2).map fun base => (Report.Pair.order byRank base).map Fin.val
+
 -- A public run has one final diagnostic. Repeated internal observations
 -- and injected barriers are tested separately through the process handler.
 def publicRun (a b : Outcome) : Json :=
   let outcomes := [a, b]
-  let states := outcomes.map fun o => run .owed (events .normal o)
+  let left := run .owed (events .normal a)
+  let right := run .owed (events .normal b)
+  let states := [left, right]
   Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"),
     ("hooks", toJson (outcomes.map fun o => termination o.termination)),
     ("results", toJson (states.map report)),
+    ("orderByBaseline", toJson (issueOrder left right)),
     ("exit", toJson (if states.all (fun s => (observe s).isNone) then 0 else 2))]
+
+private def outcomes :=
+  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
+  [Output.complete, .closeTimeout, .failed].map fun o => (t, o)
+
+private def outputName : Output → String
+  | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed"
 
 def hookCases : List (Origin × Hook × Termination × Output) :=
   [Origin.baseline, .mutant].flatMap fun a =>
   [Hook.create, .reset, .destroy].flatMap fun h =>
-  [Termination.exit 0, .exit 75, .timeout, .cancelled, .outOfMemory, .processLimit].flatMap fun t =>
-  [Output.complete, .closeTimeout, .failed].map fun o => (a, h, t, o)
+  outcomes.map fun (t, o) => (a, h, t, o)
 
 def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
   let result := match combine (purpose a h) t o with
@@ -230,14 +331,89 @@ def hookRow (a : Origin) (h : Hook) (t : Termination) (o : Output) : Json :=
     ("admitted", toJson (admitted (combine (purpose a h) t o))),
     ("diagnostic", toJson (diagnostic h (combine (purpose a h) t o))),
     ("termination", toJson (termination t)),
-    ("output", toJson (match o with
-      | .complete => "complete" | .closeTimeout => "close_timeout" | .failed => "failed")),
+    ("output", toJson (outputName o)),
     ("result", toJson result)]
+
+namespace TestCompletion
+
+open HoiminOracle.ManagedEnvironment.Completion
+
+def flags : List Reads := [⟨false, false⟩, ⟨true, false⟩, ⟨false, true⟩, ⟨true, true⟩]
+
+-- Each call observes a fresh handler. The receipt and both failure
+-- flags are controlled independently of any wall clock.
+def rows : List Json := [Origin.baseline, .mutant].flatMap fun a =>
+  outcomes.map fun (t, o) =>
+    let checks := flags.map fun r =>
+      let verdict := test r a t o
+      let value := match verdict with
+        | .failed => if o == Output.failed then "process.stdout.read" else "process.output.close.timeout"
+        | .drain => "environment.drain"
+        | .returned status => termination status
+      Json.mkObj [("lost_reap", toJson r.reapFailed), ("lost_join", toJson r.joinFailed),
+        ("result", toJson value), ("reusable", toJson (reusable verdict))]
+    Json.mkObj [("schema", toJson 1), ("mode", toJson "internal-fixture"),
+      ("origin", toJson (if a == .baseline then "baseline" else "mutant")),
+      ("termination", toJson (termination t)), ("output", toJson (outputName o)),
+      ("checks", toJson checks)]
+
+def corpus := String.join (rows.map fun row => row.compress ++ "\n")
+
+def sensitivity : Bool :=
+  let ok : Reads := ⟨false, false⟩
+  let t := Termination.exit 75
+  let late := reads {} [] [.reap false]
+  let next := reads {} [.reap false] []
+  let good := fun r => test r .mutant t .complete
+  rows.length == 36 && flags.length == 4 &&
+    reusable (good ok) && !admitted (combine (.hook .reset) t .complete) &&
+    !reusable (test ok .mutant .cancelled .complete) &&
+    test ok .baseline t .closeTimeout == .failed &&
+    test ok .mutant t .closeTimeout == .drain &&
+    reusable (good late) && good next == .drain &&
+    good (reads {} [] [.join false]) == .drain &&
+    flags.all (fun r => reusable (good r) == (r == ok))
+
+end TestCompletion
 
 def routeCases : List (Bool × Bool × Response) :=
   [false, true].flatMap fun r =>
     [(false, r, Response.success)] ++
     [Response.success, .writeError, .flushError, .dropped, .unrelated].map fun d => (true, r, d)
+
+-- The fixture observes workers in registry order, deliberately opposite
+-- to lexical name order. Only these three issue classes are rendered.
+private def renderReport (rows : Report.Payload) : String :=
+  String.intercalate ", " (rows.map fun (name, issue) =>
+    match issue with
+    | .deferred => s!"environment.destroy: {name} deferred before spawn"
+    | .awaitingReceipt => s!"environment.destroy: {name} unconfirmed"
+    | .failed code => s!"environment.destroy for {name}: Exit({code}), output Complete"
+    | _ => "unsupported fixture issue")
+
+private def refreshCases (failed : Bool) : Option (List (Option String)) := do
+  let start := HoiminOracle.EnvironmentHandoff.start 2
+  let registered ← Batch.execute start [.submit true]
+  let retry ← Batch.execute registered [.launch 0, .finish 0 pass, .cutoff 1, .leave]
+  let final ← Batch.execute retry [.acquire, .submit true, .launch 1,
+    .finish 1 (if failed then fail else pass), .observe]
+  let names := fun (i : Fin 2) => if i == 0 then "h2" else "h1"
+  let messages := [registered, retry, final].map fun s =>
+    Report.message renderReport (Report.collect names s)
+  guard (messages.map Option.isSome == [true, true, failed])
+  return messages
+
+private def refreshControls : Bool := Id.run do
+  let some [some first, some second, some final] := refreshCases true | return false
+  let some [_, _, none] := refreshCases false | return false
+  let refresh := Report.Signal.refresh
+  let send := fun i => Report.Signal.output (.send i)
+  let ack := fun i => Report.Signal.output (.ack i)
+  let log := [refresh (some first), refresh (some second), refresh (some final),
+    send 1, refresh none, ack 2, send 2]
+  return first != second && second != final && Report.writes none log == 1 &&
+    log.foldl Report.update none == some (.awaiting 1 final) &&
+    (log ++ [ack 1, refresh (some first)]).foldl Report.update none == some .acknowledged
 
 def routeRow (p r : Bool) (d : Response) : Json :=
   let path := match route p r d with
@@ -246,10 +422,13 @@ def routeRow (p r : Bool) (d : Response) : Json :=
     | .success => "success" | .writeError => "write_error" | .flushError => "flush_error"
     | .dropped => "dropped" | .unrelated => "unrelated"
   let i := if r then 1 else 2
-  let writes := if p then attempts (.pending "batch") [.send i, reply i d, .send 2] else 0
+  let snapshots := (refreshCases p).getD []
+  let signals := snapshots.map Report.Signal.refresh ++
+    [.output (.send i), .output (reply i d), .output (.send 2)]
+  let writes := Report.writes none signals
   Json.mkObj [("schema", toJson 2), ("mode", toJson "internal-fixture"),
     ("pending", toJson p), ("receipt", toJson r), ("response", toJson response),
-    ("writes", toJson writes), ("route", toJson path)]
+    ("snapshots", toJson snapshots), ("writes", toJson writes), ("route", toJson path)]
 
 def observations := [false, true].flatMap fun a => [false, true].map fun b => (a,b)
 
@@ -272,11 +451,14 @@ def collectorPair (a b : Bool) : Json :=
     ("collectors", toJson [a,b]), ("results", toJson (pipeResults a b)),
     ("cleanup", toJson (ds.foldl HoiminOracle.ProcessOutput.Drain.record true))]
 
-def pipePair : Json :=
+def pipePair : Json := Id.run do
+  let some left := Cleanup.receipt (.exit 75) (Cleanup.heldPipes true) | return .null
+  let some right := Cleanup.receipt (.exit 75) (Cleanup.heldPipes false) | return .null
   let count := fun joined => Cleanup.reasons true [Cleanup.heldPipes true, Cleanup.heldPipes joined]
-  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
+  return Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("portablePipes", toJson true),
     ("deferrals", Json.mkObj [("clean", toJson (count true)), ("deferred", toJson (count false))]),
     ("hooks", toJson ["exit:75", "exit:75"]), ("exit", toJson 2),
+    ("orderByBaseline", toJson (issueOrder (.terminal left) (.terminal right))),
     ("results", toJson (pipeResults true false))]
 
 def runCases : List (Bool × Bool × Bool × Response) :=
@@ -364,6 +546,35 @@ def corpus := String.join ((schedules ++ receipts.map projection ++
     boundaryCases.map (fun (c,a,f,b) => boundaryRow c a f b) ++
     compositionCases.map (fun (c,a,f) => compositionRow c a f)).map fun (j : Json) => j.compress ++ "\n")
 
+open Registration in
+private def scanSensitivity : Bool := Id.run do
+  let initial : Retry.Model 2 := { pool := HoiminOracle.EnvironmentHandoff.start 2 }
+  let some first := enter initial | return false
+  let some half := nextScan first .visit | return false
+  let some live := nextScan half (.event (.batch (.launch 0))) | return false
+  -- Without the mutex this would report just one awaiting child.
+  let torn := Batch.snapshot half.current.pool
+  let some lost := nextScan live (.event .loseOutput) | return false
+  let some full := nextScan lost .visit | return false
+  let some report := nextScan full (.event (.batch .poll)) | return false
+  let some result := nextScan report (.event (.batch (.finish 0 fail))) | return false
+  let some returned := nextScan result (.event (.batch (.cutoff 1))) | return false
+  let some observed := nextScan returned (.event (.batch .observe)) | return false
+  let some peer := nextScan observed (.event (.batch .acquire)) | return false
+  return torn 0 == some .awaitingReceipt && torn 1 == some .deferred &&
+    Batch.snapshot (complete half).pool 1 == some .awaitingReceipt &&
+    (nextScan first (.event (.batch (.launch 0)))).isNone &&
+    (nextScan half (.event (.batch (.launch 1)))).isNone &&
+    (nextScan half (.event (.batch .poll))).isNone &&
+    (nextScan half (.event (.batch (.cutoff 0)))).isNone &&
+    (nextScan live (.event (.batch (.finish 0 fail)))).isNone &&
+    (nextScan live (.event (.batch .ownerTimeout))).isNone &&
+    (nextScan full .visit).isNone && full.todo.isEmpty &&
+    (List.finRange 2).all (fun i => Batch.snapshot report.current.pool i == some .awaitingReceipt) &&
+    Batch.snapshot peer.current.pool 0 == some (.failed 75) &&
+    Batch.snapshot peer.current.pool 1 == some .deferred &&
+    (nextScan peer (.event (.batch (.submit true)))).isNone
+
 private def batchSensitivity : Bool := Id.run do
   let start : List (Batch.Command 2) := [.acquire, .drain, .reap, .submit true]
   let some busy := Batch.execute {} (start ++ [.cutoff 0, .launch 1]) | return false
@@ -395,6 +606,9 @@ def sensitivity : Bool :=
   let evidence := fun (broken : Outcome → State) =>
     receipts.any fun o => report (broken o) != report (.terminal o)
   let snapshot := fun a b => [report (.terminal a), report (.terminal b)]
+  refreshControls && scanSensitivity && poolReplayControls && lostCases.all Option.isSome &&
+  freshCases.all Option.isSome && detectsStale &&
+  (freshAttempt "invalid_setup" false false).isNone &&
   peerReset.isSome && sparseReset.isSome && (resetPair 8 7 1 fail pass).isNone &&
   (resetPair 8 1 1 pass fail).isNone &&
   failedCutoff.isSome && rejectedCutoff.isSome && rejectedPeer.isSome &&
@@ -432,18 +646,65 @@ def sensitivity : Bool :=
   detects (fun s e => if e == .finish timeout then .terminal pass else step s e) &&
   evidence (fun o => if o == timeout then .running else .terminal o) &&
   evidence (fun o => .terminal {o with complete := true}) &&
+  pipePair != .null && issueOrder (.terminal fail) (.terminal fail) == [[0, 1], [1, 0]] &&
+  issueOrder (.terminal pass) (.terminal timeout) == [[1], [1]] &&
+  issueOrder (.terminal pass) (.terminal pass) == [[], []] &&
   pairs.any (fun (a,b) => snapshot a b != snapshot b a) &&
   pairs.any (fun (a,b) => snapshot a b != snapshot b b)
 
+-- Exercise the theorem on all ordered pairs of representative slots.
+-- Include synthetically assembled snapshots as well as reachable ones.
+private def continuations : List (Retry.Model 2) :=
+  let slots : List State := [.owed, .registered, .running, .rejected, .lost,
+    .terminal pass, .terminal fail, .terminal timeout, .terminal ⟨.exit 0, false⟩]
+  slots.flatMap fun left => slots.flatMap fun right =>
+    [Batch.Owner.absent, .ready, .spent].flatMap fun owner =>
+      [false, true].flatMap fun lostReap => [false, true].map fun lostOutput =>
+        { pool := { (HoiminOracle.EnvironmentHandoff.start 2) with
+            owner, slots := fun i => if i == 0 then left else right }
+          lostReap, lostOutput }
+
+private def checkContinuation (s : Retry.Model 2) : Bool := Id.run do
+  let both := List.finRange 2
+  let finishOne := fun i => [Batch.Command.launch i, .finish i pass]
+  let before := both.flatMap fun i => match s.pool.slots i with
+    | .registered => finishOne i
+    | .running => [.finish i pass]
+    | _ => []
+  let owed := both.filter fun i => s.pool.slots i == .owed
+  let after := if owed.isEmpty then [] else
+    Batch.renewal s.pool.owner ++ [.submit true] ++ owed.flatMap finishOne
+  let plan := before ++ after
+  -- First check the schedule independently of evidence loss, so a bad
+  -- command cannot masquerade as a legitimately blocked submission.
+  let some q := Batch.execute s.pool plan | return false
+  if Batch.busy q || Batch.pending q then return false
+  if !both.all (fun i => Batch.snapshot q i == Retry.retained (Batch.snapshot s.pool i)) then
+    return false
+  match Retry.run s (plan.map .batch) with
+  | none => return !decide (Retry.CanFinish s)
+  | some t =>
+    return decide (Retry.CanFinish s) && t.lostReap == s.lostReap &&
+      t.lostOutput == s.lostOutput && both.all (fun i => t.pool.slots i == q.slots i)
+
 def main (args : List String) : IO UInt32 := do
   let args := if args.head? = some "--" then args.drop 1 else args
-  if !sensitivity then return 1
+  if !sensitivity || !TestCompletion.sensitivity then return 1
   match args with
-  | ["--check-quint", dir] => Batch.ITF.check dir
+  | ["--check-quint", dir] =>
+    if (← Batch.ITF.check dir) != 0 then return 1
+    if (← Orphan.ITF.check dir) != 0 then return 1
+    Orphan.Backend.ITF.check dir
+  | ["--output-completion", path] => IO.FS.writeFile path TestCompletion.corpus *> pure 0
+  | ["--check-completion", path] =>
+    if (← IO.FS.readFile path) == TestCompletion.corpus then return 0 else return 1
   | ["--output", path] => IO.FS.writeFile path corpus *> pure 0
   | ["--check", path] => if (← IO.FS.readFile path) == corpus then return 0 else return 1
   | ["--sensitivity"] =>
-    if !Batch.ITF.sensitivity then return 1
+    if !Batch.ITF.sensitivity || !Orphan.ITF.sensitivity || !Orphan.Backend.ITF.sensitivity ||
+        !continuations.all checkContinuation then
+      return 1
+    IO.println s!"continuations={continuations.length} feasible={continuations.countP (fun s => decide (Retry.CanFinish s))}"
     IO.println s!"delivery={boundaryCases.length}"
     IO.println s!"schedules={schedules.length} pairs={pairs.length} receipts={receipts.length} hooks={hookCases.length} routes={routeCases.length} deferrals={closeCases.length} pipePairs=1 shell={runCases.length} composition={compositionCases.length}"
     return 0

@@ -19,10 +19,11 @@ def busy : Slot → Bool
   | .creating | .resetting | .ready | .running => true
   | _ => false
 
-def activity (count : Nat) : Event → Nat
-  | .create | .reset => count + 1
-  | .pass | .kill | .timeout | .failed | .reaped => count - 1
-  | _ => count
+def release (e : Event) : Bool := e.returned || e == .failed || e == .reaped
+
+def activity (count : Nat) (e : Event) : Nat :=
+  if e == .create || e == .reset then count + 1
+  else if release e then count - 1 else count
 
 def update (p : State) (w : Nat) (e : Event) (d : Slot) : State :=
   { gate := if e = .failed then closeGate p.gate else p.gate
@@ -44,6 +45,15 @@ def next (n : Nat) (p : State) : Command → Option State
 def run (n : Nat) (p : State) : List Command → Option State
   | [] => some p
   | c :: cs => (next n p c).bind fun q => run n q cs
+
+theorem append_run {p q r : State} {xs ys : List Command}
+    (h : run n p xs = some q) (g : run n q ys = some r) :
+    run n p (xs ++ ys) = some r := by
+  induction xs generalizing p with
+  | nil => simp [run] at h; exact h.symm ▸ g
+  | cons x xs ih =>
+    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp h
+    simp [run, first, ih rest]
 
 def count (n : Nat) (slots : Nat → Slot) : Nat :=
   (List.range n).countP fun i => busy (slots i)
@@ -87,7 +97,7 @@ private theorem update_valid (h : Valid n p) (hw : w < n)
   rw [balance] at change
   unfold step at localStep
   split at localStep <;> simp at localStep <;> subst d <;>
-    simp [Valid, busy, update, activity, closeGate] at change ⊢ <;> grind
+    simp [Valid, busy, update, activity, release, Event.returned, closeGate] at change ⊢ <;> grind
 
 theorem preserves (h : Valid n p) (accepted : next n p c = some q) : Valid n q := by
   cases c with
@@ -125,11 +135,15 @@ theorem zero_iff_quiet (h : Valid n p) : p.active = 0 ↔ Quiet n p := by
   rw [← h.1]
   simp [count, Quiet, List.countP_eq_zero]
 
-theorem drain_iff (accepted : run n {} cs = some p) (r o : Bool) :
+theorem drain_valid_iff (valid : Valid n p) (r o : Bool) :
     (next n p (.drain r o)).isSome ↔ p.gate = .closed ∧ Quiet n p ∧ r ∧ o := by
   by_cases closed : p.gate = .closed
-  · simp [next, closed, certificate, zero_iff_quiet (reachable accepted)]
+  · simp [next, closed, certificate, zero_iff_quiet valid]
   · simp [next, closed]
+
+theorem drain_iff (accepted : run n {} cs = some p) (r o : Bool) :
+    (next n p (.drain r o)).isSome ↔ p.gate = .closed ∧ Quiet n p ∧ r ∧ o :=
+  drain_valid_iff (reachable accepted) r o
 
 theorem destroy_requires_quiet_peers (accepted : run n {} cs = some p)
     (destroy : next n p (.worker w .destroy) = some q) :
@@ -165,8 +179,7 @@ theorem no_new_work (closed : p.gate ≠ .accepting) (accepted : run n p cs = so
   cases hg : q.gate <;> simp_all [next, step]
 
 def settles : Command → Bool
-  | .worker _ .pass | .worker _ .kill | .worker _ .timeout
-  | .worker _ .failed | .worker _ .reaped => true
+  | .worker _ e => release e
   | _ => false
 
 private theorem closed_delta (valid : Valid n p) (closed : p.gate ≠ .accepting)
@@ -176,7 +189,8 @@ private theorem closed_delta (valid : Valid n p) (closed : p.gate ≠ .accepting
   · obtain ⟨hw, d, localStep, rfl⟩ := h
     have idle := fun zero => (zero_iff_quiet valid).mp zero _ hw
     unfold step at localStep
-    split at localStep <;> simp [busy, update, activity, settles] at idle localStep ⊢ <;> grind
+    split at localStep <;>
+      simp [busy, update, activity, settles, release, Event.returned] at idle localStep ⊢ <;> grind
   · obtain ⟨_, rfl⟩ := h
     simp [settles]
 

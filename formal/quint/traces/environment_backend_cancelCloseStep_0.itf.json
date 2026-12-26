@@ -1,0 +1,1852 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "0"
+        },
+        "lostOutput": false,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "0"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "0"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "1"
+        },
+        "lostOutput": false,
+        "owner": {
+          "tag": "Spent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "2"
+        },
+        "lostOutput": false,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "3"
+        },
+        "lostOutput": false,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": true,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "4"
+        },
+        "lostOutput": false,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": true,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": true,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "5"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "0"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "6"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": true
+      },
+      "s": {
+        "index": {
+          "#bigint": "7"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "8"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "9"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "0"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "10"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "11"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "1"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "12"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "2"
+        },
+        "waiting": true
+      },
+      "s": {
+        "index": {
+          "#bigint": "13"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "0"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "2"
+        },
+        "waiting": true
+      },
+      "s": {
+        "index": {
+          "#bigint": "14"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "1"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "2"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "15"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "1"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "2"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "16"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "1"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "3"
+        },
+        "waiting": true
+      },
+      "s": {
+        "index": {
+          "#bigint": "17"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "1"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "3"
+        },
+        "waiting": true
+      },
+      "s": {
+        "index": {
+          "#bigint": "18"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "b": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "discards": {
+          "#bigint": "1"
+        },
+        "done": {
+          "#bigint": "2"
+        },
+        "expired": false,
+        "misses": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Free",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submissions": {
+          "#bigint": "3"
+        },
+        "waiting": false
+      },
+      "s": {
+        "index": {
+          "#bigint": "19"
+        },
+        "lostOutput": true,
+        "owner": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "slots": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "0"
+                },
+                "issue": {
+                  "tag": "Awaiting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "active": false,
+                "cutoffs": {
+                  "#bigint": "1"
+                },
+                "issue": {
+                  "tag": "Deferred",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "registered": {
+                  "#bigint": "1"
+                },
+                "starts": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s",
+    "b"
+  ]
+}

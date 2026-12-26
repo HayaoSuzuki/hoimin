@@ -220,7 +220,7 @@
         "#bigint": "0"
       },
       "phase": {
-        "tag": "Baseline",
+        "tag": "Stopping",
         "value": {
           "#tup": []
         }
@@ -232,7 +232,7 @@
               "#bigint": "0"
             },
             {
-              "tag": "Dirty",
+              "tag": "Reading",
               "value": {
                 "#tup": []
               }
@@ -263,69 +263,7 @@
               "#bigint": "0"
             },
             {
-              "#bigint": "-1"
-            }
-          ],
-          [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "-1"
-            }
-          ]
-        ]
-      },
-      "contaminated": false,
-      "failed": false,
-      "kills": {
-        "#bigint": "0"
-      },
-      "phase": {
-        "tag": "Testing",
-        "value": {
-          "#tup": []
-        }
-      },
-      "slots": {
-        "#map": [
-          [
-            {
               "#bigint": "0"
-            },
-            {
-              "tag": "Ready",
-              "value": {
-                "#tup": []
-              }
-            }
-          ],
-          [
-            {
-              "#bigint": "1"
-            },
-            {
-              "tag": "Ready",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
-        ]
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "cells": {
-        "#map": [
-          [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "-1"
             }
           ],
           [
@@ -356,7 +294,7 @@
               "#bigint": "0"
             },
             {
-              "tag": "Ready",
+              "tag": "Retired",
               "value": {
                 "#tup": []
               }
@@ -378,7 +316,7 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 5
       },
       "cells": {
         "#map": [
@@ -387,7 +325,7 @@
               "#bigint": "0"
             },
             {
-              "#bigint": "-1"
+              "#bigint": "0"
             }
           ],
           [
@@ -418,7 +356,7 @@
               "#bigint": "0"
             },
             {
-              "tag": "Ready",
+              "tag": "Retired",
               "value": {
                 "#tup": []
               }

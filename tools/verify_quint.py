@@ -47,6 +47,7 @@ class Model:
     verification_main: str | None = None
     tlc_config: str = "tlc.json"
     apalache_heap_mib: int | None = None
+    sample_steps: int = 24
 
 
 MODELS = (
@@ -3294,6 +3295,15 @@ MODELS = (
         "database_isolation.qnt",
         "database_isolation",
         "database_isolation",
+        scenarios=(
+            "overlapStep",
+            "resetFailureStep",
+            "timeoutRetryStep",
+            "provisioningFailureStep",
+            "failedBaselineStep",
+            "baselineTimeoutStep",
+        ),
+        scenario_steps=13,
         simulation_only=True,
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("database_isolation_test.qnt", "database_isolation_test"),
@@ -3308,6 +3318,8 @@ MODELS = (
             "lateExitStep",
             "baselineFailureStep",
             "baselineTimeoutStep",
+            "baselineMemoryStep",
+            "baselineProcessStep",
         ),
         scenario_steps=17,
         simulation_only=True,
@@ -3315,18 +3327,125 @@ MODELS = (
         test_suite=("managed_environment_test.qnt", "managed_environment_test"),
     ),
     Model(
+        "environment_contention.qnt",
+        "environment_contention",
+        "environment_contention",
+        scenarios=("reverseStep", "unreadStep", "retiredStep", "gapStep"),
+        scenario_steps=25,
+        sample_steps=6 * 4 + 1,
+        simulation_only=True,
+        simulation_mutant_step="releaseOnDropStep",
+        test_suite=("environment_contention_test.qnt", "environment_contention_test"),
+    ),
+    Model(
+        "environment_interruption.qnt",
+        "environment_interruption",
+        "environment_interruption",
+        scenarios=(
+            "emptyQueueStep",
+            "dirtyQueueStep",
+            "lostCreateStep",
+            "lostResetStep",
+            "lostPeerStep",
+        ),
+        scenario_steps=19,
+        sample_steps=6 * 4 + 1,
+        simulation_only=True,
+        simulation_mutant_step="reuseOnLossStep",
+        test_suite=(
+            "environment_interruption_test.qnt",
+            "environment_interruption_test",
+        ),
+    ),
+    Model(
+        "environment_sticky.qnt",
+        "environment_sticky",
+        "environment_sticky",
+        scenarios=(
+            "betweenStep",
+            "splitStep",
+            "beforeStep",
+            "unreadStep",
+            "overlapStep",
+            "longestStep",
+        ),
+        scenario_steps=8 * 4 + 3,
+        sample_steps=8 * 4 + 3,
+        simulation_only=True,
+        simulation_mutant_step="staleStep",
+        test_suite=("environment_sticky_test.qnt", "environment_sticky_test"),
+    ),
+    Model(
         "environment_selection.qnt",
         "environment_selection",
         "environment_selection",
+        scenarios=(
+            "conflictStep",
+            "unknownStep",
+            "verifyStep",
+            "projectStep",
+            "staleCopyStep",
+            "liveStep",
+            "plainStep",
+            "plainDriftStep",
+            "restoredOriginalStep",
+            "publicationEditStep",
+            "lateEditStep",
+            "emptyStep",
+            "reservedStep",
+            "queueStep",
+        ),
+        scenario_steps=14,
         simulation_only=True,
         simulation_mutant_step="omitSeedStep",
         test_suite=("environment_selection_test.qnt", "environment_selection_test"),
     ),
     Model(
+        "environment_orphan.qnt",
+        "environment_orphan",
+        "environment_orphan",
+        scenarios=(
+            "entryLossStep",
+            "joinLossStep",
+            "entryControlStep",
+            "joinControlStep",
+        ),
+        scenario_steps=11,
+        simulation_only=True,
+        simulation_mutant_step="renewMissingStep",
+        test_suite=("environment_orphan_test.qnt", "environment_orphan_test"),
+    ),
+    Model(
+        "environment_backend.qnt",
+        "environment_backend",
+        "environment_backend",
+        scenarios=(
+            "entryLossStep",
+            "joinLossStep",
+            "entryControlStep",
+            "joinControlStep",
+            "cutoffStep",
+            "cancelCloseStep",
+            "expiryCloseStep",
+            "freedCloseStep",
+        ),
+        scenario_steps=20,
+        simulation_only=True,
+        simulation_mutant_step="splitStep",
+        test_suite=("environment_backend_test.qnt", "environment_backend_test"),
+    ),
+    Model(
         "environment_disposal.qnt",
         "environment_disposal",
         "environment_disposal",
-        scenarios=("partialRetryStep", "rejectionStep", "pollStep", "handoffStep"),
+        scenarios=(
+            "partialRetryStep",
+            "rejectionStep",
+            "pollStep",
+            "handoffStep",
+            "reapLossStep",
+            "outputLossStep",
+        ),
         scenario_steps=15,
         simulation_only=True,
         simulation_mutant_step="forgetFailureStep",
@@ -3546,6 +3665,9 @@ def simulate_model(
     """Use model actions for both random and deliberately scheduled inputs."""
     model = str(FORMAL / specification.source)
     count = 4 if step == "step" else 1
+    steps = (
+        specification.sample_steps if step == "step" else specification.scenario_steps
+    )
     prefix = (
         specification.prefix if step == "step" else f"{specification.prefix}_{step}"
     )
@@ -3559,7 +3681,7 @@ def simulate_model(
                 f"--main={specification.main}",
                 "--invariant=Safety",
                 "--seed=1172",
-                f"--max-steps={24 if step == 'step' else specification.scenario_steps}",
+                f"--max-steps={steps}",
                 f"--max-samples={20 if step == 'step' else 1}",
                 f"--n-traces={count}",
                 f"--step={step}",

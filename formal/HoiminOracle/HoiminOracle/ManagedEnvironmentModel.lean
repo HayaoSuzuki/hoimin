@@ -8,7 +8,7 @@ inductive Slot where
 
 inductive Event where
   | create | reset | seeded | failed | launch | pass | kill | timeout | reaped
-  | destroy | removed | leak
+  | outOfMemory | processLimit | destroy | removed | leak
   deriving DecidableEq, Repr, Inhabited
 
 -- Project the global gate onto one handle. Closed blocks new work. Drained
@@ -25,7 +25,8 @@ def step (g : Gate) (s : Slot) (e : Event) : Option Slot :=
   | .accepting, .creating, .seeded | .accepting, .resetting, .seeded => some .ready
   | _, .creating, .failed | _, .resetting, .failed => some .retired
   | .accepting, .ready, .launch => some .running
-  | _, .running, .pass | _, .running, .kill | _, .running, .timeout => some .dirty
+  | _, .running, .pass | _, .running, .kill | _, .running, .timeout
+  | _, .running, .outOfMemory | _, .running, .processLimit => some .dirty
   | .closed, .creating, .reaped | .closed, .resetting, .reaped
   | .closed, .ready, .reaped | .closed, .running, .reaped => some .retired
   | .drained, .dirty, .destroy | .drained, .retired, .destroy => some .destroying
@@ -45,6 +46,14 @@ theorem ready_requires_seed (g : Gate) (s : Slot) (e : Event)
 theorem only_test_kills (g : Gate) (s d : Slot) (h : step g s .kill = some d) :
     s = .running ∧ d = .dirty := by
   cases s <;> simp [step] at h <;> exact ⟨rfl, h.symm⟩
+
+def Event.returned : Event → Bool
+  | .pass | .kill | .timeout | .outOfMemory | .processLimit => true
+  | _ => false
+
+theorem dirty_iff (g : Gate) (s : Slot) (e : Event) :
+    step g s e = some .dirty ↔ s = .running ∧ e.returned := by
+  cases e <;> simp [step, Event.returned] <;> grind
 
 theorem destroy_after_drain (g : Gate) (s : Slot)
     (h : (step g s .destroy).isSome) : g = .drained ∧ (s = .retired ∨ s = .dirty) := by

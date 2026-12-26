@@ -925,6 +925,16 @@ pub struct WorkspaceHandler {
     materialization_pause: Option<MaterializationPause>,
     #[cfg(test)]
     preflight_pause: Option<PreflightPause>,
+    #[cfg(test)]
+    pub(crate) preflight_probe: Option<PreflightProbe>,
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+pub(crate) struct PreflightProbe {
+    pub before: Vec<(Utf8PathBuf, Vec<u8>)>,
+    pub after: Vec<(Utf8PathBuf, Vec<u8>)>,
+    pub published: Arc<std::sync::atomic::AtomicBool>,
 }
 
 #[cfg(test)]
@@ -1148,6 +1158,8 @@ impl WorkspaceHandler {
             materialization_pause: None,
             #[cfg(test)]
             preflight_pause: None,
+            #[cfg(test)]
+            preflight_probe: None,
         }
     }
 
@@ -1216,6 +1228,23 @@ impl WorkspaceHandler {
         if let Some(pause) = &self.preflight_pause {
             pause.wait();
         }
+        // Reproduce a live edit after capture without racing the copier.
+        #[cfg(test)]
+        let probe = self.preflight_probe.take();
+        #[cfg(test)]
+        let validate = |root: &Utf8Path, manifest: &WorkspaceManifest| {
+            let Some(probe) = &probe else {
+                return validate(root, manifest);
+            };
+            for (path, bytes) in &probe.before {
+                std::fs::write(root.join(path), bytes).unwrap();
+            }
+            validate(root, manifest)?;
+            for (path, bytes) in &probe.after {
+                std::fs::write(root.join(path), bytes).unwrap();
+            }
+            Ok(())
+        };
         let id = request.id;
         match WorkspacePlan::preflight_with_storage(
             &self.original_root,
@@ -1235,6 +1264,12 @@ impl WorkspaceHandler {
             Ok(plan) => {
                 #[cfg(test)]
                 let plan = plan.with_materialization_pause(self.materialization_pause.clone());
+                #[cfg(test)]
+                if let Some(probe) = probe {
+                    probe
+                        .published
+                        .store(true, std::sync::atomic::Ordering::Release);
+                }
                 let completed = plan.completed();
                 self.plan = Some(Arc::new(plan));
                 Ok(completed)

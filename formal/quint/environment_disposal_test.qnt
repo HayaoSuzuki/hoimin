@@ -9,7 +9,11 @@ module environment_disposal_test {
   action transfer = all {
     Pool::Safety, workers.forall(w => Pool::canDestroy(Pool::s, w)), pool' = Pool::s, init
   }
-  val aligned = Safety and workers.forall(w => {
+  val emptySelection = workers.forall(w => not(Pool::canDestroy(pool, w)))
+  val complete = workers.forall(w => Set(Pool::Done, Pool::Leaked).contains(pool.slot.get(w)))
+  val clean = workers.forall(w => pool.slot.get(w) == Pool::Done)
+  val aligned = Safety and (complete iff (not(pending) and not(busy))) and
+    (clean iff issues == Set()) and workers.forall(w => {
     val phase = s.slots.get(w).phase
     val slot = pool.slot.get(w)
     all {
@@ -39,15 +43,136 @@ module environment_disposal_test {
   run unusedPeerTest = pairInit.then(5.reps(_ => all { Pool::baselineTimeoutStep, keepPool }))
     .then(transfer.fail())
   run lostRetryTest = fromPeers.then(all { cutoff(0), spend(0) }).expect(not(aligned))
+  action bothLive = fromPeers.then(all { launch(1), spend(1) }).then(all { launch(0), spend(0) })
+  action publish(w: int, result: Phase): bool = all {
+    finish(w, result), pool' = Pool::receipt(pool, w, result == Removed)
+  }
+  run emptySelectionTest = bothLive.expect(emptySelection and not(complete) and aligned)
+    .then(all { ownerTimeout, keepPool }).then(publish(0, Removed))
+    .expect(emptySelection and not(complete) and aligned)
+    .then(publish(1, Unknown)).expect(emptySelection and complete and not(clean) and aligned)
+  run allRemovedTest = bothLive.then(publish(1, Removed)).then(publish(0, Removed))
+    .expect(emptySelection and complete and clean and aligned)
+  run swappedWorkerTest = bothLive.then(all {
+    finish(1, Failed), pool' = Pool::receipt(pool, 0, false)
+  }).expect(not(aligned))
 
   action start = begin.then(drain).then(reap).then(register(false))
+  pure val stale = {worker: 0, valid: true, cancelled: true, closed: true, deadline: 0}
+  pure val firstHook = refresh(stale, 2)
+  pure val retryHook = refresh(firstHook.with("cancelled", true), 4)
+  run freshAdmissionTest = init.then(start).then(leave).then(admitHook(firstHook, 1, 2, true))
+    .expect(pending and s.cutoffs == 1 and Safety)
+    .then(rejectBeforeSpawn(1)).then(begin).then(register(false))
+    .then(admitHook(retryHook, 3, 3, true)).then(finish(0, Removed))
+    .expect(s.grants == 2 and s.slots.get(0).launches == 1 and localWork == 0 and Safety)
+  run validationOrderTest = init.then(start)
+    .then(admitHook(firstHook.with("valid", false), 2, 2, false))
+    .then(admitHook(firstHook.with("worker", 1).with("valid", false), 1, 2, false))
+    .expect(issues == Set((0, Owed), (1, Rejected)) and Safety)
+  run staleInputsTest = init.expect(all {
+    decision(retryHook, 3, 3, true) == Running,
+    decision(retryHook.with("cancelled", true), 3, 3, true) == Rejected,
+    decision(retryHook.with("closed", true), 3, 3, true) == Rejected,
+    decision(firstHook, 3, 3, true) == Owed,
+    decision(retryHook, 3, 3, false) == Rejected
+  })
+
+  // One registry walk against the atomic grant in s. A task may start
+  // as soon as its own command is registered. Reading or publishing a
+  // receipt takes the same mutex as the walk.
+  var walk: {left: Set[int], phase: int -> Phase}
+  action openWalk = all {
+    register(false),
+    walk' = {left: workers, phase: workers.mapBy(w => s.slots.get(w).phase)}
+  }
+  action visit(w: int): bool = all {
+    walk.left.contains(w), s' = s,
+    walk' = {left: walk.left.exclude(Set(w)), phase: walk.phase.setBy(w,
+      p => if (p == Owed) Registered else p)}
+  }
+  action startEarly(w: int): bool = all {
+    walk.phase.get(w) == Registered, launch(w),
+    walk' = walk.with("phase", walk.phase.set(w, Running))
+  }
+  action readWalk(ignoreLock: bool): bool = all {
+    walk.left == Set() or ignoreLock, poll, walk' = walk
+  }
+  action publishEarly(w: int): bool = all {
+    walk.left == Set(), finish(w, Failed),
+    walk' = walk.with("phase", walk.phase.set(w, Failed))
+  }
+  val sameReport = workers.forall(w => issue(walk.phase.get(w)) == s.last.get(w))
+  action walkInit = all { init, walk' = {left: Set(), phase: workers.mapBy(_ => Owed)} }
+  action partialWalk = walkInit.then(all { begin, walk' = walk })
+    .then(all { reap, walk' = walk }).then(all { drain, walk' = walk })
+    .then(openWalk).then(visit(0))
+  run splitGrantTest = partialWalk.then(startEarly(0)).then(all { loseOutput, walk' = walk })
+    .then(visit(1)).then(readWalk(false)).expect(sameReport and s.lostOutput and Safety)
+    .then(publishEarly(0)).then(readWalk(false)).expect(sameReport and reportedMixed and Safety)
+  run tornReadTest = partialWalk.then(readWalk(true)).expect(not(sameReport))
+  run lockedReadTest = partialWalk.then(readWalk(false).fail())
+  run lockedPublicationTest = partialWalk.then(startEarly(0)).then(publishEarly(0).fail())
+  run unvisitedWorkerTest = partialWalk.then(startEarly(1).fail())
+
+  run noRetryAfterReapLossTest = init.then(10.reps(_ => reapLossStep))
+    .expect(blockedRetry and s.lostReap and Safety).then(register(false).fail())
+  run noRetryAfterOutputLossTest = init.then(10.reps(_ => outputLossStep))
+    .expect(blockedRetry and s.lostOutput and Safety).then(register(false).fail())
+  run staleGrantTest = init.then(10.reps(_ => outputLossStep))
+    .then(register(true)).expect(not(Safety))
+  run clearAfterLossTest = init.then(start).then(loseReap).then(loseOutput)
+    .expect(admittedAfterLoss and canClear and Safety)
+    .then(launch(1)).then(launch(0)).then(finish(0, Removed)).then(finish(1, Removed))
+    .expect(issues == Set() and not(intact) and localWork == 0 and Safety)
+  run blockedByReturnTest = init.then(start).then(loseOutput).then(cutoff(1))
+    .expect(not(canSettle) and not(canClear) and busy and Safety)
+    .then(launch(0)).then(finish(0, Removed)).then(leave).then(begin)
+    .expect(issues == Set((1, Owed)) and blockedRetry and not(canSettle) and Safety)
+  run bestPossibleReportTest = init.then(start).then(cutoff(1))
+    .then(launch(0)).then(finish(0, Incomplete))
+    .expect(canSettle and not(canClear) and Safety)
+    .then(leave).then(begin).then(register(false)).then(launch(1)).then(finish(1, Removed))
+    .expect(issues == Set((0, Incomplete)) and localWork == 0 and not(canClear) and Safety)
+  run admittedPeerTest = init.then(start).then(loseOutput).then(loseReap)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave).then(begin)
+    .expect(blockedRetry and s.lostReap and s.lostOutput and Safety)
+  run newOwnerWithEvidenceTest = init.then(start).then(ownerTimeout)
+    .then(cutoff(0)).then(cutoff(1)).then(begin).then(register(false))
+    .expect(intact and busy and retry and Safety)
   val remaining = workers.fold(0, (n, w) => {
     val p = s.slots.get(w).phase
     n + (if (p == Owed) 3 else if (p == Registered) 2 else if (p == Running) 1 else 0)
   })
   action retryCycle = register(false).then(cutoff(0)).then(cutoff(1)).then(leave).then(begin)
+  run singleCutoffBoundTest = init.then(start).then(cutoff(1)).then(launch(0))
+    .then(ownerTimeout).then(begin).then(poll).then(finish(0, Unknown))
+    .expect(s.grants == 1 and s.cutoffs == 1 and localWork == 2 and Safety)
+    .then(register(false)).then(launch(1)).then(finish(1, Failed))
+    .expect(s.grants == 2 and s.localSteps == 4 and localWork == 0 and Safety)
+  run rejectionBalanceTest = init.then(start).then(rejectBeforeSpawn(1)).then(rejectBeforeSpawn(0))
+    .expect(localWork == 0 and s.localSteps == 2 and rejected == 2 and Safety)
+  run doubleGrantTest = init.then(start).then(s' = s.with("grants", 2)).expect(not(balance))
+  run timeoutAsCutoffTest = init.then(start).then(ownerTimeout)
+    .then(s' = s.with("cutoffs", 1)).expect(not(balance))
+  run rejectionAsLaunchTest = init.then(start).then(rejectBeforeSpawn(1))
+    .then(s' = s.with("localSteps", 2)).expect(not(balance))
+  // Polling has no fixed upper bound. A long gap is compatible with
+  // progress, while polling alone never submits a pending command.
+  run pollPlateauTest = init.then(begin).then(reap).then(drain)
+    .then(32.reps(_ => poll)).expect(s.grants == 0 and s.cutoffs == 0 and localWork == 4)
+    .then(register(false)).then(launch(0)).then(32.reps(_ => poll))
+    .expect(s.polls == 64 and localWork == 3 and Safety)
+    .then(finish(0, Unknown)).then(rejectBeforeSpawn(1))
+    .then(32.reps(_ => poll)).expect(localWork == 0 and not(pending) and not(busy) and Safety)
+  run lostEvidencePlateauTest = init.then(10.reps(_ => outputLossStep))
+    .then(16.reps(_ => poll.then(leave).then(begin)))
+    .expect(blockedRetry and s.grants == 1 and s.cutoffs == 1 and localWork == 2 and Safety)
+    .then(register(false).fail())
+
   run repeatedCutoffTest = init.then(begin).then(reap).then(drain)
     .then(6.reps(_ => retryCycle)).expect(remaining == 6 and pending and not(busy) and Safety)
+    .expect(s.grants == 6 and s.cutoffs == 12 and s.localSteps == 0 and localWork == 4)
     .expect(workers.forall(w => s.slots.get(w).registrations == 6 and s.slots.get(w).launches == 0))
     .then(register(false)).expect(remaining == 4)
     .then(launch(0)).expect(remaining == 3).then(finish(0, Failed)).expect(remaining == 2)
@@ -90,7 +215,7 @@ module environment_disposal_test {
     .expect(repeatedTimeout and sincePublished and not(pending) and Safety)
     .then(begin).then(register(false).fail())
   run ownerHandoffTest = init.then(7.reps(_ => handoffStep))
-    .expect(lostWaiter and reportedMixed and not(pending) and not(s.expired) and Safety)
+    .expect(lostWaiter and reportedMixed and not(pending) and s.cutoffs == 0 and Safety)
     .then(2.reps(_ => handoffStep))
     .expect(repeatedTimeout and s.last == Map(0 -> Failed, 1 -> Awaiting) and busy and Safety)
     .then(handoffStep).expect(not(busy) and pending and s.last.get(1) == Awaiting and Safety)
@@ -169,6 +294,45 @@ module environment_disposal_test {
     .expect(bothIncomplete and Safety and issues == Set((0, Incomplete), (1, Incomplete)))
     .expect(canRemove(workers, workers, false) and not(canRemove(Set(1), workers, false)))
     .expect(collectorSafe(false) and not(collectorSafe(true)))
+
+  // Keep the actual worker/cause pairs across refresh and dispatch.
+  type Snapshot = Set[(int, Phase)]
+  type Report = (Batch, Snapshot)
+  pure def replaceIssues(r: Report, latest: Snapshot, overwrite: bool): Report =
+    if (r._1.effect == 0 or overwrite) (r._1.with("held", latest != Set()), latest)
+    else r
+  pure def acknowledgeReport(r: Report, id: int): Report = {
+    val b = settle(r._1, id, false)
+    (b, if (b.held) r._2 else Set())
+  }
+  pure val waiting = Set((0, Awaiting), (1, Awaiting))
+  pure val deferred = Set((1, Owed))
+  pure val beforeRetry = replaceIssues(({held: true, effect: 0, writes: 0}, waiting), deferred, false)
+  pure def sentReport(latest: Snapshot): Report = {
+    val r = replaceIssues(beforeRetry, latest, false)
+    (send(r._1, 1, false), r._2)
+  }
+  pure def frozenReport(latest: Snapshot, overwrite: bool): bool = {
+    val sent = sentReport(latest)
+    val lost = replaceIssues(acknowledgeReport(sent, 2), Set(), overwrite)
+    val closed = replaceIssues(acknowledgeReport(sent, 1), waiting, overwrite)
+    all {
+      lost == ({held: true, effect: 1, writes: 1}, latest),
+      send(lost._1, 2, false) == lost._1,
+      closed == ({held: false, effect: 1, writes: 1}, Set())
+    }
+  }
+  run refreshToEmptyTest = init.then(start).expect(issues == waiting)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave)
+    .expect(issues == beforeRetry._2)
+    .then(begin).then(register(false)).then(launch(1)).then(finish(1, Removed)).then(observe(false))
+    .expect(sentReport(issues) == ({held: false, effect: 0, writes: 0}, Set()))
+  run refreshToFailureTest = init.then(start).expect(issues == waiting)
+    .then(launch(0)).then(finish(0, Removed)).then(cutoff(1)).then(leave)
+    .expect(issues == beforeRetry._2)
+    .then(begin).then(register(false)).then(launch(1)).then(finish(1, Failed)).then(observe(false))
+    .expect(issues == Set((1, Failed)) and frozenReport(issues, false))
+    .expect(not(frozenReport(issues, true)))
 
   run acknowledgementTest = init
     .expect(deliverySafe(false, false))

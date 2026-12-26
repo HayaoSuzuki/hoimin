@@ -1973,6 +1973,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "generate_candidate_dispatch",
             "generate_worker_settlement",
             "generate_completion",
+            "generate_database_isolation",
             "generate_managed_environment",
             "generate_environment_disposal",
         )
@@ -2259,8 +2260,33 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         ),
         (
             "generate_managed_environment",
+            "--check-selection",
+            "corpus/environment-selection.jsonl",
+        ),
+        (
+            "generate_managed_environment",
             "--check-admission",
             "corpus/environment-admission.jsonl",
+        ),
+        (
+            "generate_managed_environment",
+            "--check-binding",
+            "corpus/environment-binding.jsonl",
+        ),
+        (
+            "generate_managed_environment",
+            "--check-routing",
+            "corpus/environment-routing.jsonl",
+        ),
+        (
+            "generate_managed_environment",
+            "--check-sparse",
+            "corpus/environment-sparse.jsonl",
+        ),
+        (
+            "generate_environment_disposal",
+            "--check-completion",
+            "corpus/environment-completion.jsonl",
         ),
         ("generate_changed_context", "--check-config", "corpus/changed-config.jsonl"),
         (

@@ -8,7 +8,7 @@ open TransitionTrace
 
 private structure Snapshot extends Session.Model where
   seeded : Nat → Bool := fun _ => false
-  expired : Nat → Bool := fun _ => false
+  previous : Nat → Option Event := fun _ => none
   errors : Nat := 0
   nonzero : Nat := 0
   late : Nat := 0
@@ -16,7 +16,7 @@ private structure Snapshot extends Session.Model where
 private def commands : List Command :=
   [.stop, .drain true true] ++ [0, 1].flatMap fun i =>
     [.create, .reset, .seeded, .failed, .launch, .pass, .kill, .timeout,
-      .reaped, .destroy, .removed, .leak].map (Command.worker i)
+      .outOfMemory, .processLimit, .reaped, .destroy, .removed, .leak].map (Command.worker i)
 
 private def advance (s : Snapshot) (c : Command) : Option Snapshot := do
   let session ← Session.next 2 s.toModel c
@@ -27,9 +27,9 @@ private def advance (s : Snapshot) (c : Command) : Option Snapshot := do
       toModel := session
       seeded := fun i => if i != w then s.seeded i else
         e == .seeded || (s.seeded i && e != .launch)
-      expired := fun i => if i == w then e == .timeout else s.expired i
+      previous := fun i => if i == w then some e else s.previous i
       nonzero := s.nonzero + if e == .kill then 1 else 0
-      late := s.late + if s.pool.gate == .closed && [.pass, .kill, .timeout].contains e then 1 else 0
+      late := s.late + if s.pool.gate == .closed && e.returned then 1 else 0
       errors := s.errors + if e == .failed || e == .leak then 1 else 0 }
 
 private def phase (s : Snapshot) : String :=
@@ -38,10 +38,14 @@ private def phase (s : Snapshot) : String :=
   | .closed => "Stopping"
   | .drained => "Drained"
 
-private def slotName (expired : Bool) : Slot → String
+private def slotName (previous : Option Event) : Slot → String
   | .unused => "Unused" | .creating => "Creating" | .resetting => "Resetting"
   | .ready => "Ready" | .running => "Running"
-  | .dirty => if expired then "Expired" else "Dirty"
+  | .dirty => match previous with
+    | some .timeout => "Expired"
+    | some .outOfMemory => "MemoryLimited"
+    | some .processLimit => "ProcessLimited"
+    | _ => "Dirty"
   | .retired => "Quarantined" | .destroying => "Destroying"
   | .done => "Done" | .leaked => "Leaked"
 
@@ -52,7 +56,7 @@ private def row (index : Nat) (s : Snapshot) : Json :=
   let slot := s.pool.slots
   let fields := Json.mkObj [
     ("phase", tag (phase s)), ("passed", toJson s.passed),
-    ("slot", pairMap fun i => tag (slotName (s.expired i) (slot i))),
+    ("slot", pairMap fun i => tag (slotName (s.previous i) (slot i))),
     ("seeded", pairMap fun i => toJson (s.seeded i)),
     ("creates", pairMap fun i => number (allocated (slot i))),
     ("destroys", pairMap fun i => number (destroyed (slot i))),
@@ -95,7 +99,7 @@ def sensitivity : Bool :=
     if c == .worker 1 .failed then some { t with errors := 0 }
     else if c == .drain true true then some { t with errors := 1 }
     else none) &&
-  ([Event.kill, .timeout].all fun exit =>
+  ([Event.kill, .timeout, .outOfMemory, .processLimit].all fun exit =>
     trace.detects (stoppedBaseline exit) 2 fun _ c t =>
       if c == .worker 0 exit then some { t with kills := 1 }
       else if c == .drain true true then some { t with passed := true }
@@ -110,6 +114,8 @@ def sensitivity : Bool :=
 def check (dir : System.FilePath) : IO UInt32 :=
   trace.check dir "managed_environment" [("peerFailureStep_0", peerFailure),
     ("peerResetStep_0", peerReset), ("lateExitStep_0", lateExit),
-    ("baselineFailureStep_0", stoppedBaseline .kill), ("baselineTimeoutStep_0", stoppedBaseline .timeout)]
+    ("baselineFailureStep_0", stoppedBaseline .kill), ("baselineTimeoutStep_0", stoppedBaseline .timeout),
+    ("baselineMemoryStep_0", stoppedBaseline .outOfMemory),
+    ("baselineProcessStep_0", stoppedBaseline .processLimit)]
 
 end HoiminOracle.ManagedEnvironment.Pool.ITF

@@ -47,8 +47,15 @@ contract in [#1268](../../docs/development/work/database-isolation/README.md).
 It separates startup, commit, readback, reset, drain and disposal. The
 negative control skips the baseline reset. Deterministic tests also share
 a cell and retain a timed-out write. Terminal cleanup success and reported
-leaks intentionally end the trace. The independent Lean model proves
-per-cell preservation and noninterference for arbitrary peer updates.
+leaks intentionally end the trace. A baseline failure or timeout stops
+without scoring. Six directed schedules and four samples feed the
+[Lean session replay](../../docs/development/work/database-isolation/README.md#database-phase-and-private-rows).
+The proof covers fresh starts, private reads, closure after a failed
+reset and quiescence at release. The paired tests compare preallocated
+cells with managed handles when worker zero resets before peer admission.
+A separate test shows why early peer admission cannot be projected
+onto the preallocated model.
+
 The companion `managed_environment` simulation separates reservation,
 hook completion, admission, child exit, global drain and per-handle
 destruction. It covers lazy allocation, shared shutdown after partial
@@ -56,13 +63,25 @@ setup, quarantine and destruction failure. Its negative control admits
 an unseeded handle after the baseline. The `peerFailureStep` schedule
 fails a reset while another worker is running. `lateExitStep` records
 a nonzero exit from that worker after stop. `peerResetStep` fails two
-concurrent resets on opposite sides of stop. Two baseline schedules
-cover a nonzero exit and a timeout before the first mutant. Lean checks
-all nine ITF histories against the scheduler and pool, including every intermediate
-snapshot. See [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
+concurrent resets on opposite sides of stop. Four baseline schedules
+cover nonzero exit, timeout, memory exhaustion and a process limit before
+the first mutant. The [scoring proof](../../docs/development/work/database-isolation/README.md#resource-limits-reuse-and-scoring)
+connects resource limits, reuse and the exact score. Lean checks
+all eleven ITF histories against the scheduler and pool, including every intermediate
+snapshot. A drained pool with unused slots can settle. A destroy still
+waiting for its receipt prevents settlement even after every command has
+been spent. See [unused workers](../../docs/development/work/database-isolation/README.md#unused-workers-and-scheduler-results)
+for the two regression cases and [worker shutdown](../../docs/development/work/database-isolation/README.md#worker-shutdown)
 for the proof boundary and the paired reset fixture. Keep these checks
 aligned with reservation, shutdown and cleanup authorization in
 `crates/hoimin-cli/src/process/{environment,mod}.rs`.
+
+The [joint report tests](../../docs/development/work/database-isolation/README.md#candidate-events-and-the-final-summary)
+pair managed activations with `ReportModel`. Both announcement orders
+and both return orders are possible for the overlapping probes.
+Reporting the wrong worker can leave both models individually safe.
+The CLI fixture checks each candidate, committed row, termination and
+summary against the [Lean projection](../HoiminOracle/HoiminOracle/ManagedEnvironmentOutcomes.lean).
 
 The managed tests separate registry sealing from process admission.
 `sealedOwnerTest` keeps an already reserved worker alive after its
@@ -70,36 +89,104 @@ waiter leaves. Three tests withdraw permission between the hook and
 test. The [admission proof](../HoiminOracle/HoiminOracle/ManagedEnvironmentAdmission.lean)
 uses the two sets of lock and clock observations. An internal Rust
 fixture checks the [22 cases](../HoiminOracle/corpus/environment-admission.jsonl).
+The [completion tests](../../docs/development/work/database-isolation/README.md#when-a-managed-test-leaves-a-reusable-lease)
+distinguish a nonzero test exit from a failed hook, and insert supervisor
+failures between the two checks for reuse. A late reap failure can
+affect the next call even if the first one already accepted the result.
+The [reuse proof](../../docs/development/work/database-isolation/README.md#repeated-reservations-of-one-handle)
+pairs resets with earlier returns in each worker history. The reset
+fixture starts with a real baseline on the same handle.
+The [first batch checks](../../docs/development/work/database-isolation/README.md#from-supervisor-registration-to-the-first-destroy-batch)
+release an unpolled registration between shutdown loads, then compare
+an expired poll with a funded one. A detached task or a live destructor
+can still block a quiet pool.
 
-The `environment_selection` simulation covers plain and named plans,
-project and dependency drift, rejection before provisioning and shutdown
-with either order of process and output completion. Its negative control
-ignores a changed seed. A second control accepts a restored file by
-checking only its last digest. The model remembers any observed conflict
-within a single preparation. The Lean model checks arbitrary selection names
-and file records. The run fingerprint corpus binds the name separately
-from the file digests.
+Three simulations follow competing calls on two workers.
+
+- [`environment_contention`](../../docs/development/work/database-isolation/README.md#competing-reservations-and-unread-results)
+  separates registration, first poll, claim, publication and guard
+  release. Four tickets include a peer and two competitors for one
+  owner. Tests also compare the original destroy request and the
+  worker-ordered handoff of sparse keys.
+- [`environment_interruption`](../../docs/development/work/database-isolation/README.md#when-the-owned-task-itself-is-lost)
+  distinguishes dropping a waiter from losing the task that must
+  publish its result. A lost publication can block reuse at zero activity.
+- [`environment_sticky`](../../docs/development/work/database-isolation/README.md#reservations-after-a-supervisor-failure)
+  inserts a permanent supervisor failure between the two loads that
+  determine reuse. Directed schedules reach the simultaneous late
+  successes and the longest prefix omitted by random sampling.
+
+Two more simulations extend shutdown. [`environment_orphan`](../../docs/development/work/database-isolation/README.md#when-the-destroy-task-disappears)
+allows cleanup to outlive its waiter. Losing the task itself can
+leave a registration permanently unresolved.
+[`environment_backend`](../../docs/development/work/database-isolation/README.md#when-a-queued-close-retains-the-permit)
+checks the shared deadline and the separate lifetimes of a shutdown
+owner, a queued job and a running backend call. Lean replays every
+recorded intermediate state of all five simulations.
+
+The `environment_selection` simulation separates plan verification,
+project reload, capture of the working copy and live recheck from the
+first reservation. It can close without a handle. Submission for
+disposal requires both process and output completion, in either order.
+The negative controls skip the seed or consult only the last observation
+of a restored file. The [selection proofs and fixtures](../../docs/development/work/database-isolation/README.md#selection-and-first-reservation)
+check repeated reads, snapshot selection and the exact admission gates.
+Lean replays every field of four sampled traces and 14 directed ones.
+The simulation copies the project, hook and seed for every selector.
+Plain runs omit explicit fingerprint inputs but still compare the
+original files to the copy before publication and again after worker
+creation. `plainDriftStep` reproduces a restored seed that differs from
+the pending copy. `restoredOriginalStep` restores the copied contents
+before publication. The Rust fixtures also exercise excluded dependencies
+and ordinary explicit fingerprint files.
 
 The `environment_disposal` simulation refines the destroy transition for
 two leases. It separates registration, the pre-spawn cutoff, child start,
 completion and loss of a waiter. One acquisition of the shutdown lock
 permits a single batch. A cutoff restores the individual command for a
-later caller. The `partialRetryStep` schedule preserves a failed peer
+later caller. The [registration proof](../../docs/development/work/database-isolation/README.md#why-one-grant-can-represent-a-registry-walk)
+allows the first child to launch while the caller registers the
+second ID. `tornReadTest` observes the partial batch if a reader
+bypasses the registry mutex. The `partialRetryStep` schedule preserves a failed peer
 while another caller submits the deferred command and leaves before
 launch. In `rejectionStep` one command fails before spawn and the other
 hits two deadlines before failing the same way. Both commands finish
 with zero launches and only the expired command is resubmitted.
+The `faultStep` simulation allows a registered task to invalidate
+reaping or output evidence. The `reapLossStep` and `outputLossStep`
+schedules leave one failed and one deferred command. Further observations
+and a new lock owner cannot restore the missing evidence. The
+[Lean retry proof](../HoiminOracle/HoiminOracle/EnvironmentRetry.lean)
+covers arbitrary continuations, including publication by an admitted peer.
+`canSettle` and `canClear` distinguish a possible final disposition
+from a possible empty issue list after drain. The [reachability checks](../../docs/development/work/database-isolation/README.md#which-partial-states-can-still-finish)
+preserve earlier failures even if every remaining hook succeeds.
+The `freshAdmissionTest` and `validationOrderTest` schedules exercise
+the two deadline reads around argument validation. A new cleanup grant
+replaces the old token, start gate and deadline. See the
+[admission fixtures](../../docs/development/work/database-isolation/README.md#refreshing-admission-on-each-cleanup-attempt)
+for the corresponding Rust barriers and Lean proof.
 The joint `transferTest` takes a drained `managed_environment` state
 through a cutoff, a rejected peer and a successful retry. Its controls
 reject premature transfer, an unused second worker in the two-ID batch
 and a cutoff that consumes the abstract destroy. The
 [Lean handoff](../HoiminOracle/HoiminOracle/EnvironmentHandoff.lean)
 also covers empty batches and gaps in the worker numbering.
+The [whole-pool replay](../../docs/development/work/database-isolation/README.md#replaying-all-worker-ids-together)
+preserves interleaved publication order across all IDs. In
+`emptySelectionTest`, every destroy has started but neither has finished.
+The eligible list remains empty through a later missing receipt.
 The `repeatedCutoffTest` and `progressAfterDetachTest` schedules compare
 remaining work before and after retries. Lean proves a
 [bounded continuation](../../docs/development/work/database-isolation/README.md#conditions-for-shutdown-to-finish)
 when funding and results are available, and a repeatable cycle if
-every grant expires.
+every grant expires. A separate [bound for all prefixes](../../docs/development/work/database-isolation/README.md#a-bound-for-every-accepted-prefix)
+counts each batch grant once. The simulation tracks grants, individual
+cutoffs and local steps. A rejection settles an ID in one local step.
+The Lean replay reconstructs all three counters from the ITF histories.
+The [infinite-history theorem](../../docs/development/work/database-isolation/README.md#infinite-shutdown-histories)
+also handles unbounded gaps between phase changes. Polling forever
+and expiring every new grant violate different premises.
 The `pipePairTest` checks that identical incomplete receipts can accompany
 different workspace cleanup decisions. It compares the join of each
 output collector independently of the pipe timeout. See the
@@ -110,7 +197,7 @@ call waits for the lock. `Awaiting` covers registration through publication.
 observation count and the last snapshot. In `handoffStep` two successive
 lock owners time out on the same registration. Only the task's own
 pre-spawn cutoff returns that command to the next batch. Lean replays
-all eight ITF histories. For arbitrary finite pools it proves that
+all ten ITF histories. For arbitrary finite pools it proves that
 competing reads preserve the registry and that every pending receipt
 must settle before the next submission. Keep these checks aligned
 with `Pool.shutdown` and `Pool.submit_pending` in
@@ -121,6 +208,9 @@ exchanged IDs, erased causes and a hook that inherits the first test's
 output policy. The diagnostic tests enumerate two effect IDs, a missing
 reply and both matching and unrelated replies. They reject early release,
 a second attempt after a lost reply and duplicate deferral reasons.
+The [report tests](../../docs/development/work/database-isolation/README.md#from-the-registry-to-the-diagnostic)
+follow the same workers through retry, replace the pending issues
+before dispatch and reject changes to a message awaiting a reply.
 The [finalization cases](../../docs/development/work/database-isolation/README.md#cancellation-and-finalization)
 check that accepted cancellation survives archive and diagnostic failures.
 They also check that library errors remain observable and that an earlier
@@ -7210,8 +7300,11 @@ cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_windo
 
 `process_close_cutoff.qnt` starts after the process and output tasks settle.
 Backend close checks the original cutoff before submission and again in the
-blocking worker. Cancelling the wait discards a queued job. The previous
-ordering permits late backend work in `ProcessCloseWithoutCutoff`.
+blocking worker. Cancelling a queued job prevents backend entry. Its
+closure may retain the permit until the blocking queue discards it.
+[`environment_backend`](../../docs/development/work/database-isolation/README.md#when-a-queued-close-retains-the-permit)
+tracks the resulting delay across shutdown owners. The previous ordering
+permits late backend work in `ProcessCloseWithoutCutoff`.
 
 Reap and output-drain evidence remain available when close is skipped or
 times out. The Rust replay checks whether the backend actually ran using a

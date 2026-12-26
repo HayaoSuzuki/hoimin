@@ -1,5 +1,6 @@
-import HoiminOracle.DatabaseIsolationModel
-import Lean.Data.Json
+import HoiminOracle.DatabaseIsolationITF
+import HoiminOracle.DatabaseIsolationReport
+import HoiminOracle.MutationScoreExitPolicyJson
 
 open HoiminOracle.DatabaseIsolation Lean
 
@@ -23,11 +24,11 @@ def reuse (c : Cell) (expired stale : Bool) : Cell :=
   let dirty := (next c (if expired then .timeout else .finish)).get!
   if stale then { dirty with phase := .ready } else (next dirty .restore).get!
 
-def observe (owner before after : Nat) (special : Option String := none) : Json :=
-  let code := if owner == 3 then 1 else 0
-  Json.mkObj [("before", toJson before), ("after", toJson after),
-    ("status", toJson (special.getD (verdict owner before after code)))]
+private def receipt (before after code : Nat) (status : String) : Json :=
+  Json.mkObj [("before", toJson before), ("after", toJson after), ("code", toJson code),
+    ("status", toJson status)]
 
+open HoiminOracle.MutationScoreExitPolicy in
 def expected (s : Schedule) : Json :=
   let parallel := [.parallel, .external, .shared].contains s
   let base := commit initial 1
@@ -37,15 +38,20 @@ def expected (s : Schedule) : Json :=
            else reuse wrote (s == .timeout) (s == .residue)
   let last := commit b 3
   let seen := if s == .shared then last.row else wrote.row
-  let special := match s with
-    | .timeout => some "timeout"
-    | .setup => some (classify 75)
-    | _ => none
-  Json.mkObj [("schema", toJson 1), ("mode", toJson "strict"), ("id", toJson (label s)),
+  -- The setup wrapper exits before the test. An interrupted probe has
+  -- already written its intended exit but never returns that status.
+  let ca := if s == .setup then 75 else probeCode 2 a.row seen 0
+  let cb := probeCode 3 b.row last.row 1
+  let ra := Report.executed ca (s == .timeout)
+  let rb := Report.executed cb false
+  let summary := observe ([ra, rb].map Report.score) {}
+  Json.mkObj [("schema", toJson 2), ("mode", toJson "strict"), ("id", toJson (label s)),
     ("jobs", toJson (if parallel then 2 else 1)),
-    ("exit", toJson (if s == .timeout then 4 else 0)),
-    ("observations", toJson [observe 1 initial.row base.row (some "passed"), observe 2 a.row seen special,
-      observe 3 b.row last.row])]
+    ("exit", toJson summary.exitCode), ("counts", Wire.countsWithScore summary),
+    ("candidateEvents", Report.orderJson parallel [ra, rb]),
+    ("observations", toJson [receipt initial.row base.row 0 "passed",
+      receipt a.row seen ca (Wire.statusName (Report.score ra)),
+      receipt b.row last.row cb (Wire.statusName (Report.score rb))])]
 
 def corpus : String := String.join (schedules.map fun s => (expected s).compress ++ "\n")
 
@@ -89,7 +95,8 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) = corpus then return 0
     IO.eprintln s!"stale database isolation corpus: {path}"
     return 1
-  | ["--sensitivity"] => if sensitivity then explore 4 else pure 1
+  | ["--check-quint", dir] => ITF.check dir
+  | ["--sensitivity"] => if sensitivity && ITF.sensitivity then explore 4 else pure 1
   | ["--depth", n] =>
     match n.toNat? with
     | some d => if d ≤ 4 then explore d else pure 2

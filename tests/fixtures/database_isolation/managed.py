@@ -7,11 +7,20 @@ import signal
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from probe import wait_for
-from replay import CORPUS, invocation, plan, postgres, require
+from replay import (
+    CORPUS,
+    check_report,
+    invocation,
+    plan,
+    postgres,
+    receipt_names,
+    require,
+)
 
 
 def replay(binary, schedule, directory, container, disposal=None):
@@ -107,46 +116,36 @@ def replay(binary, schedule, directory, container, disposal=None):
         and summary["complete"] == (process.returncode == 0),
         (summary, stderr),
     )
-    calls, roots = [], set()
+    calls, by_root, tests = [], {}, []
     for log in directory.glob("*.calls"):
         rows = [json.loads(line) for line in log.read_text().splitlines()]
         require({r[1] for r in rows} == {summary["run_id"]}, rows)
         require(len({r[2] for r in rows}) == 1, rows)
-        roots.add(rows[0][2])
+        by_root[rows[0][2]] = log.stem
         calls.append([r[0] for r in rows])
+        tests.extend((root, mid) for view, _, root, mid in rows if view[0] == "test")
         require(log.with_suffix(".removed").exists(), log)
     require(
-        len(roots) == jobs and sorted(calls) == sorted(schedule["calls"]),
+        len(by_root) == jobs and sorted(calls) == sorted(schedule["calls"]),
         (case, calls, stderr),
     )
-    finished = [e for e in events if e["kind"] == "mutant_finished"]
-    if case in ("baselineFailure", "baselineTimeout"):
-        (baseline,) = [e for e in events if e["kind"] == "baseline_finished"]
-        termination = "Timeout" if case == "baselineTimeout" else {"Exit": 75}
-        require(baseline["termination"] == termination, (case, events))
-        require(not any(e["kind"] == "mutant_started" for e in events), events)
-    results = {e["candidate"]["id"]: e["status"] for e in finished}
-    expected = schedule["results"]
-    for event in finished:
-        if event["status"] == "not_run":
-            require(event["outcome"] == "not_run", event)
-    require(
-        len(finished) == len(expected)
-        and results == dict(zip(ids[1 : 1 + len(expected)], expected, strict=True)),
-        (case, results, events),
+    results = check_report(
+        events,
+        ids,
+        schedule,
+        schedule["results"],
+        [row["code"] for row in schedule["receipts"]],
     )
-    for owner in range(1, 1 + sum(row.count("test") for row in calls)):
-        receipt = json.loads((directory / f"{owner}.json").read_text())
-        require(
-            receipt["before"] == 0
-            and receipt["after"] == owner
-            and receipt["mutant"] == ids[owner - 1],
-            receipt,
-        )
+    baseline = check_receipts(
+        directory, schedule["receipts"], ids, summary["run_id"], tests
+    )
     if disposal:
         if disposal.get("portablePipes"):
-            check_cleanup(summary, roots, disposal, stderr)
-        return check_display(directory, disposal, stderr)
+            check_cleanup(summary, set(by_root), disposal, stderr)
+        require(baseline in by_root and jobs == 2, (baseline, by_root))
+        return check_display(
+            sorted(by_root.values()), by_root[baseline], disposal, stderr
+        )
     if process.returncode == 2:
         phase = "reset" if case == "hookTimeout" else case
         require(
@@ -157,6 +156,45 @@ def replay(binary, schedule, directory, container, disposal=None):
             (stderr, events),
         )
     print(case, calls, list(results.values()), process.returncode, flush=True)
+
+
+def check_receipts(directory, expected, ids, run_id, tests):
+    # Discover files independently of both the hook log and Lean's rows.
+    files = receipt_names(directory)
+    names = {f"{row['writer']}.json" for row in expected}
+    require(
+        files == names and len(names) == len(expected) == len(tests),
+        ("receipt coverage", names, files, tests),
+    )
+    baseline, observed = None, []
+    for row in expected:
+        owner = row["writer"]
+        receipt = json.loads((directory / f"{owner}.json").read_text())
+        require(
+            receipt["run"] == run_id
+            and receipt["mutant"] == ids[owner - 1]
+            and receipt["before"] == row["before"]
+            and receipt["after"] == row["after"]
+            and receipt["code"] == row["code"],
+            ("database receipt", row, receipt),
+        )
+        root = str(Path(receipt["root"]).resolve())
+        if receipt["mutant"] is None:
+            baseline = root
+        observed.append((root, receipt["mutant"]))
+
+    def per_worker(rows):
+        # Preserve serial launch order within a worker. Logs for different
+        # workers are read independently and have no common file order.
+        groups = defaultdict(list)
+        for worker, mutant in rows:
+            groups[worker].append(mutant)
+        return groups
+
+    require(
+        per_worker(observed) == per_worker(tests), ("worker receipts", tests, observed)
+    )
+    return baseline
 
 
 def check_cleanup(
@@ -196,20 +234,17 @@ def check_cleanup(
         )
 
 
-def check_display(directory, disposal, stderr):
-    # Compare both worker orders without inferring the semantic result
-    # from the message.
+def check_display(ids, baseline, disposal, stderr):
+    # hooks.py assigns outcomes by sorted name. The baseline ran on worker
+    # zero, so its receipt selects the order independently of the message.
     templates = {
         "unconfirmed:exit:75:false": "environment.destroy: {} unconfirmed (Exit(75), output CloseTimedOut)",
         "failed:75": "environment.destroy for {}: Exit(75), output Complete",
         "unconfirmed:timeout:true": "environment.destroy: {} unconfirmed (Timeout, output Complete)",
     }
-    ids = sorted(log.stem for log in directory.glob("*.calls"))
-    expected = [
-        templates[result].format(name)
-        for name, result in zip(ids, disposal["results"], strict=True)
-        if result != "clean"
-    ]
+    order = disposal["orderByBaseline"][ids.index(baseline)]
+    rows = [templates[disposal["results"][i]].format(ids[i]) for i in order]
+    expected = [("error", ", ".join(rows))] if rows else []
     diagnostics = list(map(json.loads, stderr.splitlines()))
     if disposal.get("portablePipes"):
         for event in diagnostics:
@@ -218,14 +253,21 @@ def check_display(directory, disposal, stderr):
                 require(
                     event["message"].count("workspace.cleanup.deferred") == 1, stderr
                 )
-    messages = [
-        event["message"]
+    actual = [
+        (event["level"], event["message"])
         for event in diagnostics
-        if event.get("code") == "environment.destroy" and event["level"] == "error"
+        if event.get("code") == "environment.destroy"
     ]
-    if not expected:
-        return not messages
-    return messages in ([", ".join(expected)], [", ".join(reversed(expected))])
+    if actual == expected:
+        return None
+    return {
+        "hooks": disposal["hooks"],
+        "ids": ids,
+        "baseline": baseline,
+        "expected": expected,
+        "actual": actual,
+        "codes": [event.get("code") for event in diagnostics],
+    }
 
 
 def replay_disposals(binary, parallel, container):
@@ -243,8 +285,9 @@ def replay_disposals(binary, parallel, container):
         require(case["schema"] == 2, case)
         schedule = {**parallel, "exit": case["exit"]}
         with tempfile.TemporaryDirectory() as tmp:
-            if not replay(binary, schedule, Path(tmp).resolve(), container, case):
-                mismatches.append(case["hooks"])
+            mismatch = replay(binary, schedule, Path(tmp).resolve(), container, case)
+            if mismatch is not None:
+                mismatches.append(mismatch)
     require(not mismatches, ("disposal diagnostics", mismatches))
     print("Matched paired disposal diagnostics", len(cases), flush=True)
 
@@ -255,7 +298,7 @@ def run(binary, container=None):
     require(len(lines) == 10, "unexpected corpus size")
     schedules = list(map(json.loads, lines))
     for schedule in schedules:
-        require(schedule["mode"] == "strict" and schedule["schema"] == 2, schedule)
+        require(schedule["mode"] == "strict" and schedule["schema"] == 3, schedule)
         if os.name == "nt" and schedule["id"] == "cancel":
             continue
         if container and schedule["id"] not in ("serial", "parallel", "reset"):

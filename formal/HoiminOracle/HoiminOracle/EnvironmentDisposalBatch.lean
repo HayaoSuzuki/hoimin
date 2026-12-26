@@ -150,6 +150,29 @@ theorem submit_iff (funded : Bool) :
       busy s = false ∧ pending s := by
   simp [next, enabled, and_assoc]
 
+theorem submit_effect (can : enabled s (.submit true)) :
+    next s (.submit true) = some { s with
+      owner := .spent
+      slots := fun i => step (s.slots i) (.admit true true) } := by
+  simp [next, can, advance, project, ownerAfter,
+    show (@Command.submit n true == .acquire) = false from rfl,
+    show (@Command.submit n true == .reap) = false from rfl,
+    show (@Command.submit n true == .drain) = false from rfl]
+
+theorem launch_effect (i : Fin n) :
+    next s (.launch i) = if s.slots i = .registered then
+      some { s with slots := fun j => if j = i then .running else s.slots j }
+    else none := by
+  split <;> rename_i held <;> simp [next, enabled, advance, project, ownerAfter, held,
+    show (Command.launch i == .acquire) = false from rfl,
+    show (Command.launch i == .reap) = false from rfl,
+    show (Command.launch i == .drain) = false from rfl]
+  funext j
+  by_cases same : j = i
+  · subst j
+    simp [held, step]
+  · simp [same, step]
+
 theorem registers_iff_owed (accepted : next s (.submit true) = some t) (i : Fin n) :
     t.slots i = .registered ↔ s.slots i = .owed := by
   have guard := (submit_iff (s := s) true).mp (by simp [accepted])
@@ -417,6 +440,21 @@ private theorem no_registrations (s : Registry n) (i : Fin n)
     simp at none
     simp [registrations, Ne.symm none.1, ih _ none.2]
 
+-- A fresh grant cannot reuse any consumed command unless a pre-spawn
+-- cutoff returned that particular command since the previous snapshot.
+theorem first_retry_iff {u : Registry n}
+    (accepted : execute s cs = some t) (first : Command.submit true ∉ cs)
+    (submit : next t (.submit true) = some u) (i : Fin n) (consumed : s.slots i ≠ .owed) :
+    u.slots i = .registered ↔ .cutoff i ∈ cs := by
+  have balance := registration_balance accepted i
+  rw [no_registrations _ _ first] at balance
+  have prior : held (s.slots i) = 1 := by
+    cases h : s.slots i <;> first | rfl | exact (consumed h).elim
+  rw [prior] at balance
+  rw [registers_iff_owed submit, ← List.count_pos_iff]
+  cases h : t.slots i <;> simp only [h, held] at balance <;>
+    simp only [reduceCtorEq, false_iff, true_iff] <;> omega
+
 -- At the first new batch, an ID still awaiting a receipt at the timeout
 -- is re-registered exactly when its own pre-spawn cutoff intervened.
 theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = some t)
@@ -425,15 +463,8 @@ theorem handoff_retry_iff {u v : Registry n} (expired : next s .ownerTimeout = s
     (waiting : snapshot s i = some .awaitingReceipt) :
     v.slots i = .registered ↔ .cutoff i ∈ cs := by
   obtain ⟨_, _, rfl⟩ := owner_timeout_iff.mp expired
-  have balance := registration_balance accepted i
-  rw [no_registrations _ _ first] at balance
-  have prior : held (s.slots i) = 1 := by
-    rcases (awaiting_iff s i).mp waiting with h | h <;> simp [h, held]
-  change held (s.slots i) + 0 = _ at balance
-  rw [prior] at balance
-  rw [registers_iff_owed submit, ← List.count_pos_iff]
-  cases h : u.slots i <;> simp only [h, held] at balance <;>
-    simp only [reduceCtorEq, false_iff, true_iff] <;> omega
+  apply first_retry_iff accepted first submit
+  rcases (awaiting_iff s i).mp waiting with h | h <;> simp [h]
 
 theorem quiet_next {c : Command n} (h : next s c = some t) (proof : quiet s) :
     quiet t := by

@@ -14,7 +14,10 @@ def allowed (s : Model) : Command → Bool
   | _ => true
 
 def baselineFailure (s : Model) (c : Command) : Bool :=
-  !s.passed && s.pool.gate == .accepting && (c == .worker 0 .kill || c == .worker 0 .timeout)
+  !s.passed && s.pool.gate == .accepting &&
+    match c with
+    | .worker 0 e => e.returned && e != .pass
+    | _ => false
 
 def expand (s : Model) (c : Command) : List Command :=
   if baselineFailure s c then [c, .stop] else [c]
@@ -46,15 +49,6 @@ theorem transition (h : next n s c = some t) :
   simp [next] at h
   obtain ⟨ok, p, accepted, rfl⟩ := h
   exact ⟨ok, accepted, rfl, rfl⟩
-
-private theorem append_run {p q r : State} {xs ys : List Command}
-    (h : Pool.run n p xs = some q) (g : Pool.run n q ys = some r) :
-    Pool.run n p (xs ++ ys) = some r := by
-  induction xs generalizing p with
-  | nil => simp [Pool.run] at h; exact h.symm ▸ g
-  | cons x xs ih =>
-    obtain ⟨u, first, rest⟩ := Option.bind_eq_some_iff.mp h
-    simp [Pool.run, first, ih rest]
 
 -- Every scheduled session inherits the arbitrary-pool accounting and
 -- admission theorems, including the stop paired with a failed baseline.
@@ -100,7 +94,9 @@ theorem failure_closes (h : next n s c = some t) (bad : baselineFailure s c) :
   simp [Pool.run, Pool.next] at tail
   have closed := congrArg State.gate tail.2
   simp [baselineFailure] at bad
-  rcases bad with ⟨⟨base, _⟩, rfl | rfl⟩ <;> simp_all [score]
+  obtain ⟨⟨base, _⟩, failed⟩ := bad
+  have diff : c ≠ .worker 0 .pass := by intro eq; subst c; simp at failed
+  exact ⟨closed.symm, by simp [pass, base, diff], by simp [hits, base, score]⟩
 
 -- Once the scheduler stops, late results still settle leases. They
 -- cannot pass a pending baseline or affect an already reported score.

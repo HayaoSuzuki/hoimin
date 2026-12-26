@@ -1,6 +1,11 @@
 //! Observe real destroy children through successive shutdown calls. The test
 //! controls admission, process evidence and a barrier inside the child.
 mod admission;
+mod binding;
+mod completion;
+mod contention;
+mod orphan;
+mod sparse;
 
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause};
@@ -139,20 +144,25 @@ async fn at_registration(
         () = pause.entered.notified() => (),
         report = &mut drain => panic!("missed entry barrier: {report:?}"),
     }
-    // Only held_cutoff keeps the original waiter through the cutoff.
-    // Dropping it in the other schedules leaves the children registered.
-    let held = (schedule == "held_cutoff").then_some(drain);
-    if matches!(schedule, "partial_cutoff" | "held_cutoff") {
+    // Dropping the waiter leaves the children registered. The held
+    // cases keep it until the deadline, with or without lost evidence.
+    let keep_waiter = matches!(
+        schedule,
+        "held_cutoff" | "cutoff_lost_reap" | "cutoff_lost_output"
+    );
+    let held = keep_waiter.then_some(drain);
+    if keep_waiter || schedule == "partial_cutoff" {
         // Release exactly one task before advancing the other task's clock.
         pause.release.notify_one();
         while handler.active_lifecycles_for_tests() > 1 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
+        assert_eq!(handler.active_lifecycles_for_tests(), 1);
+        if let Some(loss) = schedule.strip_prefix("cutoff_") {
+            inject_loss(handler, loss);
+        }
     }
-    if matches!(
-        schedule,
-        "registered_cutoff" | "partial_cutoff" | "held_cutoff"
-    ) {
+    if keep_waiter || matches!(schedule, "registered_cutoff" | "partial_cutoff") {
         tokio::time::pause();
         tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
         pause.release.notify_one();
@@ -169,6 +179,16 @@ async fn at_registration(
     }
     pause.release.notify_one();
     None
+}
+
+fn inject_loss(handler: &ProcessHandler, loss: &str) {
+    match loss {
+        "lost_reap" => handler.inject_process_reap_failure(),
+        "lost_output" => handler
+            .output_drain_failed
+            .store(true, std::sync::atomic::Ordering::Release),
+        _ => panic!("unexpected loss: {loss}"),
+    }
 }
 
 fn worker_request(request: &ProcessRequest, worker: u32) -> ProcessRequest {
@@ -275,6 +295,11 @@ fn reserve_workers(
             .worker_ids
             .map_or_else(|| u32::try_from(index).unwrap(), |ids| ids[index]);
         let test = worker_request(request, index);
+        let test = if case.schedule.starts_with("fresh_") {
+            stopped_worker(test)
+        } else {
+            test
+        };
         std::fs::create_dir(&test.process.cwd).unwrap();
         std::fs::write(test.process.cwd.join("action"), &worker.hook).unwrap();
         // reserve snapshots this command. Empty argv fails inside run_owned
@@ -457,6 +482,63 @@ async fn timeout_handoff(
     check_retry(handler, before_spawn.then_some(names[1].as_str())).await
 }
 
+// Start with a cancelled worker. The destroy request retains its payload
+// but must replace all three admission inputs on submission.
+fn stopped_worker(request: ProcessRequest) -> ProcessRequest {
+    let gate = crate::process::ProcessStartGate::new();
+    gate.cancel();
+    request.cancellation.cancel();
+    request
+        .with_start_gate(gate)
+        .with_run_deadline(Instant::now())
+}
+
+async fn fresh_cutoff(handler: &ProcessHandler, at_setup: bool, id: &str) -> ProcessDrainReport {
+    let mut owner = handler.clone();
+    let pause = if at_setup {
+        owner.pause_setup_for_tests()
+    } else {
+        owner.pause_entry_for_tests()
+    };
+    tokio::time::pause();
+    let deadline = Instant::now() + BUDGET;
+    // Drop the waiter while its registered child is paused.
+    tokio::select! {
+        () = pause.entered.notified() => (),
+        report = owner.drain_until(deadline) => panic!("missed cleanup barrier: {report:?}"),
+    }
+    tokio::time::advance(BUDGET).await;
+    pause.release.notify_one();
+    let start = std::time::Instant::now();
+    while handler.active_lifecycles_for_tests() > 0 {
+        assert!(start.elapsed() < BUDGET, "cutoff did not publish");
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(Instant::now(), deadline);
+    tokio::time::resume();
+    {
+        let registry = handler
+            .environments
+            .as_ref()
+            .unwrap()
+            .registry
+            .lock()
+            .unwrap();
+        let lease = &registry.leases[&0];
+        assert_eq!(lease.name, id);
+        let Disposal::Pending(request) = &lease.disposal else {
+            panic!("cutoff failed to return request: {lease:?}");
+        };
+        assert_eq!(request.run_deadline, Some(deadline));
+        assert!(request.start_gate.is_none());
+        assert!(!request.cancellation.is_cancelled());
+        // Inject cancellation of the returned token. It must not
+        // prevent the next owner from using a fresh cleanup budget.
+        request.cancellation.cancel();
+    }
+    handler.drain_for_shutdown(Duration::ZERO).await
+}
+
 async fn run_schedule(
     case: &Case,
     handler: &mut ProcessHandler,
@@ -466,6 +548,9 @@ async fn run_schedule(
 ) -> ProcessDrainReport {
     let first = match case.schedule.as_str() {
         "normal" => None,
+        "fresh_entry" | "fresh_setup" | "fresh_invalid" => {
+            Some(fresh_cutoff(handler, case.schedule == "fresh_setup", &names[0]).await)
+        }
         "handoff_entry" | "handoff_join" => {
             return timeout_handoff(case, handler, root, names).await;
         }
@@ -496,18 +581,11 @@ async fn run_schedule(
             Some(report)
         }
         "lost_reap" | "lost_output" => {
-            if case.schedule == "lost_reap" {
-                handler.inject_process_reap_failure();
-            } else {
-                handler
-                    .output_drain_failed
-                    .store(true, std::sync::atomic::Ordering::Release);
-            }
+            inject_loss(handler, &case.schedule);
             Some(handler.drain_for_shutdown(BUDGET).await)
         }
-        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" => {
-            at_registration(handler, &case.schedule).await
-        }
+        "dropped" | "registered_cutoff" | "partial_cutoff" | "held_cutoff" | "cutoff_lost_reap"
+        | "cutoff_lost_output" => at_registration(handler, &case.schedule).await,
         "rejected_cutoff" => {
             let report = at_registration(handler, "held_cutoff").await.unwrap();
             // Neither task launches. Put the deferred ID second and keep
@@ -522,13 +600,20 @@ async fn run_schedule(
         }
         _ => panic!("unknown schedule: {case:?}"),
     };
-    if matches!(case.schedule.as_str(), "partial_cutoff" | "held_cutoff") {
+    if matches!(
+        case.schedule.as_str(),
+        "partial_cutoff" | "held_cutoff" | "cutoff_lost_reap" | "cutoff_lost_output"
+    ) {
         // Both commands are identical. Index zero denotes whichever started.
         names.sort_by_key(|name| std::cmp::Reverse(starts(root, name)));
     }
     check_first(case, root, names, first.as_ref());
-    if case.schedule == "rejected_cutoff" {
+    if case.schedule.starts_with("fresh_") {
+        check_retry(handler, Some(&names[0])).await
+    } else if case.schedule == "rejected_cutoff" {
         check_retry(handler, Some(&names[1])).await
+    } else if case.schedule.starts_with("cutoff_lost_") {
+        check_retry(handler, None).await
     } else {
         handler.drain_for_shutdown(BUDGET).await
     }
@@ -539,8 +624,19 @@ async fn replay(case: &Case) {
     let pool = Arc::get_mut(handler.environments.as_mut().unwrap()).unwrap();
     let mut names = reserve_workers(pool, &request, temp.path(), case);
     let result = run_schedule(case, &mut handler, request, temp.path(), &mut names).await;
+    let repeated = check_retry(&handler, None).await;
+    if let Some(loss) = case.schedule.strip_prefix("cutoff_") {
+        for report in [&result, &repeated] {
+            assert_eq!(report.all_reaped, loss != "lost_reap", "{case:?}");
+            assert_eq!(
+                report.output_drains_joined,
+                loss != "lost_output",
+                "{case:?}"
+            );
+        }
+    }
     let result = snapshot(&result, &names);
-    let again = snapshot(&check_retry(&handler, None).await, &names);
+    let again = snapshot(&repeated, &names);
     for (i, worker) in case.workers.iter().enumerate() {
         assert_eq!(result[i], worker.result, "{case:?}");
         assert_eq!(again[i], worker.again, "{case:?}");
@@ -794,5 +890,5 @@ async fn shutdown_matches_lean() {
         counts.0 += 1;
     }
     assert_eq!(pairs, [[0, 1], [1, 7]]);
-    assert_eq!(counts, (42, 12, 10));
+    assert_eq!(counts, (47, 12, 10));
 }

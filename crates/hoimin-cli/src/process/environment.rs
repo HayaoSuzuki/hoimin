@@ -349,6 +349,25 @@ mod tests {
     use hoimin_core::{BaselineContext, ProcessLimits, RunProcess};
     use std::time::Duration;
 
+    impl ProcessHandler {
+        /// Inspect retained obligations after the shell has joined the cleanup tasks.
+        pub(crate) fn settled_environment_ids(&self) -> Option<Vec<String>> {
+            let pool = self.environments.as_ref()?;
+            let registry = pool.registry.lock().unwrap();
+            assert!(registry.sealed);
+            Some(
+                registry
+                    .leases
+                    .values()
+                    .map(|lease| {
+                        assert!(matches!(lease.disposal, Disposal::Submitted(None)));
+                        lease.name.clone()
+                    })
+                    .collect(),
+            )
+        }
+    }
+
     // A missing destroy executable distinguishes an attempted cleanup from a
     // deferral without relying on the timing of a real process.
     fn setup() -> (tempfile::TempDir, ProcessHandler, ProcessRequest) {

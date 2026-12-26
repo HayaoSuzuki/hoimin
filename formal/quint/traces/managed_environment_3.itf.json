@@ -399,7 +399,7 @@
         },
         "passed": false,
         "phase": {
-          "tag": "Baseline",
+          "tag": "Stopping",
           "value": {
             "#tup": []
           }
@@ -410,7 +410,7 @@
               {
                 "#bigint": "0"
               },
-              false
+              true
             ],
             [
               {
@@ -427,7 +427,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Running",
+                "tag": "Ready",
                 "value": {
                   "#tup": []
                 }
@@ -507,7 +507,7 @@
           "#bigint": "0"
         },
         "nonzero": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "passed": false,
         "phase": {
@@ -522,7 +522,7 @@
               {
                 "#bigint": "0"
               },
-              false
+              true
             ],
             [
               {
@@ -539,7 +539,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Dirty",
+                "tag": "Quarantined",
                 "value": {
                   "#tup": []
                 }
@@ -560,7 +560,7 @@
         },
         "stale": false,
         "unscored": {
-          "#bigint": "1"
+          "#bigint": "0"
         }
       }
     },
@@ -619,7 +619,7 @@
           "#bigint": "0"
         },
         "nonzero": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "passed": false,
         "phase": {
@@ -634,7 +634,7 @@
               {
                 "#bigint": "0"
               },
-              false
+              true
             ],
             [
               {
@@ -651,7 +651,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Dirty",
+                "tag": "Quarantined",
                 "value": {
                   "#tup": []
                 }
@@ -672,7 +672,7 @@
         },
         "stale": false,
         "unscored": {
-          "#bigint": "1"
+          "#bigint": "0"
         }
       }
     },
@@ -731,7 +731,7 @@
           "#bigint": "0"
         },
         "nonzero": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "passed": false,
         "phase": {
@@ -746,7 +746,7 @@
               {
                 "#bigint": "0"
               },
-              false
+              true
             ],
             [
               {
@@ -784,7 +784,7 @@
         },
         "stale": false,
         "unscored": {
-          "#bigint": "1"
+          "#bigint": "0"
         }
       }
     },
@@ -834,7 +834,7 @@
           ]
         },
         "errors": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "kills": {
           "#bigint": "0"
@@ -843,7 +843,7 @@
           "#bigint": "0"
         },
         "nonzero": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "passed": false,
         "phase": {
@@ -858,7 +858,7 @@
               {
                 "#bigint": "0"
               },
-              false
+              true
             ],
             [
               {
@@ -875,7 +875,7 @@
                 "#bigint": "0"
               },
               {
-                "tag": "Leaked",
+                "tag": "Done",
                 "value": {
                   "#tup": []
                 }
@@ -896,7 +896,7 @@
         },
         "stale": false,
         "unscored": {
-          "#bigint": "1"
+          "#bigint": "0"
         }
       }
     }

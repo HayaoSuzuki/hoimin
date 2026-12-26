@@ -78,8 +78,11 @@ theorem frame (i : Nat) (updates : List (Nat × Cell)) (p : Pool)
 /-- A complete, ordinary exit carries no evidence about the failed phase. -/
 def classify (code : Nat) : String := if code = 0 then "survived" else "killed"
 
+def probeCode (owner before after code : Nat) : Nat :=
+  if before = 0 ∧ after = owner then code else 1
+
 def verdict (owner before after code : Nat) : String :=
-  classify (if before = 0 ∧ after = owner then code else 1)
+  classify (probeCode owner before after code)
 
 theorem serial_equivalence {p q : Pool} (hp : Reachable p) (hq : Reachable q)
     (w n code : Nat) (start : (p w).phase = .ready) (read : (q w).phase = .reading n) :
@@ -88,7 +91,7 @@ theorem serial_equivalence {p q : Pool} (hp : Reachable p) (hq : Reachable q)
   have b := isolation hq w
   simp [Valid, start] at a
   simp [Valid, read] at b
-  simp [verdict, a, b]
+  simp [verdict, probeCode, a, b]
 
 -- A stale seed or a peer overwrite can fabricate a kill for a survivor.
 example : verdict 2 1 2 0 ≠ classify 0 := by decide

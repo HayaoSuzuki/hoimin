@@ -123,6 +123,31 @@ fn guarded_effects() -> [RunEffect; 3] {
     ]
 }
 
+#[test]
+#[should_panic(expected = "handler registrations differ from scheduled submissions")]
+fn audit_detects_reordered_registrations_with_the_same_effects() {
+    let dir = tempfile::tempdir().unwrap();
+    let process = ProcessHandler::new(
+        ResourceBackend::Portable(PortableBackend::for_tests()),
+        Utf8PathBuf::from_path_buf(dir.path().to_owned()).unwrap(),
+    );
+    let mut audit = SchedulerAudit::start(&process);
+    let mut state = ExecutionFinalization::new().unwrap();
+    let [_, baseline, mutant] = guarded_effects();
+    for effect in [&baseline, &mutant] {
+        assert!(state.apply(DiskLifecycleEvent::DispatchRequested));
+        audit.admit(effect);
+        audit.submit(effect.id());
+    }
+    let (RunEffect::RunBaseline(first), RunEffect::RunMutant(second)) = (baseline, mutant) else {
+        unreachable!()
+    };
+    drop(process.register_run(second.into()));
+    drop(process.register_run(first.into()));
+    assert_eq!(process.active_lifecycles_for_tests(), 0);
+    audit.drain(&process, &state);
+}
+
 fn record_prior(state: &mut ExecutionFinalization, prior: &[bool]) {
     use DiskLifecycleEvent::{
         OutputDrainFailed, OutputDrainSucceeded, ProcessDrainFailed, ProcessDrainSucceeded,

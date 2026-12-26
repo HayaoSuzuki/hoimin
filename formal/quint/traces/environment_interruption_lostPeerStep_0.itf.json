@@ -1,0 +1,2812 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "1"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "2"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Queued",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "3"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "4"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "5"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Queued",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unused",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "6"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "3"
+        },
+        "index": {
+          "#bigint": "7"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Free",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "4"
+        },
+        "index": {
+          "#bigint": "8"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": false,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            false
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "4"
+        },
+        "index": {
+          "#bigint": "9"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "3"
+        },
+        "index": {
+          "#bigint": "10"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "3"
+        },
+        "index": {
+          "#bigint": "11"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "12"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Submitted",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "13"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Queued",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "index": {
+          "#bigint": "14"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Returning",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "15"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "16"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Holding",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "index": {
+          "#bigint": "17"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Returning",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Reusable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Dirty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "index": {
+          "#bigint": "18"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Reusable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": true
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Dirty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "lost": {
+        "#map": [
+          [
+            {
+              "#bigint": "0"
+            },
+            false
+          ],
+          [
+            {
+              "#bigint": "1"
+            },
+            true
+          ]
+        ]
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "index": {
+          "#bigint": "19"
+        },
+        "jobs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Reusable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Unavailable",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "phase": {
+                  "tag": "Discarded",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "phase": {
+                  "tag": "Finished",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "reply": {
+                  "tag": "Retired",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "waiting": false
+              }
+            ]
+          ]
+        },
+        "sealed": true,
+        "slot": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Dirty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Creating",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s",
+    "lost"
+  ]
+}
