@@ -2951,7 +2951,7 @@ def test_development_guide_updates_pin_and_minimum_version_together() -> None:
         "cargo test -p hoimin-core --features contracts",
         "cargo test -p hoimin-cli --features contracts",
         "uv run --frozen pytest",
-        "uvx maturin==1.16.0 build --release --locked",
+        "uvx maturin==1.17.0 build --release --locked",
         "uv sync --frozen --no-install-project",
         "uv run --frozen --no-sync python tests/wheel_smoke.py",
         (
@@ -3000,7 +3000,7 @@ def test_wheel_smoke_build_starts_from_an_empty_artifact_directory() -> None:
         'python -c "import shutil; '
         "shutil.rmtree('target/wheels', ignore_errors=True)\""
     )
-    build = "uvx maturin==1.16.0 build --release --locked"
+    build = "uvx maturin==1.17.0 build --release --locked"
     smoke = "uv run --frozen --no-sync python tests/wheel_smoke.py"
 
     assert wheel_smoke.index(unit_tests) < wheel_smoke.index(reset)
@@ -3176,12 +3176,12 @@ def test_rejects_invalid_maturin_pins(version: object) -> None:
     [
         None,
         "",
-        "ghcr.io/pyo3/maturin:v1.16.0",
+        "ghcr.io/pyo3/maturin:v1.17.0",
         "ghcr.io/pyo3/maturin:latest",
-        "ghcr.io/pyo3/maturin:v1.16.0@sha256:short",
+        "ghcr.io/pyo3/maturin:v1.17.0@sha256:short",
         "ghcr.io/pyo3/maturin:v9.99.0@sha256:" + "a" * 64,
-        "example.com/pyo3/maturin:v1.16.0@sha256:" + "a" * 64,
-        "ghcr.io/pyo3/maturin:v1.16.0@sha256:" + "G" * 64,
+        "example.com/pyo3/maturin:v1.17.0@sha256:" + "a" * 64,
+        "ghcr.io/pyo3/maturin:v1.17.0@sha256:" + "G" * 64,
     ],
 )
 def test_rejects_unpinned_or_mismatched_linux_maturin_image(image: object) -> None:
@@ -3229,7 +3229,7 @@ def test_rejects_mismatched_maturin_arguments() -> None:
 def test_rejects_mismatched_maturin_extra_input() -> None:
     document = workflow_document(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
     step = named_step(workflow_jobs(document)["windows-wheel"], "Build wheel")
-    mapping(step["env"])["UNEXPECTED_VERSION"] = "1.16.0"
+    mapping(step["env"])["UNEXPECTED_VERSION"] = "1.17.0"
 
     with pytest.raises(AssertionError):
         assert_github_release(yaml.safe_dump(document))

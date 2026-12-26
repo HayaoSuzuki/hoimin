@@ -57,7 +57,7 @@ def environment(platform: str, kind: str) -> str:
         return (
             "ubuntu-22.04"
             if kind == "standalone"
-            else "ghcr.io/pyo3/maturin:v1.16.0 (manylinux2014)"
+            else "ghcr.io/pyo3/maturin:v1.17.0 (manylinux2014)"
         )
     return "windows-latest" if platform == "windows-x86_64" else "macos-26"
 

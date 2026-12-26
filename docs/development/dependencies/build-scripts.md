@@ -30,6 +30,14 @@ build-script list unchanged. In the fuzz workspace the removed proc macro
 was the only dependency on `uuid`. The fuzz graph therefore drops the
 build scripts for `wasm-bindgen` and `wasm-bindgen-shared`.
 
+The December 26 dependency update keeps the same build-script targets.
+In both graphs, `libc` adds `qtee` to the recognized target OS values and
+`thiserror` keeps its build script unchanged. In the main graph, `rustix`
+and `zstd-safe` also keep their scripts unchanged. The `zstd-sys` build
+script checks which stack probing flags the C compiler supports and tracks
+the entire WebAssembly shim directory. The bundled Zstandard 1.6.0 source
+and license notices are unchanged.
+
 ## main workspace
 
 Graph packages: 179. Normal, build and dev dependencies included.
@@ -52,7 +60,7 @@ Graph packages: 179. Normal, build and dev dependencies included.
 | io-extras | 0.19.1 |
 | io-lifetimes | 2.0.4 |
 | io-lifetimes | 3.0.2 |
-| libc | 0.2.191 |
+| libc | 0.2.192 |
 | libsqlite3-sys | 0.41.0 |
 | num-traits | 0.2.19 |
 | object | 0.39.1 |
@@ -61,19 +69,19 @@ Graph packages: 179. Normal, build and dev dependencies included.
 | quote | 1.0.47 |
 | rstest_macros | 0.29.1 |
 | ruff_unicode_names2 | 0.0.25 |
-| rustix | 1.1.6 |
+| rustix | 1.1.7 |
 | rustversion | 1.0.23 |
 | serde | 1.0.230 |
 | serde_core | 1.0.230 |
 | serde_json | 1.0.157 |
 | stacker | 0.1.25 |
-| thiserror | 2.0.21 |
+| thiserror | 2.0.22 |
 | valuable | 0.1.1 |
 | wasm-bindgen | 0.2.130 |
 | wasm-bindgen-shared | 0.2.130 |
 | zmij | 1.0.23 |
-| zstd-safe | 8.4.0 |
-| zstd-sys | 2.2.0+zstd.1.6.0 |
+| zstd-safe | 8.5.0 |
+| zstd-sys | 2.2.1+zstd.1.6.0 |
 
 ## fuzz workspace
 
@@ -87,7 +95,7 @@ Graph packages: 83. Normal, build and dev dependencies included.
 | cpufeatures | 0.3.2 |
 | get-size2 | 0.12.1 |
 | getrandom | 0.4.4 |
-| libc | 0.2.191 |
+| libc | 0.2.192 |
 | libfuzzer-sys | 0.4.13 |
 | num-traits | 0.2.19 |
 | object | 0.39.1 |
@@ -100,5 +108,5 @@ Graph packages: 83. Normal, build and dev dependencies included.
 | serde_core | 1.0.230 |
 | serde_json | 1.0.157 |
 | stacker | 0.1.25 |
-| thiserror | 2.0.21 |
+| thiserror | 2.0.22 |
 | zmij | 1.0.23 |

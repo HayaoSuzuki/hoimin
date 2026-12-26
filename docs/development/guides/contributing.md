@@ -390,7 +390,7 @@ cargo test --workspace
 cargo test -p hoimin-core --features contracts
 cargo test -p hoimin-cli --features contracts
 uv run --frozen pytest
-uvx maturin==1.16.0 build --release --locked
+uvx maturin==1.17.0 build --release --locked
 uv sync --frozen --no-install-project
 uv run --frozen --no-sync python tests/wheel_smoke.py
 uv run --no-project --python 3.15 --with packaging==26.4 python tests/wheel_smoke.py
@@ -1007,7 +1007,7 @@ then use `uv run --frozen --no-sync` to run it. This avoids rebuilding hoimin or
 replacing the wheel being tested.
 
 Before running the standalone wheel smoke script, you must build a release wheel
-first with `uvx maturin==1.16.0 build --release --locked`. Alternatively, set `HOIMIN_WHEEL`
+first with `uvx maturin==1.17.0 build --release --locked`. Alternatively, set `HOIMIN_WHEEL`
 to the exact path of an existing wheel to test. The script only selects and
 tests an existing artifact; it does not build one.
 
