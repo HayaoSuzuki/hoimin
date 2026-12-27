@@ -1,6 +1,6 @@
 import Std
 
-namespace CopyResume
+namespace HoiminOracle.CopyResume
 
 structure Config where
   copied : Bool
@@ -45,4 +45,4 @@ theorem output_cap_does_not_change_compatibility (copied : Bool) (before after :
 theorem saved_record_is_valid (config : Config) :
     (save config).killed = (save config).config.copied := by rfl
 
-end CopyResume
+end HoiminOracle.CopyResume

@@ -1,555 +1,558 @@
 name = "HoiminOracle"
 version = "0.1.0"
-defaultTargets = ["HoiminOracle"]
+defaultTargets = ["HoiminOracle", "ReleaseOracle"]
 moreLeanArgs = ["-j1", "-DElab.async=false"]
 
 [[lean_lib]]
 name = "HoiminOracle"
 
+[[lean_lib]]
+name = "ReleaseOracle"
+
 [[lean_exe]]
 name = "generate"
-root = "Main"
+root = "HoiminOracle.Cli.Main"
 
 [[lean_exe]]
 name = "generate_budget"
-root = "BudgetMain"
+root = "HoiminOracle.Cli.BudgetMain"
 
 [[lean_exe]]
 name = "generate_resume_budget"
-root = "ResumeBudgetAuditMain"
+root = "HoiminOracle.Cli.ResumeBudgetAuditMain"
 
 [[lean_exe]]
 name = "generate_session"
-root = "SessionAuditMain"
+root = "HoiminOracle.Cli.SessionAuditMain"
 
 [[lean_exe]]
 name = "generate_source_order"
-root = "SourceOrderAuditMain"
+root = "HoiminOracle.Cli.SourceOrderAuditMain"
 
 [[lean_exe]]
 name = "generate_shutdown"
-root = "ShutdownAuditMain"
+root = "HoiminOracle.Cli.ShutdownAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace"
-root = "WorkspaceAuditMain"
+root = "HoiminOracle.Cli.WorkspaceAuditMain"
 
 [[lean_exe]]
 name = "generate_glob_selection"
-root = "GlobSelectionAuditMain"
+root = "HoiminOracle.Cli.GlobSelectionAuditMain"
 
 [[lean_exe]]
 name = "generate_result_lifecycle"
-root = "ResultLifecycleAuditMain"
+root = "HoiminOracle.Cli.ResultLifecycleAuditMain"
 
 [[lean_exe]]
 name = "generate_candidate_ranking"
-root = "CandidateRankingAuditMain"
+root = "HoiminOracle.Cli.CandidateRankingAuditMain"
 
 [[lean_exe]]
 name = "generate_schema_migration"
-root = "SchemaMigrationAuditMain"
+root = "HoiminOracle.Cli.SchemaMigrationAuditMain"
 
 [[lean_exe]]
 name = "generate_binding_flow"
-root = "BindingFlowAuditMain"
+root = "HoiminOracle.Cli.BindingFlowAuditMain"
 
 [[lean_exe]]
 name = "generate_annotation_scope"
-root = "AnnotationScopeAuditMain"
+root = "HoiminOracle.Cli.AnnotationScopeAuditMain"
 
 [[lean_exe]]
 name = "generate_exception_match_binding"
-root = "ExceptionMatchBindingAuditMain"
+root = "HoiminOracle.Cli.ExceptionMatchBindingAuditMain"
 
 [[lean_exe]]
 name = "generate_analysis_diagnostics"
-root = "AnalysisDiagnosticsAuditMain"
+root = "HoiminOracle.Cli.AnalysisDiagnosticsAuditMain"
 
 [[lean_exe]]
 name = "generate_candidate_dispatch"
-root = "CandidateDispatchAuditMain"
+root = "HoiminOracle.Cli.CandidateDispatchAuditMain"
 
 [[lean_exe]]
 name = "generate_worker_settlement"
-root = "WorkerSettlementAuditMain"
+root = "HoiminOracle.Cli.WorkerSettlementAuditMain"
 
 [[lean_exe]]
 name = "generate_completion"
-root = "CompletionAuditMain"
+root = "HoiminOracle.Cli.CompletionAuditMain"
 
 [[lean_exe]]
 name = "generate_top_budget_projection"
-root = "TopBudgetProjectionAuditMain"
+root = "HoiminOracle.Cli.TopBudgetProjectionAuditMain"
 
 [[lean_exe]]
 name = "generate_progress_decision"
-root = "ProgressDecisionAuditMain"
+root = "HoiminOracle.Cli.ProgressDecisionAuditMain"
 
 [[lean_exe]]
 name = "generate_survivor_review"
-root = "SurvivorReviewAuditMain"
+root = "HoiminOracle.Cli.SurvivorReviewAuditMain"
 
 [[lean_exe]]
 name = "generate_progress_input"
-root = "ProgressInputAuditMain"
+root = "HoiminOracle.Cli.ProgressInputAuditMain"
 
 [[lean_exe]]
 name = "generate_nested_try_flow"
-root = "NestedTryFlowAuditMain"
+root = "HoiminOracle.Cli.NestedTryFlowAuditMain"
 
 [[lean_exe]]
 name = "generate_nested_match_exits"
-root = "NestedMatchExitAuditMain"
+root = "HoiminOracle.Cli.NestedMatchExitAuditMain"
 
 [[lean_exe]]
 name = "generate_multiple_handler_joins"
-root = "MultipleHandlerJoinAuditMain"
+root = "HoiminOracle.Cli.MultipleHandlerJoinAuditMain"
 
 [[lean_exe]]
 name = "generate_report_sequence"
-root = "ReportSequenceAuditMain"
+root = "HoiminOracle.Cli.ReportSequenceAuditMain"
 
 [[lean_exe]]
 name = "generate_report_archive_frame"
-root = "ReportArchiveFrameAuditMain"
+root = "HoiminOracle.Cli.ReportArchiveFrameAuditMain"
 
 [[lean_exe]]
 name = "generate_report_archive_byte"
-root = "ReportArchiveByteAuditMain"
+root = "HoiminOracle.Cli.ReportArchiveByteAuditMain"
 
 [[lean_exe]]
 name = "generate_report_archive_stored"
-root = "ReportArchiveStoredAuditMain"
+root = "HoiminOracle.Cli.ReportArchiveStoredAuditMain"
 
 [[lean_exe]]
 name = "generate_report_payload_shape"
-root = "ReportPayloadShapeAuditMain"
+root = "HoiminOracle.Cli.ReportPayloadShapeAuditMain"
 
 [[lean_exe]]
 name = "generate_release_tag_push"
-root = "ReleaseTagPushAuditMain"
+root = "ReleaseOracle.Cli.ReleaseTagPushAuditMain"
 
 [[lean_exe]]
 name = "generate_release_tag_timeout"
-root = "ReleaseTagTimeoutAuditMain"
+root = "ReleaseOracle.Cli.ReleaseTagTimeoutAuditMain"
 
 [[lean_exe]]
 name = "generate_release_tag_snapshot"
-root = "ReleaseTagSnapshotAuditMain"
+root = "ReleaseOracle.Cli.ReleaseTagSnapshotAuditMain"
 
 [[lean_exe]]
 name = "generate_release_ancestry"
-root = "ReleaseAncestryAuditMain"
+root = "ReleaseOracle.Cli.ReleaseAncestryAuditMain"
 
 [[lean_exe]]
 name = "generate_release_attestation"
-root = "ReleaseAttestationAuditMain"
+root = "ReleaseOracle.Cli.ReleaseAttestationAuditMain"
 
 [[lean_exe]]
 name = "generate_smoke_artifact"
-root = "SmokeArtifactAuditMain"
+root = "ReleaseOracle.Cli.SmokeArtifactAuditMain"
 
 [[lean_exe]]
 name = "generate_smoke_report_wire"
-root = "SmokeReportWireAuditMain"
+root = "ReleaseOracle.Cli.SmokeReportWireAuditMain"
 
 [[lean_exe]]
 name = "generate_build_attestation_staging"
-root = "BuildAttestationStagingAuditMain"
+root = "ReleaseOracle.Cli.BuildAttestationStagingAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_index_verification"
-root = "PyPIIndexVerificationAuditMain"
+root = "ReleaseOracle.Cli.PyPIIndexVerificationAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_propagation"
-root = "PyPIPropagationAuditMain"
+root = "ReleaseOracle.Cli.PyPIPropagationAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_publication"
-root = "PyPIPublicationAuditMain"
+root = "ReleaseOracle.Cli.PyPIPublicationAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_upload_transport"
-root = "PyPIUploadTransportAuditMain"
+root = "ReleaseOracle.Cli.PyPIUploadTransportAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_artifact_handoff"
-root = "PyPIArtifactHandoffAuditMain"
+root = "ReleaseOracle.Cli.PyPIArtifactHandoffAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_artifact_producer"
-root = "PyPIArtifactProducerAuditMain"
+root = "ReleaseOracle.Cli.PyPIArtifactProducerAuditMain"
 
 [[lean_exe]]
 name = "generate_github_release_publication"
-root = "GitHubReleasePublicationAuditMain"
+root = "ReleaseOracle.Cli.GitHubReleasePublicationAuditMain"
 
 [[lean_exe]]
 name = "generate_release_maintenance"
-root = "ReleaseMaintenanceAuditMain"
+root = "ReleaseOracle.Cli.ReleaseMaintenanceAuditMain"
 
 [[lean_exe]]
 name = "generate_release_artifact_handoff"
-root = "ReleaseArtifactHandoffAuditMain"
+root = "ReleaseOracle.Cli.ReleaseArtifactHandoffAuditMain"
 
 [[lean_exe]]
 name = "generate_release_dispatch"
-root = "ReleaseDispatchAuditMain"
+root = "ReleaseOracle.Cli.ReleaseDispatchAuditMain"
 
 [[lean_exe]]
 name = "generate_release_checksum"
-root = "ReleaseChecksumAuditMain"
+root = "ReleaseOracle.Cli.ReleaseChecksumAuditMain"
 
 [[lean_exe]]
 name = "generate_wheel_validation"
-root = "WheelValidationAuditMain"
+root = "ReleaseOracle.Cli.WheelValidationAuditMain"
 
 [[lean_exe]]
 name = "generate_release_admission"
-root = "ReleaseAdmissionAuditMain"
+root = "ReleaseOracle.Cli.ReleaseAdmissionAuditMain"
 
 [[lean_exe]]
 name = "generate_sbom_graph"
-root = "SbomGraphAuditMain"
+root = "ReleaseOracle.Cli.SbomGraphAuditMain"
 
 [[lean_exe]]
 name = "generate_sbom_capture"
-root = "SbomCaptureAuditMain"
+root = "ReleaseOracle.Cli.SbomCaptureAuditMain"
 
 [[lean_exe]]
 name = "generate_sbom_finalize"
-root = "SbomFinalizeAuditMain"
+root = "ReleaseOracle.Cli.SbomFinalizeAuditMain"
 
 [[lean_exe]]
 name = "generate_sbom_assembly"
-root = "SbomAssemblyAuditMain"
+root = "ReleaseOracle.Cli.SbomAssemblyAuditMain"
 
 [[lean_exe]]
 name = "generate_release_manifest_write"
-root = "ReleaseManifestWriteAuditMain"
+root = "ReleaseOracle.Cli.ReleaseManifestWriteAuditMain"
 
 [[lean_exe]]
 name = "generate_release_package"
-root = "ReleasePackageAuditMain"
+root = "ReleaseOracle.Cli.ReleasePackageAuditMain"
 
 [[lean_exe]]
 name = "generate_release_wheel_stage"
-root = "ReleaseWheelStageAuditMain"
+root = "ReleaseOracle.Cli.ReleaseWheelStageAuditMain"
 
 [[lean_exe]]
 name = "generate_pypi_wheel_preparation"
-root = "PyPIWheelPreparationAuditMain"
+root = "ReleaseOracle.Cli.PyPIWheelPreparationAuditMain"
 
 [[lean_exe]]
 name = "generate_release_version_write"
-root = "ReleaseVersionWriteAuditMain"
+root = "ReleaseOracle.Cli.ReleaseVersionWriteAuditMain"
 
 [[lean_exe]]
 name = "generate_compound_pattern_guards"
-root = "CompoundPatternGuardAuditMain"
+root = "HoiminOracle.Cli.CompoundPatternGuardAuditMain"
 
 [[lean_exe]]
 name = "generate_except_star_flow"
-root = "ExceptStarFlowAuditMain"
+root = "HoiminOracle.Cli.ExceptStarFlowAuditMain"
 
 [[lean_exe]]
 name = "generate_bounded_candidate_discovery"
-root = "BoundedCandidateDiscoveryAuditMain"
+root = "HoiminOracle.Cli.BoundedCandidateDiscoveryAuditMain"
 
 [[lean_exe]]
 name = "generate_mutation_score_exit_policy"
-root = "MutationScoreExitPolicyAuditMain"
+root = "HoiminOracle.Cli.MutationScoreExitPolicyAuditMain"
 
 [[lean_exe]]
 name = "generate_output_retention"
-root = "OutputRetentionAuditMain"
+root = "HoiminOracle.Cli.OutputRetentionAuditMain"
 
 [[lean_exe]]
 name = "generate_candidate_span"
-root = "CandidateSpanAuditMain"
+root = "HoiminOracle.Cli.CandidateSpanAuditMain"
 
 [[lean_exe]]
 name = "generate_changed_target"
-root = "ChangedTargetAuditMain"
+root = "HoiminOracle.Cli.ChangedTargetAuditMain"
 
 [[lean_exe]]
 name = "generate_changed_context"
-root = "ChangedContextAuditMain"
+root = "HoiminOracle.Cli.ChangedContextAuditMain"
 
 [[lean_exe]]
 name = "generate_changed_lines"
-root = "ChangedLinesAuditMain"
+root = "HoiminOracle.Cli.ChangedLinesAuditMain"
 
 [[lean_exe]]
 name = "generate_process_output"
-root = "ProcessOutputAuditMain"
+root = "HoiminOracle.Cli.ProcessOutputAuditMain"
 
 [[lean_exe]]
 name = "generate_timeout_limit"
-root = "TimeoutLimitAuditMain"
+root = "HoiminOracle.Cli.TimeoutLimitAuditMain"
 
 [[lean_exe]]
 name = "generate_disk_guard"
-root = "DiskGuardAuditMain"
+root = "HoiminOracle.Cli.DiskGuardAuditMain"
 
 [[lean_exe]]
 name = "generate_cleanup_capability"
-root = "CleanupCapabilityAuditMain"
+root = "HoiminOracle.Cli.CleanupCapabilityAuditMain"
 
 [[lean_exe]]
 name = "generate_empty_directory"
-root = "EmptyDirectoryAuditMain"
+root = "HoiminOracle.Cli.EmptyDirectoryAuditMain"
 
 [[lean_exe]]
 name = "generate_comprehension_bindings"
-root = "ComprehensionBindingAuditMain"
+root = "HoiminOracle.Cli.ComprehensionBindingAuditMain"
 
 [[lean_exe]]
 name = "generate_performance_cost"
-root = "PerformanceCostAuditMain"
+root = "HoiminOracle.Cli.PerformanceCostAuditMain"
 
 [[lean_exe]]
 name = "generate_valid_python"
-root = "ValidPythonAuditMain"
+root = "HoiminOracle.Cli.ValidPythonAuditMain"
 
 [[lean_exe]]
 name = "generate_collection_annotation"
-root = "CollectionAnnotationAuditMain"
+root = "HoiminOracle.Cli.CollectionAnnotationAuditMain"
 
 [[lean_exe]]
 name = "generate_implicit_finally"
-root = "ImplicitFinallyAuditMain"
+root = "HoiminOracle.Cli.ImplicitFinallyAuditMain"
 
 [[lean_exe]]
 name = "generate_with_suppression"
-root = "WithSuppressionAuditMain"
+root = "HoiminOracle.Cli.WithSuppressionAuditMain"
 
 [[lean_exe]]
 name = "generate_deferred_annotation"
-root = "DeferredAnnotationAuditMain"
+root = "HoiminOracle.Cli.DeferredAnnotationAuditMain"
 
 [[lean_exe]]
 name = "generate_evaluation_order"
-root = "EvaluationOrderAuditMain"
+root = "HoiminOracle.Cli.EvaluationOrderAuditMain"
 
 [[lean_exe]]
 name = "generate_declaration_only"
-root = "DeclarationOnlyAuditMain"
+root = "HoiminOracle.Cli.DeclarationOnlyAuditMain"
 
 [[lean_exe]]
 name = "generate_resume_copy"
-root = "ResumeCopyAuditMain"
+root = "HoiminOracle.Cli.ResumeCopyAuditMain"
 
 [[lean_exe]]
 name = "generate_nullable_gate"
-root = "NullableGateAuditMain"
+root = "HoiminOracle.Cli.NullableGateAuditMain"
 
 [[lean_exe]]
 name = "generate_prepared_namespace"
-root = "PreparedNamespaceAuditMain"
+root = "HoiminOracle.Cli.PreparedNamespaceAuditMain"
 
 [[lean_exe]]
 name = "generate_paging"
-root = "PagingAuditMain"
+root = "HoiminOracle.Cli.PagingAuditMain"
 
 [[lean_exe]]
 name = "generate_line_diverse"
-root = "LineDiverseAuditMain"
+root = "HoiminOracle.Cli.LineDiverseAuditMain"
 
 [[lean_exe]]
 name = "generate_method_call_remove"
-root = "MethodCallRemoveAuditMain"
+root = "HoiminOracle.Cli.MethodCallRemoveAuditMain"
 
 [[lean_exe]]
 name = "generate_function_return_constant"
-root = "FunctionReturnConstantAuditMain"
+root = "HoiminOracle.Cli.FunctionReturnConstantAuditMain"
 
 [[lean_exe]]
 name = "generate_prepared_annotation_import"
-root = "PreparedAnnotationImportAuditMain"
+root = "HoiminOracle.Cli.PreparedAnnotationImportAuditMain"
 
 [[lean_exe]]
 name = "generate_private_annotation_import"
-root = "PrivateAnnotationImportAuditMain"
+root = "HoiminOracle.Cli.PrivateAnnotationImportAuditMain"
 
 [[lean_exe]]
 name = "generate_environment_fingerprint"
-root = "EnvironmentFingerprintAuditMain"
+root = "HoiminOracle.Cli.EnvironmentFingerprintAuditMain"
 
 [[lean_exe]]
 name = "generate_resume_diagnostic"
-root = "ResumeDiagnosticAuditMain"
+root = "HoiminOracle.Cli.ResumeDiagnosticAuditMain"
 
 [[lean_exe]]
 name = "generate_run_fingerprint"
-root = "RunFingerprintAuditMain"
+root = "HoiminOracle.Cli.RunFingerprintAuditMain"
 
 [[lean_exe]]
 name = "generate_plan_records"
-root = "PlanRecordsAuditMain"
+root = "HoiminOracle.Cli.PlanRecordsAuditMain"
 
 [[lean_exe]]
 name = "generate_plan_verify"
-root = "PlanVerifyAuditMain"
+root = "HoiminOracle.Cli.PlanVerifyAuditMain"
 
 [[lean_exe]]
 name = "generate_plan_discovery_budget"
-root = "PlanDiscoveryBudgetAuditMain"
+root = "HoiminOracle.Cli.PlanDiscoveryBudgetAuditMain"
 
 [[lean_exe]]
 name = "generate_verify_selection_flow"
-root = "VerifySelectionFlowAuditMain"
+root = "HoiminOracle.Cli.VerifySelectionFlowAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_integrity"
-root = "WorkspaceIntegrityAuditMain"
+root = "HoiminOracle.Cli.WorkspaceIntegrityAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_restore"
-root = "WorkspaceRestoreAuditMain"
+root = "HoiminOracle.Cli.WorkspaceRestoreAuditMain"
 
 [[lean_exe]]
 name = "generate_worker_recovery"
-root = "WorkerRecoveryAuditMain"
+root = "HoiminOracle.Cli.WorkerRecoveryAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_capacity"
-root = "WorkspaceCapacityAuditMain"
+root = "HoiminOracle.Cli.WorkspaceCapacityAuditMain"
 
 [[lean_exe]]
 name = "generate_worker_grant_publication"
-root = "WorkerGrantPublicationAuditMain"
+root = "HoiminOracle.Cli.WorkerGrantPublicationAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_mutation"
-root = "WorkspaceMutationAuditMain"
+root = "HoiminOracle.Cli.WorkspaceMutationAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_mutation_write"
-root = "WorkspaceMutationWriteAuditMain"
+root = "HoiminOracle.Cli.WorkspaceMutationWriteAuditMain"
 
 [[lean_exe]]
 name = "generate_worker_environment"
-root = "WorkerEnvironmentAuditMain"
+root = "HoiminOracle.Cli.WorkerEnvironmentAuditMain"
 
 [[lean_exe]]
 name = "generate_workspace_selection"
-root = "WorkspaceSelectionAuditMain"
+root = "HoiminOracle.Cli.WorkspaceSelectionAuditMain"
 
 [[lean_exe]]
 name = "generate_fingerprint_preflight"
-root = "FingerprintPreflightAuditMain"
+root = "HoiminOracle.Cli.FingerprintPreflightAuditMain"
 
 [[lean_exe]]
 name = "generate_session_artifacts"
-root = "SessionArtifactsAuditMain"
+root = "HoiminOracle.Cli.SessionArtifactsAuditMain"
 
 [[lean_exe]]
 name = "generate_session_admission"
-root = "SessionAdmissionAuditMain"
+root = "HoiminOracle.Cli.SessionAdmissionAuditMain"
 
 [[lean_exe]]
 name = "generate_session_wal_admission"
-root = "SessionWalAdmissionAuditMain"
+root = "HoiminOracle.Cli.SessionWalAdmissionAuditMain"
 
 [[lean_exe]]
 name = "generate_session_wal_retry"
-root = "SessionWalRetryAuditMain"
+root = "HoiminOracle.Cli.SessionWalRetryAuditMain"
 
 [[lean_exe]]
 name = "generate_session_uri"
-root = "SessionUriAuditMain"
+root = "HoiminOracle.Cli.SessionUriAuditMain"
 
 [[lean_exe]]
 name = "generate_session_header"
-root = "SessionHeaderAuditMain"
+root = "HoiminOracle.Cli.SessionHeaderAuditMain"
 
 [[lean_exe]]
 name = "generate_session_catalog"
-root = "SessionCatalogAuditMain"
+root = "HoiminOracle.Cli.SessionCatalogAuditMain"
 
 [[lean_exe]]
 name = "generate_session_configuration"
-root = "SessionConfigurationAuditMain"
+root = "HoiminOracle.Cli.SessionConfigurationAuditMain"
 
 [[lean_exe]]
 name = "generate_stored_result"
-root = "StoredResultAuditMain"
+root = "HoiminOracle.Cli.StoredResultAuditMain"
 
 [[lean_exe]]
 name = "generate_resume_selection"
-root = "ResumeSelectionAuditMain"
+root = "HoiminOracle.Cli.ResumeSelectionAuditMain"
 
 [[lean_exe]]
 name = "generate_resume_recheck"
-root = "ResumeRecheckAuditMain"
+root = "HoiminOracle.Cli.ResumeRecheckAuditMain"
 
 [[lean_exe]]
 name = "generate_finish_transaction"
-root = "FinishTransactionAuditMain"
+root = "HoiminOracle.Cli.FinishTransactionAuditMain"
 
 [[lean_exe]]
 name = "generate_begin_transaction"
-root = "BeginTransactionAuditMain"
+root = "HoiminOracle.Cli.BeginTransactionAuditMain"
 
 [[lean_exe]]
 name = "generate_persist_transaction"
-root = "PersistTransactionAuditMain"
+root = "HoiminOracle.Cli.PersistTransactionAuditMain"
 
 [[lean_exe]]
 name = "generate_session_dispatch"
-root = "SessionDispatchAuditMain"
+root = "HoiminOracle.Cli.SessionDispatchAuditMain"
 
 [[lean_exe]]
 name = "generate_process_group"
-root = "ProcessGroupAuditMain"
+root = "HoiminOracle.Cli.ProcessGroupAuditMain"
 
 [[lean_exe]]
 name = "generate_cgroup_cleanup"
-root = "CgroupCleanupAuditMain"
+root = "HoiminOracle.Cli.CgroupCleanupAuditMain"
 
 [[lean_exe]]
 name = "generate_cgroup_member"
-root = "CgroupMemberAuditMain"
+root = "HoiminOracle.Cli.CgroupMemberAuditMain"
 
 [[lean_exe]]
 name = "generate_cgroup_subtree_removal"
-root = "CgroupSubtreeRemovalAuditMain"
+root = "HoiminOracle.Cli.CgroupSubtreeRemovalAuditMain"
 
 [[lean_exe]]
 name = "generate_cgroup_lifecycle"
-root = "CgroupLifecycleAuditMain"
+root = "HoiminOracle.Cli.CgroupLifecycleAuditMain"
 
 [[lean_exe]]
 name = "generate_cgroup_startup"
-root = "CgroupStartupAuditMain"
+root = "HoiminOracle.Cli.CgroupStartupAuditMain"
 
 [[lean_exe]]
 name = "generate_exception_hierarchy"
-root = "ExceptionHierarchyAuditMain"
+root = "HoiminOracle.Cli.ExceptionHierarchyAuditMain"
 
 [[lean_exe]]
 name = "generate_sampling"
-root = "SamplingAuditMain"
+root = "HoiminOracle.Cli.SamplingAuditMain"
 
 [[lean_exe]]
 name = "generate_reduce_spec"
-root = "ReduceSpecAuditMain"
+root = "HoiminOracle.Cli.ReduceSpecAuditMain"
 
 [[lean_exe]]
 name = "generate_worker_metrics"
-root = "WorkerMetricsAuditMain"
+root = "HoiminOracle.Cli.WorkerMetricsAuditMain"
 
 [[lean_exe]]
 name = "generate_database_isolation"
-root = "DatabaseIsolationAuditMain"
+root = "HoiminOracle.Cli.DatabaseIsolationAuditMain"
 
 [[lean_exe]]
 name = "generate_managed_environment"
-root = "ManagedEnvironmentAuditMain"
+root = "HoiminOracle.Cli.ManagedEnvironmentAuditMain"
 
 [[lean_exe]]
 name = "generate_environment_disposal"
-root = "EnvironmentDisposalAuditMain"
+root = "HoiminOracle.Cli.EnvironmentDisposalAuditMain"

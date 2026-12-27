@@ -336,7 +336,7 @@ boundary. A cut on another branch has no bearing on that decision. The
 negative control treats a negative comparison as conclusive after a
 successful fetch and skips a real descendant whose parent path is hidden.
 
-The [Lean ancestry model](../HoiminOracle/HoiminOracle/ReleaseAncestryModel.lean)
+The [Lean ancestry model](../HoiminOracle/ReleaseOracle/ReleaseAncestryModel.lean)
 proves these path properties for an arbitrary parent relation with omitted
 edges at shallow boundaries. Eight generated cases build the graph in local
 Git and compare the verdict with `follows_commit`. A separate test starts with
@@ -370,7 +370,7 @@ general exploration assigns idle jobs in start order to avoid exploring
 renamings of the same schedule. Git allows a concurrent reader to see only
 part of a ref transaction. [Git ref transactions](https://git-scm.com/docs/git-update-ref).
 
-The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
+The [Lean push model](../HoiminOracle/ReleaseOracle/ReleaseTagPushModel.lean)
 proves that changing the state ref to a different commit requires a matching
 lease and that an accepted push preserves existing version tags. It also
 captures Git's treatment of an unchanged destination ref. If the state ref
@@ -446,7 +446,7 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qn
 formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
   --main=ReleaseTagReservation --step=assumesFrontierCompleteStep --invariant=Safety \
   --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
-(cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
+(cd formal/HoiminOracle && lake build +ReleaseOracle.ReleaseTagPushModel:o)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
 (cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --check corpus/release-tag-timeout.jsonl)
@@ -481,7 +481,7 @@ exercise the workflow's download inputs and upload names with scripted
 job outcomes. The optional upstream replay runs the pinned action against
 those inputs and a local artifact inventory. Quint explores two representative
 builders and detects a variant that accepts a partial batch.
-[Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/ReleaseArtifactHandoffModel.lean) ·
 [Workflow replay](../../tests/test_release_artifact_handoff_oracle.py).
 
 Validation checks each builder's SHA-256 before extracting its ZIP into a
@@ -530,7 +530,7 @@ The default `step` samples the distinct successors of the current state,
 including the state itself. Scripted actions use the same operations and
 require a state change at each enabled operation.
 
-The [Lean transition model](../HoiminOracle/HoiminOracle/ReleaseRecoveryTrace.lean)
+The [Lean transition model](../HoiminOracle/ReleaseOracle/ReleaseRecoveryTrace.lean)
 tracks the writer in each lease-holding phase. It proves that any finite
 sequence of operations preserves an occupied destination and leaves an
 unrecognized stage untouched. A busy draft prevents both reclamation and
@@ -544,7 +544,7 @@ empty directory or no stage can remain. A failure requires work left to
 reclaim, while publication and destination-exists reports require the
 stage to be gone.
 
-The [retry proof](../HoiminOracle/HoiminOracle/ReleaseRecoveryRetry.lean)
+The [retry proof](../HoiminOracle/ReleaseOracle/ReleaseRecoveryRetry.lean)
 connects these individual operations to `AssemblyRecovery.retry`. After
 any finite history, a new caller can run the prescribed retry in at most
 14 state changes if there are no further faults, competing operations or
@@ -556,7 +556,7 @@ would invalidate the proof. An interrupted checksum with a free destination
 attains the bound in both Lean and Quint. The unrestricted schedule still
 allows indefinite stuttering.
 
-The [progress proofs](../HoiminOracle/HoiminOracle/ReleaseRecoveryProgress.lean)
+The [progress proofs](../HoiminOracle/ReleaseOracle/ReleaseRecoveryProgress.lean)
 allow arbitrary choices among the enabled operations.
 They count changes to the full state, skipping steps that leave it unchanged.
 The following bounds apply to any interval containing at least 17 changes.
@@ -598,7 +598,7 @@ timing or reproduce an actual process crash.
 To run only these cases from the repository root, use
 `uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py -k assembly_lease_retry`.
 
-The [ITF checker](../HoiminOracle/HoiminOracle/ReleaseRecoveryITF.lean)
+The [ITF checker](../HoiminOracle/ReleaseOracle/ReleaseRecoveryITF.lean)
 replays four sampled traces and seven named schedules. It compares the initial
 state and each successor with the complete Quint record, including the
 owner, first output and foreign-stage flag. The seven schedules must also
@@ -643,7 +643,7 @@ marker and the directory in that order before touching the outer asset.
 Removing the marker first can strand a payload that the next attempt
 must refuse.
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseLegacyChecksum.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseLegacyChecksum.lean)
 assumes a valid outer marker, available leases and no intervening changes.
 `Exits.bound` and `three_exits` establish a tight bound of three exits
 immediately after successful inner removals. Exits before a removal and
@@ -669,7 +669,7 @@ of the three exit points with and without a contender. Each observation
 checks the surviving names, file identities and contents, and verifies
 the checksums of a newly assembled output.
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseArtifactHandoffModel.lean)
 composes the exclusive rename with the private draft cleanup transitions.
 `PublicationCleanup.retries_preserve_the_winner` covers any finite sequence
 of attempts after the destination becomes occupied. With no intervening
@@ -677,7 +677,7 @@ writer, a recognized draft and the required leases available,
 `retry_after_failures` proves that the next fault-free retry removes the
 remaining stage and reports an occupied destination.
 
-The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) enumerates
+The [generator](../HoiminOracle/ReleaseOracle/Cli/ReleaseArtifactHandoffAuditMain.lean) enumerates
 six schedules after installation and ten after a collision. Each schedule
 has three attempts. The first two can fail just before removing the private
 draft, unlinking the marker or removing the empty stage. Only operations
@@ -765,7 +765,7 @@ matches. The `lostClaimChangesRecovery` witness records this difference
 in authority. The negative control drops the claim during the first
 attempt. [Stage creation tests](release_stage_creation_test.qnt).
 
-In [Lean](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean),
+In [Lean](../HoiminOracle/ReleaseOracle/ReleaseArtifactHandoffModel.lean),
 `DraftClaim.losing_claim_changes_decision_iff` gives the exact boundary
 for arbitrary identities. The two decisions differ precisely when the
 child differs from the live claim and either its receipt matches or the
@@ -773,7 +773,7 @@ original name has an empty marker. The marker is the only surviving
 identity evidence on restart. This assumes one regular child in the same
 stage, with recognized files and no concurrent changes during inspection.
 
-The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean)
+The [generator](../HoiminOracle/ReleaseOracle/Cli/ReleaseArtifactHandoffAuditMain.lean)
 crosses both names and both child identities with five marker states.
 The [replay](../../tests/test_release_artifact_handoff_oracle.py) interrupts
 `release_assembly_draft` and `new_staging_output` before publication, then
@@ -836,7 +836,7 @@ have distinct filesystem identities. The model excludes inode reuse,
 changes during a single cleanup attempt, and storage durability after
 power loss.
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseArtifactHandoffModel.lean)
 represents each child by its relation to the original receipt. A marked
 stage here has a valid receipt. An unmarked stage has no marker file.
 The separate private draft admission check covers an empty receipt.
@@ -847,7 +847,7 @@ leaves the entire stage unchanged. The next complete attempt returns
 the same verdict and state as a complete attempt at the start of the list
 (`further_retries_repeat_the_first_observation`).
 
-The [generator](../HoiminOracle/ReleaseArtifactHandoffAuditMain.lean) derives
+The [generator](../HoiminOracle/ReleaseOracle/Cli/ReleaseArtifactHandoffAuditMain.lean) derives
 ten `internal-fixture` cases from those cuts. The
 [replay](../../tests/test_release_artifact_handoff_oracle.py) calls
 `release.discard_assembly_stage` and `pypi_staging.discard_stage` twice
@@ -915,7 +915,7 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_stage_creation.qnt
 formal/quint/node_modules/.bin/quint run formal/quint/release_private_draft_handoff.qnt \
   --main=ReleasePrivateDraftHandoff --backend=typescript --seed=1172 --invariant=Safety \
   --max-samples=5000 --max-steps=12 --witnesses=refusedReuse --witnesses=cleaned
-(cd formal/HoiminOracle && lake build HoiminOracle.ReleaseRecoveryProgress)
+(cd formal/HoiminOracle && lake build ReleaseOracle.ReleaseRecoveryProgress)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-quint ../quint/traces)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check-graph ../quint/release_assembly_recovery_graph.qnt)
@@ -957,7 +957,7 @@ cover blocking opens, reading a path again after it changes, and reopening the
 wheel between install commands. Ten Lean-generated cases replay the Python
 entry points with real package data and substitutes for external commands.
 Twelve additional cases exercise input admission against real filesystem entries.
-[Lean model](../HoiminOracle/HoiminOracle/SmokeArtifactModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/SmokeArtifactModel.lean) ·
 [Quint model](smoke_artifact_snapshot.qnt) ·
 [Replays](../../tests/test_smoke_artifact_oracle.py).
 
@@ -983,7 +983,7 @@ generated byte fixtures replay the Python scanner and compare the actual
 SHA-256. Quint tracks the full byte input to the hash. Its negative cases
 read the entire manifest at once, drop a partial row at a chunk boundary,
 stop hashing after finding a row, or accept a row despite a changed suffix.
-[Lean model](../HoiminOracle/HoiminOracle/SmokeManifestModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/SmokeManifestModel.lean) ·
 [Quint model](smoke_manifest_scan.qnt) ·
 [Replays](../../tests/test_smoke_artifact_oracle.py).
 
@@ -1001,7 +1001,7 @@ nonempty input bytes only after a successful copy. Fourteen generated cases
 exercise ZIP and tar.gz with the real extractor. Quint checks visibility before
 EOF, read and write errors, a destination collision, and a failed rename. The
 negative cases read the entire member at once or publish a partial executable.
-[Lean model](../HoiminOracle/HoiminOracle/SmokeArtifactModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/SmokeArtifactModel.lean) ·
 [Quint model](smoke_archive_extract.qnt) ·
 [Replays](../../tests/test_smoke_artifact_oracle.py).
 
@@ -1089,7 +1089,7 @@ tagged objects, ignoring execution evidence, ignoring the reported
 status or summary counts, ignoring event order or identity, and ignoring
 baseline or resource evidence. The 291 Lean-generated cases cover
 capture limits, report readback, and diagnostic previews.
-[Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/SmokeReportWireModel.lean) ·
 [Lean report sequence model](../HoiminOracle/HoiminOracle/ReportSequenceModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
@@ -1241,7 +1241,7 @@ shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable or
 mismatching confirmation reads. Four more generated cases compare writing
-to the originally selected ID with looking up the tag again. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
+to the originally selected ID with looking up the tag again. [Lean model](../HoiminOracle/ReleaseOracle/GitHubReleasePublicationModel.lean) ·
 [Workflow replay](../../tests/test_release.py).
 
 ```sh
@@ -1269,7 +1269,7 @@ release object, and Boolean `false` for both draft and prerelease. The wheel
 names must use the stable workflow's exact interpreter, ABI, and platform tags.
 [Release naming policy](../../tools/release_policy.py), [PyPI admission](../../tools/pypi_release.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseAdmissionModel.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseAdmissionModel.lean)
 proves the inventory and per-platform count requirements. For valid stable
 metadata and unchanged wheel names, a build that passes the publication
 check also passes PyPI admission.
@@ -1305,7 +1305,7 @@ their edge targets must refer to the root or a direct component. The graph
 check precedes the version checks for workspace members and the vendored Ruff
 identity check. [SBOM validator](../../tools/sbom.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/SbomGraphModel.lean) follows the
+The [Lean model](../HoiminOracle/ReleaseOracle/SbomGraphModel.lean) follows the
 validator's LIFO traversal. A vertex is expanded on its first pop. The proof
 bounds the total number of pops by one plus the number of edge occurrences
 and proves that the visited set equals reachability from the root. A reachable
@@ -1350,7 +1350,7 @@ failure, prefix installation, and retry with one or two requests. It covers
 exit while claiming, writing, installing, and clearing the staging directory.
 One negative control lets a competing writer bypass the lock and alter a pathname
 owned by the first request. A second negative control skips removing the
-staging directory on success. The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
+staging directory on success. The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseVersionWriteModel.lean)
 proves that semantic edits preserve examples and are idempotent, that
 retrying any prefix recovers the complete update when each file edit is
 idempotent, and that a competing request cannot change a locked prefix. The
@@ -1419,7 +1419,7 @@ the previous archive intact. The model treats digests as observations of
 the bytes read, with a baseline obtained one input at a time.
 
 `ReleasePackage` models the checks before opening the archive, the five
-members written in order, and the close outcome. The [Lean model](../HoiminOracle/HoiminOracle/ReleasePackageModel.lean)
+members written in order, and the close outcome. The [Lean model](../HoiminOracle/ReleaseOracle/ReleasePackageModel.lean)
 proves that a successful call produces the complete ordered inventory, that
 members retained after a source error form a prefix of the inventory, and
 that an error before opening preserves any earlier output. A retry that opens
@@ -1535,7 +1535,7 @@ also covers an archive failure before wheel staging, which preserves the
 previous archive and all wheel destinations. The caller assembles
 the archive again and scans the current wheel inputs from the start. Files
 whose names are absent from that scan retain their previous bytes.
-[Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
+[Lean model](../HoiminOracle/ReleaseOracle/ReleaseWheelStageModel.lean).
 
 Quint tracks copy order, interruption before the first byte and after the
 last byte, and reuse or rejection on retry. The negative controls copy
@@ -1562,7 +1562,7 @@ retries with an empty selection. The platform SBOM command finds no wheel
 and refuses to write its report. Other fixtures pass staged outputs and
 companion reports to checksum assembly. They cover duplicate and stale
 wheel names, an occupied wheel directory, and successful repair.
-[Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
+[Lean composition](../HoiminOracle/ReleaseOracle/ReleaseStagedAssemblyModel.lean).
 
 The wheel loop reuses one marked stage under the artifact-directory lock.
 After a successful archive build, a retry reclaims the owned draft before
@@ -1592,7 +1592,7 @@ uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py \
 
 `SbomCapture` models output admission, removal of legacy workspace sidecars,
 command outcomes, validation of the isolated lock, and publication by
-replacement. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
+replacement. The [Lean model](../HoiminOracle/ReleaseOracle/SbomCaptureModel.lean)
 proves that aliases of managed files are refused before cleanup and that a
 successful capture keeps the original lock and removes the legacy sidecars.
 A command or parse error is reported even if the generator changed the copy
@@ -1658,7 +1658,7 @@ Lean proves that for private paths, every operation preserves the other
 caller's candidate and every successful caller moves the document it validated.
 The finite model covers two callers after capture verification. Each operation
 is a scheduler step, and each private path remains under its caller's control.
-[Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean).
+[Lean model](../HoiminOracle/ReleaseOracle/SbomFinalizeModel.lean).
 
 The Python replay runs 15 private-path schedules through the actual finalizer.
 It observes the document validated and moved, each caller's result, and the
@@ -1709,7 +1709,7 @@ for an arbitrary list of pairs, with digest equality represented as byte
 identity, and proves that accepted assembly reads only regular inputs. A
 blocking open violates the Quint invariant when an input is a named pipe.
 Each read observes one opened file. A later writer may change a path
-after its final hash. [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean).
+after its final hash. [Lean model](../HoiminOracle/ReleaseOracle/SbomAssemblyModel.lean).
 
 The 34 generated cases exercise the real verifier and manifest writer.
 They schedule file changes after validation or after a positive size probe
@@ -1739,7 +1739,7 @@ It accepts reordered rows and alternate line breaks. Syntactically valid rows
 for other assets participate in the duplicate check, and their digest values
 are outside the wheel comparison. [Release verifier](../../tools/release.py), [PyPI preparation](../../tools/pypi_release.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseChecksumModel.lean) proves
+The [Lean model](../HoiminOracle/ReleaseOracle/ReleaseChecksumModel.lean) proves
 that a canonical manifest from well-formed entries with unique names passes
 both checks when the downloaded wheel digests match. It checks the text grammar
 and models Python's line boundaries, including CRLF and Unicode separators.
@@ -1804,7 +1804,7 @@ sequence of failed write attempts preserves the public file and that a
 successful write publishes the canonical bytes. The model assumes stable
 input assets during each sequence and successful candidate cleanup. It covers
 file visibility at the command boundary. Crash durability is outside the model.
-[Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
+[Lean model](../HoiminOracle/ReleaseOracle/ReleaseManifestWriteModel.lean).
 
 The 22 Lean-generated Python cases run the actual `checksums` command
 function. They inject faults at the file I/O boundaries, exercise replacement
@@ -1834,7 +1834,7 @@ directory. When a waiting SBOM writer acquires the lock on a removed directory,
 it compares the acquired inode with the current pathname and reopens the
 stage. Windows uses a named mutex keyed on the destination directory identity
 and, for SBOM generation, the stage name. The models assume a local filesystem
-and cooperating writers. [Lean proofs](../HoiminOracle/HoiminOracle/ReleaseDirectoryLeaseModel.lean).
+and cooperating writers. [Lean proofs](../HoiminOracle/ReleaseOracle/ReleaseDirectoryLeaseModel.lean).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \
@@ -1875,7 +1875,7 @@ local or remote-tracking branch has the same name. GitHub Release lookup and
 provenance verification follow the ancestry check.
 [Git revision syntax](https://git-scm.com/docs/gitrevisions).
 
-[Lean](../HoiminOracle/HoiminOracle/ReleaseDispatchModel.lean) connects the
+[Lean](../HoiminOracle/ReleaseOracle/ReleaseDispatchModel.lean) connects the
 automatic dispatch gate to the release publication model, proves that a lost
 reply and accepted retry can create two runs, and proves that automatic
 preparation admits only the dispatched commit reachable from the captured
@@ -1899,7 +1899,7 @@ uv run --frozen --no-sync pytest tests/test_release_dispatch_oracle.py
 `PyPIPropagation` models the clock samples and retry policy in
 `verify_with_propagation`. The Quint instance uses a six-tick deadline and
 four attempts to reach the deadline, the capped backoff, and the attempt
-limit independently. The [Lean model](../HoiminOracle/HoiminOracle/PyPIPropagationModel.lean)
+limit independently. The [Lean model](../HoiminOracle/ReleaseOracle/PyPIPropagationModel.lean)
 uses configurable limits and records the production configuration of 600
 seconds, 61 attempts, and backoff from 10 seconds up to 60 seconds.
 
@@ -1926,7 +1926,7 @@ sleep that overshoots the deadline. The signature services are substituted.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_propagation_test.qnt \
   --main=PyPIPropagationTest --backend=typescript --seed=1172
-(cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPropagationModel:o)
+(cd formal/HoiminOracle && lake build +ReleaseOracle.PyPIPropagationModel:o)
 (cd formal/HoiminOracle && lake exe generate_pypi_propagation -- --check corpus/pypi-propagation.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_propagation -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_propagation_oracle.py
@@ -1949,7 +1949,7 @@ download and attestation to pass against the original metadata. Quint
 checks the digest invariant for a representative wheel and detects a
 variant that accepts a replacement by taking the digest snapshot after a
 version-level 404.
-[Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/PyPIIndexVerificationModel.lean) ·
 [Quint model](pypi_index_verification.qnt).
 
 The index verifier creates each download and build signature bundle
@@ -2010,7 +2010,7 @@ both attestations. A failed artifact download, cancelled job, or failed
 inspection blocks the relevant dependent job.
 [GitHub Actions step outcomes](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context).
 
-The [Lean model](../HoiminOracle/HoiminOracle/PyPIPublicationModel.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/PyPIPublicationModel.lean)
 proves how the running and pending slots change and how a batch preserves
 previously accepted files. It distinguishes a failed publisher job from an
 upload action that returns an error. A dispatch can enter production only
@@ -2039,7 +2039,7 @@ the stored release available for verification.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt \
   --main=PyPIPublicationTest --backend=typescript --seed=1172
-(cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPublicationModel:o)
+(cd formal/HoiminOracle && lake build +ReleaseOracle.PyPIPublicationModel:o)
 (cd formal/HoiminOracle && lake exe generate_pypi_publication -- --check corpus/pypi-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_publication -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py tests/test_pypi_publication_oracle.py
@@ -2087,7 +2087,7 @@ Eighteen fixtures compare request order, multipart wheel bytes and parsed attest
 command outcome, and the retained inventory against Twine with its HTTP
 requests intercepted locally. The normal Python suite exercises the real
 inspection of each generated inventory. The Twine command replay runs when the
-pinned dependency is available. [Lean model](../HoiminOracle/HoiminOracle/PyPIUploadTransportModel.lean) · [Twine batch loop](https://github.com/pypa/twine/blob/7.0.0/twine/commands/upload.py#L168).
+pinned dependency is available. [Lean model](../HoiminOracle/ReleaseOracle/PyPIUploadTransportModel.lean) · [Twine batch loop](https://github.com/pypa/twine/blob/7.0.0/twine/commands/upload.py#L168).
 
 Six additional cases exercise a proposed recovery procedure for a partial
 publication. With the complete local release available, it verifies every
@@ -2136,7 +2136,7 @@ The batch reaches staging only after every wheel passes. The Quint transitions
 track validation steps and retain a failure reason for the first rejected
 wheel. [PyPI preparation](../../tools/pypi_release.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/WheelValidationModel.lean) proves
+The [Lean model](../HoiminOracle/ReleaseOracle/WheelValidationModel.lean) proves
 that accepted archives have unique member paths and exactly the expected
 `.dist-info/METADATA` path. It proves that the shared smoke requirements follow
 from the preparation metadata checks. Both checks require exactly one
@@ -2194,7 +2194,7 @@ matches the approved input. Its earlier directory-claim model also covers
 cleanup after reported transfer errors. Quint's negative controls retain a
 partial output and accept a changed copy. The fixtures use real wheel ZIPs,
 checksums, metadata checks and destination files.
-[PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+[PyPI preparation model](../HoiminOracle/ReleaseOracle/PyPIWheelPreparationModel.lean).
 
 The [file access model](pypi_wheel_file_access.qnt) covers FIFO reads,
 exclusive creation, and retries when a foreign draft remains. Before
@@ -2321,7 +2321,7 @@ Lean-generated cases replay the actual workflow commands, using a local
 stand-in for cryptographic verification and the pinned action's subject
 selection rules. They compare the aggregate and individual subject sets
 against the hashes of all original fixture files.
-[Lean model](../HoiminOracle/HoiminOracle/ReleaseAttestationModel.lean) ·
+[Lean model](../HoiminOracle/ReleaseOracle/ReleaseAttestationModel.lean) ·
 [Replays](../../tests/test_release_attestation_oracle.py) ·
 [Pinned subject selection](https://github.com/actions/attest/blob/1e69f48acb82d1966a394da916b4c1698aa569d6/src/subject.ts).
 
@@ -2335,7 +2335,7 @@ uv run --frozen --no-sync pytest tests/test_release_attestation_oracle.py
 
 ### Original build attestation selection
 
-[The Lean chooser](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean)
+[The Lean chooser](../HoiminOracle/ReleaseOracle/BuildAttestationChoiceModel.lean)
 models the selection of one original build attestation for a wheel. Every
 record must decode, and only attestations with the exact single wheel subject
 can qualify. Every candidate with that subject must pass authentication.
@@ -2348,7 +2348,7 @@ invalid matching candidate that follows a valid one. They exercise the real
 bundle conversion with signature services substituted locally.
 
 ```sh
-(cd formal/HoiminOracle && lake build +HoiminOracle.BuildAttestationChoiceModel:o)
+(cd formal/HoiminOracle && lake build +ReleaseOracle.BuildAttestationChoiceModel:o)
 ```
 
 ### Staging verified wheels for PyPI
@@ -2395,7 +2395,7 @@ The Lean corpus drives these cases through the Python entry points with named
 pipes and hard links. Quint's negative tests cover waiting on a FIFO, truncating
 a linked file, publishing a linked draft, and discarding a foreign entry.
 
-The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
+The [Lean model](../HoiminOracle/ReleaseOracle/BuildAttestationStagingModel.lean)
 proves that a reported copy failure with successful removal leaves the output
 absent. The private-copy model also leaves the output absent when discarding
 an incomplete candidate is refused. The generated corpus keeps both
@@ -2458,7 +2458,7 @@ local files, removes a file at the specified boundary, and captures the real
 ZIP bytes in place of blob storage. It compares the digest sent to simulated
 finalization with the archive's digest. A finalized ZIP with two wheels fails
 the local inventory check before authorizing an upload to an absent release.
-[Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+[Lean model](../HoiminOracle/ReleaseOracle/PyPIArtifactHandoffModel.lean).
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_producer -- --check corpus/pypi-artifact-producer.jsonl)
@@ -2525,7 +2525,7 @@ wheel subjects and digests. A separate unit check exercises a directory
 and a symbolic link at a required attestation pathname. The optional
 upstream ZIP replay runs the pinned action and SDK against local archives
 before passing the extracted files to the same inspector.
-[Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean) · [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
+[Lean model](../HoiminOracle/ReleaseOracle/PyPIArtifactHandoffModel.lean) · [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
 
 Quint explores archive delivery, index lookup, and inspection. Its negative
 controls accept a missing wheel or trust proof filenames alone. Lean proves
@@ -4082,7 +4082,7 @@ does not bound waiting time or the number of stops.
 The Lean audit checks all 21 committed histories across the three models
 (240 transitions), including scripted rejections. Eleven altered histories
 test the checker against incorrect ordering, identity, admission and
-reporting. The [generator](../HoiminOracle/CandidateDispatchAuditMain.lean)
+reporting. The [generator](../HoiminOracle/HoiminOracle/Cli/CandidateDispatchAuditMain.lean)
 also enumerates 14 plans with 232 states and 788 enabled edges. The
 [Rust adapter](../../crates/hoimin-core/tests/machine/lean_dispatch.rs)
 visits every state and edge with strings `m1`, `m10` and `m2`. It follows
@@ -4311,7 +4311,7 @@ spool can still fail validation after the final warning ID passes its
 completion check. Rust returns an error without a successor state. Each
 rejected edge is tested on a separate copy of the source state.
 
-The [generator](../HoiminOracle/AnalysisDiagnosticsAuditMain.lean) crosses
+The [generator](../HoiminOracle/HoiminOracle/Cli/AnalysisDiagnosticsAuditMain.lean) crosses
 selection, remaining targets, spool contents, truncation and five warning
 lists of length zero to four. Its 180 inputs share 27 distinct graphs
 with 5,260 enabled transitions counted across the inputs. For example,
@@ -6011,7 +6011,7 @@ The [Lean trace checker](../HoiminOracle/HoiminOracle/WorkerSettlementITF.lean)
 recomputes all states in 22 committed Quint histories (286 transitions).
 Eight corrupted controls exercise counting, timeouts, queue order, synthetic
 starts, diagnostic timing and cancellation precedence. The
-[graph generator](../HoiminOracle/WorkerSettlementAuditMain.lean) explores
+[graph generator](../HoiminOracle/HoiminOracle/Cli/WorkerSettlementAuditMain.lean) explores
 both session settings with two workers, ordinary dispatch, three process
 outcomes and EOF on the next read. Its command table also includes completion
 probes and disk measurements during cleanup. The Rust test compares 8,245

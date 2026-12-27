@@ -423,75 +423,75 @@ jobs:
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
             HoiminOracle.ReportPayloadShapeModel
-            ReportPayloadShapeAuditMain
-            HoiminOracle.ReleaseTagPushModel
-            HoiminOracle.ReleaseAncestryModel
-            HoiminOracle.PyPIPropagationModel
-            HoiminOracle.BuildAttestationStagingModel
-            HoiminOracle.PyPIIndexVerificationModel
-            HoiminOracle.PyPIPublicationModel
-            HoiminOracle.PyPIUploadTransportModel
-            HoiminOracle.PyPIArtifactHandoffModel
-            HoiminOracle.BuildAttestationChoiceModel
-            HoiminOracle.GitHubReleasePublicationModel
-            HoiminOracle.ReleaseMaintenanceModel
-            HoiminOracle.ReleaseArtifactHandoffModel
-            HoiminOracle.ReleaseLegacyChecksum
-            HoiminOracle.ReleaseRecoveryTrace
-            HoiminOracle.ReleaseRecoveryRetry
-            HoiminOracle.ReleaseRecoveryProgress
-            HoiminOracle.ReleaseRecoveryITF
-            HoiminOracle.ReleaseDispatchModel
-            HoiminOracle.ReleaseChecksumModel
-            HoiminOracle.WheelValidationModel
-            HoiminOracle.ReleaseAdmissionModel
-            HoiminOracle.ReleaseAttestationModel
-            ReleaseAttestationAuditMain
-            HoiminOracle.SmokeReportWireModel
-            HoiminOracle.SmokeArtifactModel
-            HoiminOracle.SmokeManifestModel
-            SmokeArtifactAuditMain
-            HoiminOracle.SbomGraphModel
-            HoiminOracle.SbomCaptureModel
-            HoiminOracle.ReleaseDirectoryLeaseModel
-            HoiminOracle.SbomFinalizeModel
-            HoiminOracle.SbomAssemblyModel
-            HoiminOracle.ReleaseManifestWriteModel
-            HoiminOracle.ReleasePackageModel
-            HoiminOracle.ReleaseWheelStageModel
-            HoiminOracle.PyPIWheelPreparationModel
-            HoiminOracle.ReleaseStagedAssemblyModel
-            HoiminOracle.ReleaseVersionWriteModel
-            ReleaseTagPushAuditMain
-            ReleaseTagTimeoutAuditMain
-            ReleaseTagSnapshotAuditMain
-            ReleaseAncestryAuditMain
-            BuildAttestationStagingAuditMain
-            PyPIIndexVerificationAuditMain
-            PyPIPropagationAuditMain
-            PyPIPublicationAuditMain
-            PyPIUploadTransportAuditMain
-            PyPIArtifactHandoffAuditMain
-            PyPIArtifactProducerAuditMain
-            GitHubReleasePublicationAuditMain
-            ReleaseMaintenanceAuditMain
-            ReleaseArtifactHandoffAuditMain
-            ReleaseDispatchAuditMain
-            ReleaseChecksumAuditMain
-            WheelValidationAuditMain
-            ReleaseAdmissionAuditMain
-            SbomGraphAuditMain
-            SbomCaptureAuditMain
-            SbomFinalizeAuditMain
-            SbomAssemblyAuditMain
-            ReleaseManifestWriteAuditMain
-            ReleasePackageAuditMain
-            ReleaseWheelStageAuditMain
-            PyPIWheelPreparationAuditMain
-            ReleaseVersionWriteAuditMain
-            ReportArchiveFrameAuditMain
-            ReportArchiveByteAuditMain
-            ReportArchiveStoredAuditMain
+            HoiminOracle.Cli.ReportPayloadShapeAuditMain
+            ReleaseOracle.ReleaseTagPushModel
+            ReleaseOracle.ReleaseAncestryModel
+            ReleaseOracle.PyPIPropagationModel
+            ReleaseOracle.BuildAttestationStagingModel
+            ReleaseOracle.PyPIIndexVerificationModel
+            ReleaseOracle.PyPIPublicationModel
+            ReleaseOracle.PyPIUploadTransportModel
+            ReleaseOracle.PyPIArtifactHandoffModel
+            ReleaseOracle.BuildAttestationChoiceModel
+            ReleaseOracle.GitHubReleasePublicationModel
+            ReleaseOracle.ReleaseMaintenanceModel
+            ReleaseOracle.ReleaseArtifactHandoffModel
+            ReleaseOracle.ReleaseLegacyChecksum
+            ReleaseOracle.ReleaseRecoveryTrace
+            ReleaseOracle.ReleaseRecoveryRetry
+            ReleaseOracle.ReleaseRecoveryProgress
+            ReleaseOracle.ReleaseRecoveryITF
+            ReleaseOracle.ReleaseDispatchModel
+            ReleaseOracle.ReleaseChecksumModel
+            ReleaseOracle.WheelValidationModel
+            ReleaseOracle.ReleaseAdmissionModel
+            ReleaseOracle.ReleaseAttestationModel
+            ReleaseOracle.Cli.ReleaseAttestationAuditMain
+            ReleaseOracle.SmokeReportWireModel
+            ReleaseOracle.SmokeArtifactModel
+            ReleaseOracle.SmokeManifestModel
+            ReleaseOracle.Cli.SmokeArtifactAuditMain
+            ReleaseOracle.SbomGraphModel
+            ReleaseOracle.SbomCaptureModel
+            ReleaseOracle.ReleaseDirectoryLeaseModel
+            ReleaseOracle.SbomFinalizeModel
+            ReleaseOracle.SbomAssemblyModel
+            ReleaseOracle.ReleaseManifestWriteModel
+            ReleaseOracle.ReleasePackageModel
+            ReleaseOracle.ReleaseWheelStageModel
+            ReleaseOracle.PyPIWheelPreparationModel
+            ReleaseOracle.ReleaseStagedAssemblyModel
+            ReleaseOracle.ReleaseVersionWriteModel
+            ReleaseOracle.Cli.ReleaseTagPushAuditMain
+            ReleaseOracle.Cli.ReleaseTagTimeoutAuditMain
+            ReleaseOracle.Cli.ReleaseTagSnapshotAuditMain
+            ReleaseOracle.Cli.ReleaseAncestryAuditMain
+            ReleaseOracle.Cli.BuildAttestationStagingAuditMain
+            ReleaseOracle.Cli.PyPIIndexVerificationAuditMain
+            ReleaseOracle.Cli.PyPIPropagationAuditMain
+            ReleaseOracle.Cli.PyPIPublicationAuditMain
+            ReleaseOracle.Cli.PyPIUploadTransportAuditMain
+            ReleaseOracle.Cli.PyPIArtifactHandoffAuditMain
+            ReleaseOracle.Cli.PyPIArtifactProducerAuditMain
+            ReleaseOracle.Cli.GitHubReleasePublicationAuditMain
+            ReleaseOracle.Cli.ReleaseMaintenanceAuditMain
+            ReleaseOracle.Cli.ReleaseArtifactHandoffAuditMain
+            ReleaseOracle.Cli.ReleaseDispatchAuditMain
+            ReleaseOracle.Cli.ReleaseChecksumAuditMain
+            ReleaseOracle.Cli.WheelValidationAuditMain
+            ReleaseOracle.Cli.ReleaseAdmissionAuditMain
+            ReleaseOracle.Cli.SbomGraphAuditMain
+            ReleaseOracle.Cli.SbomCaptureAuditMain
+            ReleaseOracle.Cli.SbomFinalizeAuditMain
+            ReleaseOracle.Cli.SbomAssemblyAuditMain
+            ReleaseOracle.Cli.ReleaseManifestWriteAuditMain
+            ReleaseOracle.Cli.ReleasePackageAuditMain
+            ReleaseOracle.Cli.ReleaseWheelStageAuditMain
+            ReleaseOracle.Cli.PyPIWheelPreparationAuditMain
+            ReleaseOracle.Cli.ReleaseVersionWriteAuditMain
+            HoiminOracle.Cli.ReportArchiveFrameAuditMain
+            HoiminOracle.Cli.ReportArchiveByteAuditMain
+            HoiminOracle.Cli.ReportArchiveStoredAuditMain
             HoiminOracle.ReduceConfirmationReserveModel
             HoiminOracle.ReduceShutdownCleanupModel
             HoiminOracle.ReduceRootCleanupIoModel
@@ -499,7 +499,7 @@ jobs:
             HoiminOracle.ReduceSpecModel
             HoiminOracle.ReduceSpecProofs
             HoiminOracle.ReduceSpecCases
-            ReduceSpecAuditMain
+            HoiminOracle.Cli.ReduceSpecAuditMain
             HoiminOracle.SurvivorReviewModel
             HoiminOracle.SurvivorReviewProofs
             HoiminOracle.SurvivorReviewCases
@@ -519,7 +519,7 @@ jobs:
             HoiminOracle.ReviewStoreAdmissionCases
             HoiminOracle.ReviewStoreSnapshotModel
             HoiminOracle.ReviewStoreSnapshotCases
-            SurvivorReviewAuditMain
+            HoiminOracle.Cli.SurvivorReviewAuditMain
             HoiminOracle.SamplingModel
             HoiminOracle.BindingFlowModel
             HoiminOracle.BoundedCandidateDiscoveryModel
@@ -556,7 +556,7 @@ jobs:
             HoiminOracle.ProcessOutputModel
             HoiminOracle.ProgressDecisionModel
             HoiminOracle.ReportSequenceModel
-            SmokeReportWireAuditMain
+            ReleaseOracle.Cli.SmokeReportWireAuditMain
             HoiminOracle.ResourceCleanupModel
             HoiminOracle.ResultLifecycleModel
             HoiminOracle.SchemaMigrationModel
@@ -723,30 +723,30 @@ jobs:
             HoiminOracle.TimeoutLimitCases
             HoiminOracle.TopBudgetProjectionCases
             HoiminOracle.WorkspaceCases
-            Main
-            SamplingAuditMain
-            BindingFlowAuditMain
+            HoiminOracle.Cli.Main
+            HoiminOracle.Cli.SamplingAuditMain
+            HoiminOracle.Cli.BindingFlowAuditMain
             HoiminOracle.ComprehensionBindingModel
-            ComprehensionBindingAuditMain
-            BoundedCandidateDiscoveryAuditMain
-            BudgetMain
-            ResumeBudgetAuditMain
+            HoiminOracle.Cli.ComprehensionBindingAuditMain
+            HoiminOracle.Cli.BoundedCandidateDiscoveryAuditMain
+            HoiminOracle.Cli.BudgetMain
+            HoiminOracle.Cli.ResumeBudgetAuditMain
             HoiminOracle.ResumeDiagnosticModel
-            ResumeDiagnosticAuditMain
+            HoiminOracle.Cli.ResumeDiagnosticAuditMain
             HoiminOracle.RunFingerprintModel
             HoiminOracle.RunFingerprintCases
-            RunFingerprintAuditMain
+            HoiminOracle.Cli.RunFingerprintAuditMain
             HoiminOracle.ExceptionHierarchyModel
             HoiminOracle.ExceptionHierarchyProofs
             HoiminOracle.ExceptionAcquisitionModel
             HoiminOracle.ExceptionAcquisitionCases
-            ExceptionHierarchyAuditMain
-            CandidateRankingAuditMain
-            PagingAuditMain
-            LineDiverseAuditMain
-            MethodCallRemoveAuditMain
-            FunctionReturnConstantAuditMain
-            SourceOrderAuditMain
+            HoiminOracle.Cli.ExceptionHierarchyAuditMain
+            HoiminOracle.Cli.CandidateRankingAuditMain
+            HoiminOracle.Cli.PagingAuditMain
+            HoiminOracle.Cli.LineDiverseAuditMain
+            HoiminOracle.Cli.MethodCallRemoveAuditMain
+            HoiminOracle.Cli.FunctionReturnConstantAuditMain
+            HoiminOracle.Cli.SourceOrderAuditMain
             HoiminOracle.SourceCoordinatesModel
             HoiminOracle.SourceCoordinatesCases
             HoiminOracle.SourceDeclarationModel
@@ -773,8 +773,8 @@ jobs:
             HoiminOracle.SourceLocationCases
             HoiminOracle.AnalyzerSourceAdmissionModel
             HoiminOracle.AnalyzerSourceAdmissionCases
-            CandidateSpanAuditMain
-            ChangedTargetAuditMain
+            HoiminOracle.Cli.CandidateSpanAuditMain
+            HoiminOracle.Cli.ChangedTargetAuditMain
             HoiminOracle.ChangedConfigModel
             HoiminOracle.ChangedConfigCases
             HoiminOracle.SelectorSyntaxModel
@@ -796,7 +796,7 @@ jobs:
             HoiminOracle.GitQuoteCases
             HoiminOracle.GitNumstatModel
             HoiminOracle.GitNumstatCases
-            ChangedContextAuditMain
+            HoiminOracle.Cli.ChangedContextAuditMain
             HoiminOracle.GitPhysicalRowsModel
             HoiminOracle.GitPhysicalRowsCases
             HoiminOracle.GitWorktreeModel
@@ -811,11 +811,11 @@ jobs:
             HoiminOracle.GitLifecycleCases
             HoiminOracle.GitAdmissionModel
             HoiminOracle.GitAdmissionCases
-            ChangedLinesAuditMain
-            GlobSelectionAuditMain
-            CleanupCapabilityAuditMain
-            EmptyDirectoryAuditMain
-            DiskGuardAuditMain
+            HoiminOracle.Cli.ChangedLinesAuditMain
+            HoiminOracle.Cli.GlobSelectionAuditMain
+            HoiminOracle.Cli.CleanupCapabilityAuditMain
+            HoiminOracle.Cli.EmptyDirectoryAuditMain
+            HoiminOracle.Cli.DiskGuardAuditMain
             HoiminOracle.AnnotationScopeCases
             HoiminOracle.CompoundPatternGuardCases
             HoiminOracle.ExceptStarFlowProofs
@@ -823,10 +823,10 @@ jobs:
             HoiminOracle.MultipleHandlerJoinProofs
             HoiminOracle.NestedMatchExitProofs
             HoiminOracle.NestedTryFlowCases
-            MutationScoreExitPolicyAuditMain
-            OutputRetentionAuditMain
+            HoiminOracle.Cli.MutationScoreExitPolicyAuditMain
+            HoiminOracle.Cli.OutputRetentionAuditMain
             HoiminOracle.FinalDiskSampleModel
-            ProgressDecisionAuditMain
+            HoiminOracle.Cli.ProgressDecisionAuditMain
             HoiminOracle.ProgressInputModel
             HoiminOracle.ProgressInputProofs
             HoiminOracle.ProgressInputCases
@@ -834,12 +834,12 @@ jobs:
             HoiminOracle.ProgressDuplicateCases
             HoiminOracle.BufferedComparisonModel
             HoiminOracle.BufferedComparisonCases
-            ProgressInputAuditMain
-            ReportSequenceAuditMain
-            ResultLifecycleAuditMain
-            SchemaMigrationAuditMain
-            SessionAuditMain
-            ShutdownAuditMain
+            HoiminOracle.Cli.ProgressInputAuditMain
+            HoiminOracle.Cli.ReportSequenceAuditMain
+            HoiminOracle.Cli.ResultLifecycleAuditMain
+            HoiminOracle.Cli.SchemaMigrationAuditMain
+            HoiminOracle.Cli.SessionAuditMain
+            HoiminOracle.Cli.ShutdownAuditMain
             HoiminOracle.ResourceSizeModel
             HoiminOracle.ResourceSizeCases
             HoiminOracle.ReduceArtifactCopyModel
@@ -975,51 +975,51 @@ jobs:
             HoiminOracle.EffectQueueReplay
             HoiminOracle.EffectQueueCases
             HoiminOracle.BaselineSerial
-            ProcessOutputAuditMain
+            HoiminOracle.Cli.ProcessOutputAuditMain
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
             HoiminOracle.BoundedFileReadCases
-            TimeoutLimitAuditMain
-            AnalysisDiagnosticsAuditMain
-            CandidateDispatchAuditMain
-            WorkerSettlementAuditMain
-            CompletionAuditMain
-            TopBudgetProjectionAuditMain
-            WorkspaceAuditMain
-            AnnotationScopeAuditMain
-            PreparedNamespaceAuditMain
-            PreparedAnnotationImportAuditMain
-            PrivateAnnotationImportAuditMain
-            CompoundPatternGuardAuditMain
-            ExceptionMatchBindingAuditMain
+            HoiminOracle.Cli.TimeoutLimitAuditMain
+            HoiminOracle.Cli.AnalysisDiagnosticsAuditMain
+            HoiminOracle.Cli.CandidateDispatchAuditMain
+            HoiminOracle.Cli.WorkerSettlementAuditMain
+            HoiminOracle.Cli.CompletionAuditMain
+            HoiminOracle.Cli.TopBudgetProjectionAuditMain
+            HoiminOracle.Cli.WorkspaceAuditMain
+            HoiminOracle.Cli.AnnotationScopeAuditMain
+            HoiminOracle.Cli.PreparedNamespaceAuditMain
+            HoiminOracle.Cli.PreparedAnnotationImportAuditMain
+            HoiminOracle.Cli.PrivateAnnotationImportAuditMain
+            HoiminOracle.Cli.CompoundPatternGuardAuditMain
+            HoiminOracle.Cli.ExceptionMatchBindingAuditMain
             HoiminOracle.ExceptStarFlowCases
             HoiminOracle.MultipleHandlerJoinCases
             HoiminOracle.NestedMatchExitCases
-            NestedTryFlowAuditMain
+            HoiminOracle.Cli.NestedTryFlowAuditMain
             HoiminOracle.ImplicitFinallyModel
-            ImplicitFinallyAuditMain
-            ExceptStarFlowAuditMain
+            HoiminOracle.Cli.ImplicitFinallyAuditMain
+            HoiminOracle.Cli.ExceptStarFlowAuditMain
             HoiminOracle.PerformanceCostModel
             HoiminOracle.PerformanceCostProofs
             HoiminOracle.PerformanceCostCases
-            PerformanceCostAuditMain
+            HoiminOracle.Cli.PerformanceCostAuditMain
             HoiminOracle.CollectionAnnotationModel
-            CollectionAnnotationAuditMain
+            HoiminOracle.Cli.CollectionAnnotationAuditMain
             HoiminOracle.ValidPythonModel
-            ValidPythonAuditMain
+            HoiminOracle.Cli.ValidPythonAuditMain
             HoiminOracle.WithSuppressionModel
-            WithSuppressionAuditMain
+            HoiminOracle.Cli.WithSuppressionAuditMain
             HoiminOracle.DeferredAnnotationModel
-            DeferredAnnotationAuditMain
+            HoiminOracle.Cli.DeferredAnnotationAuditMain
             HoiminOracle.EvaluationOrderModel
-            EvaluationOrderAuditMain
+            HoiminOracle.Cli.EvaluationOrderAuditMain
             HoiminOracle.DeclarationOnlyModel
-            DeclarationOnlyAuditMain
+            HoiminOracle.Cli.DeclarationOnlyAuditMain
             HoiminOracle.ResumeCopyModel
-            ResumeCopyAuditMain
+            HoiminOracle.Cli.ResumeCopyAuditMain
             HoiminOracle.NullableGateModel
-            NullableGateAuditMain
+            HoiminOracle.Cli.NullableGateAuditMain
             HoiminOracle.EnvironmentFingerprintModel
             HoiminOracle.ImportRootCases
             HoiminOracle.OperatorSelectorModel
@@ -1027,124 +1027,124 @@ jobs:
             HoiminOracle.RelativePathModel
             HoiminOracle.PlanRecordsModel
             HoiminOracle.PlanRecordsCases
-            PlanRecordsAuditMain
+            HoiminOracle.Cli.PlanRecordsAuditMain
             HoiminOracle.PlanVerifyModel
             HoiminOracle.PlanVerifyCases
-            PlanVerifyAuditMain
+            HoiminOracle.Cli.PlanVerifyAuditMain
             HoiminOracle.ReducePlanSnapshotModel
             HoiminOracle.PlanDiscoveryBudgetModel
             HoiminOracle.PlanDiscoveryBudgetCases
-            PlanDiscoveryBudgetAuditMain
+            HoiminOracle.Cli.PlanDiscoveryBudgetAuditMain
             HoiminOracle.VerifySelectionFlowModel
             HoiminOracle.VerifySelectionFlowCases
-            VerifySelectionFlowAuditMain
+            HoiminOracle.Cli.VerifySelectionFlowAuditMain
             HoiminOracle.WorkspaceIntegrityModel
             HoiminOracle.WorkspaceIntegrityCases
-            WorkspaceIntegrityAuditMain
+            HoiminOracle.Cli.WorkspaceIntegrityAuditMain
             HoiminOracle.WorkspaceRestoreModel
             HoiminOracle.WorkspaceRestoreCases
-            WorkspaceRestoreAuditMain
+            HoiminOracle.Cli.WorkspaceRestoreAuditMain
             HoiminOracle.WorkerRecoveryModel
             HoiminOracle.WorkerRecoveryCases
-            WorkerRecoveryAuditMain
+            HoiminOracle.Cli.WorkerRecoveryAuditMain
             HoiminOracle.WorkspaceCapacityModel
             HoiminOracle.WorkspaceCapacityCases
-            WorkspaceCapacityAuditMain
+            HoiminOracle.Cli.WorkspaceCapacityAuditMain
             HoiminOracle.WorkerGrantPublicationModel
             HoiminOracle.WorkerGrantPublicationCases
-            WorkerGrantPublicationAuditMain
+            HoiminOracle.Cli.WorkerGrantPublicationAuditMain
             HoiminOracle.WorkspaceMutationModel
             HoiminOracle.WorkspaceMutationCases
-            WorkspaceMutationAuditMain
+            HoiminOracle.Cli.WorkspaceMutationAuditMain
             HoiminOracle.WorkspaceMutationWriteModel
             HoiminOracle.WorkspaceMutationWriteCases
-            WorkspaceMutationWriteAuditMain
+            HoiminOracle.Cli.WorkspaceMutationWriteAuditMain
             HoiminOracle.WorkerEnvironmentModel
             HoiminOracle.WorkerEnvironmentCases
-            WorkerEnvironmentAuditMain
+            HoiminOracle.Cli.WorkerEnvironmentAuditMain
             HoiminOracle.WorkspaceSelectionModel
             HoiminOracle.WorkspaceSelectionCases
-            WorkspaceSelectionAuditMain
+            HoiminOracle.Cli.WorkspaceSelectionAuditMain
             HoiminOracle.FingerprintPreflightModel
             HoiminOracle.FingerprintPreflightCases
-            FingerprintPreflightAuditMain
+            HoiminOracle.Cli.FingerprintPreflightAuditMain
             HoiminOracle.SessionArtifactsModel
             HoiminOracle.SessionArtifactsCases
-            SessionArtifactsAuditMain
+            HoiminOracle.Cli.SessionArtifactsAuditMain
             HoiminOracle.SessionAdmissionModel
             HoiminOracle.SessionAdmissionCases
-            SessionAdmissionAuditMain
+            HoiminOracle.Cli.SessionAdmissionAuditMain
             HoiminOracle.SessionWalAdmissionModel
             HoiminOracle.SessionWalAdmissionCases
-            SessionWalAdmissionAuditMain
+            HoiminOracle.Cli.SessionWalAdmissionAuditMain
             HoiminOracle.SessionWalRetryModel
             HoiminOracle.SessionWalRetryCases
-            SessionWalRetryAuditMain
+            HoiminOracle.Cli.SessionWalRetryAuditMain
             HoiminOracle.SessionUriModel
             HoiminOracle.SessionUriCases
-            SessionUriAuditMain
+            HoiminOracle.Cli.SessionUriAuditMain
             HoiminOracle.SessionHeaderModel
             HoiminOracle.SessionHeaderCases
-            SessionHeaderAuditMain
+            HoiminOracle.Cli.SessionHeaderAuditMain
             HoiminOracle.SessionCatalogModel
             HoiminOracle.SessionCatalogCases
-            SessionCatalogAuditMain
+            HoiminOracle.Cli.SessionCatalogAuditMain
             HoiminOracle.SessionConfigurationModel
             HoiminOracle.SessionConfigurationCases
-            SessionConfigurationAuditMain
+            HoiminOracle.Cli.SessionConfigurationAuditMain
             HoiminOracle.StoredResultModel
             HoiminOracle.StoredResultCases
-            StoredResultAuditMain
+            HoiminOracle.Cli.StoredResultAuditMain
             HoiminOracle.ResumeSelectionModel
             HoiminOracle.ResumeSelectionCases
-            ResumeSelectionAuditMain
+            HoiminOracle.Cli.ResumeSelectionAuditMain
             HoiminOracle.ResumeRecheckModel
             HoiminOracle.ResumeRecheckCases
-            ResumeRecheckAuditMain
+            HoiminOracle.Cli.ResumeRecheckAuditMain
             HoiminOracle.FinishTransactionModel
             HoiminOracle.FinishTransactionCases
-            FinishTransactionAuditMain
+            HoiminOracle.Cli.FinishTransactionAuditMain
             HoiminOracle.BeginTransactionModel
             HoiminOracle.BeginTransactionCases
-            BeginTransactionAuditMain
+            HoiminOracle.Cli.BeginTransactionAuditMain
             HoiminOracle.PersistTransactionModel
             HoiminOracle.PersistTransactionCases
-            PersistTransactionAuditMain
+            HoiminOracle.Cli.PersistTransactionAuditMain
             HoiminOracle.SessionDispatchModel
             HoiminOracle.SessionDispatchCases
-            SessionDispatchAuditMain
+            HoiminOracle.Cli.SessionDispatchAuditMain
             HoiminOracle.ProcessGroupModel
             HoiminOracle.ProcessGroupCases
-            ProcessGroupAuditMain
+            HoiminOracle.Cli.ProcessGroupAuditMain
             HoiminOracle.CgroupCleanupModel
             HoiminOracle.CgroupPopulationDeadlineModel
             HoiminOracle.CgroupCleanupCases
-            CgroupCleanupAuditMain
+            HoiminOracle.Cli.CgroupCleanupAuditMain
             HoiminOracle.CgroupMemberModel
             HoiminOracle.CgroupMemberSweepModel
             HoiminOracle.CgroupMemberTraversalModel
             HoiminOracle.CgroupSubtreeRemovalModel
-            CgroupSubtreeRemovalAuditMain
+            HoiminOracle.Cli.CgroupSubtreeRemovalAuditMain
             HoiminOracle.CgroupScanConfirmationModel
             HoiminOracle.CgroupMemberCases
-            CgroupMemberAuditMain
+            HoiminOracle.Cli.CgroupMemberAuditMain
             HoiminOracle.CgroupLifecycleModel
             HoiminOracle.CgroupLifecycleCases
-            CgroupLifecycleAuditMain
+            HoiminOracle.Cli.CgroupLifecycleAuditMain
             HoiminOracle.CgroupStartupModel
             HoiminOracle.CgroupStartupCases
-            CgroupStartupAuditMain
+            HoiminOracle.Cli.CgroupStartupAuditMain
             HoiminOracle.RelativePathCases
             HoiminOracle.TargetPathModel
             HoiminOracle.TargetPathCases
-            EnvironmentFingerprintAuditMain
+            HoiminOracle.Cli.EnvironmentFingerprintAuditMain
             HoiminOracle.WorkerMetricsModel
             HoiminOracle.WorkerMetricsProofs
             HoiminOracle.StageMetricsModel
             HoiminOracle.StageMetricsCases
             HoiminOracle.MetricsValidationModel
             HoiminOracle.MetricsValidationCases
-            WorkerMetricsAuditMain
+            HoiminOracle.Cli.WorkerMetricsAuditMain
             HoiminOracle.DatabaseIsolationModel
             HoiminOracle.DatabaseIsolationSession
             HoiminOracle.ManagedEnvironmentModel
@@ -1213,21 +1213,23 @@ jobs:
             HoiminOracle.EnvironmentOrphanITF
             HoiminOracle.EnvironmentBackendITF
             HoiminOracle.EnvironmentDisposalITF
-            DatabaseIsolationAuditMain
-            ManagedEnvironmentAuditMain
-            EnvironmentDisposalAuditMain
+            HoiminOracle.Cli.DatabaseIsolationAuditMain
+            HoiminOracle.Cli.ManagedEnvironmentAuditMain
+            HoiminOracle.Cli.EnvironmentDisposalAuditMain
             HoiminOracle
-            MultipleHandlerJoinAuditMain
-            NestedMatchExitAuditMain
+            ReleaseOracle
+            HoiminOracle.Cli.MultipleHandlerJoinAuditMain
+            HoiminOracle.Cli.NestedMatchExitAuditMain
           )
           for module in "${modules[@]}"; do
             run_guard "build-${module//./-}" lake build "+${module}:o"
           done
           run_guard build-library lake build HoiminOracle
+          run_guard build-release-library lake build ReleaseOracle
           run_guard resource-cleanup \
-            lake env lean -j1 -DElab.async=false --run ResourceCleanupAuditMain.lean 4
+            lake env lean -j1 -DElab.async=false --run HoiminOracle/Checks/ResourceCleanupAuditMain.lean 4
           run_guard default-operator-selection \
-            lake env lean -j1 -DElab.async=false DefaultOperatorSelection.lean
+            lake env lean -j1 -DElab.async=false HoiminOracle/Checks/DefaultOperatorSelection.lean
 
           generators=(
             'generate|corpus/state-machine.jsonl|check-only'
@@ -1623,7 +1625,7 @@ jobs:
         run: |
           python3 tools/lean_resource_guard.py --timeout-seconds 20 --rss-limit-mib 2048 --sample-ms 250 \
             --stats "$RUNNER_TEMP/lean-audit/release-sbom.json" \
-            -- lake env lean --run ReleaseSbom.lean > "$RUNNER_TEMP/release-sbom-gate.csv"
+            -- lake env lean --run ReleaseOracle/Checks/ReleaseSbom.lean > "$RUNNER_TEMP/release-sbom-gate.csv"
           diff -u ../../tests/fixtures/release-sbom-gate.csv "$RUNNER_TEMP/release-sbom-gate.csv"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

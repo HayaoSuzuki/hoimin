@@ -77,7 +77,7 @@ Leanは独立したCollectionAnnotationModelで、許可からbuiltinである�
 
 [^issue-548-tests]: [collection_annotation_builtins.rs](../../../../crates/hoimin-cli/tests/collection_annotation_builtins.rs)。
 
-[^issue-548-lean]: [CollectionAnnotationModel.lean](../../../../formal/HoiminOracle/HoiminOracle/CollectionAnnotationModel.lean)。生成は[専用生成器](../../../../formal/HoiminOracle/CollectionAnnotationAuditMain.lean)から行う。
+[^issue-548-lean]: [CollectionAnnotationModel.lean](../../../../formal/HoiminOracle/HoiminOracle/CollectionAnnotationModel.lean)。生成は[専用生成器](../../../../formal/HoiminOracle/HoiminOracle/Cli/CollectionAnnotationAuditMain.lean)から行う。
 
 [^issue-548-report]: [2026-09-15-issue-548-annotation-builtins-review.md](../../work/reports/2026-09-15-issue-548-annotation-builtins-review.md)。
 

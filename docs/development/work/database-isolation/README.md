@@ -576,7 +576,7 @@ that worker has more creates than destroys. Each count is at most one.
 The fixture's first observation found zero destroy starts. After releasing
 the barrier, reset 1 also failed. Both commands then started once. The
 next report retained worker 1's exit 75 and worker 0's success. The
-[generator](../../../../formal/HoiminOracle/EnvironmentDisposalAuditMain.lean)
+[generator](../../../../formal/HoiminOracle/HoiminOracle/Cli/EnvironmentDisposalAuditMain.lean)
 uses the pool's decision before and after the barrier to drive the
 disposal model. The fixture checks both reset diagnostics against their
 lease names and checks both quarantines. The directed Quint history
@@ -2065,9 +2065,9 @@ for stem in ["DatabaseIsolation", "Managed", "Environment"]:
     for file in sorted(Path("HoiminOracle").glob(stem + "*.lean")):
         emit("HoiminOracle." + file.stem)
 for module in ["HoiminOracle.WorkerSettlementRecovery", "HoiminOracle.DispatchRegistrationProofs",
-               "RunFingerprintAuditMain", "MutationScoreExitPolicyAuditMain",
-               "DatabaseIsolationAuditMain", "ManagedEnvironmentAuditMain",
-               "EnvironmentDisposalAuditMain"]:
+               "HoiminOracle.Cli.RunFingerprintAuditMain", "HoiminOracle.Cli.MutationScoreExitPolicyAuditMain",
+               "HoiminOracle.Cli.DatabaseIsolationAuditMain", "HoiminOracle.Cli.ManagedEnvironmentAuditMain",
+               "HoiminOracle.Cli.EnvironmentDisposalAuditMain"]:
     emit(module)
 PY
   )

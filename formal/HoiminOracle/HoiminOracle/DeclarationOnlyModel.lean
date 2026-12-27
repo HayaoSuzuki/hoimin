@@ -1,6 +1,6 @@
 import Std
 
-namespace DeclarationAudit
+namespace HoiminOracle.DeclarationAudit
 
 inductive Scope where
   | module | classBody | function
@@ -46,4 +46,4 @@ theorem function_missing_does_not_fall_back (fallback : Bool) :
 theorem rhs_rebinding_rejects (scope : Scope) (fallback : Bool) (value : Value) :
     resolvesKnown scope fallback (annotate true value) = false := by rfl
 
-end DeclarationAudit
+end HoiminOracle.DeclarationAudit

@@ -1,6 +1,6 @@
 import Std
 
-namespace WithAudit
+namespace HoiminOracle.WithAudit
 
 inductive Event where
   | importTyping | mayRaise | explicitRaise
@@ -94,4 +94,4 @@ theorem transfer_once_leaf_visits (n : Nat) : transferOnce n = 1 := by
   | zero => rfl
   | succ n ih => exact ih
 
-end WithAudit
+end HoiminOracle.WithAudit

@@ -39,6 +39,7 @@ VERIFIED_RELEASE_DOWNLOAD = {
 }
 RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
 LEAN_ORACLE = ROOT / "formal" / "HoiminOracle"
+LEAN_LIBRARIES = ("HoiminOracle", "ReleaseOracle")
 LEAN_LAKEFILE = LEAN_ORACLE / "lakefile.toml"
 LEAN_TOOLCHAIN = LEAN_ORACLE / "lean-toolchain"
 STABLE_CANARY_WORKFLOW = ROOT / ".github" / "workflows" / "rust-stable-canary.yml"
@@ -431,18 +432,48 @@ def test_rust_workspace_suite_is_not_repeated(filename: str) -> None:
 
 
 def lean_module_sources() -> dict[str, Path]:
-    lakefile = mapping(tomllib.loads(LEAN_LAKEFILE.read_text(encoding="utf-8")))
-    executable_roots = {
-        string(mapping(executable)["root"])
-        for executable in sequence(lakefile["lean_exe"])
-    }
-    sources = [LEAN_ORACLE / "HoiminOracle.lean"]
-    sources.extend((LEAN_ORACLE / "HoiminOracle").glob("*.lean"))
-    sources.extend(LEAN_ORACLE / f"{root}.lean" for root in executable_roots)
+    sources = [LEAN_ORACLE / f"{name}.lean" for name in LEAN_LIBRARIES]
+    for name in LEAN_LIBRARIES:
+        library = LEAN_ORACLE / name
+        sources.extend(library.glob("*.lean"))
+        sources.extend((library / "Cli").glob("*.lean"))
     return {
         ".".join(source.relative_to(LEAN_ORACLE).with_suffix("").parts): source
         for source in sources
     }
+
+
+def test_lean_package_layout_and_namespaces() -> None:
+    sources = lean_module_sources()
+    lakefile = mapping(tomllib.loads(LEAN_LAKEFILE.read_text(encoding="utf-8")))
+    assert lakefile["defaultTargets"] == list(LEAN_LIBRARIES)
+    assert [mapping(item)["name"] for item in sequence(lakefile["lean_lib"])] == list(
+        LEAN_LIBRARIES
+    )
+    assert set(LEAN_ORACLE.glob("*.lean")) == {sources[name] for name in LEAN_LIBRARIES}
+    roots = [string(mapping(item)["root"]) for item in sequence(lakefile["lean_exe"])]
+    assert sorted(roots) == sorted(m for m in sources if ".Cli." in m)
+
+
+@pytest.mark.parametrize("name", LEAN_LIBRARIES)
+def test_lean_library_boundaries(name: str) -> None:
+    library = LEAN_ORACLE / name
+    aggregate = LEAN_ORACLE / f"{name}.lean"
+    checks = set((library / "Checks").glob("*.lean"))
+    modules = set(library.rglob("*.lean"))
+    assert (
+        modules
+        == {p for p in lean_module_sources().values() if p.is_relative_to(library)}
+        | checks
+    )
+    for source in modules | {aggregate}:
+        code = source.read_text(encoding="utf-8")
+        if source != aggregate:
+            assert re.search(rf"(?m)^namespace {name}(?:\.|$)", code), source
+        if name == "HoiminOracle":
+            assert not re.search(r"(?m)^import ReleaseOracle\b", code), source
+        if source == aggregate or source.parent == library:
+            assert not re.search(r"(?m)^import \w+\.(Cli|Checks)\b", code), source
 
 
 def trigger_events(workflow: str) -> set[str]:
@@ -1950,7 +1981,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
         "--stats",
     ]
     expected_remaining = [
-        ["lake", "build", "HoiminOracle"],
+        *[["lake", "build", name] for name in LEAN_LIBRARIES],
         [
             "lake",
             "env",
@@ -1958,7 +1989,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "-j1",
             "-DElab.async=false",
             "--run",
-            "ResourceCleanupAuditMain.lean",
+            "HoiminOracle/Checks/ResourceCleanupAuditMain.lean",
             "4",
         ],
         [
@@ -1967,7 +1998,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             "lean",
             "-j1",
             "-DElab.async=false",
-            "DefaultOperatorSelection.lean",
+            "HoiminOracle/Checks/DefaultOperatorSelection.lean",
         ],
     ]
     for executable, corpus in LEAN_CORPUS_BY_EXECUTABLE.items():
@@ -2462,7 +2493,7 @@ def test_resource_cleanup_failure_stops_before_corpus_checks(tmp_path: Path) -> 
             "run"
         ]
     )
-    resource_gate = len(lean_module_sources()) + 2
+    resource_gate = len(lean_module_sources()) + len(LEAN_LIBRARIES) + 1
 
     completed, calls = lean_gate_invocations(tmp_path, script, fail_at=resource_gate)
 
@@ -2475,7 +2506,7 @@ def test_resource_cleanup_failure_stops_before_corpus_checks(tmp_path: Path) -> 
         "-j1",
         "-DElab.async=false",
         "--run",
-        "ResourceCleanupAuditMain.lean",
+        "HoiminOracle/Checks/ResourceCleanupAuditMain.lean",
         "4",
     ]
 
@@ -3564,7 +3595,13 @@ def test_release_sbom_proof_step_supplies_valid_guard_arguments(
     assert arguments.timeout_seconds == 20
     assert arguments.rss_limit_mib == 2048
     assert arguments.sample_ms == 250
-    assert arguments.command == ["lake", "env", "lean", "--run", "ReleaseSbom.lean"]
+    assert arguments.command == [
+        "lake",
+        "env",
+        "lean",
+        "--run",
+        "ReleaseOracle/Checks/ReleaseSbom.lean",
+    ]
 
 
 def test_manual_windows_native_name_step_exposes_fixture_admission() -> None:

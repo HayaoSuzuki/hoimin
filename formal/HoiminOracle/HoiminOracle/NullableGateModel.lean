@@ -1,5 +1,5 @@
 import Std
-namespace NullableGate
+namespace HoiminOracle.NullableGate
 
 inductive Tree where
   | atom (supported : Bool)
@@ -64,4 +64,4 @@ theorem blocked_key_rejected :
 theorem third_descendant_rejected :
     eligible true (.one (.pair (.atom true) (.pair (.atom true) (.atom false)))) = false := by rfl
 
-end NullableGate
+end HoiminOracle.NullableGate

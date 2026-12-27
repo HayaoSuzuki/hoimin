@@ -30,7 +30,7 @@ sources:
   working_tree: clean
   sha256: b6786912cd1de391af725e623bf381192651434fb8322f3fd7791404bace853b
 - id: comparison
-  resource: ../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean
+  resource: ../../../formal/HoiminOracle/HoiminOracle/Cli/TopBudgetProjectionAuditMain.lean
   revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
   working_tree: clean
   sha256: 3b60e34335aa30e01627ecfe80443f61175d4385574846389e44757e3c83b0f3
@@ -232,7 +232,7 @@ when changing the implementation or fixtures.
 [^arithmetic]: [Arithmetic properties and boundary tests](../../../crates/hoimin-core/tests/budget_arithmetic.rs).
 [^serialization]: [Timeout JSON tests](../../../crates/hoimin-core/tests/timeout_serialization.rs).
 [^refinement]: [Projection equations and equivalence proof](../../../formal/HoiminOracle/HoiminOracle/TopBudgetRefinement.lean).
-[^comparison]: [Lean corpus and sensitivity checks](../../../formal/HoiminOracle/TopBudgetProjectionAuditMain.lean).
+[^comparison]: [Lean corpus and sensitivity checks](../../../formal/HoiminOracle/HoiminOracle/Cli/TopBudgetProjectionAuditMain.lean).
 [^replay]: [Public Rust projection replay](../../../crates/hoimin-core/tests/lean_top_budget_projection_oracle.rs).
 [^gate]: [Budget observation and acknowledgement order](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetGate.lean).
 [^gate-itf]: [Trace comparison and coverage](../../../formal/HoiminOracle/HoiminOracle/VerifyBudgetITF.lean).
