@@ -8,7 +8,7 @@ mod orphan;
 mod sparse;
 
 use super::*;
-use crate::process::{ProcessDrainReport, ProcessPause};
+use crate::process::{ProcessDrainReport, ProcessPause, ShutdownPause};
 use hoimin_core::ProcessOutputState;
 use std::io::Write;
 use std::path::Path;

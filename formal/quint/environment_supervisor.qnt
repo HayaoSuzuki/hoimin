@@ -152,6 +152,13 @@ module environment_supervisor {
   action peerEarlyExpiredStep = schedule(peerFirst.concat(earlyExpired))
   action peerLateExpiredStep = schedule(peerFirst.concat(lateExpired))
   action heldStep = schedule(overlap.concat([Seal, Read, Funded, Read, Expired, Release]).concat(retry))
+  // Release after deciding to retry, or keep the registration across
+  // an expired call and release only during the second call.
+  action retryReleaseStep = schedule(detachFirst.concat(
+    [Seal, Read, Funded, Release]).concat(retry).concat([Read, Funded]))
+  action retryExpiredStep = schedule(peerFirst.concat([Seal, Read, Funded, Release, Read, Expired]).concat(retry))
+  action reenterStep = schedule(overlap.concat(
+    [Seal, Read, Expired, Read, Funded, Read, Release, Expired, Read, Funded, Success]))
   action cutoffStep = schedule(overlap.concat([Seal, Read, Release, Funded, Read, Funded, Cutoff]).concat(retry))
   pure val loss = [Seal, Read, Release, Funded, Read, Funded, Read, Funded, Read, Expired]
   action reapStep = schedule(detachFirst.concat([ReapLoss]).concat(loss))

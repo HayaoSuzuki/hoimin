@@ -2,6 +2,7 @@
 //! shutdown owner and destroy children use the ordinary process handler.
 use super::*;
 use crate::process::{CompletionGuard, blocking::DropPause};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 
 async fn acquire() -> (Replay, [String; 2]) {
@@ -101,7 +102,23 @@ async fn poll_pending(drain: &mut Drain<'_>) {
     .await;
 }
 
-async fn report(mut drain: Drain<'_>, read: &ProcessPause, names: &[String; 2], s: &Value) {
+async fn pending_decision(drain: &mut Drain<'_>, read: &ShutdownPause, s: &Value) {
+    // One poll reaches either the retry timer or finish_shutdown's first
+    // load. Neither cleanup task can run in between on this runtime.
+    poll_pending(drain).await;
+    let evidence = *read.evidence.lock().unwrap();
+    let phase = if evidence.is_some() {
+        "Submitted"
+    } else {
+        "Retry"
+    };
+    assert_eq!(tag(&s["phase"]), phase);
+    let (reaped, joined) = evidence.unwrap_or_default();
+    assert_eq!(s["reaped"], reaped);
+    assert_eq!(s["joined"], joined);
+}
+
+async fn report(mut drain: Drain<'_>, read: &ShutdownPause, names: &[String; 2], s: &Value) {
     // Pass through any subsequent finish_shutdown polls, including the
     // one that sampled both cleanup registrations before spawn.
     let result = loop {
@@ -138,7 +155,7 @@ async fn replay(rows: &[Value]) {
         .set(Arc::clone(&pause))
         .unwrap();
     let mut observer = rig.handler.clone();
-    let read = Arc::new(ProcessPause::default());
+    let read = Arc::new(ShutdownPause::default());
     observer.after_lifecycle_read = Some(Arc::clone(&read));
     let mut drain: Option<Drain<'_>> = None;
     let mut before_read = None;
@@ -187,7 +204,7 @@ async fn replay(rows: &[Value]) {
                 }
                 assert_eq!(
                     number(&s["sample"]),
-                    u64::try_from(observer.active_lifecycles_for_tests()).unwrap()
+                    u64::try_from(read.sample.load(Ordering::Acquire)).unwrap()
                 );
             }
             "Funded" | "Expired" => {
@@ -199,10 +216,7 @@ async fn replay(rows: &[Value]) {
                     report(drain.take().unwrap(), &read, &names, s).await;
                     reports += 1;
                 } else {
-                    // Exactly one poll runs through authorization to either
-                    // the retry timer or finish_shutdown's first load. On
-                    // this runtime neither cleanup task can run in between.
-                    poll_pending(drain.as_mut().unwrap()).await;
+                    pending_decision(drain.as_mut().unwrap(), &read, s).await;
                 }
             }
             "Success" | "Cutoff" => {
@@ -257,7 +271,7 @@ async fn detached_supervisor_matches_quint_and_lean() {
         })
         .collect();
     paths.sort();
-    assert_eq!(paths.len(), 17);
+    assert_eq!(paths.len(), 20);
     for path in paths {
         let rows = states(&std::fs::read_to_string(&path).unwrap());
         // Includes up to three deliberate advances of the Tokio clock.

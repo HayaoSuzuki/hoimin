@@ -932,17 +932,21 @@ uses `register_run` on workers 0 and 65,537. It blocks only the
 cancelled test's [destructor](../../../../crates/hoimin-cli/src/process/blocking.rs)
 and waits for its release acknowledgement. Holding `shutdown_owner`
 lets the real `drain_for_shutdown` seal the pool before the first
-load. A second barrier stops it just after the load. Polling the
-future once on a single-thread runtime makes both cleanup registrations
+load. A second barrier records the value from that load and allows
+release before the remaining loads. Each poll also records whether it reached
+the evidence check and which flags it returned. Polling the future
+once on a single-thread runtime makes both cleanup registrations
 visible before either child can run. The test advances Tokio's clock
 to force expiry. The outer timeout only detects a missing barrier.
 
 Eight directed histories cross the two waiter/peer orders with the
-four rows above. Five more cover a still-held supervisor, expiry after
-registration but before spawn, and loss of reap, output or both.
+four rows above. Three more release the supervisor between polls with
+and without time left, or retain it across an expired call into the
+next call. Five cover a still-held supervisor, expiry after registration
+but before spawn, and loss of reap, output or both.
 Evidence loss uses unconfirmed completion guards. The fixture checks
 the live count, seal, lease states, drain reports, pending commands and
-child receipts by opaque ID, including repeated calls. All 17 histories
+child receipts by opaque ID, including repeated calls. All 20 histories
 matched on macOS in 20 consecutive runs. These are `internal-fixture`
 observations. A missed barrier or failed child setup is an
 `infrastructure-error`.
@@ -2039,7 +2043,7 @@ cause is unknown.
 
 The ten models passed their tests and 85,000 sampled runs across the
 13 simulation commands below. Each deliberately broken variant produced
-a counterexample. Lean replayed 40 sampled and 73 directed histories
+a counterexample. Lean replayed 40 sampled and 76 directed histories
 from the checked-in Quint traces. The transition counts exclude each
 initial state.
 
@@ -2049,13 +2053,13 @@ initial state.
 | `managed_environment` | 61 | 11 | 115 |
 | `environment_selection` | 27 | 18 | 159 |
 | `environment_contention` | 30 | 8 | 172 |
-| `environment_supervisor` | 16 | 17 | 250 |
+| `environment_supervisor` | 19 | 20 | 295 |
 | `environment_interruption` | 14 | 9 | 156 |
 | `environment_sticky` | 11 | 10 | 280 |
 | `environment_orphan` | 17 | 8 | 79 |
 | `environment_backend` | 22 | 12 | 245 |
 | `environment_disposal` | 73 | 10 | 186 |
-| **Total** | **292** | **113** | **1,703** |
+| **Total** | **295** | **116** | **1,748** |
 
 Sampling left four observations uncovered in the ordinary schedules.
 The directed schedules `gapStep`, `lostResetStep`, `betweenStep` and

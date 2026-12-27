@@ -161,6 +161,7 @@ private def peerFirst := [Cancel, Peer, Detach, Return]
 private def overlap := [Cancel, Detach, Peer, Return]
 private def retry := [Read, Funded, Success, Read, Funded]
 private def late := [Seal, Read, Release, Funded] ++ retry ++ [Read, Funded]
+private def retryRelease := [Seal, Read, Funded, Release] ++ retry ++ [Read, Funded]
 private def loss := [Seal, Read, Release, Funded, Read, Funded, Read, Funded, Read, Expired]
 
 private def schedules : List (String × List Event) :=
@@ -174,6 +175,10 @@ private def schedules : List (String × List Event) :=
    ("peerEarlyExpiredStep_0", peerFirst ++ earlyExpired),
    ("peerLateExpiredStep_0", peerFirst ++ lateExpired),
    ("heldStep_0", overlap ++ [Seal, Read, Funded, Read, Expired, Release] ++ retry),
+   ("retryReleaseStep_0", detachFirst ++ retryRelease),
+   ("retryExpiredStep_0", peerFirst ++ [Seal, Read, Funded, Release, Read, Expired] ++ retry),
+   ("reenterStep_0", overlap ++ [Seal, Read, Expired, Read, Funded, Read, Release, Expired,
+       Read, Funded, Success]),
    ("cutoffStep_0", overlap ++ [Seal, Read, Release, Funded, Read, Funded, Cutoff] ++ retry),
    ("reapStep_0", detachFirst ++ [ReapLoss] ++ loss),
    ("outputStep_0", peerFirst ++ [OutputLoss] ++ loss),
@@ -184,6 +189,8 @@ def sensitivity : Bool :=
     if e == Return then some { t with target := owner false } else none) &&
   (trace.detects (peerFirst ++ late) 1 fun _ _ t =>
     if t.stage == .Retry then some { t with stage := .Submitted } else none) &&
+  (trace.detects (detachFirst ++ retryRelease) 1 fun _ e t =>
+    if e == Release then some { t with first := current t } else none) &&
   (trace.detects (detachFirst ++ [ReapLoss] ++ loss) 2 fun _ e t =>
     if e == Funded && t.stage == .Reported then some { t with evidence := (true, true) } else none) &&
   trace.detects (detachFirst ++ late) 1 fun _ e t =>

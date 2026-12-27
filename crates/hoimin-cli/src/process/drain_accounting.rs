@@ -290,7 +290,7 @@ async fn a_drain_observation_does_not_seal_new_dispatch() {
         let mut worker = observer.clone();
         let entry = worker.pause_entry_for_tests();
         let mut drain = observer.clone();
-        let read = Arc::new(ProcessPause::default());
+        let read = Arc::new(super::ShutdownPause::default());
         drain.after_lifecycle_read = Some(Arc::clone(&read));
         let start = || tokio::spawn(async move { worker.run(request(Vec::new())).await });
         let poll = || tokio::spawn(async move { drain.drain_for_shutdown(Duration::ZERO).await });

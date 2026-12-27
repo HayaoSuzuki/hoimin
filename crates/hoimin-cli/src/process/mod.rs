@@ -372,7 +372,7 @@ pub struct ProcessHandler {
     #[cfg(test)]
     before_output_join: Option<Arc<ProcessPause>>,
     #[cfg(test)]
-    after_lifecycle_read: Option<Arc<ProcessPause>>,
+    after_lifecycle_read: Option<Arc<ShutdownPause>>,
     #[cfg(test)]
     close_pause: Option<Arc<BackendClosePause>>,
 }
@@ -382,6 +382,15 @@ pub struct ProcessHandler {
 pub(crate) struct ProcessPause {
     pub(crate) entered: Notify,
     pub(crate) release: Notify,
+}
+
+#[cfg(test)]
+#[derive(Debug, Default)]
+struct ShutdownPause {
+    entered: Notify,
+    release: Notify,
+    sample: AtomicUsize,
+    evidence: Mutex<Option<(bool, bool)>>,
 }
 
 #[cfg(test)]
@@ -721,16 +730,24 @@ impl ProcessHandler {
 
     async fn observe_shutdown(&self, deadline: tokio::time::Instant) -> Option<ProcessDrainReport> {
         loop {
-            let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
+            let lifecycles = self.active_lifecycles.load(Ordering::Acquire);
             #[cfg(test)]
             if let Some(pause) = &self.after_lifecycle_read {
+                pause.sample.store(lifecycles, Ordering::Release);
                 pause.entered.notify_one();
                 pause.release.notified().await;
+                *pause.evidence.lock().unwrap() = None;
             }
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
-            if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
-                return Some(self.completion_evidence());
+            if lifecycles == 0 && process_tasks_settled && output_tasks_settled {
+                let report = self.completion_evidence();
+                #[cfg(test)]
+                if let Some(pause) = &self.after_lifecycle_read {
+                    *pause.evidence.lock().unwrap() =
+                        Some((report.all_reaped, report.output_drains_joined));
+                }
+                return Some(report);
             }
             if tokio::time::Instant::now() >= deadline {
                 return None;

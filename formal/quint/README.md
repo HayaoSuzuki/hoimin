@@ -110,8 +110,8 @@ Four simulations follow competing calls on two workers.
   worker-ordered handoff of sparse keys.
 - [`environment_supervisor`](../../docs/development/work/database-isolation/README.md#shutdown-during-supervisor-destruction)
   separates the cancelled request from its supervisor's registration.
-  Thirteen schedules and four samples cross the first lifecycle load,
-  the deadline and repeated shutdown calls. The driver also compares
+  Sixteen schedules and four samples cover the first lifecycle load,
+  release between polls, expiry and repeated shutdown calls. The driver also compares
   the [requests-only counterexample](counterexamples/environment_supervisor_requestsOnlyStep.itf.json)
   against the saved violation. Lean checks both kinds of trace.
 - [`environment_interruption`](../../docs/development/work/database-isolation/README.md#when-the-owned-task-itself-is-lost)

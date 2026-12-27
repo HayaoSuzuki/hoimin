@@ -106,7 +106,7 @@ async fn drop_unpolled(case: &Schedule, handler: &ProcessHandler, test: &Process
     assert_eq!(case.expected.polls.len(), 3);
     assert_eq!(case.expected.code, "discarded");
     let task = handler.register_run(test.clone());
-    let read = Arc::new(ProcessPause::default());
+    let read = Arc::new(ShutdownPause::default());
     let mut observer = handler.clone();
     observer.after_lifecycle_read = Some(Arc::clone(&read));
     tokio::time::pause();
