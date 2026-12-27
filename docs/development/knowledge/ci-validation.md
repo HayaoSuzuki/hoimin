@@ -12,29 +12,29 @@ sources:
   sha256: cba034ddc5c9e7ad505df018989e8ac94dfca0076a2084bfb530c3c00ad334ad
 - id: guide
   resource: ../ci/index.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: bff4d0a64ef121738aa23b6e4419ea34c906fe22bbe5dd9259dd9cb5b75b3bd4
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 4feaaa74110e5f202166cee171806264d655672b547c3bf6daa0b926a5655c13
 - id: planner
   resource: ../../../tools/ci_selection.py
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: ecdaee893eae00ab6f8d9b02db4bf20b9ad4d2d729b8aef31c27854b51d4b616
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 20a9b680ce6af8b75bda1c243d43b76966a92ade3e06a21feaceea717614483d
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: e27be52c4c425a306e44eb8946d82fd1a858811898841a46143c993feefa2fb8
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 619efce2a36b79d97800145a640752528ab08c0b3cb6005acb94559699a3e168
 - id: recovery
   resource: ../../../formal/quint/README.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 52ba59203b1403ba41485e68ae06cafea5c839b1a7cc49e590ef00d4f267712a
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 27824e42fd8be4ea7ab5be0c597f7d067fe20711012b3cc10bf4aa9d4014e017
 - id: release
   resource: ../../../.github/workflows/release.yml
-  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
-  working_tree: clean
-  sha256: c423e9c7ef1b0ec7dbfe813081b828610b2e574b8ef2edbc10abd21fd0b4eabb
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 0acf647bbd81833f49373b331589e6da0344c15cd3a00f497ec012f4050cd77e
 - id: non-linux-ci
   resource: ../../../.github/workflows/non-linux-ci.yml
   revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
@@ -53,9 +53,15 @@ Changes to generated `docs/user/reference/cli.md` select Rust validation even wh
 The Rust job runs the generator with `--check` to reject differences between CLI definitions and generated documentation.
 See [CLI reference generation and synchronization](cli-reference.md) for scope and regeneration.[^planner][^ci]
 
-Changes to the Quint verification drivers select Python, Rust, formal, and
-distribution checks. Changes under `crates/`, including the timeout policy
-and budget projection, select Rust, formal, and distribution checks.[^planner][^ci]
+The planner separates model checking, live Quint Connect tests, Rust trace
+replays, Lean audits and boundary checks. For example, budget projection
+changes select live checks and replays. Ordinary CLI changes retain Rust
+tests, boundary checks and Linux wheel validation. The full formal suite
+runs weekly and on manual CI dispatch.[^planner][^ci]
+
+Rust changes affecting build inputs also select the three-platform preview.
+An ordinary source change alone skips that preview. The Linux wheel job
+runs the Python test suite before building the wheel.[^planner][^ci][^release]
 
 # Analysis diagnostics
 
@@ -398,9 +404,10 @@ read access and PR read access.[^maintenance]
 
 Only superseded PR validation and preview runs are cancelled.
 Preview is selected for distribution-input changes and manual runs.
-On a `main` push, the release workflow runs CI from the same commit using read
-permissions. Successful CI precedes a read-only merged PR lookup in the
-canonical repository. Tag reservation has its own write permission.
+The main ruleset requires an up-to-date branch with a successful `CI result`.
+On a `main` push, the release workflow verifies the exact PR merge commit
+using read permissions. A valid plan and any selected delegated cgroup check
+must succeed before the write-capable tag reservation.[^guide]
 Publication is gated by release asset validation and attestation.[^ci][^release]
 Provenance jobs with write permissions are also limited to post-merge execution, and publication requires successful attestation and verification.
 See [release provenance](release-provenance.md) for scope and hosted validation.
@@ -424,8 +431,9 @@ See the [evaluation results](../performance/nextest/2026-10-11-linux.md) for run
 
 Hosted checks confirmed full-validation CI and three-platform preview success/timing, and cancellation of old CI on PR repush.
 Those measurements cover PRs changing workflows and distribution inputs; documentation-only reduction rates and merge queue execution remain unverified.[^guide]
-Required checks at the transferred repository were not configured at the recorded inspection; use `CI result` when enabling them.
-The former organization's configuration is outside scope.
+The 2026-12-27 inspection confirmed the strict `CI result` rule for this
+repository. This setting is external to the workflow. Recheck it before
+changing the aggregate job name or the release gate.[^guide]
 Recheck this contract and negative tests when changing path classification, job names, publication events, runners, or lint versions.[^guide]
 
 [^guide]: [CI operational guide](../ci/index.md).

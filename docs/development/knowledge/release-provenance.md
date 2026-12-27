@@ -17,9 +17,9 @@ sources:
   sha256: 9a923834e3e56891ebdc1c7d6557bdf9b2ad50832d5dd537c6c3841ed9e63ffb
 - id: workflow
   resource: ../../../.github/workflows/release.yml
-  revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
-  working_tree: clean
-  sha256: fb32d3b293888a5ffa35c71d827887e5690cb760783d3145cf02775cb4f68c6e
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 0acf647bbd81833f49373b331589e6da0344c15cd3a00f497ec012f4050cd77e
 - id: validator
   resource: ../../../tools/release.py
   revision: e4eab04be6f5fecc7fa13f3ed51e55c6a98eed2b
@@ -27,9 +27,9 @@ sources:
   sha256: 727eb81f2ccf684f1c4c06ed2b53436227cce4e7c10738bd1754e2c0d4a384a5
 - id: guide
   resource: ../releases/index.md
-  revision: 65b4e732f590226bbf713f60563b943d0316295c
-  working_tree: clean
-  sha256: a344d1a1b4a4eef9350549c0684853f8c50769aba5a1efc8dff3d0d016cb8ff4
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 98fc79ac007503947eb0cf933c5518c35a9c3c09176202b85cb51142f9e6c175
 - id: review
   resource: ../work/reviews/2026-10-10-issue-750-release-provenance.md
   revision: c08574663a363228fed310fbf75157831b4a5669
@@ -42,9 +42,9 @@ sources:
   sha256: ae58498410a4d1d5ce6918244e4af5b78667d82daba568e5c3502ed4943a9c8f
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 9bfea73629ddfd96c81ff315f59751715bfcdd28
-  working_tree: clean
-  sha256: c2814e167471912f8fd8a9a2955b6e7ed5d02519408e07b1270c71df832a6ee0
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: 619efce2a36b79d97800145a640752528ab08c0b3cb6005acb94559699a3e168
 ---
 
 # Attested files and publication gates
@@ -69,9 +69,9 @@ For PyPI, the same build job also registers a single-subject attestation for eac
 # Source and workflow identity
 
 Require the prepared commit, checkout HEAD, and event source SHA to match.
-On a push to `main`, `release.yml` calls CI at the push SHA. The read-only
-eligibility job matches that SHA to an exact PR merge commit after CI succeeds
-and before tag reservation. Signing requires `release.yml` to be the top-level
+CI runs before merge. On a push to `main`, the read-only eligibility job
+in `release.yml` matches that SHA to an exact PR merge commit. Any selected
+delegated cgroup test must pass before tag reservation. Signing requires `release.yml` to be the top-level
 workflow so its Build Config URI matches the PyPI Trusted Publisher. GitHub
 attestation verification also identifies `release.yml` as the signer.[^ci][^workflow]
 Source SHA and workflow SHA have different meanings; compare them separately using `--source-digest` and `--signer-digest`.

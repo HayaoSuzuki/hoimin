@@ -22,9 +22,9 @@ sources:
   sha256: cd11c7e0fee5d803e875a63c5a7d44bf72524879757c69ea8c7db7fb7893bc1c
 - id: guide
   resource: ../releases/pypi-publishing.md
-  revision: 59894b2761fe5e284385297430d8a34ccf56fbdd
-  working_tree: clean
-  sha256: 04363969ec130074803a177410f168f5d9136701d016f67059ec626aa465359f
+  revision: a12efd11558b43962febb0f79cd668681475d450
+  working_tree: modified
+  sha256: cf432d57c4c54c2fe4491b4378873149d4bdd34e57e0ce3e280125d55ae1d3e1
 - id: validator
   resource: ../../../tools/pypi_release.py
   revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
@@ -47,14 +47,14 @@ sources:
   sha256: be6d7640de77a9a8108c4219cfcaa0766ca5c3df3b2407ad936836f26d51a027
 - id: release-workflow
   resource: ../../../.github/workflows/release.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: a12efd11558b43962febb0f79cd668681475d450
   working_tree: modified
-  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
+  sha256: 0acf647bbd81833f49373b331589e6da0344c15cd3a00f497ec012f4050cd77e
 - id: ci-tests
   resource: ../../../tests/test_ci_workflow.py
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: a12efd11558b43962febb0f79cd668681475d450
   working_tree: modified
-  sha256: 909134c940b899fe7fea86b9186df2e07b94aa2c31fc5013ea774c60ee1548aa
+  sha256: 85126beb1d1081c095732be2287bf865e543dd9c1b66154b301fd371dedec0a4
 - id: provenance
   resource: ../../../tools/pypi_provenance.py
   revision: 84606ff1cc92977d116d81fa6b5dc32eea269c90
@@ -82,15 +82,15 @@ sources:
   sha256: 3d2f452405473746b7dfe837c8ed00f21453e05fc3dc3476565b3d1a19b37883
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: b8e839798f0d644171433215b52eb612f884bc09
+  revision: a12efd11558b43962febb0f79cd668681475d450
   working_tree: modified
-  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
+  sha256: 619efce2a36b79d97800145a640752528ab08c0b3cb6005acb94559699a3e168
 ---
 
 # Publication scope and procedure
 
-The release workflow calls CI for a push to `main` and confirms the SHA belongs
-to a merged PR before publishing a GitHub Release at that SHA. With `PYPI_AUTO_PUBLISH=true`,
+CI runs before merge. The release workflow confirms the `main` push SHA belongs
+to a merged PR before publishing a GitHub Release at that SHA.[^release-workflow] With `PYPI_AUTO_PUBLISH=true`,
 successful GitHub publication dispatches a publication-only `release.yml` run.
 The same wheels reach PyPI only after TestPyPI publication and verification of
 all three wheels and both attestations. The [publication guide](../releases/pypi-publishing.md)
@@ -121,7 +121,7 @@ GitHub Release PR preview is selected for distribution-input changes and always 
 Preview preparation uses read permissions; only post-merge tag reservation and publication use write permissions.[^release-workflow]
 
 GitHub Release builds use event `github.sha` for PR and manual validation and
-the original `main` push SHA for post-CI publication. The release compares
+the original `main` push SHA for post-merge publication. The release compares
 that push SHA against the associated PR's `merge_commit_sha` before reserving
 a tag. The checked-out commit must equal the event source in the build
 attestation.[^ci][^release-workflow][^ci-tests]

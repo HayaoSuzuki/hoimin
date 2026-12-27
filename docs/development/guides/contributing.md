@@ -434,7 +434,7 @@ documented inline exceptions, and before/after measurements.
 ## Dependency vulnerability audits
 
 The `Dependency audit` workflow checks committed dependencies on pull requests,
-merge queues, pushes to `main`, and daily at 02:23 UTC. It can also be started
+merge queues, and daily at 02:23 UTC. It can also be started
 manually. Python and Rust audits run independently, and a detected vulnerability
 or a failed advisory lookup fails the corresponding job.
 
@@ -915,7 +915,7 @@ in the root npm lockfile.
 
 ## CI platform execution policy
 
-Pull requests and pushes to `main` run the repository gates on Linux. Linux CI
+Pull requests and merge groups run the selected gates on Linux. Linux CI
 consumes runner capacity; it is the platform deliberately kept automatic.
 Windows and macOS validation lives in the separate `Manual non-Linux CI`
 workflow and starts only through `workflow_dispatch`. Its results are not a
@@ -927,9 +927,9 @@ Run the workflow against the final ref that needs non-Linux evidence:
 gh workflow run non-linux-ci.yml --ref <REF>
 ```
 
-On `main` pushes, the release workflow calls CI at the same SHA. After CI
-succeeds and the merged PR is confirmed, the release builds and smoke-tests
-distributions for all three platforms.
+Keep the PR up to date with `main` and pass `CI result` before merging.
+After confirming the merged PR and any required delegated cgroup check,
+the release workflow builds and smoke-tests all three distributions.
 See [GitHub Releases](../releases/index.md#github-releases).
 
 ## Pinned workflow actions
@@ -1686,7 +1686,8 @@ routine schema values, and do not backfill unrelated tests mechanically.
 
 ## Verify delegated cgroup v2 CI
 
-CI runs `linux-cgroup-v2-hard` only for a push to `main` when the repository
+The release workflow runs `linux-cgroup-v2-hard` for Rust changes in a confirmed
+merge to `main` when the repository
 variable `HOIMIN_CGROUP_V2_DELEGATED` is `true`. The matching self-hosted runner
 must be online and carry all of these labels: `self-hosted`, `linux`, `x64`,
 and `cgroup-v2-delegated`.
@@ -1694,7 +1695,7 @@ and `cgroup-v2-delegated`.
 Find the main-push run and inspect its jobs and delegated log:
 
 ```console
-gh run list --workflow CI --event push --branch main
+gh run list --workflow release.yml --event push --branch main
 gh run view <RUN_ID>
 gh run view <RUN_ID> --job <JOB_ID> --log
 ```
