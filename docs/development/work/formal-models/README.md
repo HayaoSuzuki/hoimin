@@ -2,9 +2,9 @@
 
 [Issue #1290](https://github.com/HayaoSuzuki/hoimin/issues/1290) followed
 [the supervisor work](https://github.com/HayaoSuzuki/hoimin/pull/1289).
-This review compares the models at `0bf9413f` with the changes through
-`70dd06e7`. The first question for a change is which observation would distinguish
-the new rule from the old one.
+This review compares the models and replay tests at `0bf9413f` with the changes
+through `8c63daa7`. The first question for a change is which observation would
+distinguish the new rule from the old one.
 
 ## Where to make a change
 

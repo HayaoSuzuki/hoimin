@@ -1023,6 +1023,10 @@ during cleanup, registered peers can finish but returned commands stay
 deferred across later calls. A timeout while waiting for a peer leaves
 those confirmations unchanged.[^environment-retry][^environment-simulation]
 
+The [Lean evidence guide](../audits/lean-evidence.md) explains which
+environment histories the Rust fixtures can reproduce and how Lean checks
+the order of events in each scheduled history.
+
 The registry mutex protects the entire registration walk. An early
 child can start during the walk. Publishing its result or reading a
 snapshot must wait for the lock. Under this discipline, a completed
