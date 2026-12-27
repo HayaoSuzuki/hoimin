@@ -1,0 +1,22 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "database_isolation_0.itf.json",
+      "database_isolation_1.itf.json",
+      "database_isolation_2.itf.json",
+      "database_isolation_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 13,
+    "traces": [
+      "database_isolation_baselineTimeoutStep_0.itf.json",
+      "database_isolation_failedBaselineStep_0.itf.json",
+      "database_isolation_overlapStep_0.itf.json",
+      "database_isolation_provisioningFailureStep_0.itf.json",
+      "database_isolation_resetFailureStep_0.itf.json",
+      "database_isolation_timeoutRetryStep_0.itf.json"
+    ]
+  }
+}

@@ -145,6 +145,6 @@ def check (dir : System.FilePath) : IO UInt32 :=
     ("entryLossStep_0", entryLoss), ("joinLossStep_0", joinLoss),
     ("entryControlStep_0", entryControl), ("joinControlStep_0", joinControl),
     ("cutoffStep_0", cutoff), ("cancelCloseStep_0", cancelClose),
-    ("expiryCloseStep_0", expiryClose), ("freedCloseStep_0", freedClose)] 20 ["s", "b"]
+    ("expiryCloseStep_0", expiryClose), ("freedCloseStep_0", freedClose)] ["s", "b"]
 
 end HoiminOracle.EnvironmentDisposal.Orphan.Backend.ITF

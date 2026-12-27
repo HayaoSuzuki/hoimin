@@ -1,0 +1,23 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "managed_environment_0.itf.json",
+      "managed_environment_1.itf.json",
+      "managed_environment_2.itf.json",
+      "managed_environment_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 17,
+    "traces": [
+      "managed_environment_baselineFailureStep_0.itf.json",
+      "managed_environment_baselineMemoryStep_0.itf.json",
+      "managed_environment_baselineProcessStep_0.itf.json",
+      "managed_environment_baselineTimeoutStep_0.itf.json",
+      "managed_environment_lateExitStep_0.itf.json",
+      "managed_environment_peerFailureStep_0.itf.json",
+      "managed_environment_peerResetStep_0.itf.json"
+    ]
+  }
+}

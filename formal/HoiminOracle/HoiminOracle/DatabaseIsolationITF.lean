@@ -88,6 +88,6 @@ def check (dir : System.FilePath) : IO UInt32 :=
     ("timeoutRetryStep_0", timeoutRetry), ("provisioningFailureStep_0", failedSetup),
     ("failedBaselineStep_0", failedBaseline .detected),
     ("baselineTimeoutStep_0", failedBaseline .expired)]
-    13 ["phase", "slots", "cells", "contaminated", "failed", "kills"]
+    ["phase", "slots", "cells", "contaminated", "failed", "kills"]
 
 end HoiminOracle.DatabaseIsolation.ITF

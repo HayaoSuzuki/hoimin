@@ -2,9 +2,9 @@
 //! still alive. Stop before spawn or after reap, never with a live child.
 mod backend;
 
-use super::contention::{history, lookup, tag};
+use super::contention::{lookup, tag};
 use super::*;
-use crate::quint_itf::{number, states};
+use crate::quint_itf::number;
 use serde_json::Value;
 use std::sync::atomic::Ordering;
 use tokio::runtime::{Builder, Runtime};
@@ -182,8 +182,7 @@ fn compare(
     }
 }
 
-fn replay(schedule: &str, launched: bool, interrupted: bool) {
-    let rows = states(&history("orphan", schedule));
+fn replay(rows: &[Value], launched: bool, interrupted: bool) {
     // A cutoff has returned the second command. The other task is
     // paused. The next row either drops it or observes its publication.
     let checkpoint = rows
@@ -256,8 +255,9 @@ fn stopped_host_during_registration() {
 
 #[test]
 fn missing_publication_and_retry() {
-    replay("entryLoss", false, true);
-    replay("entryControl", false, false);
-    replay("joinLoss", true, true);
-    replay("joinControl", true, false);
+    let traces = Histories::load("orphan");
+    replay(traces.schedule("entryLoss"), false, true);
+    replay(traces.schedule("entryControl"), false, false);
+    replay(traces.schedule("joinLoss"), true, true);
+    replay(traces.schedule("joinControl"), true, false);
 }

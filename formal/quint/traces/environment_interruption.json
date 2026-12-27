@@ -1,0 +1,21 @@
+{
+  "samples": {
+    "maxSteps": 25,
+    "traces": [
+      "environment_interruption_0.itf.json",
+      "environment_interruption_1.itf.json",
+      "environment_interruption_2.itf.json",
+      "environment_interruption_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 19,
+    "traces": [
+      "environment_interruption_dirtyQueueStep_0.itf.json",
+      "environment_interruption_emptyQueueStep_0.itf.json",
+      "environment_interruption_lostCreateStep_0.itf.json",
+      "environment_interruption_lostPeerStep_0.itf.json",
+      "environment_interruption_lostResetStep_0.itf.json"
+    ]
+  }
+}

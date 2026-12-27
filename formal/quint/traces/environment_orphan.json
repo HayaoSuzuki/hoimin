@@ -1,0 +1,20 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "environment_orphan_0.itf.json",
+      "environment_orphan_1.itf.json",
+      "environment_orphan_2.itf.json",
+      "environment_orphan_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 11,
+    "traces": [
+      "environment_orphan_entryControlStep_0.itf.json",
+      "environment_orphan_entryLossStep_0.itf.json",
+      "environment_orphan_joinControlStep_0.itf.json",
+      "environment_orphan_joinLossStep_0.itf.json"
+    ]
+  }
+}

@@ -213,14 +213,9 @@ private def requestsOnly : Option Json := do
     ("vars", toJson ["s"]), ("states", .arr rows)]
 
 def check (dir : System.FilePath) : IO UInt32 := do
-  let index := dir / "environment_supervisor.json"
-  let config ← IO.ofExcept (Json.parse (← IO.FS.readFile index))
-  let limit ← IO.ofExcept (config.getObjValAs? Nat "maxSteps")
-  unless schedules.all (fun (_, path) => path.length ≤ limit) do
-    throw (IO.userError s!"{index}: step limit would truncate a required schedule")
   let file := dir / ".." / "counterexamples" / "environment_supervisor_requestsOnlyStep.itf.json"
   let doc ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
   unless requestsOnly == some doc do throw (IO.userError s!"{file}: wrong requests-only violation")
-  trace.check dir "environment_supervisor" schedules limit (sampleLimit := limit)
+  trace.check dir "environment_supervisor" schedules
 
 end HoiminOracle.ManagedEnvironment.Contention.Supervisor.ITF

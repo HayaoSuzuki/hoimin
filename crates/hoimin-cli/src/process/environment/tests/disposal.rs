@@ -4,11 +4,13 @@ mod admission;
 mod binding;
 mod completion;
 mod contention;
+mod histories;
 mod orphan;
 mod sparse;
 
 use super::*;
 use crate::process::{ProcessDrainReport, ProcessPause, ShutdownPause};
+use histories::Histories;
 use hoimin_core::ProcessOutputState;
 use std::io::Write;
 use std::path::Path;

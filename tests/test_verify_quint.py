@@ -247,34 +247,76 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
     return formal, controls
 
 
-@pytest.mark.parametrize("stale", ["traces", "maxSteps"])
-def test_supervisor_index_tracks_the_registered_histories(
-    model_tools: tuple[Path, dict[str, int]], stale: str
-) -> None:
+@pytest.fixture
+def indexed_model(
+    model_tools: tuple[Path, dict[str, int]],
+) -> tuple[Path, verify_quint.Model]:
     formal, _ = model_tools
     model = verify_quint.Model(
-        "environment_supervisor.qnt",
-        "environment_supervisor",
-        "environment_supervisor",
-        scenarios=("lateStep",),
-        scenario_steps=24,
+        "second.qnt",
+        "Second",
+        "second",
+        scenarios=("lostCreateStep", "lostResetStep"),
+        sample_steps=25,
+        replay_index=True,
     )
     verify_quint.verify_model(model, formal, update=True, simulate_only=True)
+    return formal, model
 
+
+def test_index_separates_scheduled_and_sampled_traces(
+    indexed_model: tuple[Path, verify_quint.Model],
+) -> None:
+    formal, model = indexed_model
     traces = formal / "traces"
-    path = traces / "environment_supervisor.json"
-    index = json.loads(path.read_text())
-    assert index["maxSteps"] == model.sample_steps
-    assert index["traces"] == sorted(p.name for p in traces.glob("*.itf.json"))
-    assert "environment_supervisor_lateStep_0.itf.json" in index["traces"]
+    index = json.loads((traces / f"{model.prefix}.json").read_text())
+    assert index["samples"]["maxSteps"] == model.sample_steps
+    assert index["scenarios"]["maxSteps"] == model.scenario_steps
+    assert index["scenarios"]["traces"] == [
+        f"{model.prefix}_{step}_0.itf.json" for step in model.scenarios
+    ]
+    assert sorted(index["samples"]["traces"] + index["scenarios"]["traces"]) == sorted(
+        p.name for p in traces.glob("*.itf.json")
+    )
+    verify_quint.verify_model(model, formal, update=False, simulate_only=True)
 
+
+@pytest.mark.parametrize("group", ["samples", "scenarios"])
+@pytest.mark.parametrize("stale", ["traces", "maxSteps"])
+def test_rejects_stale_replay_index(
+    indexed_model: tuple[Path, verify_quint.Model], group: str, stale: str
+) -> None:
+    formal, model = indexed_model
+    path = formal / "traces" / f"{model.prefix}.json"
+    index = json.loads(path.read_text())
     if stale == "traces":
-        # Replacing one schedule preserves the total but changes coverage.
-        index["traces"][-1] = "environment_supervisor_earlyStep_0.itf.json"
+        index[group]["traces"][-1] = index[group]["traces"][0]
     else:
-        index["maxSteps"] -= 1
+        index[group]["maxSteps"] -= 1
     path.write_text(json.dumps(index, indent=2) + "\n")
-    with pytest.raises(RuntimeError, match="Stale supervisor index"):
+    with pytest.raises(RuntimeError, match="Stale replay index"):
+        verify_quint.verify_model(model, formal, update=False, simulate_only=True)
+
+
+@pytest.mark.parametrize("change", ["missing", "renamed", "replaced", "extra"])
+def test_rejects_incorrect_indexed_files(
+    indexed_model: tuple[Path, verify_quint.Model], change: str
+) -> None:
+    formal, model = indexed_model
+    traces = formal / "traces"
+    required = traces / f"{model.prefix}_lostCreateStep_0.itf.json"
+    other = traces / f"{model.prefix}_unknownStep_0.itf.json"
+    if change == "missing":
+        required.unlink()
+    elif change == "renamed":
+        required.rename(other)
+    elif change == "replaced":
+        required.write_text("{}")
+    else:
+        other.write_bytes(required.read_bytes())
+    with pytest.raises(
+        RuntimeError, match=r"Stale Quint oracle|Unexpected replay files"
+    ):
         verify_quint.verify_model(model, formal, update=False, simulate_only=True)
 
 

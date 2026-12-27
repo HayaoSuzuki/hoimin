@@ -7,7 +7,7 @@ mod supervisor;
 
 use super::*;
 use crate::process::{ActiveCounter, ProcessStartGate};
-use crate::quint_itf::{number, states};
+use crate::quint_itf::number;
 use serde_json::Value;
 use std::future::{Future, poll_fn};
 use std::pin::Pin;
@@ -378,8 +378,7 @@ impl Replay {
         }
     }
 
-    async fn check(mut self, trace: &str) {
-        let rows = states(trace);
+    async fn check(mut self, rows: &[Value]) {
         self.observe(&rows[0]["s"]);
         for pair in rows.windows(2) {
             let (before, after) = (&pair[0]["s"], &pair[1]["s"]);
@@ -438,21 +437,14 @@ impl Replay {
     }
 }
 
-pub(super) fn history(model: &str, schedule: &str) -> String {
-    let file = format!("environment_{model}_{schedule}Step_0.itf.json");
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../formal/quint/traces")
-        .join(file);
-    std::fs::read_to_string(path).unwrap()
-}
-
 #[tokio::test(flavor = "current_thread")]
 async fn contention_matches_quint_and_lean() {
+    let traces = Histories::load("contention");
     for schedule in ["reverse", "unread", "retired", "gap"] {
-        let trace = history("contention", schedule);
+        let trace = traces.schedule(schedule);
         for at_test in [false, true] {
             let replay = Replay::new(at_test, schedule == "gap");
-            tokio::time::timeout(BUDGET * 2, replay.check(&trace))
+            tokio::time::timeout(BUDGET * 2, replay.check(trace))
                 .await
                 .unwrap_or_else(|_| panic!("missed barrier in {schedule} at_test={at_test}"));
         }

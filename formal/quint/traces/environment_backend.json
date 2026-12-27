@@ -1,0 +1,24 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "environment_backend_0.itf.json",
+      "environment_backend_1.itf.json",
+      "environment_backend_2.itf.json",
+      "environment_backend_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 20,
+    "traces": [
+      "environment_backend_cancelCloseStep_0.itf.json",
+      "environment_backend_cutoffStep_0.itf.json",
+      "environment_backend_entryControlStep_0.itf.json",
+      "environment_backend_entryLossStep_0.itf.json",
+      "environment_backend_expiryCloseStep_0.itf.json",
+      "environment_backend_freedCloseStep_0.itf.json",
+      "environment_backend_joinControlStep_0.itf.json",
+      "environment_backend_joinLossStep_0.itf.json"
+    ]
+  }
+}

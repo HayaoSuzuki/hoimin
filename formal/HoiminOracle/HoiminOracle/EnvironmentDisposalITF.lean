@@ -185,6 +185,6 @@ def check (dir : System.FilePath) : IO UInt32 :=
   trace.check dir "environment_disposal"
     [("partialRetryStep_0", partialRetry.map .batch), ("rejectionStep_0", rejection.map .batch),
      ("pollStep_0", polls.map .batch), ("handoffStep_0", handoff.map .batch),
-     ("reapLossStep_0", lossPath .loseReap), ("outputLossStep_0", lossPath .loseOutput)] 15
+     ("reapLossStep_0", lossPath .loseReap), ("outputLossStep_0", lossPath .loseOutput)]
 
 end HoiminOracle.EnvironmentDisposal.Batch.ITF

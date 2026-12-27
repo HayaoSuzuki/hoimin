@@ -109,10 +109,9 @@ def sensitivity : Bool :=
     if x == .request .close then some { q with m := write q.m 2 .pending } else none
 
 def check (dir : System.FilePath) : IO UInt32 :=
-  let limit := 8 * 4 + 3
   trace.check dir "environment_sticky" [
     ("betweenStep_0", between), ("splitStep_0", splitRead), ("beforeStep_0", early),
     ("unreadStep_0", unread), ("overlapStep_0", overlap), ("longestStep_0", longest)]
-    limit ["s", "flags"] limit
+    ["s", "flags"]
 
 end HoiminOracle.ManagedEnvironment.Contention.Sticky.ITF
