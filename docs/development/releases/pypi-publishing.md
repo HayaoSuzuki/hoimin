@@ -12,8 +12,8 @@ The previous `publish-pypi.yml` manual entry point is retired.
 
 ## Publication order
 
-1. On a `main` push, `release.yml` calls CI from the same commit. It verifies
-   that the SHA is the merge commit of a merged PR, then builds, validates and
+1. CI runs before merge. On a `main` push, `release.yml` verifies that the SHA
+   matches the merged PR, checks any required cgroup result, then builds, validates and
    publishes the GitHub Release.
    Both PR previews and stable builds check the assembled wheels before
    installing the manifest. Signing repeats the check. Each platform must

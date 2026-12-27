@@ -41,12 +41,13 @@ jobs:
   changes:
     name: Changes
     if: >-
-      github.event_name == 'pull_request' ||
+      github.event_name == 'push' || github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' && inputs.pypi_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       distribution: ${{ steps.plan.outputs.distribution }}
+      cgroup: ${{ steps.plan.outputs.cgroup }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,26 +57,17 @@ jobs:
         with:
           python-version: '3.14'
           activate-environment: true
-      - name: Select preview inputs
+      - name: Select preview and delegated cgroup checks
         id: plan
+        env:
+          CI_CGROUP: ${{ vars.HOIMIN_CGROUP_V2_DELEGATED }}
         run: python tools/ci_selection.py plan
-
-  main-ci:
-    name: Main CI
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # Keep release.yml as the top-level workflow for PyPI's build identity.
-    # The local call uses the same commit. Pinned actionlint does not parse $/.
-    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
-    permissions:
-      contents: read # Check out and test the main push commit.
 
   merged-commit:
     name: Verify merged main commit
-    needs: main-ci
     if: >-
       github.repository == 'HayaoSuzuki/hoimin' &&
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      needs.main-ci.result == 'success'
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -97,10 +89,43 @@ jobs:
                 .base.ref == "main" and .base.repo.full_name == $repo)')
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
 
+  linux-cgroup-v2-hard:
+    name: Linux cgroup v2 hard
+    needs: [changes, merged-commit]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      vars.HOIMIN_CGROUP_V2_DELEGATED == 'true' &&
+      needs.merged-commit.outputs.eligible == 'true' && needs.changes.outputs.cgroup == 'true'
+    # Trusted main push only, explicit delegated-cgroup opt-in; never PR code.
+    runs-on: [self-hosted, linux, x64, cgroup-v2-delegated] # zizmor: ignore[self-hosted-runner]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+          activate-environment: true
+          enable-cache: true
+      - name: Install repository Rust toolchain
+        run: rustup toolchain install
+      - run: uv sync --frozen
+      - name: Require delegated cgroup v2 hard tests to run
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test -p hoimin-cli --test process_handler cgroup_v2:: -- --nocapture 2>&1 | tee cgroup-v2.log
+          ! grep -Fq 'SKIP:' cgroup-v2.log
+
   reserve:
     name: Reserve release tag
-    needs: merged-commit
-    if: needs.merged-commit.outputs.eligible == 'true'
+    needs: [changes, merged-commit, linux-cgroup-v2-hard]
+    # Only a deliberately disabled cgroup check may be skipped.
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      needs.merged-commit.result == 'success' && needs.merged-commit.outputs.eligible == 'true' &&
+      ((needs.changes.outputs.cgroup == 'false' && needs.linux-cgroup-v2-hard.result == 'skipped') ||
+      (needs.changes.outputs.cgroup == 'true' && needs.linux-cgroup-v2-hard.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -135,7 +160,7 @@ jobs:
     needs: [changes, reserve]
     if: >-
       always() && !cancelled() &&
-      ((needs.changes.result == 'success' && needs.changes.outputs.distribution == 'true') ||
+      ((github.event_name != 'push' && needs.changes.result == 'success' && needs.changes.outputs.distribution == 'true') ||
        (needs.reserve.result == 'success' && needs.reserve.outputs.tag != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 10

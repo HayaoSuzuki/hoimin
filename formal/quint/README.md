@@ -267,8 +267,10 @@ are unchanged; committed ITF files retain their complete input records.
 ## Models and implementation correspondence
 
 The Linux CI workflow runs the release artifact replays even when the change
-planner omits formal checks. Formal changes also select the Lean corpus checks
-and the release model correspondence tests. Workflow lint independently
+planner omits formal checks. The planner selects model checking, live Connect
+checks, Rust replays and Lean audits independently. Changes affecting packaging
+or the Lean audit also select the release model correspondence tests.
+See [CI selection](../../docs/development/ci/index.md#selecting-checks). Workflow lint independently
 checks that the jobs still list the expected generators and replays. The
 pinned Action and Twine replays require the optional dependencies described in
 their model sections. [CI workflow](../../.github/workflows/ci.yml).

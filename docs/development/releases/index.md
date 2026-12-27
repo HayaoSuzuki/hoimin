@@ -35,10 +35,11 @@ Windows Job Object tests run on Windows and Linux hard-limit tests require a del
 
 ## GitHub Releases
 
-A push to `main` starts `release.yml`, which calls CI from the same commit.
-After CI succeeds, a read-only job verifies that the SHA matches the merge
-commit of a merged pull request targeting `main` in this repository. The workflow
-then reserves a `vMAJOR.MINOR.PATCH` tag on that commit, builds and checks
+The [required CI check](../ci/index.md#configuring-required-checks) runs before
+merge. A push to `main` starts `release.yml`. A read-only job verifies that the
+push SHA matches an exact PR merge commit targeting `main` in this repository.
+After the change planner and any selected delegated cgroup check succeed,
+the workflow reserves a `vMAJOR.MINOR.PATCH` tag on that commit, builds and checks
 all three platforms, then publishes a [GitHub Release](https://github.com/HayaoSuzuki/hoimin/releases)
 with generated release notes and `SHA256SUMS`:
 
@@ -132,7 +133,7 @@ enable these GitHub rules.
 All concurrent automated reservations must use this protocol; manually created
 tags or runs of an older workflow do not participate in its shared lease.
 
-PRs that change distribution inputs and manual runs without a tag build preview packages
+Packaging changes and manual runs without a tag build three-platform preview packages
 (`-dev.<RUN_ID>`) and retain them
 as Actions artifacts. They do not create tags or releases. Older previews of the
 same PR are cancelled. The preview preparation job has read-only permissions;
@@ -144,7 +145,7 @@ For a manual check:
 gh workflow run release.yml --ref <BRANCH>
 ```
 
-If CI or release fails on `main`, rerun the failed jobs of that **Build and
+If the release fails on `main`, rerun the failed jobs of that **Build and
 release** run. The release reuses the tag for the same commit and resumes a
 draft release. It reads all pages of the release inventory and requires an
 unambiguous result for the reserved tag before creating or resuming a draft.
@@ -305,7 +306,6 @@ The workflow distinguishes these identities:
 The builder adjusts manifests and lockfiles to `prepare.version` after checkout,
 as before. Provenance identifies the source commit and workflow, including that
 version-adjustment procedure; it does not claim an unmodified working tree.
-The reusable CI workflow inherits the source SHA of the `main` push.
 The attestation job requires both the same checkout SHA and the top-level
 `release.yml` identity before signing.
 

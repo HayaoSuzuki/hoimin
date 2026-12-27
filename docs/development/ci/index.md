@@ -6,9 +6,14 @@ Running hoimin against a user's project in CI is outside the intended product
 scope. Product commands provide no mutation-score or regression gate. The checks
 below validate hoimin itself.
 
-CI always runs change selection and `CI result`.
-For pull requests, it computes the diff from the merge base of the base and head commits; for pushes and merge queues, it uses the event's base commit.
-It also classifies deleted paths and the old paths of renamed files. Unknown paths, failed diff retrieval, and manual runs select all checks.
+Linux CI runs on pull requests and merge groups. Manual runs select all checks.
+The weekly run on Sundays at 03:47 UTC selects the full formal suite, plus the
+usual quality, workflow and aggregation checks. It skips the Rust test matrices
+and wheel builds.
+For pull requests the planner compares the merge base with the PR head. For
+merge groups and the release workflow's main push it compares the event's
+base and head. It includes deleted paths and both sides of renames. An unknown
+path or an unavailable diff selects all checks.
 Workflows set `UV_MANAGED_PYTHON=1` and use `astral-sh/setup-uv` to activate
 the selected Python environment for scripts and subprocesses. Change selection,
 result aggregation and quality tooling use Python 3.14.
@@ -21,38 +26,54 @@ supported runner. SBOM build-environment metadata identifies the build runner.
 The dependency audit workflow checks licenses and sources in both Rust workspaces in addition to vulnerability scanning.
 See the [dependency policy](../dependencies/policy.md) for its scope and build-script diff reviews.
 
-| Change | Selected checks |
-| --- | --- |
-| `docs/**/*.md` (except `docs/user/reference/json-schema/` and `docs/user/reference/cli.md`), `CONTRIBUTING.md` | Python quality and workflow checks |
-| `docs/user/reference/cli.md` | Rust validation, CLI reference synchronization, quality and workflow checks |
-| `crates/`, `vendor/` | Also run Rust, formal, and distribution checks |
-| `formal/` | Also run Rust and formal checks |
-| `tools/verify_quint.py`, `tools/verify_quint_connect.py` | Also run Python, Rust, formal, and distribution checks |
-| `tests/**/*.py` | Also run Python, Rust, and formal checks |
-| `tools/release.py`, `tools/sbom.py`, `tools/capture_sbom.py` | Also run Python and distribution checks |
-| `README.md`, `LICENSE` | Also run distribution checks (these are wheel inputs) |
-| Schemas, fixtures, wheel smoke checks, workflows, lockfiles, and other paths | All checks |
+## Selecting checks
 
-Python changes also run wheel smoke checks.
-The restrictions on nightly shuffle and fuzzing remain in place.
-Live cgroup validation is selected only for pushes to main with a delegated runner explicitly enabled.
-`CI result` checks that change selection succeeded, that its outputs are valid, and that results are present for the fixed set of jobs.
-A required job with a `failure`, `cancelled`, or `skipped` result, or a missing result, fails the aggregate check.
-Only jobs that were not selected may be skipped.
-Only superseded PR CI and preview runs are cancelled.
-On a `main` push, the [release workflow](../releases/index.md#github-releases)
-calls the same-SHA CI workflow as `Main CI`. In `HayaoSuzuki/hoimin`, the
-release checks the exact merged PR after `Main CI` succeeds and before the
-write-capable tag reservation. Preview preparation requires successful change selection for
-distribution inputs. Publication preparation requires a successful reservation
-that returned a tag.
+The [planner](../../../tools/ci_selection.py) combines requirements across all
+changed paths. Quality and workflow checks always run. The Linux wheel job also
+runs the full Python test suite. The three-platform preview runs separately in
+`release.yml` for packaging inputs and on manual dispatch without a tag.
+
+| Change | Additional checks |
+| --- | --- |
+| Documentation Markdown, except the generated CLI reference and schemas | Dedicated documentation build for the documentation site |
+| `docs/user/reference/cli.md` | Rust suite and CLI reference synchronization |
+| Ordinary Rust source or fixtures | Rust suite, boundary contracts, Python tests and Linux wheel |
+| Core code, CLI progress and report inputs, worker and disk support | Quint Connect for live correspondence where applicable |
+| Core code, CLI session, shell, workspace or replay tests | Rust trace replay |
+| Quint models, TLC configuration, committed histories or model driver | Four Quint/TLC shards |
+| Quint histories | Also Rust validation, replay, Lean checks and boundary contracts |
+| Quint Connect workspace, vendored ITF or Connect driver | Quint Connect |
+| Lean definitions, generators or corpora | Lean audit, Rust suite and boundary contracts |
+| Python tests | Python suite and Linux wheel |
+| Build manifests, lockfiles for shipping packages, toolchain, release tooling, schemas or package metadata | Three-platform preview and Linux wheel |
+| CI workflow | All Linux CI jobs |
+| Planner itself, unclassified path or missing diff | All checks including the preview |
+
+Quint models imported by Connect also trigger Connect. The Lean audit consumes
+the report graphs, generated release models and committed histories. Changes to
+those inputs run that audit. The shared resource guard and toolchain inputs
+select their consumers. When adding a model import or a new adapter, update
+the planner and the path-selection tests together.
+
+The aggregate `CI result` requires a valid plan and a successful result for each
+selected job. A missing, failed or cancelled job fails aggregation. Only
+unselected jobs may be skipped. A newer PR run cancels superseded PR checks
+and previews.
 
 ## Configuring required checks
 
-The GitHub API inspection on 2026-10-10 found that the `HayaoSuzuki/hoimin` ruleset prohibited deletion and force pushes but did not configure required checks for main.
-When enabling protection, require the aggregate `CI result` rather than conditional jobs.
-The former organization's Pulumi configuration is outside this scope following the repository transfer.
-The CI selection change did not modify external rulesets.
+The [main ruleset](https://github.com/HayaoSuzuki/hoimin/rules/24639058)
+requires the GitHub Actions `CI result` check and an up-to-date branch
+(confirmed 2026-12-27). Update the PR branch when `main` advances. Keep these
+requirements in place because the release workflow relies on pre-merge CI.
+The former organization's Pulumi configuration does not control this rule.
+
+A push to `main` starts the [release workflow](../releases/index.md#github-releases)
+without repeating PR CI. Tag reservation requires a successful change plan and
+an exact match between the push SHA and a merged PR in this repository. Rust
+changes also require the delegated cgroup test when explicitly enabled. Only
+a successful reservation can initiate a publication build. A push cannot
+fall back to a preview when a gate fails.
 
 ## Running workflow checks locally
 
@@ -82,7 +103,6 @@ Suppressions are limited to an inline `zizmor: ignore[...]` on the relevant line
 
 | Rule | Location and reason |
 | --- | --- |
-| `dangerous-triggers` | The release closed/merged event; jobs with write permissions check out only the merged base commit |
 | `artipacked` | Tag reservation; pushing the tag requires credentials |
 | `self-hosted-runner` | Live delegated-cgroup validation; main pushes with explicit opt-in only |
 
@@ -123,7 +143,7 @@ Nightly shuffle, contracts, and OS-specific validation also remain in place.
 
 ## Budget projection checks
 
-Changes to `hoimin-core` select the Rust and formal checks. The Lean audit
+Changes to `hoimin-core` select Rust, Quint Connect and trace replay. The Lean audit
 checks the projection fixtures, replays the Quint histories and compares the
 reachable states and transitions with the model. Rust tests replay the same
 inputs against the production functions and the run machine. See

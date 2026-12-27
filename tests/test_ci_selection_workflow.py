@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shlex
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -72,32 +73,52 @@ def test_aggregate_waits_for_every_planned_job_even_when_upstream_fails() -> Non
     jobs = workflow["jobs"]
     gate = jobs["result"]
 
-    selected_jobs_result = selected_jobs(dict.fromkeys(CATEGORIES, True), cgroup=True)
+    selected_jobs_result = selected_jobs(dict.fromkeys(CATEGORIES, True))
 
-    assert set(jobs["changes"]["outputs"]) == {*CATEGORIES, "cgroup"}
+    assert set(jobs["changes"]["outputs"]) == set(CATEGORIES)
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == {"changes"} | set(selected_jobs_result)
     assert gate["name"] == "CI result"
     assert "toJSON(needs)" in str(gate["steps"])
 
 
-def test_main_release_runs_ci_from_the_event_commit_with_read_permissions() -> None:
-    release = yaml.safe_load(
-        (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    )
-    main_ci = release["jobs"].get("main-ci")
+def test_main_does_not_repeat_pull_request_ci_or_dependency_audits() -> None:
+    def read(name: str) -> dict[object, Any]:
+        return yaml.safe_load(
+            (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        )
 
-    assert main_ci == {
-        "name": "Main CI",
-        "if": "github.event_name == 'push' && github.ref == 'refs/heads/main'",
-        "uses": "./.github/workflows/ci.yml",
-        "permissions": {"contents": "read"},
-    }
+    ci = read("ci.yml")
+    release = read("release.yml")
+    audit = read("dependency-audit.yml")
+    # PyYAML reads the unquoted workflow key "on" as True.
+    assert (
+        set(ci[True])
+        == set(audit[True])
+        == {
+            "pull_request",
+            "merge_group",
+            "schedule",
+            "workflow_dispatch",
+        }
+    )
+    assert ci[True]["schedule"] == [{"cron": "47 3 * * 0"}]
+    assert audit[True]["schedule"] == [{"cron": "23 2 * * *"}]
+    assert "main-ci" not in release["jobs"]
+    assert all(
+        job.get("uses") != "./.github/workflows/ci.yml"
+        for job in release["jobs"].values()
+    )
+    assert "linux-cgroup-v2-hard" not in ci["jobs"]
+    assert (
+        release["jobs"]["changes"]["outputs"]["cgroup"]
+        == "${{ steps.plan.outputs.cgroup }}"
+    )
 
 
 def test_formal_only_changes_run_release_audit_wiring_checks() -> None:
     flags = classify(["formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"])
-    selected = selected_jobs(flags, cgroup=False)
+    selected = selected_jobs(flags)
     assert selected["quality"]
     assert selected["lean-audit"]
     assert selected["workflow-lint"]
@@ -133,6 +154,7 @@ def test_quint_model_shards_and_replays_run_independently() -> None:
     jobs = workflow["jobs"]
     job = jobs["quint"]
     replay_job = jobs["quint-replay"]
+    connect_job = jobs["quint-connect"]
     strategy = job["strategy"]
     shards = strategy["matrix"]["shard"]
     steps = job["steps"]
@@ -145,6 +167,7 @@ def test_quint_model_shards_and_replays_run_independently() -> None:
         return "cargo test " in run or "tools/verify_quint_connect.py" in run
 
     replays = [step for step in replay_job["steps"] if is_replay(step)]
+    connect = [step for step in connect_job["steps"] if is_replay(step)]
     artifact = next(
         step for step in steps if "upload-artifact@" in step.get("uses", "")
     )
@@ -159,11 +182,16 @@ def test_quint_model_shards_and_replays_run_independently() -> None:
         f'python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" {len(shards)}'
     )
     assert not any(is_replay(step) for step in steps)
-    assert replay_job["needs"] == job["needs"] == "changes"
-    assert replay_job["if"] == job["if"] == "needs.changes.outputs.formal == 'true'"
-    assert len(replays) == 6
-    assert all("if" not in step for step in replays)
-    assert all(not step.get("continue-on-error", False) for step in replays)
+    assert replay_job["needs"] == job["needs"] == connect_job["needs"] == "changes"
+    assert job["if"] == "needs.changes.outputs.quint == 'true'"
+    assert connect_job["if"] == "needs.changes.outputs.connect == 'true'"
+    assert replay_job["if"] == "needs.changes.outputs.replay == 'true'"
+    assert len(connect) == 1
+    assert connect[0]["run"] == "python tools/verify_quint_connect.py"
+    assert len(replays) == 5
+    assert all("cargo test" in step["run"] for step in replays)
+    assert all("if" not in step for step in replays + connect)
+    assert all(not step.get("continue-on-error", False) for step in replays + connect)
     assert "${{ matrix.shard }}" in artifact["with"]["name"]
 
 
@@ -220,11 +248,10 @@ def test_fork_checks_use_read_permissions_without_secrets_or_oidc() -> None:
 
     assert write_jobs == {"reserve", "publish"}
     merged = release["jobs"]["merged-commit"]
-    assert merged["needs"] == "main-ci"
+    assert "needs" not in merged
     assert merged["if"] == (
         "github.repository == 'HayaoSuzuki/hoimin' && "
-        "github.event_name == 'push' && github.ref == 'refs/heads/main' && "
-        "needs.main-ci.result == 'success'"
+        "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     )
 
 
@@ -360,7 +387,7 @@ def test_renovate_preserves_both_supported_python_minor_lines() -> None:
 @pytest.mark.parametrize(
     "name",
     sorted(
-        set(selected_jobs(dict.fromkeys(CATEGORIES, True), cgroup=True))
+        set(selected_jobs(dict.fromkeys(CATEGORIES, True)))
         - {"quality", "workflow-lint"}
     ),
 )

@@ -12,24 +12,73 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TypeGuard
 
-CATEGORIES = ("python", "rust", "formal", "distribution")
-TOOL_CATEGORIES = {
-    "tools/release.py": ("python", "distribution"),
-    "tools/release_archive.py": ("python", "distribution"),
-    "tools/release_draft.py": ("python", "distribution"),
-    "tools/release_file.py": ("python", "distribution"),
-    "tools/release_staging.py": ("python", "distribution"),
-    "tools/release_version.py": ("python", "distribution"),
-    "tools/sbom.py": ("python", "distribution"),
-    "tools/capture_sbom.py": ("python", "distribution"),
-    "tools/verify_quint.py": CATEGORIES,
-    "tools/verify_quint_connect.py": CATEGORIES,
+FORMAL = ("quint", "connect", "replay", "lean", "boundary")
+CATEGORIES = ("python", "rust", "distribution", *FORMAL)
+RUST = ("rust", "python", "boundary")
+PACKAGING = ("python", "distribution")
+RUST_BUILD = (*RUST, "connect", "replay", "distribution")
+PATH_CATEGORIES = {
+    "docs/user/reference/cli.md": ("rust",),
+    "tools/docs_site.py": (),
+    "tests/test_docs_site.py": (),
+    "mkdocs.yml": (),
+    ".github/workflows/documentation.yml": (),
+    # Exercise every CI job on edits to the workflow. Release previews have
+    # their own workflow and build inputs.
+    ".github/workflows/ci.yml": ("python", "rust", *FORMAL),
+    ".github/workflows/non-linux-ci.yml": ("python", "rust"),
+    ".github/workflows/dependency-audit.yml": ("python",),
+    ".github/workflows/release-maintenance.yml": ("python",),
+    "tools/release_maintenance.py": ("python",),
+    "tools/ci_metrics.py": ("python",),
+    "tools/knowledge_references.py": ("python",),
+    "tools/workflow_lint.py": ("python",),
+    "package-lock.json": ("python",),
+    "package.json": ("python",),
+    "renovate.json": ("python",),
+    "deny.toml": ("python",),
+    "LICENSE": ("distribution",),
+    "README.md": ("distribution",),
+    "formal/HoiminOracle/tools/lean_resource_guard.py": (
+        "quint",
+        "connect",
+        "lean",
+        "boundary",
+        "python",
+    ),
+    "tools/verify_quint.py": ("python", "quint", "lean"),
+    "tools/verify_quint_connect.py": ("python", "connect"),
+    "Cargo.toml": RUST_BUILD,
+    "Cargo.lock": RUST_BUILD,
+    "rust-toolchain.toml": RUST_BUILD,
+    "pyproject.toml": (*RUST, "distribution"),
+    "uv.lock": (*RUST, "distribution"),
+    "tools/boundary_contracts.py": ("python", "boundary"),
+    "tests/test_boundary_contracts.py": ("python", "boundary"),
+    "tools/ci_fuzz.py": RUST,
+    "tools/performance_shapes.py": RUST,
+    "tools/hypothesmith_corpus.py": RUST,
+    "tools/sbom.py": PACKAGING,
+    "tools/capture_sbom.py": PACKAGING,
+    "tools/github_release_tag.py": PACKAGING,
+    "tools/wheel_metadata.py": PACKAGING,
+    "tools/cargo_lock_recovery.py": PACKAGING,
+    "tools/directory_lock.py": PACKAGING,
+    "tests/wheel_smoke.py": PACKAGING,
+    "tests/archive_smoke.py": PACKAGING,
+    ".github/workflows/release.yml": PACKAGING,
 }
-DOCUMENTATION_INPUTS = {
-    "tools/docs_site.py",
-    "tests/test_docs_site.py",
-    "mkdocs.yml",
-    ".github/workflows/documentation.yml",
+PREFIX_CATEGORIES = {
+    "docs/user/reference/json-schema/": (*RUST, "distribution"),
+    "skills/": ("python",),
+    "formal/HoiminOracle/": ("lean", "rust", "boundary"),
+    "vendor/itf/": ("connect",),
+    ".cargo/": RUST_BUILD,
+    "tests/fixtures/": RUST,
+    "fuzz/": RUST,
+    "tools/release": PACKAGING,
+    "tools/pypi": PACKAGING,
+    "tools/schemas/": PACKAGING,
 }
 
 
@@ -41,28 +90,86 @@ def classify(paths: list[str]) -> dict[str, bool]:
     return flags
 
 
+def quint_categories(path: str) -> tuple[str, ...]:  # noqa: PLR0911
+    if path.startswith("formal/quint/connect/"):
+        return ("connect",)
+    if path.startswith("formal/quint/traces/"):
+        # The Rust suites and Lean generators also consume committed histories.
+        return ("quint", "replay", "lean", "rust", "boundary")
+    if path.endswith(".qnt"):
+        name = Path(path).stem
+        if name in {
+            "budget",
+            "budget_connect",
+            "disk_observation",
+            "workers",
+            "report_archive",
+            "report_archive_connect",
+            "report_archive_profile",
+        }:
+            return ("quint", "connect")
+        if name in {
+            "report_publication",
+            "report_staging_budget",
+            "report_export",
+            "release_assembly_recovery",
+            "release_assembly_recovery_graph",
+            "release_legacy_checksum",
+            "release_legacy_checksum_cases",
+        }:
+            return ("quint", "lean")
+        return ("quint",)
+    if path.endswith(("package.json", "package-lock.json")):
+        return ("quint", "connect", "lean")
+    if path.endswith(("tlc.json", "tlc-512m.json")):
+        return ("quint",)
+    if path.endswith("check-report-graphs.sh"):
+        return ("lean",)
+    return CATEGORIES
+
+
+def rust_categories(path: str) -> tuple[str, ...]:
+    if path.endswith(("/Cargo.toml", "/Cargo.lock", "/build.rs")):
+        return RUST_BUILD
+    if path.startswith(("crates/hoimin-core/", "vendor/rstest_macros/")):
+        return (*RUST, "connect", "replay")
+    if path.startswith(
+        (
+            "crates/hoimin-cli/src/progress/",
+            "crates/hoimin-cli/tests/golden/events/",
+        )
+    ):
+        return (*RUST, "connect")
+    if path.startswith(
+        (
+            "crates/hoimin-cli/src/session/",
+            "crates/hoimin-cli/src/shell",
+            "crates/hoimin-cli/src/workspace/",
+            "crates/hoimin-cli/tests/quint_",
+        )
+    ):
+        return (*RUST, "replay")
+    if path == "crates/hoimin-cli/src/lib.rs":
+        return (*RUST, "connect", "replay")
+    return RUST
+
+
 def categories_for(path: str) -> tuple[str, ...]:  # noqa: PLR0911 -- explicit path taxonomy
-    if path == "docs/user/reference/cli.md":
-        return ("rust",)
-    if path.startswith(("docs/user/reference/json-schema/", "tests/fixtures/")):
-        return CATEGORIES
-    # Dedicated docs inputs are tested by the documentation workflow, without wheels.
-    if path in DOCUMENTATION_INPUTS or (
-        path.endswith(".md") and (path == "CONTRIBUTING.md" or path.startswith("docs/"))
+    if path in PATH_CATEGORIES:
+        return PATH_CATEGORIES[path]
+    if path.endswith(".md") and (
+        path == "CONTRIBUTING.md" or path.startswith(("docs/", "formal/"))
     ):
         return ()
+    for prefix, categories in PREFIX_CATEGORIES.items():
+        if path.startswith(prefix):
+            return categories
+    if path.startswith("formal/quint/"):
+        return quint_categories(path)
     if path.startswith(("crates/", "vendor/")):
-        return ("rust", "formal", "distribution")
-    if path == "tests/wheel_smoke.py":
-        return CATEGORIES
-    if path in TOOL_CATEGORIES:
-        return TOOL_CATEGORIES[path]
+        return rust_categories(path)
     if path.startswith("tests/") and path.endswith(".py"):
-        return ("python", "rust", "formal")
-    if path.startswith("formal/"):
-        return ("formal", "rust")
-    if path in {"LICENSE", "README.md"}:
-        return ("distribution",)
+        return ("python",)
     return CATEGORIES
 
 
@@ -96,6 +203,8 @@ def changed_paths(root: Path, base: str, head: str, *, merge_base: bool) -> list
 
 def plan(root: Path, event_name: str, event: dict[str, object]) -> dict[str, bool]:
     try:
+        if event_name == "schedule":
+            return {name: name in FORMAL for name in CATEGORIES}
         if event_name == "pull_request":
             pr = object_mapping(event["pull_request"])
             base = object_mapping(pr["base"])["sha"]
@@ -126,7 +235,7 @@ def plan(root: Path, event_name: str, event: dict[str, object]) -> dict[str, boo
         return dict.fromkeys(CATEGORIES, True)
 
 
-def selected_jobs(flags: dict[str, bool], *, cgroup: bool) -> dict[str, bool]:
+def selected_jobs(flags: dict[str, bool]) -> dict[str, bool]:
     return {
         "quality": True,
         "workflow-lint": True,
@@ -136,12 +245,12 @@ def selected_jobs(flags: dict[str, bool], *, cgroup: bool) -> dict[str, bool]:
         "core-dependency-purity": flags["rust"],
         "linux-best-effort": flags["rust"],
         "fuzz": flags["rust"],
-        "lean-audit": flags["formal"],
-        "quint": flags["formal"],
-        "quint-replay": flags["formal"],
-        "boundary-contracts": flags["formal"],
+        "lean-audit": flags["lean"],
+        "quint": flags["quint"],
+        "quint-connect": flags["connect"],
+        "quint-replay": flags["replay"],
+        "boundary-contracts": flags["boundary"],
         "wheel-smoke": flags["distribution"] or flags["python"],
-        "linux-cgroup-v2-hard": cgroup,
     }
 
 
@@ -167,12 +276,10 @@ def aggregate(needs: Mapping[str, object]) -> list[str]:
         if changes["result"] != "success":
             return ["changes did not succeed"]
         outputs = object_mapping(changes["outputs"])
-        if any(
-            outputs.get(key) not in {"true", "false"} for key in (*CATEGORIES, "cgroup")
-        ):
+        if any(outputs.get(key) not in {"true", "false"} for key in CATEGORIES):
             return ["changes outputs are missing or invalid"]
         flags = {key: outputs[key] == "true" for key in CATEGORIES}
-        expected = selected_jobs(flags, cgroup=outputs["cgroup"] == "true")
+        expected = selected_jobs(flags)
         errors = []
         for job, required in expected.items():
             result = object_mapping(needs.get(job, {})).get("result")

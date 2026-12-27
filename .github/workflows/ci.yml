@@ -4,7 +4,9 @@ on:
   pull_request:
   merge_group:
     types: [checks_requested]
-  workflow_call:
+  schedule:
+    # Weekly formal verification, Sunday UTC.
+    - cron: '47 3 * * 0'
   workflow_dispatch:
 
 permissions:
@@ -25,9 +27,12 @@ jobs:
     outputs:
       python: ${{ steps.plan.outputs.python }}
       rust: ${{ steps.plan.outputs.rust }}
-      formal: ${{ steps.plan.outputs.formal }}
+      quint: ${{ steps.plan.outputs.quint }}
+      connect: ${{ steps.plan.outputs.connect }}
+      replay: ${{ steps.plan.outputs.replay }}
+      lean: ${{ steps.plan.outputs.lean }}
+      boundary: ${{ steps.plan.outputs.boundary }}
       distribution: ${{ steps.plan.outputs.distribution }}
-      cgroup: ${{ steps.plan.outputs.cgroup }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,8 +44,6 @@ jobs:
           activate-environment: true
       - name: Select checks conservatively
         id: plan
-        env:
-          CI_CGROUP: ${{ vars.HOIMIN_CGROUP_V2_DELEGATED }}
         run: python tools/ci_selection.py plan
 
   workflow-lint:
@@ -114,7 +117,7 @@ jobs:
           tests/test_release_artifact_handoff_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
-        if: needs.changes.outputs.formal == 'true'
+        if: needs.changes.outputs.lean == 'true' || needs.changes.outputs.distribution == 'true'
         run: >-
           uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
           tests/test_release.py::test_publish_script_matches_draft_publication_model
@@ -252,7 +255,7 @@ jobs:
   quint:
     name: Quint and TLC (${{ matrix.shard }}/4)
     needs: changes
-    if: needs.changes.outputs.formal == 'true'
+    if: needs.changes.outputs.quint == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -308,10 +311,10 @@ jobs:
             formal/quint/_build/*.stats.json
           retention-days: 7
 
-  quint-replay:
-    name: Quint Connect and Rust replays
+  quint-connect:
+    name: Quint Connect
     needs: changes
-    if: needs.changes.outputs.formal == 'true'
+    if: needs.changes.outputs.connect == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -329,6 +332,22 @@ jobs:
       - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
       - name: Check live Quint Connect correspondence and generated seeds
         run: python tools/verify_quint_connect.py
+
+  quint-replay:
+    name: Rust replays
+    needs: changes
+    if: needs.changes.outputs.replay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: '3.14'
+          activate-environment: true
+      - run: rustup toolchain install
       - name: Replay SQLite lifecycle and resume selection histories
         run: cargo test --locked -p hoimin-cli --test quint_session
       - name: Replay model traces and check generated histories
@@ -346,7 +365,7 @@ jobs:
 
   lean-audit:
     needs: [changes, quality]
-    if: needs.changes.outputs.formal == 'true'
+    if: needs.changes.outputs.lean == 'true'
     name: Lean audit
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1632,8 +1651,8 @@ jobs:
           retention-days: 7
 
   boundary-contracts:
-    needs: [changes, lean-audit]
-    if: needs.changes.outputs.formal == 'true'
+    needs: [changes, quality]
+    if: needs.changes.outputs.boundary == 'true'
     name: Cross-boundary contracts
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1790,35 +1809,10 @@ jobs:
         run: rustup toolchain install
       - run: cargo test -p hoimin-cli --test process_handler linux_policy::unavailable_cgroup_requires_explicit_best_effort_opt_in -- --exact
 
-  linux-cgroup-v2-hard:
-    name: Linux cgroup v2 hard
-    needs: [changes, quality]
-    if: needs.changes.outputs.cgroup == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HOIMIN_CGROUP_V2_DELEGATED == 'true'
-    # Trusted main push only, explicit delegated-cgroup opt-in; never PR code.
-    runs-on: [self-hosted, linux, x64, cgroup-v2-delegated] # zizmor: ignore[self-hosted-runner]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: '3.14'
-          activate-environment: true
-          enable-cache: true
-      - name: Install repository Rust toolchain
-        run: rustup toolchain install
-      - run: uv sync --frozen
-      - name: Require delegated cgroup v2 hard tests to run
-        shell: bash
-        run: |
-          set -o pipefail
-          cargo test -p hoimin-cli --test process_handler cgroup_v2:: -- --nocapture 2>&1 | tee cgroup-v2.log
-          ! grep -Fq 'SKIP:' cgroup-v2.log
-
   result:
     name: CI result
     if: always()
-    needs: [changes, quality, workflow-lint, fuzz, rust, lean-audit, quint, quint-replay, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort, linux-cgroup-v2-hard]
+    needs: [changes, quality, workflow-lint, fuzz, rust, lean-audit, quint, quint-connect, quint-replay, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
