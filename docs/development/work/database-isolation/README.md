@@ -906,11 +906,17 @@ lists and worker bounds.
   and `count` relate this to the request projection. `busy` rules out
   authorization on a positive first read regardless of later loads.
   `release_window` constructs the legal release between loads.
+- `two_workers` starts from an empty pool and uses the same commands
+  as the trace reader. The peer can finish before detachment, between
+  detachment and return, or after return. Each order leaves two handles
+  and one registration. Releasing it after the read defers both commands.
+  A fresh read with time left admits a successful continuation for both.
 - `grant_iff` requires stopped dispatch, a sealed reachable pool and
   ordered reads. A fresh grant needs remaining time, zero request and
   supervisor activity, intact child reap and output join evidence and
-  at least one allocated worker. Releasing the supervisor does not
-  repair a recorded failure. `released_poll` gives the exact two bits
+  at least one allocated worker. `loss_blocks_retry` rules out authorization
+  after any finite registration history that started with a failure or
+  recorded one along the way. `released_poll` gives the exact two bits
   on a fresh idle read, even at expiry. `launch_iff` also requires successful
   setup and OS spawn, with a monotone clock still before the deadline
   at the final check. It identifies the unique batch entry for a worker.
@@ -955,7 +961,7 @@ live owner at sealing 2,230 times and a release after the read 555
 times. The model allows up to three reports per trace. The 13 events
 exclude initialization. Sampling found no safety violation. The
 guarded Lean builds and checks ran serially within 20 seconds and
-2 GiB each. All fourteen public theorems use only standard Lean axioms.
+2 GiB each. All sixteen public theorems use only standard Lean axioms.
 The [formal checks](#formal-checks) below include the model. To replay
 just the implementation, run
 `cargo test --locked -p hoimin-cli --lib detached_supervisor_matches_quint_and_lean`.

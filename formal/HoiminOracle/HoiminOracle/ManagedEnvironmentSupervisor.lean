@@ -87,6 +87,29 @@ private theorem clear_report (f : Frame) :
     f.counts.report = (true, true) ↔ Drain.Clear f := by
   simp [Frame.counts, DrainAccounting.report_all, Drain.Clear, Prod.ext_iff, forall_and]
 
+-- The prefix can start before cancellation and span any number of
+-- retries. Only the loads of the final poll require stopped dispatch.
+theorem loss_blocks_retry (pool : Pool.State) (before : Frame)
+    (history : DispatchRegistration.Trace before.tickets gs es r.lifecycle.tickets)
+    (lost : before.counts.reapFailed ∨ DrainAccounting.Event.reap false ∈ es ∨
+      before.counts.joinFailed ∨ DrainAccounting.Event.join false ∈ es)
+    (ordered : Drain.Ordered r) :
+    (Drain.observe r).evidence ≠ (true, true) ∧
+    Drain.authorize n pool r now deadline = none ∧
+    Drain.submits n pool r now deadline = false := by
+  have missing : (Drain.observe r).evidence ≠ (true, true) := by
+    rw [Ne, Drain.evidence_iff ordered, ← clear_report, Frame.counts,
+      ← DrainAccounting.simulate history.walk]
+    have flags := DrainAccounting.lost_exact before.counts es
+    unfold Frame.counts at flags lost
+    unfold DrainAccounting.Counters.report
+    split <;> simp <;> grind
+  have denied : Drain.authorize n pool r now deadline = none := by
+    rw [Ne, Prod.ext_iff] at missing
+    simp [Drain.authorize, Pool.next, certify]
+    grind
+  exact ⟨missing, denied, by simp [Drain.submits, denied]⟩
+
 -- A zero first load unmasks each failure separately, even on expiry.
 theorem released_poll (quiet : active p = 0)
     (first : r.lifecycle.tickets = (frame p).tickets ++ owner false :: extra)
@@ -311,5 +334,46 @@ theorem completion_iff {held : Bool} (path : run a {} cs = some p) (closed : p.s
     have once := receipts (Retry.refines accepted) (ys := []) rfl i
     exact ⟨i, id, (once.2.2 clean).1, clean, fun _ _ later =>
       ((receipts (Retry.refines accepted) later i).2.2 clean).2⟩
+
+-- Commands shared with the ITF reader. The cancellation token leaves
+-- the pool unchanged. Early return retires the cancelled worker.
+def acquireBoth : List (Contention.Command 2) :=
+  [0, 1].flatMap fun i => [.act i .submit, .act i .poll, .act i .claim]
+
+def finishPeer : List (Contention.Command 2) :=
+  [.act 1 (.publish true), .act 1 .release, .act 1 .leave]
+
+def returnCancelled : List (Contention.Command 2) :=
+  [.act 0 (.publish false), .act 0 .release]
+
+-- Insert peer completion at any of the three cuts around waiter
+-- detachment and return. Discharge reachability, sealing, inactivity
+-- and allocation from the actual commands for each order.
+theorem two_workers (order : List (Contention.Command 2))
+    (placement : order ∈ [finishPeer ++ [.act 0 .leave] ++ returnCancelled,
+      [.act 0 .leave] ++ finishPeer ++ returnCancelled,
+      [.act 0 .leave] ++ returnCancelled ++ finishPeer]) :
+    ∃ p : State 2, run Fin.val {} (acquireBoth ++ order ++ [.close]) = some p ∧
+      p.sealed ∧ active p = 0 ∧ p.slots 0 = .retired ∧ p.slots 1 = .dirty ∧
+      let held := view p true []
+      let freed := view p false []
+      let stale : Drain.Reads := ⟨held, freed, freed, freed, freed⟩
+      held.counts.tasks = 1 ∧ freed.counts.tasks = 0 ∧ Drain.Ordered stale ∧
+      Drain.submits 2 (snapshot 2 p) stale now deadline = false ∧
+      (completable 2 (snapshot 2 p) (Drain.repeatPoll freed) now deadline ↔ now < deadline) := by
+  have reachable : ∃ p : State 2, run Fin.val {} (acquireBoth ++ order ++ [.close]) = some p ∧
+      p.sealed ∧ active p = 0 ∧ p.slots 0 = .retired ∧ p.slots 1 = .dirty := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at placement
+    rcases placement with rfl | rfl | rfl <;> exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
+  obtain ⟨p, path, closed, quiet, retired, dirty⟩ := reachable
+  have used : ∃ w, w < 2 ∧ p.slots w ≠ .unused := ⟨0, by decide, by simp [retired]⟩
+  have same : Gap (view p false []) (view p false []) := unchanged _
+  have window := release_window (now := now) (deadline := deadline) (extra := [])
+    path closed quiet used
+  refine ⟨p, path, closed, quiet, retired, dirty, ?_, ?_, window.1, window.2.2.1, ?_⟩
+  · rw [view, count, quiet]; rfl
+  · rw [view, count, quiet]; rfl
+  · rw [completion_iff (extra := []) (held := false) path closed used rfl ⟨same, same, same, same⟩]
+    simp [quiet, Drain.frame, Frame.counts, DrainAccounting.total]
 
 end HoiminOracle.ManagedEnvironment.Contention.Supervisor

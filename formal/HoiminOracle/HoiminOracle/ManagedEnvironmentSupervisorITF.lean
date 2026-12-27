@@ -19,11 +19,8 @@ inductive Stage where
 
 -- Both creates have succeeded. Reconstruct the actual reservations,
 -- including the peer's receipt and the cancelled test's quarantine.
-private def acquire (i : Fin 2) : List (Contention.Command 2) :=
-  [.act i .submit, .act i .poll, .act i .claim]
-
 private def initial : Contention.State 2 :=
-  (Contention.run Fin.val {} (acquire 0 ++ acquire 1)).get (by decide)
+  (Contention.run Fin.val {} acquireBoth).get (by decide)
 
 structure Model where
   jobs : Contention.State 2 := initial
@@ -95,14 +92,13 @@ private def step (s : Model) (e : Event) : Option Model := do
     return { s with jobs, target }
   | .Peer =>
     guard s.cancelled
-    let jobs ← Contention.run Fin.val s.jobs
-      [.act 1 (.publish true), .act 1 .release, .act 1 .leave]
+    let jobs ← Contention.run Fin.val s.jobs finishPeer
     return { s with jobs }
   | .Return =>
     guard (s.target == .owned false .queued)
     let prepared ← DispatchRegistration.next s.target (.inner .prepare)
     let target ← DispatchRegistration.next prepared (.inner .finish)
-    let jobs ← Contention.run Fin.val s.jobs [.act 0 (.publish false), .act 0 .release]
+    let jobs ← Contention.run Fin.val s.jobs returnCancelled
     return { s with jobs, target }
   | .Release =>
     let target ← DispatchRegistration.next s.target (.inner .dispose)
