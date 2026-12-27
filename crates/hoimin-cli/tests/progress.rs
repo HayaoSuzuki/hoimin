@@ -2314,7 +2314,11 @@ fn oracle_is_conclusive(status: MutationStatus) -> bool {
 )]
 fn oracle_score(killed: usize, survived: usize) -> Option<f64> {
     let total = killed + survived;
-    (total > 0).then(|| killed as f64 / total as f64)
+    if total == 0 {
+        None
+    } else {
+        Some(killed as f64 / total as f64)
+    }
 }
 
 fn nz(value: usize) -> NonZeroUsize {

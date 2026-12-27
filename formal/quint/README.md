@@ -8,7 +8,7 @@ checks complement the Lean proofs and Rust replay tests.
 ## Run
 
 Use Node 26, Java 21, Python 3.14+, and the repository's Rust toolchain.
-The npm lock pins Quint to 0.35.0. Before the first TLC check, `verify_quint.py`
+The npm lock pins Quint to 0.35.1. Before the first TLC check, `verify_quint.py`
 downloads Apalache, checks the archive's SHA-256, and installs it under `QUINT_HOME`
 (default `~/.quint`). Later runs reuse the installed distribution.
 
@@ -4004,7 +4004,7 @@ successful acknowledgements. Generated corpus must remain separate from seeds:
 ```sh
 cargo test --locked -p hoimin-core --test quint_stop --test stop_model
 mkdir -p fuzz/corpus/run_stop
-cargo +nightly-2026-10-08 fuzz run run_stop \
+cargo +nightly-2026-12-27 fuzz run run_stop \
   fuzz/corpus/run_stop fuzz/seeds/run_stop -- \
   -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024
 ```
@@ -6117,7 +6117,7 @@ apply response and must fail with a state-invariant error.
 cargo test --locked -p hoimin-core --test quint_workers --test workers_model
 python tools/verify_quint_connect.py
 mkdir -p fuzz/corpus/run_workers
-cargo +nightly-2026-10-08 fuzz run run_workers \
+cargo +nightly-2026-12-27 fuzz run run_workers \
   fuzz/corpus/run_workers fuzz/seeds/run_workers -- \
   -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024
 ```
@@ -8864,7 +8864,7 @@ loops and branches stay in drivers and test oracles. Shipping APIs are unchanged
 
 ```sh
 mkdir -p fuzz/corpus/report_lifecycle
-cargo +nightly-2026-10-08 fuzz run report_lifecycle \
+cargo +nightly-2026-12-27 fuzz run report_lifecycle \
   fuzz/corpus/report_lifecycle fuzz/seeds/report_lifecycle -- \
   -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024
 ```

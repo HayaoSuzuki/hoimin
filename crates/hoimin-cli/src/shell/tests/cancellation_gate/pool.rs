@@ -279,7 +279,7 @@ fn replay_pool(history: &History, jobs: &Runtime, clock: &Runtime, delay_output:
         first: OnceLock::new(),
     });
     let waker = Waker::from(notice.clone());
-    let mut waiter = Box::pin(control.cancelled());
+    let mut waiter = std::pin::pin!(control.cancelled());
     assert!(
         waiter
             .as_mut()

@@ -15,7 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-TOOLCHAIN = "nightly-2026-10-08"
+TOOLCHAIN = "nightly-2026-12-27"
 STARTUP_MARGIN = 10
 MAX_CACHED_INPUTS = 512
 
