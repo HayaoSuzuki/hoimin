@@ -254,6 +254,20 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
     return formal, controls
 
 
+def test_checked_in_replay_indexes_match_registered_models() -> None:
+    traces = verify_quint.FORMAL / "traces"
+    indexes = [p for p in traces.glob("*.json") if not p.name.endswith(".itf.json")]
+    models = [m for m in verify_quint.MODELS if m.replay_index]
+    assert sorted(p.stem for p in indexes) == sorted(m.prefix for m in models)
+    for model in models:
+        index = json.loads((traces / f"{model.prefix}.json").read_text())
+        assert index["samples"]["maxSteps"] == model.sample_steps, model.prefix
+        assert index["scenarios"]["maxSteps"] == model.scenario_steps, model.prefix
+        assert index["scenarios"]["traces"] == sorted(
+            f"{model.prefix}_{step}_0.itf.json" for step in model.scenarios
+        )
+
+
 @pytest.fixture
 def indexed_model(
     model_tools: tuple[Path, dict[str, int]],
