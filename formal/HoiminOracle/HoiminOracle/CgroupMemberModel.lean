@@ -66,7 +66,7 @@ theorem signaling_requires_rechecking_and_uses_the_acquired_handle (pid handle s
     | some error => cases error <;> simp [selectMember, overflow] at witness
     | none =>
       cases membership <;>
-        simp only [selectMember, if_neg overflow, withAcquiredHandle] at witness ⊢ <;>
+        simp only [selectMember, ite_eq_right overflow, withAcquiredHandle] at witness ⊢ <;>
         simp_all
 
 theorem acquired_handle_is_released_on_every_result (pid handle : Nat)

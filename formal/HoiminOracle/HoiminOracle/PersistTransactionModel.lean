@@ -88,7 +88,7 @@ private theorem failed_writes_rollback (stored : Image) (draft : Draft) (fault :
       (writeResult stored draft fault).committedWrites = [] := by
   cases stage : (plan stored).find? (stopsAt fault) <;>
     by_cases rejected : (fault == .commitReject) = true <;>
-    simp only [writeResult, stage, rejected, if_pos, refusal] at failed ⊢ <;> simp_all
+    simp only [writeResult, stage, rejected, ite_eq_left, refusal] at failed ⊢ <;> simp_all
 
 theorem faults_leave_committed_image_unchanged (admission : Admission) (stored : Image)
     (draft : Draft) (fault : Fault) (failed : (persist admission stored draft fault).outcome ≠ .persisted) :
@@ -109,7 +109,7 @@ theorem reader_before_commit_sees_only_the_committed_image (admission : Admissio
   | none =>
     cases stage : (plan stored).find? (stopsAt fault) <;>
       by_cases rejected : (fault == .commitReject) = true <;>
-      simp only [persist, gate, writeResult, stage, rejected, if_pos, refusal] at observed <;>
+      simp only [persist, gate, writeResult, stage, rejected, ite_eq_left, refusal] at observed <;>
       simp_all
 
 private theorem accepted_writes_replace_image (stored : Image) (draft : Draft) (fault : Fault)
@@ -117,7 +117,7 @@ private theorem accepted_writes_replace_image (stored : Image) (draft : Draft) (
     (writeResult stored draft fault).after = draft.image := by
   cases stage : (plan stored).find? (stopsAt fault) <;>
     by_cases rejected : (fault == .commitReject) = true <;>
-    simp only [writeResult, stage, rejected, if_pos, refusal] at accepted ⊢ <;>
+    simp only [writeResult, stage, rejected, ite_eq_left, refusal] at accepted ⊢ <;>
     simp_all [write_refusal_cannot_persist]
 
 private theorem early_refusal_cannot_persist (admission : Admission) (stored : Image)

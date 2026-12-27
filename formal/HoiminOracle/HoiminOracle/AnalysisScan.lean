@@ -142,7 +142,7 @@ theorem report_iff (live : s.phase = .analyzing) (warnings : List Nat) :
       ∃ request, t = release s.index tr request ∧
         Reached (input total mode s.index sp tr warnings) (.released request)
           warnings (List.range warnings.length) := by
-  simp only [fifo_release, step, Cursor.count, live, Nat.lt_irrefl, if_false]
+  simp only [fifo_release, step, Cursor.count, live, Nat.lt_irrefl, ite_false]
   cases ok : handoff (input total mode s.index sp tr) with
   | error err => simp
   | ok request => simp [eq_comm]

@@ -118,6 +118,7 @@ while commands execute. See the [operating guide](../../../user/guides/usage.md#
 | Lost drain evidence | Quiescence prerequisite | Injected missing reap or output evidence, no child receipt across drains | internal-fixture |
 | Lost observer | Independent task ownership | Drop waiter before and after child startup, compare successive reports | internal-fixture |
 | Same-worker contention | Claim under the registry lock, publish before releasing the lifecycle | Pause a real hook or test, race a second request, compare effect IDs, receipts and lease states | internal-fixture |
+| Shutdown during supervisor destruction | Separate request guards, the detached supervisor and the sampled lifecycle count | Pause the blocking destructor, seal the pool, check both drain flags, registration and starts per ID | internal-fixture |
 | Registration order and ownership | A waiting future can leave before or after transfer | Poll in reverse order, detach a winner, keep an old result unread through reset, compare the live count | internal-fixture |
 | Registration coverage of the pool | Each reservation has an active ticket until publication on normal task return | Project histories onto the lifecycle and reuse proofs, including the interval between publication and guard release | model-only |
 | Interrupted owned task | Guard loss before publishing the lease state | Stop a test runtime with no active child, preserve the handler, inspect join failure, reservation and destroy receipts | internal-fixture |
@@ -576,7 +577,7 @@ that worker has more creates than destroys. Each count is at most one.
 The fixture's first observation found zero destroy starts. After releasing
 the barrier, reset 1 also failed. Both commands then started once. The
 next report retained worker 1's exit 75 and worker 0's success. The
-[generator](../../../../formal/HoiminOracle/EnvironmentDisposalAuditMain.lean)
+[generator](../../../../formal/HoiminOracle/HoiminOracle/Cli/EnvironmentDisposalAuditMain.lean)
 uses the pool's decision before and after the barrier to drive the
 disposal model. The fixture checks both reset diagnostics against their
 lease names and checks both quarantines. The directed Quint history
@@ -860,6 +861,120 @@ guards in place and waits for that extra guard to drop before comparing
 the count with the trace. The eight cases passed 20 repeated runs. These
 private interleavings do not imply that the CLI scheduler submits
 conflicting tests for a worker.
+
+### Shutdown during supervisor destruction
+
+Both workers have created an environment. Cancel one test at its
+start gate, drop its waiter and let the other test finish. When the
+cancelled request returns, the pool has one quarantined handle and
+one dirty handle. Both still require destruction. The request count
+is zero, but the lifecycle count stays at one until the blocking
+thread drops the supervisor.
+
+The [Quint model](../../../../formal/quint/environment_supervisor.qnt)
+separates sealing the registry, reading the lifecycle count and deciding
+whether to submit cleanup. With both recovery flags intact, the first
+iteration has four outcomes.
+
+| Supervisor released | Time at decision | First iteration | Destroy starts at that point |
+| --- | --- | --- | --- |
+| Before the read | Expired | Both flags true, both commands deferred | 0 |
+| After the read | Expired | Both flags false, both commands deferred | 0 |
+| Before the read | Remaining | Register both commands | 0 until spawn |
+| After the read | Remaining | Wait for another iteration of the same call | 0 |
+
+The [saved counterexample](../../../../formal/quint/counterexamples/environment_supervisor_requestsOnlyStep.itf.json)
+is a defect in a deliberately weakened model (`model-only`). After
+`Cancel → Detach → Return → Peer → Seal → Read`, the first sample is
+one. At step seven, `Funded` consults only requests and registers two
+commands. The count jumps to three. The correct decision is `Retry`.
+Each of the first six events is required to reach this decision point
+from the two held requests. The [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSupervisorITF.lean)
+reconstructs the bad decision and checks that ordinary replay rejects
+it. The negative controls also cover resampling, lost evidence and
+duplicate starts. No early release was observed in Rust.
+
+The [Lean proofs](../../../../formal/HoiminOracle/HoiminOracle/ManagedEnvironmentSupervisor.lean)
+reuse dispatch registration, sealed-pool coverage, cleanup admission
+and the batch launch count. They apply to arbitrary finite ticket
+lists and worker bounds.
+
+- `cancelled` and `registration_counts` follow the cancelled task.
+  With one peer still active, the count goes from two to three at
+  preparation, back to two on early return and down to one when the
+  supervisor is released if the peer is still present. `split_owner`
+  and `count` relate this to the request projection. `busy` rules out
+  authorization on a positive first read regardless of later loads.
+  `release_window` constructs the legal release between loads.
+- `two_workers` starts from an empty pool and uses the same commands
+  as the trace reader. The peer can finish before detachment, between
+  detachment and return, or after return. Each order leaves two handles
+  and one registration. Releasing it after the read defers both commands.
+  A fresh read with time left admits a successful continuation for both.
+- `grant_iff` requires stopped dispatch, a sealed reachable pool and
+  ordered reads. A fresh grant needs remaining time, zero request and
+  supervisor activity, intact child reap and output join evidence and
+  at least one allocated worker. `loss_blocks_retry` rules out authorization
+  after any finite registration history that started with a failure or
+  recorded one along the way. `released_poll` gives the exact two bits
+  on a fresh idle read, even at expiry. `launch_iff` also requires successful
+  setup and OS spawn, with a monotone clock still before the deadline
+  at the final check. It identifies the unique batch entry for a worker.
+- `receipts` counts actual launch commands across arbitrary retries.
+  Deferred and registered commands have zero starts. A successful
+  receipt implies one start and zero further starts for that ID.
+  `completion_iff` gives one possible successful continuation for all
+  handles together, within nine batch events per handle in total.
+  This bound measures model events, not elapsed time.
+
+The [Rust replay](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/contention/supervisor.rs)
+uses `register_run` on workers 0 and 65,537. It blocks only the
+cancelled test's [destructor](../../../../crates/hoimin-cli/src/process/blocking.rs)
+and waits for its release acknowledgement. Holding `shutdown_owner`
+lets the real `drain_for_shutdown` seal the pool before the first
+load. A second barrier records the value from that load and allows
+release before the remaining loads. Each poll also records whether it reached
+the evidence check and which flags it returned. Polling the future
+once on a single-thread runtime makes both cleanup registrations
+visible before either child can run. The test advances Tokio's clock
+to force expiry. The outer timeout only detects a missing barrier.
+
+Eight directed histories cross the two waiter/peer orders with the
+four rows above. Three more release the supervisor between polls with
+and without time left, or retain it across an expired call into the
+next call. Five cover a still-held supervisor, expiry after registration
+but before spawn, and loss of reap, output or both.
+Evidence loss uses unconfirmed completion guards. The fixture checks
+the live count, seal, lease states, drain reports, pending commands and
+child receipts by opaque ID, including repeated calls. All 20 histories
+matched on macOS in 20 consecutive runs. These are `internal-fixture`
+observations. A missed barrier or failed child setup is an
+`infrastructure-error`.
+
+The scheduler must stop new dispatch and keep the runtime alive.
+Successful progress assumes the blocking thread runs, both child
+commands can start and exit successfully, their output is collected,
+and sufficient budget is available. The proof gives no OS scheduling
+guarantee. The replay uses the portable backend and distinct handles,
+coalesces preparation and early return within a poll, and drives the
+two cleanup commands to the same outcome. It does not explore arbitrary
+kernel interleavings or prove the Rust implementation.
+
+With seed 1172, 5,000 sampled runs of up to 18 transitions reached a
+live owner at sealing 2,230 times and a release after the read 555
+times. The model allows up to three reports per trace. The 13 events
+exclude initialization. Sampling found no safety violation. The
+guarded Lean builds and checks ran serially within 20 seconds and
+2 GiB each. All sixteen public theorems use only standard Lean axioms.
+The [formal checks](#formal-checks) below include the model. To replay
+just the implementation, run
+`cargo test --locked -p hoimin-cli --lib detached_supervisor_matches_quint_and_lean`.
+
+The [replay index](../../../../formal/quint/traces/environment_supervisor.json)
+lists the expected ITF files and the step limit for this model.
+`tools/verify_quint.py --update` generates it from the supervisor scenarios
+and `SUPERVISOR_MAX_STEPS`. Rust checks the exact filenames. Lean uses the
+same step limit and independently checks the event order in each scenario.
 
 ### Which request supplies destroy
 
@@ -1932,9 +2047,9 @@ cause is unknown.
 
 ## Formal checks
 
-All nine models passed their tests and 80,000 sampled runs across the
-12 simulation commands below. Each deliberately broken variant produced
-a counterexample. Lean replayed 36 sampled and 60 directed histories
+The ten models passed their tests and 85,000 sampled runs across the
+13 simulation commands below. Each deliberately broken variant produced
+a counterexample. Lean replayed 40 sampled and 76 directed histories
 from the checked-in Quint traces. The transition counts exclude each
 initial state.
 
@@ -1944,12 +2059,13 @@ initial state.
 | `managed_environment` | 61 | 11 | 115 |
 | `environment_selection` | 27 | 18 | 159 |
 | `environment_contention` | 30 | 8 | 172 |
+| `environment_supervisor` | 19 | 20 | 295 |
 | `environment_interruption` | 14 | 9 | 156 |
 | `environment_sticky` | 11 | 10 | 280 |
 | `environment_orphan` | 17 | 8 | 79 |
 | `environment_backend` | 22 | 12 | 245 |
 | `environment_disposal` | 73 | 10 | 186 |
-| **Total** | **276** | **96** | **1,453** |
+| **Total** | **295** | **116** | **1,748** |
 
 Sampling left four observations uncovered in the ordinary schedules.
 The directed schedules `gapStep`, `lostResetStep`, `betweenStep` and
@@ -1971,7 +2087,7 @@ incremental build of the managed generator once hit the 2 GiB guard
 at 2,118,528 KiB when Lake rebuilt multiple dependencies concurrently.
 The serial build passed with the same limits.
 
-A clean build in the order used by the
+Before adding `environment_supervisor`, a clean build in the order used by the
 [Lean audit job](../../../../.github/workflows/ci.yml) covered 663
 modules, the root module and the library. All 665 guarded invocations
 succeeded without warnings. The longest took 9.48 s and the largest
@@ -1980,7 +2096,7 @@ sampled RSS was 1,506,336 KiB. Each command had 20 s and 2 GiB.
 With a second empty build directory, the focused Lean commands below
 built 133 modules and then ran 25 generator builds and checks. These
 included 12 corpus comparisons, five sensitivity checks and three
-trace checks covering all nine models. All 158 commands passed within
+trace checks covering the original nine models. All 158 commands passed within
 3.994 s and 1,224,416 KiB sampled RSS per invocation.
 
 ```sh
@@ -2011,6 +2127,10 @@ set -e
   "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
     --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses detached refused overlap lateRelease unread settled complete
+  steps=$(node -p "require('./traces/environment_supervisor.json').maxSteps")
+  "$q" run environment_supervisor.qnt --backend=typescript --seed=1172 \
+    --max-steps="$steps" --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --witnesses sealedLive pending stale retried expiredBusy expiredQuiet blocked repeated cutoff
   "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
     --max-steps=25 --max-samples=25000 --invariant=Safety --verbosity=2 \
     --witnesses unstarted interrupted staleReset owed blocked settled bothLost
@@ -2033,6 +2153,7 @@ from tools.verify_quint import MODELS, verify
 names = {
     "database_isolation", "managed_environment", "environment_selection",
     "environment_contention", "environment_interruption", "environment_sticky",
+    "environment_supervisor",
     "environment_orphan", "environment_backend", "environment_disposal",
 }
 shards = {m.main: i for i, m in enumerate(MODELS, 1) if m.main in names}
@@ -2065,9 +2186,9 @@ for stem in ["DatabaseIsolation", "Managed", "Environment"]:
     for file in sorted(Path("HoiminOracle").glob(stem + "*.lean")):
         emit("HoiminOracle." + file.stem)
 for module in ["HoiminOracle.WorkerSettlementRecovery", "HoiminOracle.DispatchRegistrationProofs",
-               "RunFingerprintAuditMain", "MutationScoreExitPolicyAuditMain",
-               "DatabaseIsolationAuditMain", "ManagedEnvironmentAuditMain",
-               "EnvironmentDisposalAuditMain"]:
+               "HoiminOracle.Cli.RunFingerprintAuditMain", "HoiminOracle.Cli.MutationScoreExitPolicyAuditMain",
+               "HoiminOracle.Cli.DatabaseIsolationAuditMain", "HoiminOracle.Cli.ManagedEnvironmentAuditMain",
+               "HoiminOracle.Cli.EnvironmentDisposalAuditMain"]:
     emit(module)
 PY
   )

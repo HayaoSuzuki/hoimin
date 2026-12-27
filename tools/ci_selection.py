@@ -72,6 +72,7 @@ PREFIX_CATEGORIES = {
     "docs/user/reference/json-schema/": (*RUST, "distribution"),
     "skills/": ("python",),
     "formal/HoiminOracle/": ("lean", "rust", "boundary"),
+    "formal/quint/counterexamples/": ("quint", "lean"),
     "vendor/itf/": ("connect",),
     ".cargo/": RUST_BUILD,
     "tests/fixtures/": RUST,

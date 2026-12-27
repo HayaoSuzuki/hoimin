@@ -53,9 +53,7 @@ def read (count : Nat) (candidates : List Candidate) (selected : Option Nat) :
   (validate count candidates).map (List.filter (retained selected))
 
 @[simp] private theorem retain_all (rows : List History) : rows.filter (retained none) = rows := by
-  induction rows with
-  | nil => rfl
-  | cons head tail ih => simp [retained, Option.all, ih]
+  simp [retained, Option.all]
 
 theorem selection_preserves_failure (count : Nat) (candidates : List Candidate)
     (selection : Option Nat) (failure : Failure) (invalid : validate count candidates = .error failure) :

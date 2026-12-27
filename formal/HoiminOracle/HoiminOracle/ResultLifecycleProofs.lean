@@ -35,10 +35,7 @@ theorem initial_invariant (setup : Setup) (wellFormed : SetupInvariant setup) :
 theorem acceptState_invariant (state : State) :
     StructuralInvariant state → Invariant (acceptState state).state := by
   intro holds
-  constructor
-  · simpa [StructuralInvariant, acceptState, normalize, resultBacked, reportBacked,
-      runFailureFree, completeCoverage] using holds
-  · simp [acceptState, normalize]
+  exact ⟨holds, rfl, rfl⟩
 
 private theorem findResult_some_properties {results : List Result} {mutant : Mutant}
     {result : Result} (found : findResult results mutant = some result) :

@@ -62,12 +62,12 @@ private theorem reach_peak (p : Plan) (nonempty : 0 < p.total) (n : Nat)
       · unfold slot; split <;> rfl
     · have change := assign xs ys slot
       rw [size] at change
-      simp only [load, more, if_true, resume, available, loaded, change, slot, ys]
+      simp only [load, more, ite_true, resume, available, loaded, change, slot, ys]
     · simp [load, more, resume, loaded]
     · have costOne : Team.outputCost ((p.fresh n).withdraw p.session) = 2 := by
         unfold Plan.fresh
         split <;> rfl
-      simp only [load, loaded, more, if_true, resume, List.map_append, List.map_cons, List.map_nil]
+      simp only [load, loaded, more, ite_true, resume, List.map_append, List.map_cons, List.map_nil]
       unfold Team.remaining at cost ⊢
       rw [List.map_append, List.sum_append, cost]
       simp [costOne]

@@ -134,7 +134,7 @@ theorem closed_is_published_after_every_close (state : State) (held : List Root)
     (accountFault : Option Root) : (finishClose state held faults accountFault).after.closed = true := by
   by_cases cleaned : state.cleaned
   · simp [finishClose, cleaned]
-  · simp only [finishClose, if_neg cleaned]
+  · simp only [finishClose, ite_eq_right cleaned]
     cases closeRoots held faults (pauseAccounting { state with closed := true }) held with
     | mk intermediate remaining => cases remaining; cases faults.run <;> rfl
 

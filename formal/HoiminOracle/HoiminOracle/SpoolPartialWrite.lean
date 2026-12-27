@@ -94,10 +94,10 @@ theorem commit_valid (c : Nat) (r : Ring) (chunk : Chunk) (valid : Valid c r) :
   refine ⟨Nat.min_le_left _ _, ?_, ?_⟩
   · intro partialFile
     have inside : r.file.length + chunk.length < c := by omega
-    rw [advance, if_neg (by omega), valid.2.1 (by omega), Nat.mod_eq_of_lt inside]
+    rw [advance, ite_eq_right (by omega), valid.2.1 (by omega), Nat.mod_eq_of_lt inside]
     omega
   · intro positive
-    rw [advance, if_neg (by omega)]
+    rw [advance, ite_eq_right (by omega)]
     exact Nat.mod_lt _ positive
 
 -- Measured ownership includes the original file. Replacing that

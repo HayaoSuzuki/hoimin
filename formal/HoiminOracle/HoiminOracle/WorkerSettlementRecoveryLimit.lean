@@ -17,7 +17,7 @@ theorem stream_bound {p : Stream.Plan} {s : Stream.State} {es : List Input} {t :
   have capacity := Stream.failure_limit path active
   have h := bound ok
   rw [outputs_rank] at h
-  simp only [limit, Failure.cost, Team.finalCost, if_true, pending] at *
+  simp only [limit, Failure.cost, Team.finalCost, ite_true, pending] at *
   omega
 
 -- One extra diagnostic after a failed cleanup can use the last unit of
@@ -54,7 +54,7 @@ theorem attainable (p : Stream.Plan) (jobs : 0 < p.jobs) (total : 0 < p.total) (
       es.length = limit p + r := by
   obtain ⟨s, path, enabled, peak⟩ := Stream.peak_failure p jobs total
   have size : pending p.session s = 2 * min p.jobs p.total := by
-    simp only [Failure.cost, Team.finalCost, if_true] at peak
+    simp only [Failure.cost, Team.finalCost, ite_true] at peak
     unfold pending
     omega
   obtain ⟨n, eq⟩ : ∃ n, pending p.session s = n+1 := ⟨pending p.session s - 1, by omega⟩

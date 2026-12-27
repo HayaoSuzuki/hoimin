@@ -199,7 +199,7 @@ theorem failure_bound (path : Reached p s) (active : s.team.mode = .active) :
     Failure.cost p.session s .effect ≤ 2 * p.jobs + (if p.session then 4 else 3) := by
   have := capacity path active
   have limit := drain_bound p.session s.team.workers
-  simp only [Failure.cost, Team.finalCost, if_true]
+  simp only [Failure.cost, Team.finalCost, ite_true]
   omega
 
 -- Finished candidates cost no further replies, and unread candidates
@@ -212,7 +212,7 @@ theorem failure_limit (path : Reached p s) (active : s.team.mode = .active) :
     (s.team.workers.map (Team.Worker.withdraw p.session))
   rw [List.length_map] at byRecords
   have size := path.accounting.bound
-  simp only [Failure.cost, Team.finalCost, if_true] at bySlots ⊢
+  simp only [Failure.cost, Team.finalCost, ite_true] at bySlots ⊢
   omega
 
 end HoiminOracle.WorkerSettlement.Stream

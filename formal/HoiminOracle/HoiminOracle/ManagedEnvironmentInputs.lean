@@ -33,7 +33,7 @@ theorem put_spec {x : Record} {xs : Records} (sorted : Sorted xs)
         intro z hz
         rcases List.mem_cons.mp hz with rfl | hz
         · exact h
-        · exact String.lt_trans h (lt z hz), sorted⟩, fun _ => List.mem_cons⟩
+        · exact Std.lt_trans h (lt z hz), sorted⟩, fun _ => List.mem_cons⟩
     · rename_i h
       split
       · rename_i eq
@@ -45,7 +45,7 @@ theorem put_spec {x : Record} {xs : Records} (sorted : Sorted xs)
         have rev : y.1 < x.1 := by
           apply Decidable.byContradiction
           intro nh
-          exact ne (String.le_antisymm (String.not_lt.mp nh) (String.not_lt.mp h))
+          exact ne (Std.le_antisymm (Std.not_lt.mp nh) (Std.not_lt.mp h))
         constructor
         · apply List.pairwise_cons.mpr
           refine ⟨?_, s⟩
@@ -87,7 +87,7 @@ theorem complete {seen xs : Records} (sorted : Sorted seen)
   | cons x xs ih =>
     have h : Compatible x seen := fun y hy => ok x (by simp) y (by simp [hy])
     obtain ⟨s, m⟩ := put_spec sorted h
-    rw [run, if_pos ((check_iff x seen).mpr h)]
+    rw [run, ite_eq_left ((check_iff x seen).mpr h)]
     apply ih s
     have same (z : Record) : z ∈ put x seen ++ xs ↔ z ∈ seen ++ x :: xs := by
       simp only [List.mem_append, m, List.mem_cons]
@@ -102,8 +102,8 @@ theorem agrees_of_sorted {xs : Records} (s : Sorted xs) : Agrees xs := by
     intro x hx y hy eq
     rcases List.mem_cons.mp hx with rfl | mx <;> rcases List.mem_cons.mp hy with rfl | my
     · rfl
-    · exact False.elim (String.lt_irrefl _ (eq ▸ lt y my))
-    · exact False.elim (String.lt_irrefl _ (eq ▸ lt x mx))
+    · exact False.elim (Std.lt_irrefl (eq ▸ lt y my))
+    · exact False.elim (Std.lt_irrefl (eq ▸ lt x mx))
     · exact ih tail x mx y my eq
 
 theorem success_iff (xs : Records) : (∃ out, run [] xs = .ok out) ↔ Agrees xs := by
@@ -132,15 +132,15 @@ theorem sorted_ext {xs ys : Records} (s : Sorted xs) (t : Sorted ys)
         · exact eq
         rcases List.mem_cons.mp ((same y).mpr (by simp)) with eq | hy
         · exact eq.symm
-        exact (String.lt_asymm (lt y hy) (gt x hx)).elim
+        exact (Std.not_gt_of_lt (lt y hy) (gt x hx)).elim
       subst y
       congr 1
       apply ih tail rest
       intro z
       by_cases h : z = x
       · subst z
-        have a : x ∉ xs := fun hx => String.lt_irrefl _ (lt x hx)
-        have b : x ∉ ys := fun hx => String.lt_irrefl _ (gt x hx)
+        have a : x ∉ xs := fun hx => Std.lt_irrefl (lt x hx)
+        have b : x ∉ ys := fun hx => Std.lt_irrefl (gt x hx)
         simp [a,b]
       · simpa [h] using same z
 

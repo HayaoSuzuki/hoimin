@@ -62,7 +62,7 @@ private theorem assemble (drained : p.gate = .drained) {cs : List Pool.Command}
   | cons c cs ih =>
     obtain ⟨i, hi, e, rfl⟩ := bounded c List.mem_cons_self
     obtain ⟨result, one⟩ := can i
-    simp only [Pool.project, if_true, replay, List.foldlM_cons] at one
+    simp only [Pool.project, ite_true, replay, List.foldlM_cons] at one
     obtain ⟨slot, first, rest⟩ := Option.bind_eq_some_iff.mp one
     let u := Pool.update p i e slot
     have next : Pool.next n p (.worker i e) = some u := by

@@ -75,7 +75,7 @@ theorem authorize_valid_iff (valid : Pool.Valid n p) (closed : p.gate = .closed)
     (tracked : Tracked n p r.lifecycle) (ordered : Ordered r) :
     (authorize n p r now deadline).isSome ↔ now < deadline ∧ Clear r.lifecycle := by
   by_cases funded : now < deadline
-  · rw [authorize, if_pos funded, Pool.drain_valid_iff valid]
+  · rw [authorize, ite_eq_left funded, Pool.drain_valid_iff valid]
     have iff := evidence_iff ordered
     rw [Prod.ext_iff] at iff
     exact ⟨fun h => ⟨funded, iff.mp h.2.2⟩, fun h => ⟨closed, quiet tracked h.2, iff.mpr h.2⟩⟩

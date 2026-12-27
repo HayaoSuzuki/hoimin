@@ -27,7 +27,7 @@ theorem exact_arity_does_not_admit_a_positional_alias
     legacyMembers fieldOrder (.positional items) = some (fieldOrder.zip items) ∧
       namedMembers (.positional items : RecordEncoding Key Value) = none := by
   constructor
-  · simp only [legacyMembers, exactArity, beq_self_eq_true, if_true]
+  · simp only [legacyMembers, exactArity, beq_self_eq_true, ite_true]
   · rfl
 
 inductive VariantEncoding (Tag Value : Type)

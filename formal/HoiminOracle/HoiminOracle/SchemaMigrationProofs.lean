@@ -125,7 +125,7 @@ private theorem flatten_sql_words (isSpace : Char → Bool) (text : List Char) :
   induction text with
   | nil => simp
   | cons c rest induction =>
-    rw [List.splitOnP_cons_eq_if_modifyHead]
+    rw [List.splitOnP_cons_eq_ite_modifyHead]
     by_cases separator : isSpace c = true
     · simp [separator, induction]
     · cases words : rest.splitOnP isSpace with

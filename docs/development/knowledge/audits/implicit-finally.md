@@ -59,6 +59,6 @@ Lean の3イベントモデルは、custom 束縛で始まる `mayRaise` に任�
 [^design]: [設計](../../work/designs/2026-09-15-issue-545-implicit-finally-design.md)。
 [^review]: [検証記録](../../work/reports/2026-09-15-issue-545-implicit-finally-review.md)。
 [^implementation]: [解析器](https://github.com/HayaoSuzuki/hoimin/blob/e69fb312ffc91fff88c0d97b5bf0fc7df9151af7/crates/hoimin-cli/src/analyzer/rust.rs)。 Historical evidence; [current owner](../../../../crates/hoimin-python/src/analyzer/rust.rs).
-[^model]: [Leanモデル](../../../../formal/HoiminOracle/HoiminOracle/ImplicitFinallyModel.lean)。生成は[専用生成器](../../../../formal/HoiminOracle/ImplicitFinallyAuditMain.lean)から行う。
+[^model]: [Leanモデル](../../../../formal/HoiminOracle/HoiminOracle/ImplicitFinallyModel.lean)。生成は[専用生成器](../../../../formal/HoiminOracle/HoiminOracle/Cli/ImplicitFinallyAuditMain.lean)から行う。
 
 [^audit-promotion]: [監査コード・ケースの正式な検証への移行](../../work/reports/2026-09-15-audit-verification-promotion.md)。

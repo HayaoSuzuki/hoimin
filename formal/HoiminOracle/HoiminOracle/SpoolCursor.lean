@@ -67,9 +67,9 @@ theorem successful_cursor (c : Nat) (r : Ring) (chunk : Chunk) (valid : Valid c 
     have add : advance c r.position chunk.length = advance c pos k := by
       unfold pos start k
       rw [advance_assoc, show chunk.length - c + min c chunk.length = chunk.length by omega]
-    rw [add, advance, if_neg zero]
+    rw [add, advance, ite_eq_right zero]
   change (trace c r chunk.length k).offset = _
-  rw [offset, physical, if_neg zero, commit]
+  rw [offset, physical, ite_eq_right zero, commit]
   simp only [next, image_extent _ _ _ _ (Nat.le_refl _),
     show min c chunk.length ≠ 0 from Nat.ne_of_gt positive, ↓reduceIte]
   change (if c < pos + k ∧ c ≤ pos + k then pos + k - c else pos + k) =

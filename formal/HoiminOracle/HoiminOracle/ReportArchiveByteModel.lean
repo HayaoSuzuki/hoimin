@@ -82,7 +82,7 @@ theorem read_conserves (state : State) (capacity : Nat) (pull : Pull) :
     | output bytes =>
       by_cases exhausted : available state = 0
       · by_cases noBytes : bytes = 0 <;> simp [read, empty, exhausted, noBytes, Conserved]
-      · simp only [read, empty, if_false, exhausted]
+      · simp only [read, empty, ite_false, exhausted]
         exact debit_conserves _ _ (Nat.le_trans (Nat.min_le_right _ _) (Nat.min_le_right _ _))
 
 theorem run_conserves (state : State) (reads : List (Nat × Pull)) :

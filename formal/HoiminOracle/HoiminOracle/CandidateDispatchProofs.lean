@@ -143,7 +143,7 @@ private theorem valid_step (h : Valid p s applied) (ran : step p s e = some c) :
       by_cases ordered : p.mode = .ordered
       · simp [Valid, ordered] at h
         subst applied
-        simp only [ordered, if_true, Option.toList_none, List.append_nil]
+        simp only [ordered, ite_true, Option.toList_none, List.append_nil]
         exact valid_fetch ordered ready (List.nil_append _)
       · simpa [Valid, ordered, ready] using h
   · cases ran

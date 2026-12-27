@@ -32,7 +32,7 @@ theorem finalize_matches_truncated_output (marker left right : List ByteValue) (
     overlay marker (rotate left right) =
       finalBytesFromObserved marker (right ++ left).length observed (right ++ left) := by
   rw [rotate_eq_logical_ring]
-  simp only [overlay, finalBytesFromObserved, Nat.not_le.mpr truncated, if_false]
+  simp only [overlay, finalBytesFromObserved, Nat.not_le.mpr truncated, ite_false]
   split
   · rename_i fits
     rw [keepNewest, List.reverse_take, List.reverse_reverse, List.length_reverse,

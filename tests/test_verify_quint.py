@@ -247,6 +247,37 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
     return formal, controls
 
 
+@pytest.mark.parametrize("stale", ["traces", "maxSteps"])
+def test_supervisor_index_tracks_the_registered_histories(
+    model_tools: tuple[Path, dict[str, int]], stale: str
+) -> None:
+    formal, _ = model_tools
+    model = verify_quint.Model(
+        "environment_supervisor.qnt",
+        "environment_supervisor",
+        "environment_supervisor",
+        scenarios=("lateStep",),
+        scenario_steps=24,
+    )
+    verify_quint.verify_model(model, formal, update=True, simulate_only=True)
+
+    traces = formal / "traces"
+    path = traces / "environment_supervisor.json"
+    index = json.loads(path.read_text())
+    assert index["maxSteps"] == model.sample_steps
+    assert index["traces"] == sorted(p.name for p in traces.glob("*.itf.json"))
+    assert "environment_supervisor_lateStep_0.itf.json" in index["traces"]
+
+    if stale == "traces":
+        # Replacing one schedule preserves the total but changes coverage.
+        index["traces"][-1] = "environment_supervisor_earlyStep_0.itf.json"
+    else:
+        index["maxSteps"] -= 1
+    path.write_text(json.dumps(index, indent=2) + "\n")
+    with pytest.raises(RuntimeError, match="Stale supervisor index"):
+        verify_quint.verify_model(model, formal, update=False, simulate_only=True)
+
+
 @pytest.fixture
 def cold_apalache_download(
     model_tools: tuple[Path, dict[str, int]], mocker: MockerFixture
@@ -464,6 +495,40 @@ def test_model_accepts_a_semantic_simulation_violation(
     verify_quint.verify_model(model, tmp_path, update=False, simulate_only=True)
 
     assert_simulation_mutant_was_checked(guarded)
+
+
+def test_saved_counterexample_requires_fresh_violation_trace(
+    mocker: MockerFixture, tmp_path: Path
+) -> None:
+    mocker.patch.object(verify_quint, "FORMAL", tmp_path)
+    build = tmp_path / "_build"
+    build.mkdir()
+    model = verify_quint.Model("first.qnt", "First", "first", save_counterexample=True)
+    violation = (1, "[violation] Found an issue\nerror: Invariant violated")
+
+    def simulate(arguments: list[str], _directory: Path, _name: str) -> tuple[int, str]:
+        path = next(a.split("=", 1)[1] for a in arguments if a.startswith("--out-itf="))
+        Path(path).write_text(
+            json.dumps({"#meta": {"status": "violation"}, "states": [{"n": 1}]})
+        )
+        return violation
+
+    guarded = mocker.patch.object(verify_quint, "guarded", side_effect=simulate)
+    verify_quint.check_simulation_mutant(model, build, "first.qnt", "bad", update=True)
+    saved = tmp_path / "counterexamples/first_bad.itf.json"
+    assert json.loads(saved.read_text())["states"] == [{"n": 1}]
+    verify_quint.check_simulation_mutant(model, build, "first.qnt", "bad", update=False)
+    saved.write_text("{}")
+    with pytest.raises(RuntimeError, match="Stale Quint oracle"):
+        verify_quint.check_simulation_mutant(
+            model, build, "first.qnt", "bad", update=False
+        )
+    guarded.side_effect = None
+    guarded.return_value = violation
+    with pytest.raises(FileNotFoundError):
+        verify_quint.check_simulation_mutant(
+            model, build, "first.qnt", "bad", update=True
+        )
 
 
 @pytest.mark.parametrize(

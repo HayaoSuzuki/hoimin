@@ -47,7 +47,7 @@ theorem insertion_touches_pair (opening closing added : Nat) :
 theorem enclose_respects_budget (pairs : List Pair) {start stop added : Nat} (nonempty : start < stop) :
     canEnclose pairs start stop added = true ↔
       ∀ offset, start ≤ offset → offset < stop → depthAt pairs offset + added ≤ limit := by
-  simp only [canEnclose, if_neg (Nat.ne_of_lt nonempty), fits_iff, List.mem_map, List.mem_range]
+  simp only [canEnclose, ite_eq_right (Nat.ne_of_lt nonempty), fits_iff, List.mem_map, List.mem_range]
   constructor
   · intro allowed offset fromStart beforeStop
     apply allowed

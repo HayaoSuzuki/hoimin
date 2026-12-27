@@ -27,6 +27,7 @@ QUINT = FORMAL / "node_modules/.bin/quint"
 APALACHE_VERSION = "0.62.4"
 APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
 DEFAULT_TIMEOUT_SECONDS = 20
+SUPERVISOR_MAX_STEPS = 18
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,7 @@ class Model:
     tlc_config: str = "tlc.json"
     apalache_heap_mib: int | None = None
     sample_steps: int = 24
+    save_counterexample: bool = False
 
 
 MODELS = (
@@ -3338,6 +3340,35 @@ MODELS = (
         test_suite=("environment_contention_test.qnt", "environment_contention_test"),
     ),
     Model(
+        "environment_supervisor.qnt",
+        "environment_supervisor",
+        "environment_supervisor",
+        scenarios=(
+            "earlyStep",
+            "lateStep",
+            "earlyExpiredStep",
+            "lateExpiredStep",
+            "peerEarlyStep",
+            "peerLateStep",
+            "peerEarlyExpiredStep",
+            "peerLateExpiredStep",
+            "heldStep",
+            "retryReleaseStep",
+            "retryExpiredStep",
+            "reenterStep",
+            "cutoffStep",
+            "reapStep",
+            "outputStep",
+            "bothStep",
+        ),
+        scenario_steps=SUPERVISOR_MAX_STEPS,
+        sample_steps=SUPERVISOR_MAX_STEPS,
+        simulation_only=True,
+        simulation_mutant_step="requestsOnlyStep",
+        save_counterexample=True,
+        test_suite=("environment_supervisor_test.qnt", "environment_supervisor_test"),
+    ),
+    Model(
         "environment_interruption.qnt",
         "environment_interruption",
         "environment_interruption",
@@ -3574,9 +3605,22 @@ def canonical_trace(path: Path) -> str:
     return json.dumps(trace, sort_keys=True, indent=2) + "\n"
 
 
+def check_trace(source: Path, target: Path, *, update: bool) -> None:
+    content = canonical_trace(source)
+    if update:
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    elif not target.is_file() or target.read_text(encoding="utf-8") != content:
+        msg = f"Stale Quint oracle: {target}; run tools/verify_quint.py --update"
+        raise RuntimeError(msg)
+
+
 def check_simulation_mutant(
-    specification: Model, build: Path, model: str, step: str
+    specification: Model, build: Path, model: str, step: str, *, update: bool
 ) -> None:
+    trace = build / f"{specification.prefix}_{step}.itf.json"
+    if specification.save_counterexample:
+        trace.unlink(missing_ok=True)
     code, output = guarded(
         [
             "run",
@@ -3588,6 +3632,7 @@ def check_simulation_mutant(
             f"--max-steps={specification.scenario_steps}",
             "--max-samples=1",
             "--seed=1172",
+            *([f"--out-itf={trace}"] if specification.save_counterexample else []),
             "--verbosity=1",
         ],
         build,
@@ -3600,6 +3645,8 @@ def check_simulation_mutant(
     ):
         msg = f"Expected a semantic simulation violation, got exit {code}:\n{output}"
         raise RuntimeError(msg)
+    if specification.save_counterexample:
+        check_trace(trace, FORMAL / "counterexamples" / trace.name, update=update)
 
 
 def verify_model(
@@ -3627,7 +3674,11 @@ def verify_model(
         validate_result(code, output, counterexample=False)
     if specification.simulation_mutant_step is not None:
         check_simulation_mutant(
-            specification, build, model, specification.simulation_mutant_step
+            specification,
+            build,
+            model,
+            specification.simulation_mutant_step,
+            update=update,
         )
     if not (simulate_only or specification.simulation_only):
         for module, counterexample in (
@@ -3657,6 +3708,21 @@ def verify_model(
     simulate_model(specification, build, update=update)
     for scenario in specification.scenarios:
         simulate_model(specification, build, update=update, step=scenario)
+
+
+def check_supervisor_index(specification: Model, samples: int, *, update: bool) -> None:
+    """Share replay inputs only. Lean still checks each schedule independently."""
+    suffixes = [str(i) for i in range(samples)]
+    suffixes.extend(f"{step}_0" for step in specification.scenarios)
+    names = sorted(f"{specification.prefix}_{s}.itf.json" for s in suffixes)
+    path = FORMAL / "traces" / f"{specification.prefix}.json"
+    index = {"maxSteps": specification.sample_steps, "traces": names}
+    content = json.dumps(index, indent=2) + "\n"
+    if update:
+        path.write_text(content, encoding="utf-8")
+    elif not path.is_file() or path.read_text(encoding="utf-8") != content:
+        msg = f"Stale supervisor index: {path}; run tools/verify_quint.py --update"
+        raise RuntimeError(msg)
 
 
 def simulate_model(
@@ -3694,16 +3760,10 @@ def simulate_model(
         validate_result(code, output, counterexample=False)
         expected_paths = [directory / f"trace_{i}.itf.json" for i in range(count)]
         for index, source in enumerate(expected_paths):
-            content = canonical_trace(source)
             target = FORMAL / "traces" / f"{prefix}_{index}.itf.json"
-            if update:
-                target.parent.mkdir(exist_ok=True)
-                target.write_text(content, encoding="utf-8")
-            elif not target.is_file() or target.read_text(encoding="utf-8") != content:
-                msg = (
-                    f"Stale Quint oracle: {target}; run tools/verify_quint.py --update"
-                )
-                raise RuntimeError(msg)
+            check_trace(source, target, update=update)
+        if specification.main == "environment_supervisor" and step == "step":
+            check_supervisor_index(specification, count, update=update)
 
 
 def verify(

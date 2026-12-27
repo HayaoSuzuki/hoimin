@@ -191,7 +191,7 @@ theorem simulate_step {i : Input} {s t : State} {e : Event} {reply : Gate.Reply}
   · subst reply
     exact accepted_agrees room h ran
   · have same := progress path ran
-    rw [if_neg ok] at same
+    rw [ite_eq_right ok] at same
     subst t
     exact refused_agrees valid h ran ok
 

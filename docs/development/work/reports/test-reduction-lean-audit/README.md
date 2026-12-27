@@ -97,7 +97,7 @@ baseline の成功と成果物の認証は別である。宣言された Q17 は
 
 ## 有限探索と感度
 
-[専用 executable](../../../../../formal/HoiminOracle/ReduceSpecAuditMain.lean) でだけ列挙・JSON 生成を行う。固定事例は [ReduceSpecCases.lean](../../../../../formal/HoiminOracle/HoiminOracle/ReduceSpecCases.lean) に置き、標準ライブラリのルートには追加 import しない。
+[専用 executable](../../../../../formal/HoiminOracle/HoiminOracle/Cli/ReduceSpecAuditMain.lean) でだけ列挙・JSON 生成を行う。固定事例は [ReduceSpecCases.lean](../../../../../formal/HoiminOracle/HoiminOracle/ReduceSpecCases.lean) に置き、標準ライブラリのルートには追加 import しない。
 
 | 領域 | 件数と境界 |
 | --- | --- |

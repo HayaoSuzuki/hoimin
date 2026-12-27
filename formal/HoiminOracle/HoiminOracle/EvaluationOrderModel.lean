@@ -1,6 +1,6 @@
 import Std
 
-namespace OrderAudit
+namespace HoiminOracle.OrderAudit
 
 inductive Event where
   | bindSource | bindDestination | lookup
@@ -42,4 +42,4 @@ def candidateCount (es : List Event) : Nat := ((observations true true es).filte
 def brokenDeferredWrites (es : List Event) : List Bool :=
   (es.filter (· == .lookup)).map (fun _ => true)
 
-end OrderAudit
+end HoiminOracle.OrderAudit

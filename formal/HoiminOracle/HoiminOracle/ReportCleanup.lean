@@ -79,9 +79,9 @@ theorem spent (w : Workspace) (ok : Bool) (failed : (w.discard ok false).2 = .di
   let left := (w.discard ok false).1
   have facts : left.directory = true ∧ left.stage.named = false ∧
       left.calls = w.calls + 1 ∧ left.handle = false := by
-    simp only [left, Workspace.discard, Workspace.afterFile, Workspace.takeHandle] at failed ⊢
-    split at failed <;> simp_all
-    split at failed <;> simp_all
+    cases named : (unlink w.stage ok).named <;> cases handle : w.handle <;>
+      simp [left, Workspace.discard, Workspace.afterFile, Workspace.takeHandle,
+        named, handle] at failed ⊢
   exact ⟨facts.1, facts.2.1, facts.2.2.1, stable left facts.2.1 facts.2.2.2⟩
 
 inductive Route | rename | link | retry

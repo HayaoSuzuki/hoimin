@@ -222,6 +222,6 @@ theorem overtaken_cases (site : Site) (flush : Bool) :
 
 theorem disk_bound (deadline observed grace now : Nat) :
     accepted .disk deadline observed grace (some now) = true ↔ now < observed + grace := by
-  simp [accepted, Grace.window]
+  exact decide_eq_true_iff (p := now < observed + grace)
 
 end HoiminOracle.BaselineOutput.Handoff.Serial

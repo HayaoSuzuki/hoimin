@@ -84,7 +84,8 @@ def ticket (a : Fin k → Nat) (cs : List (Command k)) (j : Fin (keys a cs).leng
 theorem ticket_at (j : Fin (keys a cs).length) :
     a (ticket a cs j) = (keys a cs).get j ∧
       issuer a ((keys a cs).get j) cs = some (ticket a cs j) := by
-  have eq : a (ticket a cs j) = (keys a cs).get j := by simp [ticket, keys]
+  have eq : a (ticket a cs j) = (keys a cs).get j :=
+    (List.getElem_map a (l := sources a cs) (i := j.val) (h := j.isLt)).symm
   refine ⟨eq, ?_⟩
   rw [← eq, ← selected]
   exact List.get_mem ..

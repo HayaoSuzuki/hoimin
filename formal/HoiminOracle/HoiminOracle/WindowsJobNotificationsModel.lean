@@ -473,14 +473,14 @@ theorem batch_checks_only_the_budgeted_prefix (budget : Nat) (roots : List Probe
       cases roots with
       | nil => simp [checkBatch]
       | cons head rest =>
-          cases head <;> simp [checkBatch, Probe.keep, ih, Nat.succ_min_succ]
+          cases head <;> simp [checkBatch, List.filter_cons, Probe.keep, ih, Nat.succ_min_succ]
 
 theorem batch_preserves_failed_probes (budget : Nat) (roots : List Probe) :
     (checkBatch budget roots).retained.count .failed = (roots.take budget).count .failed := by
   rw [batch_checks_only_the_budgeted_prefix]
   induction roots.take budget with
   | nil => rfl
-  | cons head rest ih => cases head <;> simp [Probe.keep, ih]
+  | cons head rest ih => cases head <;> simp [List.filter_cons, Probe.keep, ih]
 
 theorem a_positive_batch_advances_a_pending_round (budget : Nat) (roots : List Probe)
     (positive : 0 < budget) (nonempty : roots ≠ []) :

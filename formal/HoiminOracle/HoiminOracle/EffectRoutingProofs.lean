@@ -75,6 +75,7 @@ theorem History.projected (h : History s os gs t) :
 
 -- The grant can span several background steps. Include it as a final
 -- unspent ID so that an insertion must consume exactly its own grant.
+attribute [local simp] List.filterMap_cons in
 private theorem ordered_step (step : Step s gs t) :
     (gs.filterMap insertId ++ outstanding t).Sublist
       (outstanding s ++ gs.filterMap requestId) := by

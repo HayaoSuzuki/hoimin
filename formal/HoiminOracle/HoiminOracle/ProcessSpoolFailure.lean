@@ -137,7 +137,7 @@ theorem join_known_iff (h : History) :
   · intro known
     rw [← not_or]
     intro missing
-    have hidden : decode h.final = none := if_pos missing
+    have hidden : decode h.final = none := ite_eq_left missing
     have yes := known _ (hidden_finish h .returned hidden)
     have no := known _ (hidden_finish h .expired hidden)
     exact Bool.false_ne_true (no.trans yes.symm)

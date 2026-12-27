@@ -90,7 +90,7 @@ theorem stream_bound {p : Stream.Plan} {a : Stream.State}
   have le := (estimate ran clean later).2
   have capacity := Stream.failure_limit path active
   have size : pending p.session a ≤ 2 * min p.jobs p.total := by
-    simp only [Failure.cost, Team.finalCost, if_true] at capacity
+    simp only [Failure.cost, Team.finalCost, ite_true] at capacity
     unfold pending
     omega
   have fit : pending p.session a + bonus q (start (pending p.session a)) ≤
@@ -98,7 +98,7 @@ theorem stream_bound {p : Stream.Plan} {a : Stream.State}
     cases h : pending p.session a <;> rcases q with _ | (_ | _ | _) <;>
       simp [bonus, start, initial, outputs, extra] <;> omega
   unfold limit
-  simp only [Bool.false_eq_true, if_false] at cost
+  simp only [Bool.false_eq_true, ite_false] at cost
   omega
 
 def polls (n : Nat) : List Poll :=
@@ -139,7 +139,7 @@ theorem attainable (p : Stream.Plan) (jobs : 0 < p.jobs) (total : 0 < p.total) :
   refine ⟨a, path, enabled, ran, ?_, ?_⟩
   · cases p.session <;> rfl
   · rw [cost]
-    simp only [Failure.cost, Team.finalCost, if_true] at peak
+    simp only [Failure.cost, Team.finalCost, ite_true] at peak
     cases h : p.session <;> simp [h, limit, pending, Policy.suffixEvents, Late.replies] at * <;> omega
 
 -- The queue can still add another reply at an empty drain. The plan

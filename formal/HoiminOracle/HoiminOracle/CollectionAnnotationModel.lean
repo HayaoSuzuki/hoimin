@@ -1,6 +1,6 @@
 import Std
 
-namespace CollectionAnnotation
+namespace HoiminOracle.CollectionAnnotation
 
 inductive Provenance where
   | builtin | shadowed | unknown
@@ -24,4 +24,4 @@ theorem requires_builtin (p : Provenance) (h : allowed p = true) :
 theorem shadowed_is_rejected : allowed .shadowed = false := by decide
 theorem unknown_is_rejected : allowed .unknown = false := by decide
 
-end CollectionAnnotation
+end HoiminOracle.CollectionAnnotation

@@ -67,7 +67,7 @@ theorem stream_bound {p : Stream.Plan} {a : Stream.State} {b : Bool}
   have start : credit (initial .effect (pending p.session a)) = pending p.session a + 2 := by
     cases pending p.session a <;> rfl
   rw [start, credit, clean] at left
-  simp only [Failure.cost, Team.finalCost, if_true] at capacity
+  simp only [Failure.cost, Team.finalCost, ite_true] at capacity
   simp only [pending, Stage.rank, limit, rank] at left right ⊢
   cases h : p.session <;> cases b <;> cases d : t.disk <;>
     simp [h, d] at capacity left right ⊢ <;> omega

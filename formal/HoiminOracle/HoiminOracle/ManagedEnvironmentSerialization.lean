@@ -67,7 +67,7 @@ theorem no_publication (h : next a p c = some q) (no : publication a w c = none)
     obtain ⟨⟨y, t⟩, ok, rfl⟩ := Option.map_eq_some_iff.mp h
     by_cases same : a i = w
     · subst w
-      simp only [replace, if_true]
+      simp only [replace, ite_true]
       cases op with
       | claim =>
         simp [move] at ok

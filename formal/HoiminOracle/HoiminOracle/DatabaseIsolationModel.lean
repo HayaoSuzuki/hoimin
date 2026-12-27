@@ -73,7 +73,7 @@ theorem frame (i : Nat) (updates : List (Nat × Cell)) (p : Pool)
   | cons head tail ih =>
     simp only [List.foldl_cons]
     rw [ih _ (fun u hu => privateCells u (by simp [hu]))]
-    exact if_neg (Ne.symm (privateCells head (by simp)))
+    exact ite_eq_right (Ne.symm (privateCells head (by simp)))
 
 /-- A complete, ordinary exit carries no evidence about the failed phase. -/
 def classify (code : Nat) : String := if code = 0 then "survived" else "killed"

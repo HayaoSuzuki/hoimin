@@ -143,7 +143,7 @@ theorem complete {groups : List (List Event)}
     obtain ⟨last, path⟩ := accepted events (by simp)
     obtain ⟨_, _, result⟩ := exact_receipts path (c := initial) rfl
       (List.range' first (events.count .launch))
-    rw [if_pos (by simp)] at result
+    rw [ite_eq_left (by simp)] at result
     have tail := ih (fun es mem => accepted es (by simp [mem])) (first + events.count .launch)
     simp [receipts, result, tail, ← List.map_append]
 

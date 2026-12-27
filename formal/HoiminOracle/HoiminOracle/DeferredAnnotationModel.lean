@@ -1,6 +1,6 @@
 import Std
 
-namespace AnnotationAudit
+namespace HoiminOracle.AnnotationAudit
 
 inductive Event where
   | rebind | restore | observe
@@ -68,4 +68,4 @@ theorem destination_exists (p : Provider) : existsIn p (destination p) = true :=
 
 theorem abc_rejects_typing_spelling : existsIn .abc .abstractSet = false := by rfl
 
-end AnnotationAudit
+end HoiminOracle.AnnotationAudit

@@ -691,17 +691,17 @@ def transitionCount (depth : Nat) : Nat :=
 def boundedAuditPasses (depth : Nat) : Bool :=
   fixedCasesPass && sensitivityPasses && stateCount depth <= 1024
 
-end HoiminOracle.BindingFlow
-
 -- #558: source-order provenance alone does not prove a deferred annotation pair.
 example :
-    ((HoiminOracle.BindingFlow.cases.find? fun item =>
+    ((cases.find? fun item =>
       item.id == "typing_class_before_binding").map
-      HoiminOracle.BindingFlow.caseExpectedPresent) = some false := by
+      caseExpectedPresent) = some false := by
   native_decide
 
 -- A broken consumer using only declaration-time facts admits the same witness.
-example : HoiminOracle.BindingFlow.allowsCandidate
-    (HoiminOracle.BindingFlow.resolvedEnv
-      HoiminOracle.BindingFlow.classDirectBeforeCandidate) .builtin .typing = true := by
+example : allowsCandidate
+    (resolvedEnv
+      classDirectBeforeCandidate) .builtin .typing = true := by
   native_decide
+
+end HoiminOracle.BindingFlow

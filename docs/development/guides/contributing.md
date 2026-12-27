@@ -1040,6 +1040,29 @@ the Rust implementation. A Rust adapter separately drives the public
 `RunState` and `transition` API with the Lean-generated corpus to check their
 correspondence.
 
+The Lake project in `formal/HoiminOracle` has two libraries. Run `lake build`
+for both or select the library that covers the change.
+
+| Library | Scope | Build from the project directory |
+| --- | --- | --- |
+| `HoiminOracle` | Mutation analysis, execution, persistence, reports and cleanup | `lake build HoiminOracle` |
+| `ReleaseOracle` | Wheel builds, validation, smoke tests, SBOMs, attestations, PyPI and GitHub releases | `lake build ReleaseOracle` |
+
+Release smoke tests reuse the report payload and sequence models from
+`HoiminOracle`. Keep the dependency one-way so changes to packaging cannot
+introduce a release dependency into the runtime proofs.
+
+Each library has an import list at the project root and a directory of the
+same name. Put models and proofs directly in that directory, registered
+executables in `Cli/` and standalone Lean checks in `Checks/`. Keep both
+subdirectories out of the library import lists.
+
+The path determines the module name. Use an explicit `namespace` under the
+library name for declarations. For example, `ReleaseOracle/Cli/WheelValidationAuditMain.lean`
+is the root module `ReleaseOracle.Cli.WheelValidationAuditMain` of
+`lake exe generate_wheel_validation`. Only the entry point `main` needs to
+be at the top level.
+
 Run the gates from the repository root in this order:
 
 ```console
@@ -1062,7 +1085,7 @@ remain in report mode; see the [promotion report](../work/reports/2026-09-15-fol
 for model boundaries, corpus paths, and the unresolved issue ledger.
 
 The Linux `Lean audit` CI job is configured to compile every package module
-serially before building the aggregate library. It then runs every registered
+serially before building each library. It then runs every registered
 corpus freshness check and each generator that exposes a sensitivity gate. The
 workflow is the canonical list of package targets, corpus paths, and gate
 commands; update its contract test whenever a library module or `lakefile.toml`
@@ -1873,7 +1896,7 @@ while release time/RSS observations use separate public subprocesses. See the
 for measured steps, native-integer premises and excluded costs.
 ## Valid Python candidate corpus
 
-`formal/HoiminOracle/ValidPythonAuditMain.lean` owns the seed489 fixtures and
+`formal/HoiminOracle/HoiminOracle/Cli/ValidPythonAuditMain.lean` owns the seed489 fixtures and
 eligible/ineligible sites. The `valid_python_corpus` integration test compiles
 original bytes with CPython3.14 before comparing the direct Rust analyzer with
 the real CLI plan. It validates every emitted candidate, checks independent

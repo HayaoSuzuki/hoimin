@@ -42,11 +42,11 @@ sources:
 
 | Issue・修正PR | 監査で検出した条件 | 正式な検証先 |
 | --- | --- | --- |
-| #545・[PR #552](https://github.com/tokyogas-tech/hoimin/pull/552) | importより前の暗黙例外からfinallyへ入る | [公開CLIテスト](../../../../crates/hoimin-cli/tests/lean_implicit_finally_oracle.rs)、[Lean生成器](../../../../formal/HoiminOracle/ImplicitFinallyAuditMain.lean)、[9ケース](../../../../formal/HoiminOracle/corpus/implicit-finally.jsonl) |
+| #545・[PR #552](https://github.com/tokyogas-tech/hoimin/pull/552) | importより前の暗黙例外からfinallyへ入る | [公開CLIテスト](../../../../crates/hoimin-cli/tests/lean_implicit_finally_oracle.rs)、[Lean生成器](../../../../formal/HoiminOracle/HoiminOracle/Cli/ImplicitFinallyAuditMain.lean)、[9ケース](../../../../formal/HoiminOracle/corpus/implicit-finally.jsonl) |
 | #546・[PR #554](https://github.com/tokyogas-tech/hoimin/pull/554) | 入れ子ループで本体走査を再帰的に繰り返す | [訪問回数・意味の比較テスト](../../../../crates/hoimin-python/src/analyzer/rust/loop_transfer_tests.rs)、[性能ゲート](../../performance/shapes.json)の `control-flow-reanalysis-*` 3件と `audit-promoted-546` |
 | #547・[PR #553](https://github.com/tokyogas-tech/hoimin/pull/553) | import数と注釈数に依存する全状態コピー | [解析器内のコピー計数](../../../../crates/hoimin-python/src/analyzer/rust.rs)、[公開解析テスト](../../../../crates/hoimin-python/src/analyzer/rust_tests.rs)、[性能ゲート](../../performance/shapes.json)の `annotation-statement-transfer-*` 2件と `audit-promoted-547` |
-| #548・[PR #551](https://github.com/tokyogas-tech/hoimin/pull/551) | 具体型名が再代入や型パラメータで隠れる | [候補とCPython評価のテスト](../../../../crates/hoimin-cli/tests/collection_annotation_builtins.rs)、[Lean生成器](../../../../formal/HoiminOracle/CollectionAnnotationAuditMain.lean)、[121ケース](../../../../formal/HoiminOracle/corpus/collection-annotation.jsonl) |
-| #549・[PR #550](https://github.com/tokyogas-tech/hoimin/pull/550) | tupleに含まれるSliceが不正なリスト式になる | [候補・コンパイル・import-only runのテスト](../../../../crates/hoimin-cli/tests/valid_python_corpus.rs)、[モデル](../../../../formal/HoiminOracle/HoiminOracle/ValidPythonModel.lean)、[生成器](../../../../formal/HoiminOracle/ValidPythonAuditMain.lean) |
+| #548・[PR #551](https://github.com/tokyogas-tech/hoimin/pull/551) | 具体型名が再代入や型パラメータで隠れる | [候補とCPython評価のテスト](../../../../crates/hoimin-cli/tests/collection_annotation_builtins.rs)、[Lean生成器](../../../../formal/HoiminOracle/HoiminOracle/Cli/CollectionAnnotationAuditMain.lean)、[121ケース](../../../../formal/HoiminOracle/corpus/collection-annotation.jsonl) |
+| #549・[PR #550](https://github.com/tokyogas-tech/hoimin/pull/550) | tupleに含まれるSliceが不正なリスト式になる | [候補・コンパイル・import-only runのテスト](../../../../crates/hoimin-cli/tests/valid_python_corpus.rs)、[モデル](../../../../formal/HoiminOracle/HoiminOracle/ValidPythonModel.lean)、[生成器](../../../../formal/HoiminOracle/HoiminOracle/Cli/ValidPythonAuditMain.lean) |
 
 CIは[ワークフロー](../../../../.github/workflows/ci.yml)からRustテストとLeanの生成器・鮮度・感度検査を実行する。性能ゲートの名前と実行引数は[性能台帳](../../performance/shapes.json)を正本とする。
 

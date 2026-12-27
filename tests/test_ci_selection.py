@@ -27,7 +27,7 @@ from tools import ci_selection
         ("vendor/itf/src/lib.rs", {"connect"}),
         ("tools/verify_quint.py", {"quint", "lean"}),
         ("tools/verify_quint_connect.py", {"connect"}),
-        ("formal/HoiminOracle/Main.lean", {"lean"}),
+        ("formal/HoiminOracle/HoiminOracle/Cli/Main.lean", {"lean"}),
         (
             "formal/HoiminOracle/tools/lean_resource_guard.py",
             {"quint", "connect", "lean"},
@@ -93,7 +93,11 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ),
         ("vendor/ruff_python_parser/src/lib.rs", {"rust", "python", "boundary"}),
         ("tests/test_example.py", {"python"}),
-        ("formal/HoiminOracle/Main.lean", {"lean", "rust", "boundary"}),
+        (
+            "formal/HoiminOracle/HoiminOracle/Cli/Main.lean",
+            {"lean", "rust", "boundary"},
+        ),
+        ("formal/quint/counterexamples/bad.itf.json", {"quint", "lean"}),
         ("tools/verify_quint.py", {"python", "quint", "lean"}),
         ("tools/verify_quint_connect.py", {"python", "connect"}),
         ("tools/release.py", {"python", "distribution"}),

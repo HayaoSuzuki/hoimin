@@ -28,7 +28,7 @@ theorem planned_snapshot_prefix_fits (limit bytes workers copied : Nat) (usage :
     usage.execution + usage.delivery + usage.pending + copied * (workers + 1) < limit := by
   have prefixAccepted := ReducePreparationCapacity.every_snapshot_prefix_fits
     limit (usage.committed + usage.pending) bytes copied workers accepted prefixFits
-  simpa [ReducePreparationCapacity.snapshotFits, Usage.committed] using prefixAccepted
+  exact of_decide_eq_true prefixAccepted
 
 theorem in_flight_copy_cannot_overcommit (limit bytes visibleBefore : Nat) (usage : Usage)
     (accepted : workerFits limit bytes usage = true) (prefixFits : visibleBefore ≤ usage.pending) :

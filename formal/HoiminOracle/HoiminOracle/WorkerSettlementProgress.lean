@@ -100,7 +100,7 @@ private theorem finish_closed (session : Bool) (s : State)
     ∃ t, advance session (finalCost session s.exhausted) (afterDrain s ws) = some t ∧
       t.mode = .done := by
   rcases s with ⟨_, _, exhausted, _⟩
-  cases session <;> cases exhausted <;> simp only [afterDrain, if_pos closed] <;>
+  cases session <;> cases exhausted <;> simp only [afterDrain, ite_eq_left closed] <;>
     exact ⟨_, rfl, rfl⟩
 
 theorem respond_drain (session : Bool) (s : State) (ready : Ready ws)
@@ -110,7 +110,7 @@ theorem respond_drain (session : Bool) (s : State) (ready : Ready ws)
   obtain ⟨n, w, head, found, unclosed⟩ := head_open openWork
   obtain ⟨ys, ran, valid, size, less⟩ := update_cost session ready found unclosed
   refine ⟨ys, ?_, valid, size, less⟩
-  simp only [respond, afterDrain, if_neg openWork]
+  simp only [respond, afterDrain, ite_eq_right openWork]
   simp [transition, head, guard, ran, afterDrain]
 
 theorem closed_zero (closed : ws.all Worker.closed = true) : remaining ws = 0 := by

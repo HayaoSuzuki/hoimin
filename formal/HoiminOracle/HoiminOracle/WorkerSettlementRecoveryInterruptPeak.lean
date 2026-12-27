@@ -68,7 +68,7 @@ theorem attainable (p : Stream.Plan) (jobs : 0 < p.jobs) (total : 0 < p.total)
       replies es + (Late.replies tail).length = limit p + (if disk then 1 else 0) + (r+d) := by
   obtain ⟨a, path, enabled, peak⟩ := Stream.peak_failure p jobs total
   have size : pending p.session a = 2 * min p.jobs p.total := by
-    simp only [Failure.cost, Team.finalCost, if_true] at peak
+    simp only [Failure.cost, Team.finalCost, ite_true] at peak
     unfold pending
     omega
   obtain ⟨n, eq⟩ : ∃ n, 2 * min p.jobs p.total = n+1 := ⟨2 * min p.jobs p.total - 1, by omega⟩

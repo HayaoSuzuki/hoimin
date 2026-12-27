@@ -39,7 +39,7 @@ theorem diagnostics_plan (term : Termination) (failed : term ≠ .exitSuccess)
     (ok : run 0 retained [] reads = some r) :
     diagnostics term (some r) = (Delivery.plan r).filterMap notice := by
   have eq := loop_notices _ _ _ _ _ ok
-  simp only [diagnostics, if_neg failed, Delivery.plan, List.filterMap_cons,
+  simp only [diagnostics, ite_eq_right failed, Delivery.plan, List.filterMap_cons,
     List.filterMap_append, eq]
   split <;> simp [notice]
 

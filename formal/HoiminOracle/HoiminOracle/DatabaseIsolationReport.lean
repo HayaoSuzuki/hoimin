@@ -75,7 +75,7 @@ theorem overlap_iff (a b : Outcome) :
     ns ∈ orders true [a, b] ↔
       (ns.take 2).Perm [⟨.alpha, none⟩, ⟨.beta, none⟩] ∧
       (ns.drop 2).Perm [⟨.alpha, some a⟩, ⟨.beta, some b⟩] := by
-  simp only [orders, if_true, List.mem_cons, List.not_mem_nil, or_false, pair]
+  simp only [orders, ite_true, List.mem_cons, List.not_mem_nil, or_false, pair]
   constructor
   · rintro (rfl | rfl | rfl | rfl) <;> simp
   · rintro ⟨x | x, y | y⟩ <;>

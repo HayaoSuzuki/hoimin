@@ -126,7 +126,7 @@ theorem readback (path : run a {} cs = some p) (w : Nat) :
   unfold reconstruct
   rcases accounted path w with ⟨no, openSlot, yes⟩ | ⟨⟨i, unique⟩, gone⟩
   · have missing : ¬ replied a p w .retired := by simp [replied_iff, no]
-    rw [if_neg missing]
+    rw [ite_eq_right missing]
     simp only [replied_iff, yes]
     rcases reachable path w with quiet | ⟨busy, i, unique⟩
     · have empty : live a p w = [] :=
@@ -134,7 +134,7 @@ theorem readback (path : run a {} cs = some p) (w : Nat) :
       rcases quiet.1 with eq | eq | eq <;> simp [empty, eq, prior] at openSlot ⊢
     · rw [singleton (reachable path) ((unique i).mpr rfl)]
       rcases busy with eq | eq <;> simp [eq, prior]
-  · rw [if_pos (replied_iff.mpr ⟨i, (unique i).mpr rfl⟩)]
+  · rw [ite_eq_left (replied_iff.mpr ⟨i, (unique i).mpr rfl⟩)]
     cases e : p.slots w <;> simp [e, prior] at gone ⊢
 
 -- Reconstructing the raw state after a lost write gives the effective

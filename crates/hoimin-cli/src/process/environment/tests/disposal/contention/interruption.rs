@@ -80,7 +80,7 @@ fn interrupted_owners_match_quint_and_lean() {
 // if the caller later drops the drain future.
 async fn read_barrier(
     drain: &mut Pin<Box<impl Future<Output = ProcessDrainReport>>>,
-    read: &ProcessPause,
+    read: &ShutdownPause,
 ) {
     tokio::select! {
         () = read.entered.notified() => (),
@@ -130,7 +130,7 @@ fn between_loads(at_test: bool, late: bool) {
     std::fs::write(rig.root.path().join(&name), "worker-0").unwrap();
     let mut observer = rig.handler.clone();
     let entry = observer.pause_entry_for_tests();
-    let read = Arc::new(ProcessPause::default());
+    let read = Arc::new(ShutdownPause::default());
     observer.after_lifecycle_read = Some(Arc::clone(&read));
     let mut drain = Box::pin(observer.drain_for_shutdown(BUDGET));
     control.block_on(read_barrier(&mut drain, &read));

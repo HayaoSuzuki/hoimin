@@ -81,10 +81,10 @@ private theorem replace_count (ids : List Nat) (unique : ids.Nodup) (hw : w ∈ 
         apply List.countP_congr
         intro j hj
         simp [show j ≠ w from fun eq => fresh (eq ▸ hj)]
-      simp only [same, if_true]
+      simp only [same, ite_true]
       omega
     · have rest := ih distinct ((List.mem_cons.mp hw).resolve_left (Ne.symm h))
-      simp only [if_neg h]
+      simp only [ite_eq_right h]
       omega
 
 private theorem update_valid (h : Valid n p) (hw : w < n)

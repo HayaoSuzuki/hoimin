@@ -101,7 +101,7 @@ theorem run_exact (reads : List Bytes) (missing : Nat) (offset remaining : UInt6
     have add : after.toNat = offset.toNat + used := add_consumed _ _ (by omega)
     obtain ⟨last, called, same, missing_eq, total⟩ :=
       ih after left batch.pending.raw tail rem (by omega)
-    rw [run, if_pos ok]
+    rw [run, ite_eq_left ok]
     dsimp only
     rw [Utf8.retains_suffix, Utf8.decodePrefix_exact, Utf8.expected]
     rw [called, Option.map_some]
