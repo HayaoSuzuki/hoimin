@@ -101,13 +101,19 @@ release an unpolled registration between shutdown loads, then compare
 an expired poll with a funded one. A detached task or a live destructor
 can still block a quiet pool.
 
-Three simulations follow competing calls on two workers.
+Four simulations follow competing calls on two workers.
 
 - [`environment_contention`](../../docs/development/work/database-isolation/README.md#competing-reservations-and-unread-results)
   separates registration, first poll, claim, publication and guard
   release. Four tickets include a peer and two competitors for one
   owner. Tests also compare the original destroy request and the
   worker-ordered handoff of sparse keys.
+- [`environment_supervisor`](../../docs/development/work/database-isolation/README.md#shutdown-during-supervisor-destruction)
+  separates the cancelled request from its supervisor's registration.
+  Thirteen schedules and four samples cross the first lifecycle load,
+  the deadline and repeated shutdown calls. The driver also compares
+  the [requests-only counterexample](counterexamples/environment_supervisor_requestsOnlyStep.itf.json)
+  against the saved violation. Lean checks both kinds of trace.
 - [`environment_interruption`](../../docs/development/work/database-isolation/README.md#when-the-owned-task-itself-is-lost)
   distinguishes dropping a waiter from losing the task that must
   publish its result. A lost publication can block reuse at zero activity.

@@ -3,6 +3,7 @@
 mod interruption;
 mod routing;
 mod sticky;
+mod supervisor;
 
 use super::*;
 use crate::process::{ActiveCounter, ProcessStartGate};

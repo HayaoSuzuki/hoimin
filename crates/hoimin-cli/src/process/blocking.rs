@@ -5,6 +5,14 @@ use tokio::time::Instant;
 
 use super::ActiveCounter;
 
+#[cfg(test)]
+#[derive(Debug)]
+pub(super) struct DropPause {
+    pub(super) entered: tokio::sync::Notify,
+    pub(super) release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
+    pub(super) finished: tokio::sync::Notify,
+}
+
 struct OwnedResource<T> {
     value: T,
     // Field drop order keeps activity registered throughout resource destruction.
@@ -13,6 +21,8 @@ struct OwnedResource<T> {
 
 pub(super) struct BlockingOwner<T: Send + 'static> {
     resource: Option<OwnedResource<T>>,
+    #[cfg(test)]
+    pub(super) drop_pause: Option<Arc<DropPause>>,
 }
 
 impl<T: Send + 'static> BlockingOwner<T> {
@@ -22,6 +32,8 @@ impl<T: Send + 'static> BlockingOwner<T> {
                 value,
                 _activity: ActiveCounter::enter(active),
             }),
+            #[cfg(test)]
+            drop_pause: None,
         }
     }
 
@@ -87,6 +99,8 @@ impl<T: Send + 'static> BlockingOwner<T> {
             (
                 Self {
                     resource: Some(resource),
+                    #[cfg(test)]
+                    drop_pause: None,
                 },
                 result,
             )
@@ -106,7 +120,21 @@ impl<T: Send + 'static> BlockingOwner<T> {
 impl<T: Send + 'static> Drop for BlockingOwner<T> {
     fn drop(&mut self) {
         if let Some(resource) = self.resource.take() {
-            tokio::task::spawn_blocking(move || drop(resource));
+            #[cfg(test)]
+            let pause = self.drop_pause.take();
+            tokio::task::spawn_blocking(move || {
+                #[cfg(test)]
+                if let Some(pause) = &pause {
+                    pause.entered.notify_one();
+                    // Dropping the sender also unblocks cleanup on test failure.
+                    let _ = pause.release.lock().unwrap().recv();
+                }
+                drop(resource);
+                #[cfg(test)]
+                if let Some(pause) = pause {
+                    pause.finished.notify_one();
+                }
+            });
         }
     }
 }

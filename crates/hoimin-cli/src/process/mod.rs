@@ -108,6 +108,8 @@ struct StartGateState {
     cancelled: AtomicBool,
     notify: Notify,
     spawn_gate: Mutex<()>,
+    #[cfg(test)]
+    supervisor_drop: std::sync::OnceLock<Arc<blocking::DropPause>>,
 }
 
 impl ProcessStartGate {
@@ -117,6 +119,8 @@ impl ProcessStartGate {
                 cancelled: AtomicBool::new(false),
                 notify: Notify::new(),
                 spawn_gate: Mutex::new(()),
+                #[cfg(test)]
+                supervisor_drop: std::sync::OnceLock::new(),
             }),
         }
     }
@@ -979,6 +983,10 @@ impl ProcessHandler {
             },
         )?;
         let mut supervisor = BlockingOwner::new(supervisor, Arc::clone(&self.active_lifecycles));
+        #[cfg(test)]
+        if let Some(gate) = &start_gate {
+            supervisor.drop_pause = gate.state.supervisor_drop.get().cloned();
+        }
         let started = Instant::now();
         let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
         let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
