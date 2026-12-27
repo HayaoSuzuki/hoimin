@@ -1,0 +1,30 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "environment_selection_0.itf.json",
+      "environment_selection_1.itf.json",
+      "environment_selection_2.itf.json",
+      "environment_selection_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 14,
+    "traces": [
+      "environment_selection_conflictStep_0.itf.json",
+      "environment_selection_emptyStep_0.itf.json",
+      "environment_selection_lateEditStep_0.itf.json",
+      "environment_selection_liveStep_0.itf.json",
+      "environment_selection_plainDriftStep_0.itf.json",
+      "environment_selection_plainStep_0.itf.json",
+      "environment_selection_projectStep_0.itf.json",
+      "environment_selection_publicationEditStep_0.itf.json",
+      "environment_selection_queueStep_0.itf.json",
+      "environment_selection_reservedStep_0.itf.json",
+      "environment_selection_restoredOriginalStep_0.itf.json",
+      "environment_selection_staleCopyStep_0.itf.json",
+      "environment_selection_unknownStep_0.itf.json",
+      "environment_selection_verifyStep_0.itf.json"
+    ]
+  }
+}

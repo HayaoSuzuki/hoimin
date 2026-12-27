@@ -115,8 +115,7 @@ fn pause_close(handler: &mut ProcessHandler) -> (Arc<BackendClosePause>, mpsc::S
     (pause, release)
 }
 
-fn replay_close(schedule: &str) {
-    let rows = states(&history("backend", schedule));
+fn replay_close(schedule: &str, rows: &[Value]) {
     let (root, mut handler, mut names) = pair();
     let (pause, release) = pause_close(&mut handler);
     let host = runtime();
@@ -139,11 +138,12 @@ fn replay_close(schedule: &str) {
         handler: &handler,
         pause: &pause,
     };
-    runtime().block_on(probe.overlap(&rows, release));
+    runtime().block_on(probe.overlap(rows, release));
 }
 
 #[test]
 fn shutdown_owner_and_close_permit() {
+    let traces = Histories::load("backend");
     for schedule in [
         "entryLoss",
         "entryControl",
@@ -151,7 +151,7 @@ fn shutdown_owner_and_close_permit() {
         "joinControl",
         "cutoff",
     ] {
-        replay_close(schedule);
+        replay_close(schedule, traces.schedule(schedule));
     }
 }
 
@@ -249,8 +249,9 @@ impl Probe<'_> {
 
 #[test]
 fn queued_close_after_owner_loss() {
+    let traces = Histories::load("backend");
     for schedule in ["cancelClose", "expiryClose", "freedClose"] {
-        let rows = states(&history("backend", schedule));
+        let rows = traces.schedule(schedule);
         let (root, mut handler, mut names) = pair();
         let (pause, finish) = pause_close(&mut handler);
         runtime().block_on(hold_one(&handler, &mut names, true));
@@ -265,6 +266,6 @@ fn queued_close_after_owner_loss() {
             .max_blocking_threads(1)
             .build()
             .unwrap();
-        host.block_on(probe.queued(&rows, finish));
+        host.block_on(probe.queued(rows, finish));
     }
 }

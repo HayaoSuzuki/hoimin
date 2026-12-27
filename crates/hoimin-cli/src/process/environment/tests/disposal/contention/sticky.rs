@@ -100,10 +100,11 @@ async fn replay(rows: &[Value], at_test: bool) {
 
 #[tokio::test(flavor = "current_thread")]
 async fn sticky_failures_match_quint_and_lean() {
+    let traces = Histories::load("sticky");
     for schedule in ["before", "unread", "overlap", "longest"] {
-        let rows = states(&history("sticky", schedule));
+        let rows = traces.schedule(schedule);
         for at_test in [false, true] {
-            tokio::time::timeout(BUDGET * 2, replay(&rows, at_test))
+            tokio::time::timeout(BUDGET * 2, replay(rows, at_test))
                 .await
                 .unwrap_or_else(|_| panic!("missed barrier in {schedule} at_test={at_test}"));
         }

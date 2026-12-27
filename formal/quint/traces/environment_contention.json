@@ -1,0 +1,20 @@
+{
+  "samples": {
+    "maxSteps": 25,
+    "traces": [
+      "environment_contention_0.itf.json",
+      "environment_contention_1.itf.json",
+      "environment_contention_2.itf.json",
+      "environment_contention_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 25,
+    "traces": [
+      "environment_contention_gapStep_0.itf.json",
+      "environment_contention_retiredStep_0.itf.json",
+      "environment_contention_reverseStep_0.itf.json",
+      "environment_contention_unreadStep_0.itf.json"
+    ]
+  }
+}

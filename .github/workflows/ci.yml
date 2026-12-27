@@ -1161,6 +1161,8 @@ jobs:
             HoiminOracle.ManagedSelectionITF
             HoiminOracle.ManagedEnvironmentITF
             HoiminOracle.EnvironmentDisposalModel
+            HoiminOracle.EnvironmentDisposalDelivery
+            HoiminOracle.EnvironmentDisposalResolution
             HoiminOracle.EnvironmentCleanupEvidence
             HoiminOracle.ManagedEnvironmentCompletion
             HoiminOracle.ManagedEnvironmentScoring

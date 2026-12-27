@@ -5,6 +5,19 @@ description: モデル内証明・有限探索・Rust対応・実機確認の違
 status: draft
 catalog_revision: a7daea0b557cd435c1e55b540392fbdd116348e1
 sources:
+- id: model-review
+  resource: ../../work/formal-models/README.md
+  revision: 8c63daa7f8c180af97dff2981c2111f3021ed5e3
+  working_tree: modified
+  sha256: 6cf3e2c80a4619e0b2222c7e18400499541703da001548dde4f0aacad90f0781
+- id: environment-trace
+  resource: ../../../../formal/HoiminOracle/HoiminOracle/EnvironmentTrace.lean
+  revision: 8c63daa7f8c180af97dff2981c2111f3021ed5e3
+  working_tree: clean
+- id: environment-histories
+  resource: ../../../../crates/hoimin-cli/tests/support/environment_histories.rs
+  revision: 8c63daa7f8c180af97dff2981c2111f3021ed5e3
+  working_tree: clean
 - id: current-initialization
   resource: ../../../../formal/HoiminOracle/HoiminOracle/SchemaMigrationModel.lean
   revision: 97c394760bc02a56be0bfdeb6301257eac80d1c7
@@ -59,6 +72,12 @@ hoiminのLean監査では、モデル内の性質を証明する作業と、Rust
 
 公開 API と比較するケースは `strict`、実装内部のテスト用フックで前提を構成して比較するケースは `internal-fixture`、モデル内で確認するケースは `model-only` と記録する。[^state][^migration][^schema-internal-fixtures]
 
+# Quint の履歴を再生する範囲
+
+環境管理の10モデルでは、Quint の実行設定から履歴名と遷移数の上限を生成する。サンプルと固定シナリオでは上限が異なる場合がある。Lean は各状態から次の状態を独自に計算し、該当する遷移が一つに決まることを確かめる。固定シナリオでは、同じ長さの別の履歴に差し替えても検出できるように、操作の順序も照合する。[^model-review][^environment-trace]
+
+Rust はこのうち7モデルで履歴一覧と長さを検査する。環境選択と監督処理では全履歴を再生する。他の5モデルでは、テストで実行順を制御できるシナリオを選ぶ。Lean が再生した履歴数だけでは、Rust で確認した範囲は分からない。[^environment-histories][^model-review]
+
 # 監査ごとに異なる前提
 
 状態機械の監査では、後始末（cleanup）の完了待ち中に二度目の停止要求を受けると、保留中の後処理要求を処理待ちから外し、別のIDで出し直す不具合を見つけた。修正後は元の後処理要求とIDを保持し、14件のstrictケースが一致した。モデル側の証明は一回の遷移に関する性質や、個別に定めた実行履歴を対象とし、到達可能な全履歴に対する帰納証明は行っていない。[^state]
@@ -83,10 +102,15 @@ CI監査報告には、キャッシュなしのビルドでのRSS（常駐メモ
 
 # このページの確認範囲
 
-今回は既存資料を読み、証拠の分類を整理した。新しいLean証明、corpus生成、Rust実行、CI履歴取得は行っていない。成功結果を参照する際は、元報告に記載された版と環境を使う。
+Issue #1290 では、`0bf9413f` と変更後の環境破棄・wheel 配置モデルを比較した。既存67定理の型と使用公理が一致した。Quint のローカル検証はシミュレーションと固定シナリオで行い、wheel の TLC 検査は含めていない。Lean の事例集と Rust・Python の対応試験の結果は比較記録にまとめた。[^model-review]
+
+その他の監査結果は過去の記録に基づく。成功結果を参照する際は、元報告に記載された版と環境を使う。
 
 モデルの前提、観測する公開APIの結果、adapter、探索深さ、操作の集合、資源制御の実装が変わったら更新する。[progress入力](progress-input.md)は、読取り処理の修正に伴って既存テストデータの分類も見直した例である。
 
+[^model-review]: [本体と配布のモデル、変更前後の比較と再実行手順](../../work/formal-models/README.md)。
+[^environment-trace]: [Lean による遷移の復元と照合](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentTrace.lean)。
+[^environment-histories]: [Rust で再生する環境管理の履歴](../../../../crates/hoimin-cli/tests/support/environment_histories.rs)。
 [^development]: [development.md](../../guides/contributing.md)。
 [^state]: [2026-08-09-lean-state-machine-oracle.md](../../work/reports/2026-08-09-lean-state-machine-oracle.md)。
 [^migration]: [2026-08-11-lean-schema-migration-concurrency-audit.md](../../work/reports/2026-08-11-lean-schema-migration-concurrency-audit.md)。

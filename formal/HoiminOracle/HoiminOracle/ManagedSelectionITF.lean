@@ -94,6 +94,6 @@ def check (dir : System.FilePath) : IO UInt32 :=
     ("staleCopyStep_0", staleCopy), ("liveStep_0", live), ("plainStep_0", plain),
     ("publicationEditStep_0", publicationEdit), ("lateEditStep_0", lateEdit), ("plainDriftStep_0", plainDrift),
     ("restoredOriginalStep_0", restored), ("emptyStep_0", cancelled),
-    ("reservedStep_0", reserved .database), ("queueStep_0", reserved .queue)] 14
+    ("reservedStep_0", reserved .database), ("queueStep_0", reserved .queue)]
 
 end HoiminOracle.ManagedEnvironment.ManagedSelection.ITF

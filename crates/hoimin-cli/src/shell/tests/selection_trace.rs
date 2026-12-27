@@ -2,11 +2,11 @@
 //! The real shell owns the decision to dispatch and to close its registry.
 use super::*;
 use crate::cli::{ParsedCommand, parse_from};
+use crate::environment_histories::Histories;
 use crate::plan::{PlanError, VerifiedExecution};
 use serde::Deserialize;
 use std::fs;
 
-#[derive(Deserialize)]
 struct Trace {
     states: Vec<Row>,
 }
@@ -373,28 +373,14 @@ async fn replay(trace: &Trace) -> &'static str {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn selection_traces_match_real_reservations() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../formal/quint/traces");
-    let mut paths = fs::read_dir(dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| {
-            p.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("environment_selection_")
-                && p.to_string_lossy().ends_with(".itf.json")
-        })
-        .collect::<Vec<_>>();
-    paths.sort();
-    assert_eq!(paths.len(), 18);
-    for path in paths {
-        let trace: Trace = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        eprintln!("checking {}", path.display());
-        assert_eq!(
-            Box::pin(replay(&trace)).await,
-            trace.outcome(),
-            "{}",
-            path.display()
-        );
+    for (name, rows) in Histories::load("selection").all {
+        eprintln!("checking {name}");
+        let trace = Trace {
+            states: rows
+                .into_iter()
+                .map(|row| serde_json::from_value(row).unwrap())
+                .collect(),
+        };
+        assert_eq!(Box::pin(replay(&trace)).await, trace.outcome(), "{name}");
     }
 }

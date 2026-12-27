@@ -1,3 +1,4 @@
+import HoiminOracle.EnvironmentDisposalDelivery
 import HoiminOracle.EnvironmentDisposalBatch
 
 namespace HoiminOracle.EnvironmentDisposal.Report

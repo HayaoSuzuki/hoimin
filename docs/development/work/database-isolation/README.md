@@ -971,10 +971,9 @@ just the implementation, run
 `cargo test --locked -p hoimin-cli --lib detached_supervisor_matches_quint_and_lean`.
 
 The [replay index](../../../../formal/quint/traces/environment_supervisor.json)
-lists the expected ITF files and the step limit for this model.
-`tools/verify_quint.py --update` generates it from the supervisor scenarios
-and `SUPERVISOR_MAX_STEPS`. Rust checks the exact filenames. Lean uses the
-same step limit and independently checks the event order in each scenario.
+lists the expected files and step limits for samples and fixed schedules.
+This fixture drives both groups. The [formal checks](#formal-checks)
+describe how the other fixtures select schedules.
 
 ### Which request supplies destroy
 
@@ -1437,6 +1436,13 @@ proves at most one accepted child start over arbitrary input histories,
 preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
+The [delivery model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalDelivery.lean)
+decides which acknowledgement releases a batch. The
+[resolution model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalResolution.lean)
+combines the response with cancellation and archive evidence. The
+[Quint report checks](../../../../formal/quint/environment_disposal_report.qnt)
+exercise those decisions without scheduling a worker.
+
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
 leases. In 5,000 traces of 24 steps, 872 registered worker zero again
 after a cutoff, 4,222 lost a waiter with active work and 198
@@ -2047,6 +2053,17 @@ cause is unknown.
 
 ## Formal checks
 
+For these ten models, `tools/verify_quint.py --update` generates an index
+beside each family of ITF files. Set the sample and scenario limits in
+the Python model registration. For example, [interruption](../../../../formal/quint/traces/environment_interruption.json)
+uses 25 transitions for samples and 19 for the scheduled paths. The
+[Lean reader](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentTrace.lean)
+reconstructs every successor and checks each scheduled path against an
+independent list of events. The [Rust reader](../../../../crates/hoimin-cli/tests/support/environment_histories.rs)
+checks the inventory and lengths before shell selection and supervisor
+replay all their histories. Other process fixtures select the schedules
+their barriers can drive. Adding a file alone cannot extend coverage.
+
 The ten models passed their tests and 85,000 sampled runs across the
 13 simulation commands below. Each deliberately broken variant produced
 a counterexample. Lean replayed 40 sampled and 76 directed histories
@@ -2104,62 +2121,52 @@ set -e
 (
   cd formal/quint
   q=node_modules/.bin/quint
-  "$q" run environment_orphan.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  sample_depth() {
+    node -p "require('./traces/$1.json').samples.maxSteps"
+  }
+  run_sample() {
+    model=$1
+    shift
+    depth=$(sample_depth "$model")
+    "$q" run "$model.qnt" --backend=typescript --seed=1172 --max-steps="$depth" "$@"
+  }
+  run_sample environment_orphan --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses missing blocked idleMissing retryPeer doubleLoss finalReports recovered
-  "$q" run environment_backend.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_backend --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses expiredGrant closeBlocked closeMissing detached waited retried late \
       heldAfterCancel blockedByCancel ranAfterDiscard
-  for steps in 24 32; do
+  for steps in "$(sample_depth environment_disposal)" 32; do
     "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
       --max-steps="$steps" --max-samples=5000 --invariant=Safety --verbosity=2 \
       --witnesses retry lostWaiter mixed retained differentCauses partialCutoff bothIncomplete \
         awaitingNextOwner retainedPeer retryWithDetach rejectedPeer rejectedAfterRetry \
         reportedBusy reportedMixed sincePublished repeatedTimeout
   done
-  "$q" run environment_disposal.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --step=faultStep --invariant=Safety \
+  run_sample environment_disposal --max-samples=5000 --step=faultStep --invariant=Safety \
     --verbosity=2 --witnesses blockedRetry retry repeatedTimeout admittedAfterLoss
-  "$q" run environment_selection.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_selection --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses plain stale unknown pending released staleCopy emptyClose plainDrift
-  "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
-    --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_contention --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses detached refused overlap lateRelease unread settled complete
-  steps=$(node -p "require('./traces/environment_supervisor.json').maxSteps")
-  "$q" run environment_supervisor.qnt --backend=typescript --seed=1172 \
-    --max-steps="$steps" --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_supervisor --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses sealedLive pending stale retried expiredBusy expiredQuiet blocked repeated cutoff
-  "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
-    --max-steps=25 --max-samples=25000 --invariant=Safety --verbosity=2 \
+  run_sample environment_interruption --max-samples=25000 --invariant=Safety --verbosity=2 \
     --witnesses unstarted interrupted staleReset owed blocked settled bothLost
-  "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
-    --step=ownerStep --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_interruption --step=ownerStep --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses interrupted staleReset owed blocked settled bothLost
-  "$q" run environment_sticky.qnt --backend=typescript --seed=1172 \
-    --max-steps=35 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample environment_sticky --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses splitRead bothLate saturated afterLoss bothFailed settled longest
-  "$q" run managed_environment.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample managed_environment --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected partial leaked peerBlocked failureWithPeer settled baselineFailure baselineTimeout lateExit peerErrors partlyUsed clean memoryLimited processLimited
-  "$q" run database_isolation.qnt --backend=typescript --seed=1172 \
-    --max-steps=24 --max-samples=5000 --invariant=Safety --verbosity=2 \
+  run_sample database_isolation --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses started overlap interrupted quarantined cancelling released detected
 )
 python - <<'PY'
 from tools.verify_quint import MODELS, verify
 
-names = {
-    "database_isolation", "managed_environment", "environment_selection",
-    "environment_contention", "environment_interruption", "environment_sticky",
-    "environment_supervisor",
-    "environment_orphan", "environment_backend", "environment_disposal",
-}
-shards = {m.main: i for i, m in enumerate(MODELS, 1) if m.main in names}
-assert shards.keys() == names
-for index in shards.values():
-    verify(update=False, simulate_only=True, shard=(index, len(MODELS)))
+for index, model in enumerate(MODELS, 1):
+    if model.replay_index:
+        verify(update=False, simulate_only=True, shard=(index, len(MODELS)))
 PY
 (
   cd formal/HoiminOracle

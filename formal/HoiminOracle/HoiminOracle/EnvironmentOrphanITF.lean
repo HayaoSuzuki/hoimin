@@ -113,6 +113,6 @@ def sensitivity : Bool :=
 def check (dir : System.FilePath) : IO UInt32 :=
   trace.check dir "environment_orphan" [
     ("entryLossStep_0", entryLoss), ("joinLossStep_0", joinLoss),
-    ("entryControlStep_0", entryControl), ("joinControlStep_0", joinControl)] 11
+    ("entryControlStep_0", entryControl), ("joinControlStep_0", joinControl)]
 
 end HoiminOracle.EnvironmentDisposal.Orphan.ITF

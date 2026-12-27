@@ -1,0 +1,22 @@
+{
+  "samples": {
+    "maxSteps": 35,
+    "traces": [
+      "environment_sticky_0.itf.json",
+      "environment_sticky_1.itf.json",
+      "environment_sticky_2.itf.json",
+      "environment_sticky_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 35,
+    "traces": [
+      "environment_sticky_beforeStep_0.itf.json",
+      "environment_sticky_betweenStep_0.itf.json",
+      "environment_sticky_longestStep_0.itf.json",
+      "environment_sticky_overlapStep_0.itf.json",
+      "environment_sticky_splitStep_0.itf.json",
+      "environment_sticky_unreadStep_0.itf.json"
+    ]
+  }
+}

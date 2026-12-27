@@ -27,7 +27,10 @@ QUINT = FORMAL / "node_modules/.bin/quint"
 APALACHE_VERSION = "0.62.4"
 APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
 DEFAULT_TIMEOUT_SECONDS = 20
+# Four tickets with six local moves and a single registry seal.
+CONTENTION_MAX_STEPS = 6 * 4 + 1
 SUPERVISOR_MAX_STEPS = 18
+STICKY_MAX_STEPS = 8 * 4 + 3
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,7 @@ class Model:
     apalache_heap_mib: int | None = None
     sample_steps: int = 24
     save_counterexample: bool = False
+    replay_index: bool = False
 
 
 MODELS = (
@@ -3307,6 +3311,7 @@ MODELS = (
         ),
         scenario_steps=13,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("database_isolation_test.qnt", "database_isolation_test"),
     ),
@@ -3325,6 +3330,7 @@ MODELS = (
         ),
         scenario_steps=17,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="skipBaselineResetStep",
         test_suite=("managed_environment_test.qnt", "managed_environment_test"),
     ),
@@ -3333,9 +3339,10 @@ MODELS = (
         "environment_contention",
         "environment_contention",
         scenarios=("reverseStep", "unreadStep", "retiredStep", "gapStep"),
-        scenario_steps=25,
-        sample_steps=6 * 4 + 1,
+        scenario_steps=CONTENTION_MAX_STEPS,
+        sample_steps=CONTENTION_MAX_STEPS,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="releaseOnDropStep",
         test_suite=("environment_contention_test.qnt", "environment_contention_test"),
     ),
@@ -3364,6 +3371,7 @@ MODELS = (
         scenario_steps=SUPERVISOR_MAX_STEPS,
         sample_steps=SUPERVISOR_MAX_STEPS,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="requestsOnlyStep",
         save_counterexample=True,
         test_suite=("environment_supervisor_test.qnt", "environment_supervisor_test"),
@@ -3380,8 +3388,9 @@ MODELS = (
             "lostPeerStep",
         ),
         scenario_steps=19,
-        sample_steps=6 * 4 + 1,
+        sample_steps=CONTENTION_MAX_STEPS,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="reuseOnLossStep",
         test_suite=(
             "environment_interruption_test.qnt",
@@ -3400,9 +3409,10 @@ MODELS = (
             "overlapStep",
             "longestStep",
         ),
-        scenario_steps=8 * 4 + 3,
-        sample_steps=8 * 4 + 3,
+        scenario_steps=STICKY_MAX_STEPS,
+        sample_steps=STICKY_MAX_STEPS,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="staleStep",
         test_suite=("environment_sticky_test.qnt", "environment_sticky_test"),
     ),
@@ -3428,6 +3438,7 @@ MODELS = (
         ),
         scenario_steps=14,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="omitSeedStep",
         test_suite=("environment_selection_test.qnt", "environment_selection_test"),
     ),
@@ -3443,6 +3454,7 @@ MODELS = (
         ),
         scenario_steps=11,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="renewMissingStep",
         test_suite=("environment_orphan_test.qnt", "environment_orphan_test"),
     ),
@@ -3462,6 +3474,7 @@ MODELS = (
         ),
         scenario_steps=20,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="splitStep",
         test_suite=("environment_backend_test.qnt", "environment_backend_test"),
     ),
@@ -3479,6 +3492,7 @@ MODELS = (
         ),
         scenario_steps=15,
         simulation_only=True,
+        replay_index=True,
         simulation_mutant_step="forgetFailureStep",
         test_suite=("environment_disposal_test.qnt", "environment_disposal_test"),
     ),
@@ -3705,30 +3719,44 @@ def verify_model(
                 apalache_heap_mib=specification.apalache_heap_mib,
             )
             validate_result(code, output, counterexample=counterexample)
-    simulate_model(specification, build, update=update)
+    samples = simulate_model(specification, build, update=update)
+    scenarios = []
     for scenario in specification.scenarios:
-        simulate_model(specification, build, update=update, step=scenario)
+        scenarios.extend(
+            simulate_model(specification, build, update=update, step=scenario)
+        )
+    if specification.replay_index:
+        check_replay_index(specification, samples, scenarios, update=update)
 
 
-def check_supervisor_index(specification: Model, samples: int, *, update: bool) -> None:
-    """Share replay inputs only. Lean still checks each schedule independently."""
-    suffixes = [str(i) for i in range(samples)]
-    suffixes.extend(f"{step}_0" for step in specification.scenarios)
-    names = sorted(f"{specification.prefix}_{s}.itf.json" for s in suffixes)
-    path = FORMAL / "traces" / f"{specification.prefix}.json"
-    index = {"maxSteps": specification.sample_steps, "traces": names}
+def check_replay_index(
+    model: Model, samples: list[str], scenarios: list[str], *, update: bool
+) -> None:
+    """Publish exactly the files generated by each run, without expected transitions."""
+    traces = FORMAL / "traces"
+    extra = {p.name for p in traces.glob(f"{model.prefix}_*")} - set(
+        samples + scenarios
+    )
+    if extra:
+        msg = f"Unexpected replay files for {model.prefix}: {sorted(extra)}"
+        raise RuntimeError(msg)
+    path = traces / f"{model.prefix}.json"
+    index = {
+        "samples": {"maxSteps": model.sample_steps, "traces": sorted(samples)},
+        "scenarios": {"maxSteps": model.scenario_steps, "traces": sorted(scenarios)},
+    }
     content = json.dumps(index, indent=2) + "\n"
     if update:
         path.write_text(content, encoding="utf-8")
     elif not path.is_file() or path.read_text(encoding="utf-8") != content:
-        msg = f"Stale supervisor index: {path}; run tools/verify_quint.py --update"
+        msg = f"Stale replay index: {path}; run tools/verify_quint.py --update"
         raise RuntimeError(msg)
 
 
 def simulate_model(
     specification: Model, build: Path, *, update: bool, step: str = "step"
-) -> None:
-    """Use model actions for both random and deliberately scheduled inputs."""
+) -> list[str]:
+    """Run one action and return the filenames checked or written by this run."""
     model = str(FORMAL / specification.source)
     count = 4 if step == "step" else 1
     steps = (
@@ -3759,11 +3787,12 @@ def simulate_model(
         )
         validate_result(code, output, counterexample=False)
         expected_paths = [directory / f"trace_{i}.itf.json" for i in range(count)]
+        names = []
         for index, source in enumerate(expected_paths):
             target = FORMAL / "traces" / f"{prefix}_{index}.itf.json"
             check_trace(source, target, update=update)
-        if specification.main == "environment_supervisor" and step == "step":
-            check_supervisor_index(specification, count, update=update)
+            names.append(target.name)
+        return names
 
 
 def verify(

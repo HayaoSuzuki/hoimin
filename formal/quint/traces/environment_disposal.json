@@ -1,0 +1,22 @@
+{
+  "samples": {
+    "maxSteps": 24,
+    "traces": [
+      "environment_disposal_0.itf.json",
+      "environment_disposal_1.itf.json",
+      "environment_disposal_2.itf.json",
+      "environment_disposal_3.itf.json"
+    ]
+  },
+  "scenarios": {
+    "maxSteps": 15,
+    "traces": [
+      "environment_disposal_handoffStep_0.itf.json",
+      "environment_disposal_outputLossStep_0.itf.json",
+      "environment_disposal_partialRetryStep_0.itf.json",
+      "environment_disposal_pollStep_0.itf.json",
+      "environment_disposal_reapLossStep_0.itf.json",
+      "environment_disposal_rejectionStep_0.itf.json"
+    ]
+  }
+}

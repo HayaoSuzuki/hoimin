@@ -181,6 +181,9 @@ fn command_result(
 }
 
 #[cfg(test)]
+#[path = "../tests/support/environment_histories.rs"]
+mod environment_histories;
+#[cfg(test)]
 #[path = "../../hoimin-core/tests/support/quint.rs"]
 mod quint_itf;
 #[cfg(test)]

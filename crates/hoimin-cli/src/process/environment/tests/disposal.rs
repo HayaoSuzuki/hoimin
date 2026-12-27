@@ -8,6 +8,7 @@ mod orphan;
 mod sparse;
 
 use super::*;
+use crate::environment_histories::Histories;
 use crate::process::{ProcessDrainReport, ProcessPause, ShutdownPause};
 use hoimin_core::ProcessOutputState;
 use std::io::Write;

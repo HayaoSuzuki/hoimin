@@ -258,34 +258,9 @@ fn check_worker_logs(rig: &Replay, names: &[String; 2]) {
     }
 }
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct SupervisorIndex {
-    max_steps: usize,
-    traces: Vec<String>,
-}
-
 #[tokio::test(flavor = "current_thread")]
 async fn detached_supervisor_matches_quint_and_lean() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../formal/quint/traces");
-    let index: SupervisorIndex = serde_json::from_str(
-        &std::fs::read_to_string(dir.join("environment_supervisor.json")).unwrap(),
-    )
-    .unwrap();
-    let mut names: Vec<_> = std::fs::read_dir(&dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .filter(|name| name.starts_with("environment_supervisor_"))
-        .collect();
-    names.sort();
-    assert!(!index.traces.is_empty(), "empty supervisor trace index");
-    assert_eq!(names, index.traces);
-    for name in names {
-        let rows = states(&std::fs::read_to_string(dir.join(&name)).unwrap());
-        assert!(
-            !rows.is_empty() && rows.len() - 1 <= index.max_steps,
-            "{name}"
-        );
+    for (name, rows) in Histories::load("supervisor").all {
         // Budget separately for deliberate advances of the Tokio clock.
         let advances = rows
             .iter()

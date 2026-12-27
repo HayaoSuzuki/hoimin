@@ -59,6 +59,7 @@ fn replay(rows: &[Value], target: usize, at_test: bool, loss: Option<&str>) {
 
 #[test]
 fn interrupted_owners_match_quint_and_lean() {
+    let traces = Histories::load("interruption");
     for (schedule, target) in [
         ("emptyQueue", 0),
         ("dirtyQueue", 1),
@@ -66,10 +67,10 @@ fn interrupted_owners_match_quint_and_lean() {
         ("lostReset", 1),
         ("lostPeer", 3),
     ] {
-        let rows = states(&history("interruption", schedule));
+        let rows = traces.schedule(schedule);
         for at_test in [false, true] {
             for loss in [None, Some("lost_reap"), Some("lost_output")] {
-                replay(&rows, target, at_test, loss);
+                replay(rows, target, at_test, loss);
             }
         }
     }

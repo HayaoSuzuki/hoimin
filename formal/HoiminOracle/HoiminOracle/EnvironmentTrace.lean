@@ -50,18 +50,39 @@ def detects (path : List E) (expected : Nat) (breakRow : S → E → S → Optio
   return history == path && changes.length == expected &&
     changes.all fun (i, bad) => !(p.replay (rows.set! i bad) path.length).isOk
 
+-- Quint supplies the search budgets and inventory. Only Lean supplies the
+-- required command sequences. Never use unchecked filenames from the index.
+private def readGroup (index : Json) (group : String) : IO (Nat × List String) := do
+  let data ← IO.ofExcept (index.getObjVal? group)
+  let limit ← IO.ofExcept (data.getObjValAs? Nat "maxSteps")
+  let names ← IO.ofExcept (data.getObjValAs? (List String) "traces")
+  if limit == 0 || names.isEmpty then throw (IO.userError s!"empty replay group {group}")
+  return (limit, names)
+
+/-- Check the complete inventory, then reconstruct every transition. A short
+    sample must be terminal. A scenario must also match its named path. -/
 def check (dir : System.FilePath) (stem : String) (scenarios : List (String × List E))
-    (scenarioLimit : Nat := 24) (variables : List String := ["s"])
-    (sampleLimit : Nat := 24) : IO UInt32 := do
-  let files := ["0", "1", "2", "3"] ++ scenarios.map Prod.fst
-  let names := files.map fun suffix => s!"{stem}_{suffix}.itf.json"
+    (variables : List String := ["s"]) : IO UInt32 := do
+  let file := dir / s!"{stem}.json"
+  let index ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
+  let (sampleLimit, samples) ← readGroup index "samples"
+  let (scenarioLimit, scheduled) ← readGroup index "scenarios"
+  let name := fun suffix : String => s!"{stem}_{suffix}.itf.json"
+  let random := (List.range samples.length).map toString
+  unless (random.map name).mergeSort == samples &&
+      (scenarios.map (fun (suffix, _) => name suffix)).mergeSort == scheduled do
+    throw (IO.userError s!"{file}: inventory disagrees with the sample numbers or Lean scenarios")
+  unless scenarios.all (fun (_, path) => path.length ≤ scenarioLimit) do
+    throw (IO.userError s!"{file}: step limit would truncate a required schedule")
+  let files := random ++ scenarios.map Prod.fst
+  let names := samples ++ scheduled
   for entry in ← dir.readDir do
     let name := entry.fileName
-    if name.startsWith (stem ++ "_") && name.endsWith ".itf.json" && !names.contains name then
+    if name.startsWith (stem ++ "_") && !names.contains name then
       throw (IO.userError s!"unregistered trace {name}")
   let mut count := 0
   for suffix in files do
-    let file := dir / s!"{stem}_{suffix}.itf.json"
+    let file := dir / name suffix
     let doc ← IO.ofExcept (Json.parse (← IO.FS.readFile file))
     let .arr rows ← IO.ofExcept (doc.getObjVal? "states") | throw (IO.userError s!"{file}: no states")
     unless doc == Json.mkObj [

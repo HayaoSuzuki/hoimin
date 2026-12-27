@@ -5,6 +5,10 @@ Quint describes TLA state machines; TLC enumerates their reachable finite states
 Apalache 0.62.4 translates Quint to TLA+, while TLC performs the check. These
 checks complement the Lean proofs and Rust replay tests.
 
+The [model and replay map](../../docs/development/work/formal-models/README.md)
+connects rule changes to the Lean proofs, scenarios and implementation
+fixtures that exercise them.
+
 ## Run
 
 Use Node 26, Java 21, Python 3.14+, and the repository's Rust toolchain.
@@ -1542,6 +1546,13 @@ previous archive and all wheel destinations. The caller assembles
 the archive again and scans the current wheel inputs from the start. Files
 whose names are absent from that scan retain their previous bytes.
 [Lean model](../HoiminOracle/ReleaseOracle/ReleaseWheelStageModel.lean).
+
+In Lean, `afterArchive` gates both the direct-copy control and the verified
+transfer. In [Quint](release_wheel_stage.qnt), `startAttempt` snapshots the
+published files and clears the scan position. `archiveSafety` checks when
+scanning can start, `orderSafety` checks the attempted prefix and
+`publicationSafety` checks the resulting files. It derives the allowed error
+from the fault and prior destination independently of the staging action.
 
 Quint tracks copy order, interruption before the first byte and after the
 last byte, and reuse or rejection on retry. The negative controls copy
