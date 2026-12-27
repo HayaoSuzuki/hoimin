@@ -311,7 +311,11 @@ impl MutationSummary {
         self.inconclusive =
             self.timeout + self.out_of_memory + self.process_limit + self.error + self.not_run;
         let decidable = self.killed + self.survived;
-        self.score = (decidable != 0).then(|| self.killed as f64 / decidable as f64);
+        self.score = if decidable == 0 {
+            None
+        } else {
+            Some(self.killed as f64 / decidable as f64)
+        };
     }
 }
 

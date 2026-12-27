@@ -14,7 +14,7 @@ rustflags = [
 
 [alias]
 # Include test files: cargo-llvm-cov excludes them from reports by default.
-# Run with `cargo +nightly-2026-10-08 coverage` for native inline exclusions.
+# Run with `cargo +nightly-2026-12-27 coverage` for native inline exclusions.
 # Standard-library sources, registry/git and vendored dependencies, and generated
 # build output are outside this workspace's source/test scope. Workspace tests
 # remain included, including tests of hoimin's contracts at dependency boundaries.

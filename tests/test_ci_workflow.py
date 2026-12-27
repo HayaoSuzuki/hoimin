@@ -1417,13 +1417,13 @@ def test_scheduled_fuzz_runs_daily_with_selectable_per_target_time() -> None:
     )
     assert (
         named_step(job, "Install pinned fuzz toolchain")["run"]
-        == "rustup toolchain install nightly-2026-10-08 --profile minimal"
+        == "rustup toolchain install nightly-2026-12-27 --profile minimal"
     )
     install = string(
         named_step(job, "Install cargo-fuzz within remaining budget")["run"]
     )
 
-    assert "cargo +nightly-2026-10-08 install cargo-fuzz" in install
+    assert "cargo +nightly-2026-12-27 install cargo-fuzz" in install
     assert "--version 0.13.2 --locked" in install
     command = string(named_step(job, "Fuzz all targets")["run"])
 
@@ -1525,7 +1525,7 @@ def test_accepts_updated_exact_stable_versions(channel: str) -> None:
         "stable",
         "beta",
         "nightly",
-        "nightly-2026-10-08",
+        "nightly-2026-12-27",
         "1",
         "1.98",
         "1.98.*",
@@ -1733,16 +1733,16 @@ def test_rust_jobs_install_only_their_classified_toolchain() -> None:
     assert sorted(install_commands) == sorted(
         ["rustup toolchain install"] * len(REPOSITORY_RUST_JOBS)
         + [
-            "rustup toolchain install nightly-2026-10-08 --profile minimal",
-            "rustup toolchain install nightly-2026-10-08 --profile minimal",
+            "rustup toolchain install nightly-2026-12-27 --profile minimal",
+            "rustup toolchain install nightly-2026-12-27 --profile minimal",
         ]
     )
     assert sorted(
         re.findall(r"(?m)\b(?:cargo|rustc|rustdoc) \+([^\s]+)", workflow)
-    ) == sorted(["nightly-2026-10-08", "nightly-2026-10-08"])
+    ) == sorted(["nightly-2026-12-27", "nightly-2026-12-27"])
     shuffle = job_block(workflow, "rust-shuffle")
 
-    assert "cargo +nightly-2026-10-08 test" in shuffle
+    assert "cargo +nightly-2026-12-27 test" in shuffle
 
 
 @pytest.mark.parametrize("job_name", sorted(REPOSITORY_RUST_JOBS))
@@ -3039,7 +3039,7 @@ def test_shuffle_job_is_pinned_isolated_and_complete() -> None:
         re.search(
             (
                 r"(?m)^        run: rustup toolchain install "
-                r"nightly-2026-10-08 --profile minimal$"
+                r"nightly-2026-12-27 --profile minimal$"
             ),
             shuffle,
         )
@@ -3049,7 +3049,7 @@ def test_shuffle_job_is_pinned_isolated_and_complete() -> None:
     assert (
         re.search(
             (
-                r"(?m)^        run: cargo \+nightly-2026-10-08 test --workspace -- "
+                r"(?m)^        run: cargo \+nightly-2026-12-27 test --workspace -- "
                 r"-Z unstable-options --shuffle$"
             ),
             shuffle,
@@ -3064,7 +3064,7 @@ def test_stable_quality_matrix_and_release_workflow_remain_nightly_free() -> Non
     release = RELEASE_WORKFLOW.read_text(encoding="utf-8")
 
     assert "matrix:\n        os: [ubuntu-latest]" in quality
-    assert "nightly-2026-10-08" not in release
+    assert "nightly-2026-12-27" not in release
     assert "--shuffle" not in release
 
 
@@ -3072,10 +3072,10 @@ def test_development_guide_documents_seed_replay() -> None:
     guide = DEVELOPMENT_GUIDE.read_text(encoding="utf-8")
 
     assert (
-        "cargo +nightly-2026-10-08 test --workspace -- -Z unstable-options --shuffle\n"
+        "cargo +nightly-2026-12-27 test --workspace -- -Z unstable-options --shuffle\n"
     ) in guide
     assert (
-        "cargo +nightly-2026-10-08 test --workspace -- \\\n"
+        "cargo +nightly-2026-12-27 test --workspace -- \\\n"
         "  -Z unstable-options --shuffle-seed <SEED>\n"
     ) in guide
 

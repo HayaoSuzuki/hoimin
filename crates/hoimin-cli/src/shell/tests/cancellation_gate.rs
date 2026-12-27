@@ -85,7 +85,7 @@ impl AtWake {
             self.first.get().copied(),
             published.then_some((true, true, first))
         );
-        let mut late = Box::pin(self.control.cancelled());
+        let mut late = std::pin::pin!(self.control.cancelled());
         assert_eq!(
             late.as_mut()
                 .poll(&mut Context::from_waker(Waker::noop()))
@@ -232,7 +232,7 @@ fn replay(case: &Case, mut prepared: PreparedWorkerProcess, jobs: &Runtime, cloc
         first: OnceLock::new(),
     });
     let waker = Waker::from(notice.clone());
-    let mut waiter = Box::pin(control.cancelled());
+    let mut waiter = std::pin::pin!(control.cancelled());
     assert!(
         waiter
             .as_mut()

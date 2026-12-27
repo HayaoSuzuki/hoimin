@@ -783,8 +783,8 @@ pub fn validate_candidate_with_context<'candidate>(
     let original = context
         .decoded
         .as_ref()
-        .map_or_else(
-            |_| Ok(std::borrow::Cow::Borrowed(candidate.original.as_bytes())),
+        .map_or(
+            Ok(std::borrow::Cow::Borrowed(candidate.original.as_bytes())),
             |decoded| decoded.encoding().encode(candidate.original),
         )
         .map_err(|_| CandidateValidationError::OriginalMismatch)?;

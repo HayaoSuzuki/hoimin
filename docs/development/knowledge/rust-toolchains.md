@@ -6,34 +6,34 @@ status: draft
 sources:
 - id: development
   resource: ../guides/contributing.md
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 37b39a82f291040bb3f2d7a31430467cb5efb946e22b42af39aacedafa9db72a
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
+  working_tree: modified
+  sha256: 0f1bdab76a191c6d601370a7d1e182e9f96465feb8c8fb42715ff72c6c69dea0
 - id: pin
   resource: ../../../rust-toolchain.toml
-  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
   working_tree: modified
-  sha256: a28f5dcc5cbeb3fe45425efaf10a4bb1a46cd22b50af04328f394b39a3fd1636
+  sha256: 73c7df0b2d56455ba02d2f20b7dee9e389c8074d38aac1473e94b7af0ca55529
 - id: manifest
   resource: ../../../Cargo.toml
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: cd5e6b57ec4f98379f6287dd70d2f64b0074fd027b3549294cddeb2f6e723645
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
+  working_tree: modified
+  sha256: 90ac7e2eeb5895bc8436f2346e990c9868dd78fe47aa6d638b275f6528d820a5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: e27be52c4c425a306e44eb8946d82fd1a858811898841a46143c993feefa2fb8
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
+  working_tree: modified
+  sha256: a24125cc1b58731f8edc16a22f73a676663490a35a5c310f0337c7184f6919fa
 - id: fuzz
   resource: ../../../tools/ci_fuzz.py
-  revision: ddd80e12837632f49b7df2640b64535e33ef16db
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
   working_tree: modified
-  sha256: 4c3cbbb0ff22ca733bb63d2e015b9ad8e44404e4ca04b5653122313fc86a7e71
+  sha256: 22c337717b4ec91767f2e18d352eb97457309a7e6594b5e11f8b9368bf5d7e2e
 - id: contracts
   resource: ../../../tests/test_ci_workflow.py
-  revision: fdf299604cc995ef4c501670104b4ee52eb04cbd
-  working_tree: clean
-  sha256: 9ac63034e68a699e50cea0428bf766f2acd38c47d4fb4561986178404bfcc07a
+  revision: 1bf6a599bd0328f96491e6b507bdb1cbc828376b
+  working_tree: modified
+  sha256: c28ea59bb48c074d513b2f72fd0b2e5338e5b9551606fabd8f1c8fc7b86a20f3
 - id: renovate
   resource: ../../../renovate.json
   revision: 1705035bcadfc247a80702862ed98f01fdb9024c
@@ -60,13 +60,13 @@ Run formatting, Clippy, all workspace tests, contract-enabled tests, and Python 
 
 # Nightly and required checks
 
-Fuzzing and randomized test order use a date-pinned nightly. Confirm nightly builds when updating stable. When changing the nightly date, align CI, scheduled fuzzing, execution scripts, cache keys, contract tests, and documented command examples; run fuzzing and randomized tests.[^development][^ci][^fuzz]
+Fuzzing and randomized test order use nightly-2026-12-27. Confirm nightly builds when updating stable. When changing the nightly date, align CI, scheduled fuzzing, execution scripts, cache keys, contract tests, and documented command examples; run fuzzing and randomized tests.[^development][^ci][^fuzz]
 
 The historical `infra/github/Pulumi.yaml` required-check configuration targets `tokyogas-tech/hoimin`, not `HayaoSuzuki/hoimin`. It is outside current work following the transfer. When interpreting that configuration, check its repository and workflow scope and consult the operational procedure linked from the development guide.[^rules]
 
 # Verification scope
 
-The current stable pin and minimum source-build version are Rust 1.100.1.
+The current stable pin and minimum source-build version are Rust 1.101.0.
 The 1.100.0 update adapted optional collection defaults and annotation-transfer
 eligibility expressions to its Clippy checks. Historical measurement records
 retain the compiler versions used for those measurements.

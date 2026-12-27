@@ -353,7 +353,11 @@ fn is_inconclusive(status: MutationStatus) -> bool {
 )]
 fn score(killed: usize, survived: usize) -> Option<f64> {
     let denominator = killed + survived;
-    (denominator > 0).then(|| killed as f64 / denominator as f64)
+    if denominator == 0 {
+        None
+    } else {
+        Some(killed as f64 / denominator as f64)
+    }
 }
 
 #[cfg(test)]

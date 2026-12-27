@@ -38,7 +38,7 @@ prefix still obscures the cause or is expensive to replay.
   retained operations in Quint to obtain new expected states. Deleting states
   from the JSON would leave expectations computed through the removed actions.
 - Use `quint-connect-py` in an isolated development environment. Version
-  `0.4.0` supports the Quint `0.35.0` used by this checkout. In
+  `0.4.0` supports the Quint `0.35.1` used by this checkout. In
   `ShrinkModel.operation`, map initialization and each recorded operation to a
   deterministic Quint expression. Preserve arguments, `oneOf()` picks, and
   eligibility guards. Use the same observation selector and comparison as the

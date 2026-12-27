@@ -574,11 +574,11 @@ unchanged:
 
 ```console
 cargo install cargo-fuzz --version 0.13.2 --locked
-rustup toolchain install nightly-2026-10-08 --profile minimal
-cargo +nightly-2026-10-08 fuzz build
+rustup toolchain install nightly-2026-12-27 --profile minimal
+cargo +nightly-2026-12-27 fuzz build
 for target in source_encoding source_index candidate_validation python_analyzer report_sequence target_resolution sampling; do
   mkdir -p "fuzz/corpus/$target"
-  cargo +nightly-2026-10-08 fuzz run "$target" "fuzz/corpus/$target" "fuzz/seeds/$target" -- -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024 || break
+  cargo +nightly-2026-12-27 fuzz run "$target" "fuzz/corpus/$target" "fuzz/seeds/$target" -- -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024 || break
 done
 ```
 
@@ -592,8 +592,8 @@ applies to fuzzing time, not compilation; `-timeout` bounds an individual input.
 Replay and minimize a reported failure, using its actual artifact path:
 
 ```console
-cargo +nightly-2026-10-08 fuzz run source_encoding fuzz/artifacts/source_encoding/crash-<hash>
-cargo +nightly-2026-10-08 fuzz tmin source_encoding fuzz/artifacts/source_encoding/crash-<hash>
+cargo +nightly-2026-12-27 fuzz run source_encoding fuzz/artifacts/source_encoding/crash-<hash>
+cargo +nightly-2026-12-27 fuzz tmin source_encoding fuzz/artifacts/source_encoding/crash-<hash>
 ```
 
 Retain the minimized input in the target's `seeds/` directory and add a normal
@@ -716,7 +716,7 @@ lockfile. Run from the repository root:
 uv sync --frozen --group fuzz --no-install-project
 uv run --frozen --no-sync python tools/hypothesmith_corpus.py --examples 100 --seed 20260926 --strategy grammar
 uv run --frozen --no-sync python tools/hypothesmith_corpus.py --examples 100 --seed 20260926 --strategy libcst
-cargo +nightly-2026-10-08 fuzz run python_analyzer fuzz/corpus/python_analyzer fuzz/seeds/python_analyzer -- -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024
+cargo +nightly-2026-12-27 fuzz run python_analyzer fuzz/corpus/python_analyzer fuzz/seeds/python_analyzer -- -max_total_time=30 -max_len=4096 -timeout=5 -rss_limit_mb=1024
 ```
 
 The generator writes to `fuzz/corpus/python_analyzer` by default; `--output DIR`
@@ -854,7 +854,7 @@ To measure Rust workspace source and tests, including parameterized test bodies:
 ```console
 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 \
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 \
-cargo +nightly-2026-10-08 coverage -- --test-threads=2
+cargo +nightly-2026-12-27 coverage -- --test-threads=2
 ```
 
 The Cargo alias runs all targets and features with 100% targets for lines,
@@ -1017,14 +1017,14 @@ CI supplements the stable cross-platform suite with Rust's standard nightly
 test harness in randomized order:
 
 ```console
-rustup toolchain install nightly-2026-10-08 --profile minimal
-cargo +nightly-2026-10-08 test --workspace -- -Z unstable-options --shuffle
+rustup toolchain install nightly-2026-12-27 --profile minimal
+cargo +nightly-2026-12-27 test --workspace -- -Z unstable-options --shuffle
 ```
 
 The harness prints the generated seed. Replay a failing order exactly with:
 
 ```console
-cargo +nightly-2026-10-08 test --workspace -- \
+cargo +nightly-2026-12-27 test --workspace -- \
   -Z unstable-options --shuffle-seed <SEED>
 ```
 
