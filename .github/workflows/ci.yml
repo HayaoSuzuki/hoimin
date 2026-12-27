@@ -1201,6 +1201,8 @@ jobs:
             HoiminOracle.ManagedEnvironmentStickyITF
             HoiminOracle.EnvironmentLiveness
             HoiminOracle.EnvironmentReachability
+            HoiminOracle.ManagedEnvironmentSupervisor
+            HoiminOracle.ManagedEnvironmentSupervisorITF
             HoiminOracle.EnvironmentOrphan
             HoiminOracle.EnvironmentOrphanSettlement
             HoiminOracle.ManagedEnvironmentSparseHandoff

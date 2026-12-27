@@ -403,6 +403,8 @@ import HoiminOracle.ManagedEnvironmentDrain
 import HoiminOracle.ManagedEnvironmentRegistration
 import HoiminOracle.ManagedEnvironmentCoverage
 import HoiminOracle.ManagedEnvironmentSealed
+import HoiminOracle.ManagedEnvironmentSupervisor
+import HoiminOracle.ManagedEnvironmentSupervisorITF
 import HoiminOracle.ManagedEnvironmentInterruption
 import HoiminOracle.ManagedEnvironmentReadback
 import HoiminOracle.ManagedEnvironmentClaims
