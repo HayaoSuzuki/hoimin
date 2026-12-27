@@ -86,9 +86,11 @@ async fn peer(rig: &mut Replay) {
     assert!(done.output_state.is_complete());
 }
 
+const CLOCK_ADVANCE: Duration = BUDGET.saturating_add(Duration::from_secs(1));
+
 async fn expire() {
     tokio::time::pause();
-    tokio::time::advance(BUDGET + Duration::from_secs(1)).await;
+    tokio::time::advance(CLOCK_ADVANCE).await;
     tokio::time::resume();
 }
 
@@ -256,27 +258,42 @@ fn check_worker_logs(rig: &Replay, names: &[String; 2]) {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct SupervisorIndex {
+    max_steps: usize,
+    traces: Vec<String>,
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn detached_supervisor_matches_quint_and_lean() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../formal/quint/traces");
-    let mut paths: Vec<_> = std::fs::read_dir(dir)
+    let index: SupervisorIndex = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("environment_supervisor.json")).unwrap(),
+    )
+    .unwrap();
+    let mut names: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| {
-            path.file_name()
-                .unwrap()
-                .to_str()
-                .unwrap()
-                .starts_with("environment_supervisor_")
-        })
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.starts_with("environment_supervisor_"))
         .collect();
-    paths.sort();
-    assert_eq!(paths.len(), 20);
-    for path in paths {
-        let rows = states(&std::fs::read_to_string(&path).unwrap());
-        // Includes up to three deliberate advances of the Tokio clock.
-        tokio::time::timeout(BUDGET * 6, replay(&rows))
+    names.sort();
+    assert!(!index.traces.is_empty(), "empty supervisor trace index");
+    assert_eq!(names, index.traces);
+    for name in names {
+        let rows = states(&std::fs::read_to_string(dir.join(&name)).unwrap());
+        assert!(
+            !rows.is_empty() && rows.len() - 1 <= index.max_steps,
+            "{name}"
+        );
+        // Budget separately for deliberate advances of the Tokio clock.
+        let advances = rows
+            .iter()
+            .filter(|row| matches!(tag(&row["s"]["event"]), "Expired" | "Cutoff"))
+            .count();
+        let timeout = BUDGET * 2 + CLOCK_ADVANCE * u32::try_from(advances).unwrap();
+        tokio::time::timeout(timeout, replay(&rows))
             .await
-            .unwrap_or_else(|_| panic!("missed synchronization point: {}", path.display()));
+            .unwrap_or_else(|_| panic!("missed synchronization point: {name}"));
     }
 }

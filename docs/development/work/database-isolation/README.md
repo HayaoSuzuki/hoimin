@@ -970,6 +970,12 @@ The [formal checks](#formal-checks) below include the model. To replay
 just the implementation, run
 `cargo test --locked -p hoimin-cli --lib detached_supervisor_matches_quint_and_lean`.
 
+The [replay index](../../../../formal/quint/traces/environment_supervisor.json)
+lists the expected ITF files and the step limit for this model.
+`tools/verify_quint.py --update` generates it from the supervisor scenarios
+and `SUPERVISOR_MAX_STEPS`. Rust checks the exact filenames. Lean uses the
+same step limit and independently checks the event order in each scenario.
+
 ### Which request supplies destroy
 
 Registration order does not decide which context survives. In the
@@ -2121,8 +2127,9 @@ set -e
   "$q" run environment_contention.qnt --backend=typescript --seed=1172 \
     --max-steps=25 --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses detached refused overlap lateRelease unread settled complete
+  steps=$(node -p "require('./traces/environment_supervisor.json').maxSteps")
   "$q" run environment_supervisor.qnt --backend=typescript --seed=1172 \
-    --max-steps=18 --max-samples=5000 --invariant=Safety --verbosity=2 \
+    --max-steps="$steps" --max-samples=5000 --invariant=Safety --verbosity=2 \
     --witnesses sealedLive pending stale retried expiredBusy expiredQuiet blocked repeated cutoff
   "$q" run environment_interruption.qnt --backend=typescript --seed=1172 \
     --max-steps=25 --max-samples=25000 --invariant=Safety --verbosity=2 \

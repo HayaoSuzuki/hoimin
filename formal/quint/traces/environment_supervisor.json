@@ -1,0 +1,25 @@
+{
+  "maxSteps": 18,
+  "traces": [
+    "environment_supervisor_0.itf.json",
+    "environment_supervisor_1.itf.json",
+    "environment_supervisor_2.itf.json",
+    "environment_supervisor_3.itf.json",
+    "environment_supervisor_bothStep_0.itf.json",
+    "environment_supervisor_cutoffStep_0.itf.json",
+    "environment_supervisor_earlyExpiredStep_0.itf.json",
+    "environment_supervisor_earlyStep_0.itf.json",
+    "environment_supervisor_heldStep_0.itf.json",
+    "environment_supervisor_lateExpiredStep_0.itf.json",
+    "environment_supervisor_lateStep_0.itf.json",
+    "environment_supervisor_outputStep_0.itf.json",
+    "environment_supervisor_peerEarlyExpiredStep_0.itf.json",
+    "environment_supervisor_peerEarlyStep_0.itf.json",
+    "environment_supervisor_peerLateExpiredStep_0.itf.json",
+    "environment_supervisor_peerLateStep_0.itf.json",
+    "environment_supervisor_reapStep_0.itf.json",
+    "environment_supervisor_reenterStep_0.itf.json",
+    "environment_supervisor_retryExpiredStep_0.itf.json",
+    "environment_supervisor_retryReleaseStep_0.itf.json"
+  ]
+}

@@ -27,6 +27,7 @@ QUINT = FORMAL / "node_modules/.bin/quint"
 APALACHE_VERSION = "0.62.4"
 APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
 DEFAULT_TIMEOUT_SECONDS = 20
+SUPERVISOR_MAX_STEPS = 18
 
 
 @dataclass(frozen=True)
@@ -3360,8 +3361,8 @@ MODELS = (
             "outputStep",
             "bothStep",
         ),
-        scenario_steps=18,
-        sample_steps=18,
+        scenario_steps=SUPERVISOR_MAX_STEPS,
+        sample_steps=SUPERVISOR_MAX_STEPS,
         simulation_only=True,
         simulation_mutant_step="requestsOnlyStep",
         save_counterexample=True,
@@ -3709,6 +3710,21 @@ def verify_model(
         simulate_model(specification, build, update=update, step=scenario)
 
 
+def check_supervisor_index(specification: Model, samples: int, *, update: bool) -> None:
+    """Share replay inputs only. Lean still checks each schedule independently."""
+    suffixes = [str(i) for i in range(samples)]
+    suffixes.extend(f"{step}_0" for step in specification.scenarios)
+    names = sorted(f"{specification.prefix}_{s}.itf.json" for s in suffixes)
+    path = FORMAL / "traces" / f"{specification.prefix}.json"
+    index = {"maxSteps": specification.sample_steps, "traces": names}
+    content = json.dumps(index, indent=2) + "\n"
+    if update:
+        path.write_text(content, encoding="utf-8")
+    elif not path.is_file() or path.read_text(encoding="utf-8") != content:
+        msg = f"Stale supervisor index: {path}; run tools/verify_quint.py --update"
+        raise RuntimeError(msg)
+
+
 def simulate_model(
     specification: Model, build: Path, *, update: bool, step: str = "step"
 ) -> None:
@@ -3746,6 +3762,8 @@ def simulate_model(
         for index, source in enumerate(expected_paths):
             target = FORMAL / "traces" / f"{prefix}_{index}.itf.json"
             check_trace(source, target, update=update)
+        if specification.main == "environment_supervisor" and step == "step":
+            check_supervisor_index(specification, count, update=update)
 
 
 def verify(
