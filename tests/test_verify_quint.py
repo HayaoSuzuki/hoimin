@@ -466,6 +466,40 @@ def test_model_accepts_a_semantic_simulation_violation(
     assert_simulation_mutant_was_checked(guarded)
 
 
+def test_saved_counterexample_requires_fresh_violation_trace(
+    mocker: MockerFixture, tmp_path: Path
+) -> None:
+    mocker.patch.object(verify_quint, "FORMAL", tmp_path)
+    build = tmp_path / "_build"
+    build.mkdir()
+    model = verify_quint.Model("first.qnt", "First", "first", save_counterexample=True)
+    violation = (1, "[violation] Found an issue\nerror: Invariant violated")
+
+    def simulate(arguments: list[str], _directory: Path, _name: str) -> tuple[int, str]:
+        path = next(a.split("=", 1)[1] for a in arguments if a.startswith("--out-itf="))
+        Path(path).write_text(
+            json.dumps({"#meta": {"status": "violation"}, "states": [{"n": 1}]})
+        )
+        return violation
+
+    guarded = mocker.patch.object(verify_quint, "guarded", side_effect=simulate)
+    verify_quint.check_simulation_mutant(model, build, "first.qnt", "bad", update=True)
+    saved = tmp_path / "counterexamples/first_bad.itf.json"
+    assert json.loads(saved.read_text())["states"] == [{"n": 1}]
+    verify_quint.check_simulation_mutant(model, build, "first.qnt", "bad", update=False)
+    saved.write_text("{}")
+    with pytest.raises(RuntimeError, match="Stale Quint oracle"):
+        verify_quint.check_simulation_mutant(
+            model, build, "first.qnt", "bad", update=False
+        )
+    guarded.side_effect = None
+    guarded.return_value = violation
+    with pytest.raises(FileNotFoundError):
+        verify_quint.check_simulation_mutant(
+            model, build, "first.qnt", "bad", update=True
+        )
+
+
 @pytest.mark.parametrize(
     ("code", "output"),
     [

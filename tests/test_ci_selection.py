@@ -97,6 +97,7 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
             "formal/HoiminOracle/HoiminOracle/Cli/Main.lean",
             {"lean", "rust", "boundary"},
         ),
+        ("formal/quint/counterexamples/bad.itf.json", {"quint", "lean"}),
         ("tools/verify_quint.py", {"python", "quint", "lean"}),
         ("tools/verify_quint_connect.py", {"python", "connect"}),
         ("tools/release.py", {"python", "distribution"}),

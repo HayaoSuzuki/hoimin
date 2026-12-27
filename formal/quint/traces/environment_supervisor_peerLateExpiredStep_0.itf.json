@@ -1,0 +1,935 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "event": {
+          "tag": "Init",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": true,
+        "phase": {
+          "tag": "Working",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Held",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "event": {
+          "tag": "Cancel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "1"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": true,
+        "phase": {
+          "tag": "Working",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "event": {
+          "tag": "Peer",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "2"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Working",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "1"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "event": {
+          "tag": "Detach",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "3"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Working",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "1"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Detached",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "event": {
+          "tag": "Return",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "4"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": true,
+        "peer": false,
+        "phase": {
+          "tag": "Working",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "event": {
+          "tag": "Seal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "5"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": true,
+        "peer": false,
+        "phase": {
+          "tag": "Sealed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "active": {
+          "#bigint": "1"
+        },
+        "event": {
+          "tag": "Read",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "6"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": true,
+        "peer": false,
+        "phase": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "1"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Release",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "7"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "0"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "1"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Expired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "8"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Reported",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "1"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "1"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Read",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "9"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "1"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "active": {
+          "#bigint": "2"
+        },
+        "event": {
+          "tag": "Funded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "10"
+        },
+        "joined": true,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Submitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": true,
+        "reports": {
+          "#bigint": "1"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "11"
+        },
+        "joined": true,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Reported",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": true,
+        "reports": {
+          "#bigint": "2"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Read",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "12"
+        },
+        "joined": false,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": false,
+        "reports": {
+          "#bigint": "2"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "active": {
+          "#bigint": "0"
+        },
+        "event": {
+          "tag": "Funded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "13"
+        },
+        "joined": true,
+        "outputLost": false,
+        "owner": false,
+        "peer": false,
+        "phase": {
+          "tag": "Reported",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reapLost": false,
+        "reaped": true,
+        "reports": {
+          "#bigint": "3"
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "sample": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "1"
+              }
+            ]
+          ]
+        },
+        "target": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
