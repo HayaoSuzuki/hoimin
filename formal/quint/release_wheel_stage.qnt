@@ -117,10 +117,18 @@ module ReleaseWheelStage {
     scanned: false, completed: [], files: prior(config(Empty)), result: Pending,
     retried: false, priorFiles: prior(config(Empty)), priorArchive: RetainedPrior }
 
+  // Each attempt takes its own baseline. A retry retains published files
+  // and the archive, but inherits no progress through the new glob.
+  pure def startAttempt(previous: State, scenario: Scenario): State = {
+    val retrying = previous.phase == Done
+    val files = if (retrying) previous.files else prior(config(scenario))
+    { ...previous, scenario: scenario, phase: BuildingArchive, archiveResult: ArchivePending,
+      scanned: false, completed: [], result: Pending, retried: retrying,
+      priorArchive: previous.archive, priorFiles: files, files: files }
+  }
+
   action begin(scenario: Scenario): bool = all {
-    s.phase == Idle,
-    val files = prior(config(scenario))
-    s' = { ...s, scenario: scenario, phase: BuildingArchive, files: files, priorFiles: files },
+    s.phase == Idle, s' = startAttempt(s, scenario),
   }
 
   action buildArchive(ignoreError: bool): bool = all {
@@ -163,10 +171,7 @@ module ReleaseWheelStage {
   val canRetry = s.phase == Done and s.result != Staged and not(s.retried)
 
   action restart(scenario: Scenario): bool = all {
-    canRetry,
-    s' = { ...s, scenario: scenario, phase: BuildingArchive, archiveResult: ArchivePending,
-      scanned: false, completed: [], result: Pending, retried: true,
-      priorArchive: s.archive, priorFiles: s.files },
+    canRetry, s' = startAttempt(s, scenario),
   }
 
   action step = if (s.phase == Idle) {
@@ -196,15 +201,34 @@ module ReleaseWheelStage {
   action copiesDirectlyStep = if (s.phase == Copying) copyNextWith(false) else interruptedWheelStep
   action trustsChangedCopyStep = if (s.phase == Copying) copyNextWith(false) else changedCopyStep
 
-  val Safety = all {
-    (s.phase == Done) iff s.result != Pending,
+  // Classify a reported failure from the input fault and the old file.
+  // Replaying stage here would also repeat a wrong choice of error.
+  pure def explainsFailure(i: Config, failure: Failure, before: File): bool = {
+    val fault = if (failure.wheel == i.faultWheel) i.fault else NoFault
+    val installation = before == Directory and failure.issue == DestinationIsDirectory
+    match fault {
+      | MissingSource => failure.issue == SourceMissing
+      | SourceDirectory => failure.issue == SourceIsDirectory
+      | TransferAfter(_) => failure.issue == TransferError
+      | SameSizeChange => failure.issue == ContentChanged
+      | ShortCopy(n) => if (n == payloadSize(i, failure.wheel)) installation
+                        else failure.issue == ContentChanged
+      | _ => installation
+    }
+  }
+
+  val archiveSafety = all {
     s.scanned iff s.archiveResult == ArchiveReady,
     if (s.archiveResult == ArchiveReady) s.archive == ArchiveReady
     else s.archive == s.priorArchive,
+    not(s.scanned) implies (attempted == [] and s.files == s.priorFiles),
+  }
+  val orderSafety = all {
     attempted.length() <= spec.order.length(),
     attempted == spec.order.slice(0, attempted.length()),
-    not(s.scanned) implies (attempted == [] and s.files == s.priorFiles),
     (s.result == Staged) implies (s.completed == spec.order and s.archive == ArchiveReady),
+  }
+  val publicationSafety = all {
     s.completed.indices().forall(i => {
       val wheel = s.completed.nth(i)
       s.files.get(wheel) == Copied(payloadSize(spec, wheel))
@@ -214,10 +238,13 @@ module ReleaseWheelStage {
     match s.result {
       | WheelFailed(failure) => {
         val before = s.priorFiles.get(failure.wheel)
-        val expected = stage(spec, failure.wheel, before)
-        s.result == expected.result and s.files.get(failure.wheel) == before
+        explainsFailure(spec, failure, before) and s.files.get(failure.wheel) == before
       }
       | _ => true
     },
+  }
+  val Safety = all {
+    (s.phase == Done) iff s.result != Pending,
+    archiveSafety, orderSafety, publicationSafety,
   }
 }

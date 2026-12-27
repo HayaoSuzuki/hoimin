@@ -41,6 +41,8 @@ def verifyCopy (approved destination : File) (transferred : CopyResult) : CopyRe
 
 abbrev Files := Wheel → File
 
+/-- The approved file is the pre-copy observation. A later read may see
+    different bytes. Only a matching draft can replace the public file. -/
 def verifyTransfer (duringCopy : Files) (wheel : Wheel) (approved destination : File)
     (failAfter : Option Nat) : CopyResult :=
   match approved with
@@ -140,19 +142,25 @@ structure CommandResult where
   archive : Observation
   wheels : Stage
 
+/-- Packaging controls whether staging starts. A failure leaves all prior
+    wheels untouched, and staging can never rewrite the archive result. -/
+private def afterArchive (packaged : Observation) (prior : Files) (transfer : Files → Stage) :
+    CommandResult :=
+  ⟨packaged, match packaged.outcome with
+    | .failed _ => { files := prior }
+    | .packaged => transfer prior⟩
+
+/-- Direct copying models the earlier behavior where a failure can leave a prefix. -/
 def run (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
-  let packaged := ReleasePackage.package archive
-  match packaged.outcome with
-  | .failed _ => ⟨packaged, { files := prior }⟩
-  | .packaged => ⟨packaged, stage sources failAfter order prior⟩
+  afterArchive (ReleasePackage.package archive) prior (stage sources failAfter order)
 
+/-- A staged release publishes each verified wheel in glob order. The two
+    source views let a caller model replacement during the transfer. -/
 def runVerified (archive : Attempt) (order : List Wheel) (sources duringCopy prior : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
-  let packaged := ReleasePackage.stagedPackage archive
-  match packaged.outcome with
-  | .failed _ => ⟨packaged, { files := prior }⟩
-  | .packaged => ⟨packaged, stageWith (verifyTransfer duringCopy) sources failAfter order prior⟩
+  afterArchive (ReleasePackage.stagedPackage archive) prior
+    (stageWith (verifyTransfer duringCopy) sources failAfter order)
 
 def runStaged (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
@@ -212,7 +220,7 @@ theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (
     (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
     (failed : (ReleasePackage.package archive).outcome = .failed issue) :
     (run archive order sources prior failAfter).wheels = { files := prior } := by
-  simp [run, failed]
+  simp [run, afterArchive, failed]
 
 theorem staged_archive_failure_preserves_outputs (archive : Attempt) (order : List Wheel)
     (sources prior : Files) (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
@@ -221,12 +229,11 @@ theorem staged_archive_failure_preserves_outputs (archive : Attempt) (order : Li
       (runStaged archive order sources prior failAfter).wheels = { files := prior } := by
   have preserved : (ReleasePackage.stagedPackage archive).output = archive.output :=
     ReleasePackage.install_failure_preserves_output _ _ _ _ issue failed
-  simp [runStaged, runVerified, failed, preserved]
+  simp [runStaged, runVerified, afterArchive, failed, preserved]
 
 theorem staging_preserves_archive_observation (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) :
-    (run archive order sources prior failAfter).archive = ReleasePackage.package archive := by
-  cases status : (ReleasePackage.package archive).outcome <;> simp [run, status]
+    (run archive order sources prior failAfter).archive = ReleasePackage.package archive := rfl
 
 theorem attempts_form_prefix (sources prior : Files) (failAfter : Wheel → Option Nat) (order : List Wheel) :
     ∃ suffix, (stage sources failAfter order prior).attempted ++ suffix = order := by
@@ -330,9 +337,9 @@ theorem staged_retry_preserves_every_uncompleted_wheel (previous : CommandResult
     (incomplete : wheel ∉ (retryStaged previous archive order sources failAfter).wheels.completed) :
     (retryStaged previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
   cases status : (ReleasePackage.stagedPackage { archive with output := previous.archive.output }).outcome with
-  | failed error => simp [retryStaged, runStaged, runVerified, status]
+  | failed error => simp [retryStaged, runStaged, runVerified, afterArchive, status]
   | packaged =>
-    simp [retryStaged, runStaged, runVerified, status] at incomplete ⊢
+    simp [retryStaged, runStaged, runVerified, afterArchive, status] at incomplete ⊢
     simpa [incomplete] using staged_files_equal_completed_sources sources sources previous.wheels.files failAfter order wheel
 
 theorem successful_stage_uses_current_source (sources prior : Files) (failAfter : Wheel → Option Nat)
@@ -366,31 +373,30 @@ theorem retry_keeps_unlisted_output (previous : CommandResult) (archive : Attemp
     (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel) (unlisted : wheel ∉ order) :
     (retry previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
   cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
-  | failed issue => simp [retry, run, status]
+  | failed issue => simp [retry, run, afterArchive, status]
   | packaged =>
     obtain ⟨suffix, kept⟩ := attempts_form_prefix sources previous.wheels.files failAfter order
     have unattempted : wheel ∉ (stage sources failAfter order previous.wheels.files).attempted := by
       intro attempted
       exact unlisted (kept ▸ List.mem_append_left suffix attempted)
-    simpa [retry, run, status] using unattempted_wheel_keeps_prior _ _ _ _ _ unattempted
+    simpa [retry, run, afterArchive, status] using unattempted_wheel_keeps_prior _ _ _ _ _ unattempted
 
 theorem successful_retry_copies_current_input (previous : CommandResult) (archive : Attempt) (order : List Wheel)
     (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel) (listed : wheel ∈ order)
     (archiveOK : (retry previous archive order sources failAfter).archive.outcome = .packaged)
     (copiesOK : (retry previous archive order sources failAfter).wheels.issue = none) :
     (retry previous archive order sources failAfter).wheels.files wheel = sources wheel := by
-  cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
-  | failed issue => simp [retry, run, status] at archiveOK
-  | packaged =>
-    have success : (stage sources failAfter order previous.wheels.files).issue = none := by
-      simpa [retry, run, status] using copiesOK
-    simpa [retry, run, status] using successful_stage_uses_current_source _ _ _ _ _ listed success
+  have status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome =
+      .packaged := archiveOK
+  have success : (stage sources failAfter order previous.wheels.files).issue = none := by
+    simpa [retry, run, afterArchive, status] using copiesOK
+  simpa [retry, run, afterArchive, status] using successful_stage_uses_current_source _ _ _ _ _ listed success
 
 theorem retry_preflight_failure_preserves_outputs (previous : CommandResult) (archive : Attempt) (order : List Wheel)
     (sources : Files) (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
     (refused : ReleasePackage.preflight { archive with output := previous.archive.output } = .error issue) :
     let result := retry previous archive order sources failAfter
     result.archive.output = previous.archive.output ∧ result.wheels.files = previous.wheels.files := by
-  simp [retry, run, ReleasePackage.package, refused]
+  simp [retry, run, afterArchive, ReleasePackage.package, refused]
 
 end ReleaseOracle.ReleaseWheelStage

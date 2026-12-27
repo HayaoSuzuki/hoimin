@@ -1543,6 +1543,13 @@ the archive again and scans the current wheel inputs from the start. Files
 whose names are absent from that scan retain their previous bytes.
 [Lean model](../HoiminOracle/ReleaseOracle/ReleaseWheelStageModel.lean).
 
+In Lean, `afterArchive` gates both the direct-copy control and the verified
+transfer. In [Quint](release_wheel_stage.qnt), `startAttempt` snapshots the
+published files and clears the scan position. `archiveSafety` checks when
+scanning can start, `orderSafety` checks the attempted prefix and
+`publicationSafety` checks the resulting files. It derives the allowed error
+from the fault and prior destination independently of the staging action.
+
 Quint tracks copy order, interruption before the first byte and after the
 last byte, and reuse or rejection on retry. The negative controls copy
 directly or trust a successful transfer of different bytes. The 38 generated cases

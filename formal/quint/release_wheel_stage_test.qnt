@@ -4,6 +4,16 @@ module ReleaseWheelStageTest {
   action openStage = buildArchive(false)
   action writeTwo = copyNext.then(copyNext)
 
+  // The old failure check re-ran stage. Compare every possible report
+  // against that check, including wrong reports of otherwise valid errors.
+  run failureClassificationTest = init.expect(cases.union(retries).forall(scenario =>
+    wheelNames.forall(wheel => Set(Absent, Directory, Previous(15), Copied(16)).forall(before =>
+      Set(SourceMissing, SourceIsDirectory, DestinationIsDirectory, TransferError, ContentChanged).forall(issue => {
+        val failure = { wheel: wheel, issue: issue }
+        val i = config(scenario)
+        explainsFailure(i, failure, before) iff (stage(i, wheel, before).result == WheelFailed(failure))
+      })))))
+
   run missingWheelDirectoryIsAnEmptySelectionTest = init.then(begin(Empty)).then(openStage)
     .expect(s.result == Staged and s.scanned and attempted == [] and Safety)
 
