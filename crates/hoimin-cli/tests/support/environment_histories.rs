@@ -1,5 +1,5 @@
-//! Quint owns filenames and step budgets. The fixture chooses which
-//! schedules it can drive and where to install each process barrier.
+//! Check Quint's filenames and step budgets before the shell and process
+//! fixtures choose which histories they can drive.
 use crate::quint_itf::states;
 use serde::Deserialize;
 use serde_json::Value;

@@ -91,10 +91,11 @@ own bound on legal work remains an independent assertion.
   reconstructs each successor. A trace shorter than its limit must have
   reached a terminal state. Scheduled paths must also match the independent
   event sequence.
-* [Rust](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/histories.rs)
-  checks the inventory and lengths for six model families. Only the supervisor
-  drives every trace. Other fixtures select the schedules their barriers can
-  reproduce.
+* [Rust](../../../../crates/hoimin-cli/tests/support/environment_histories.rs)
+  checks the inventory and lengths for seven model families. The supervisor
+  and [shell selection](../../../../crates/hoimin-cli/src/shell/tests/selection_trace.rs)
+  fixtures drive every trace in their families. Other fixtures select the
+  schedules their barriers can reproduce.
 
 A new scenario still needs a Lean path and a decision about implementation
 coverage. Each indexed model owns the entire `<prefix>_` filename range

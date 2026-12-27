@@ -2059,9 +2059,10 @@ the Python model registration. For example, [interruption](../../../../formal/qu
 uses 25 transitions for samples and 19 for the scheduled paths. The
 [Lean reader](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentTrace.lean)
 reconstructs every successor and checks each scheduled path against an
-independent list of events. The [Rust fixtures](../../../../crates/hoimin-cli/src/process/environment/tests/disposal/histories.rs)
-check the inventory and lengths before selecting the histories they can
-drive with process barriers. Adding a file alone cannot extend coverage.
+independent list of events. The [Rust reader](../../../../crates/hoimin-cli/tests/support/environment_histories.rs)
+checks the inventory and lengths before shell selection and supervisor
+replay all their histories. Other process fixtures select the schedules
+their barriers can drive. Adding a file alone cannot extend coverage.
 
 The ten models passed their tests and 85,000 sampled runs across the
 13 simulation commands below. Each deliberately broken variant produced
