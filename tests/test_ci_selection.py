@@ -15,24 +15,52 @@ from tools import ci_selection
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("path", "expected"),
     [
-        "formal/quint/budget.qnt",
-        "crates/hoimin-core/src/config/duration.rs",
-        "crates/hoimin-core/src/budget_projection.rs",
-        "tools/verify_quint.py",
-        "tools/verify_quint_connect.py",
+        ("formal/quint/budget.qnt", {"quint", "connect"}),
+        ("formal/quint/report_archive_profile.qnt", {"quint", "connect"}),
+        ("formal/quint/analysis_spool.qnt", {"quint"}),
+        ("formal/quint/report_export.qnt", {"quint", "lean"}),
+        ("formal/quint/package-lock.json", {"quint", "connect", "lean"}),
+        ("formal/quint/traces/workers_0.itf.json", {"quint", "replay", "lean"}),
+        ("formal/quint/connect/Cargo.lock", {"connect"}),
+        ("vendor/itf/src/lib.rs", {"connect"}),
+        ("tools/verify_quint.py", {"quint", "lean"}),
+        ("tools/verify_quint_connect.py", {"connect"}),
+        ("formal/HoiminOracle/Main.lean", {"lean"}),
+        (
+            "formal/HoiminOracle/tools/lean_resource_guard.py",
+            {"quint", "connect", "lean"},
+        ),
+        ("crates/hoimin-core/src/budget_projection.rs", {"connect", "replay"}),
+        ("crates/hoimin-cli/src/progress/mod.rs", {"connect"}),
+        ("crates/hoimin-cli/src/session/mod.rs", {"replay"}),
+        ("crates/hoimin-cli/tests/golden/events/schema-v10-current.jsonl", {"connect"}),
+        ("crates/hoimin-core/tests/support/workers_model.rs", {"connect", "replay"}),
+        ("crates/hoimin-cli/src/telemetry.rs", set()),
+        ("tests/test_example.py", set()),
+        ("tools/release.py", set()),
     ],
 )
-def test_formal_changes_require_lean_and_quint(path: str) -> None:
-    # Arrange.
+def test_formal_checks_follow_their_inputs(path: str, expected: set[str]) -> None:
     flags = ci_selection.classify([path])
-    # Act.
-    selected = ci_selection.selected_jobs(flags, cgroup=False)
-    # Assert.
-    assert selected.get("quint") is True
-    assert selected.get("quint-replay") is True
-    assert selected["lean-audit"] is True
+    assert {
+        name for name in ("quint", "connect", "replay", "lean") if flags[name]
+    } == expected
+
+
+def test_schedule_runs_formal_checks_without_building_packages() -> None:
+    flags = ci_selection.plan(Path.cwd(), "schedule", {})
+    selected = ci_selection.selected_jobs(flags)
+    assert {name for name, required in selected.items() if required} == {
+        "quality",
+        "workflow-lint",
+        "quint",
+        "quint-connect",
+        "quint-replay",
+        "lean-audit",
+        "boundary-contracts",
+    }
 
 
 @pytest.mark.parametrize(
@@ -47,12 +75,7 @@ def test_formal_changes_require_lean_and_quint(path: str) -> None:
 def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
     flags = ci_selection.classify([path])
 
-    assert flags == {
-        "python": False,
-        "rust": False,
-        "formal": False,
-        "distribution": False,
-    }
+    assert flags == dict.fromkeys(ci_selection.CATEGORIES, False)
 
 
 @pytest.mark.parametrize(
@@ -63,28 +86,41 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ("docs/user/guides/usage.md", set()),
         ("docs/user/reference/cli.md", {"rust"}),
         ("docs/development/work/audits/note.md", set()),
-        ("crates/hoimin-cli/src/main.rs", {"rust", "formal", "distribution"}),
-        ("vendor/ruff_python_parser/src/lib.rs", {"rust", "formal", "distribution"}),
-        ("tests/test_example.py", {"python", "rust", "formal"}),
-        ("formal/HoiminOracle/Main.lean", {"formal", "rust"}),
-        ("tools/verify_quint.py", {"python", "rust", "formal", "distribution"}),
-        ("tools/verify_quint_connect.py", {"python", "rust", "formal", "distribution"}),
+        ("crates/hoimin-cli/src/main.rs", {"rust", "python", "boundary"}),
+        (
+            "crates/hoimin-cli/src/session/mod.rs",
+            {"rust", "python", "boundary", "replay"},
+        ),
+        ("vendor/ruff_python_parser/src/lib.rs", {"rust", "python", "boundary"}),
+        ("tests/test_example.py", {"python"}),
+        ("formal/HoiminOracle/Main.lean", {"lean", "rust", "boundary"}),
+        ("tools/verify_quint.py", {"python", "quint", "lean"}),
+        ("tools/verify_quint_connect.py", {"python", "connect"}),
         ("tools/release.py", {"python", "distribution"}),
         ("tools/release_draft.py", {"python", "distribution"}),
         ("tools/release_file.py", {"python", "distribution"}),
-        ("tests/wheel_smoke.py", set(ci_selection.CATEGORIES)),
+        ("tests/wheel_smoke.py", {"python", "distribution"}),
         ("LICENSE", {"distribution"}),
-        ("docs/user/reference/json-schema/report.json", set(ci_selection.CATEGORIES)),
-        ("docs/development/work/audits/repro.py", set(ci_selection.CATEGORIES)),
-        ("tests/fixtures/case.json", set(ci_selection.CATEGORIES)),
-        (".github/workflows/ci.yml", set(ci_selection.CATEGORIES)),
-        ("Cargo.lock", set(ci_selection.CATEGORIES)),
-        ("rust-toolchain.toml", set(ci_selection.CATEGORIES)),
         (
-            "crates/hoimin-core/src/budget_projection.rs",
-            {"rust", "formal", "distribution"},
+            "docs/user/reference/json-schema/report.json",
+            {"rust", "python", "boundary", "distribution"},
         ),
-        ("uv.lock", set(ci_selection.CATEGORIES)),
+        ("docs/development/work/audits/repro.py", set(ci_selection.CATEGORIES)),
+        ("tests/fixtures/case.json", {"rust", "python", "boundary"}),
+        (".github/workflows/ci.yml", set(ci_selection.CATEGORIES) - {"distribution"}),
+        (".github/workflows/non-linux-ci.yml", {"python", "rust"}),
+        (".github/workflows/dependency-audit.yml", {"python"}),
+        ("skills/hoimin-mutation-testing/SKILL.md", {"python"}),
+        (".github/workflows/release.yml", {"python", "distribution"}),
+        (
+            "Cargo.lock",
+            {"python", "rust", "distribution", "connect", "replay", "boundary"},
+        ),
+        (
+            "rust-toolchain.toml",
+            {"python", "rust", "distribution", "connect", "replay", "boundary"},
+        ),
+        ("uv.lock", {"python", "rust", "distribution", "boundary"}),
         ("unknown-file", set(ci_selection.CATEGORIES)),
     ],
 )
@@ -97,14 +133,13 @@ def test_classification_keeps_executable_inputs_out_of_documentation(
 
 
 def test_mixed_changes_union_their_requirements() -> None:
-    paths = ["LICENSE", "tests/test_example.py"]
+    paths = ["LICENSE", "tests/test_example.py", "formal/quint/connect/Cargo.lock"]
 
     flags = ci_selection.classify(paths)
 
     assert {key for key, selected in flags.items() if selected} == {
         "python",
-        "rust",
-        "formal",
+        "connect",
         "distribution",
     }
 
@@ -166,14 +201,13 @@ def needs_for(flags: dict[str, bool]) -> dict[str, dict[str, object]]:
     needs: dict[str, dict[str, object]] = {
         "changes": {
             "result": "success",
-            "outputs": {key: str(value).lower() for key, value in flags.items()}
-            | {"cgroup": "false"},
+            "outputs": {key: str(value).lower() for key, value in flags.items()},
         }
     }
     needs.update(
         {
             job: {"result": "success" if required else "skipped"}
-            for job, required in ci_selection.selected_jobs(flags, cgroup=False).items()
+            for job, required in ci_selection.selected_jobs(flags).items()
         }
     )
     return needs
@@ -189,7 +223,18 @@ def test_aggregate_accepts_only_intentional_skips() -> None:
 
 @pytest.mark.parametrize("result", ["failure", "cancelled", "skipped", "neutral", ""])
 @pytest.mark.parametrize(
-    "job", ["changes", "quality", "workflow-lint", "rust", "lean-audit", "quint-replay"]
+    "job",
+    [
+        "changes",
+        "quality",
+        "workflow-lint",
+        "rust",
+        "lean-audit",
+        "quint",
+        "quint-connect",
+        "quint-replay",
+        "boundary-contracts",
+    ],
 )
 def test_required_job_never_becomes_success(result: str, job: str) -> None:
     needs = needs_for(dict.fromkeys(ci_selection.CATEGORIES, True))
@@ -283,7 +328,7 @@ def test_event_diff_selects_only_its_changes(
 
     flags = ci_selection.plan(tmp_path, event, payloads[event])
 
-    assert all(value == expected for value in flags.values())
+    assert flags == ci_selection.classify(["Cargo.lock"] if expected else [])
 
 
 @pytest.mark.parametrize(
@@ -390,13 +435,8 @@ def test_plan_cli_missing_event_file_selects_all(
 
 @pytest.mark.parametrize("value", [None, "", "True", "garbage"])
 def test_one_invalid_planner_output_fails_closed(value: object) -> None:
-    outputs: dict[str, object] = {
-        "python": value,
-        "rust": "false",
-        "formal": "false",
-        "distribution": "false",
-        "cgroup": "false",
-    }
+    outputs: dict[str, object] = dict.fromkeys(ci_selection.CATEGORIES, "false")
+    outputs["python"] = value
     needs = needs_for(ci_selection.classify([]))
     needs["changes"]["outputs"] = outputs
 
@@ -430,12 +470,7 @@ def test_push_with_documentation_only_diff_selects_no_checks(tmp_path: Path) -> 
 
     flags = ci_selection.plan(tmp_path, "push", {"before": base, "after": head})
 
-    assert flags == {
-        "python": False,
-        "rust": False,
-        "formal": False,
-        "distribution": False,
-    }
+    assert flags == dict.fromkeys(ci_selection.CATEGORIES, False)
 
 
 def test_push_cli_without_ref_disables_cgroup(
@@ -458,9 +493,6 @@ def test_push_cli_without_ref_disables_cgroup(
 
     assert result == 0
     assert json.loads(capsys.readouterr().out) == {
-        "python": True,
-        "rust": True,
-        "formal": True,
-        "distribution": True,
+        **dict.fromkeys(ci_selection.CATEGORIES, True),
         "cgroup": False,
     }

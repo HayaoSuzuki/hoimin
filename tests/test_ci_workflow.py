@@ -43,6 +43,7 @@ LEAN_LAKEFILE = LEAN_ORACLE / "lakefile.toml"
 LEAN_TOOLCHAIN = LEAN_ORACLE / "lean-toolchain"
 STABLE_CANARY_WORKFLOW = ROOT / ".github" / "workflows" / "rust-stable-canary.yml"
 REPOSITORY_RUST_JOBS = {
+    "quint-connect",
     "quint-replay",
     "boundary-contracts",
     "quality",
@@ -51,7 +52,6 @@ REPOSITORY_RUST_JOBS = {
     "core-dependency-purity",
     "wheel-smoke",
     "linux-best-effort",
-    "linux-cgroup-v2-hard",
 }
 COMPATIBILITY_RUST_JOBS = {"rust-shuffle", "fuzz"}
 LEAN_JOBS = {"lean-audit"}
@@ -629,7 +629,7 @@ def assert_github_release(workflow: str) -> None:
     jobs = workflow_jobs(decoded)
     assert set(jobs) == {
         "changes",
-        "main-ci",
+        "linux-cgroup-v2-hard",
         "merged-commit",
         "reserve",
         "prepare",
@@ -768,7 +768,7 @@ def assert_github_release(workflow: str) -> None:
 def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
     preview = jobs["changes"]
     assert preview["if"] == (
-        "github.event_name == 'pull_request' || "
+        "github.event_name == 'push' || github.event_name == 'pull_request' || "
         "(github.event_name == 'workflow_dispatch' && inputs.pypi_tag == '')"
     )
     prepare = jobs["prepare"]
@@ -776,13 +776,13 @@ def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
     assert prepare["needs"] == ["changes", "reserve"]
     assert " ".join(string(prepare["if"]).split()) == (
         "always() && !cancelled() && "
-        "((needs.changes.result == 'success' && "
+        "((github.event_name != 'push' && needs.changes.result == 'success' && "
         "needs.changes.outputs.distribution == 'true') || "
         "(needs.reserve.result == 'success' && needs.reserve.outputs.tag != ''))"
     )
     merged = jobs["merged-commit"]
     assert merged["permissions"] == {"pull-requests": "read"}
-    assert merged["needs"] == "main-ci"
+    assert "needs" not in merged
     assert merged["outputs"] == {"eligible": "${{ steps.merge.outputs.eligible }}"}
     assert named_step(merged, "Match merged pull request")["env"] == {
         "GH_TOKEN": "${{ github.token }}",
@@ -791,8 +791,16 @@ def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
     }
     reserve = jobs["reserve"]
     assert reserve["permissions"] == {"contents": "write"}
-    assert reserve["needs"] == "merged-commit"
-    assert reserve["if"] == "needs.merged-commit.outputs.eligible == 'true'"
+    assert reserve["needs"] == ["changes", "merged-commit", "linux-cgroup-v2-hard"]
+    assert reserve["if"] == (
+        "!cancelled() && needs.changes.result == 'success' && "
+        "needs.merged-commit.result == 'success' && "
+        "needs.merged-commit.outputs.eligible == 'true' && "
+        "((needs.changes.outputs.cgroup == 'false' && "
+        "needs.linux-cgroup-v2-hard.result == 'skipped') || "
+        "(needs.changes.outputs.cgroup == 'true' && "
+        "needs.linux-cgroup-v2-hard.result == 'success'))"
+    )
     assert named_step(reserve, "Reserve release tag")["env"] == {
         "COMMIT": "${{ github.sha }}"
     }
@@ -1656,7 +1664,10 @@ def test_release_model_correspondence_is_selected(path: Path) -> None:
     ]
     step = named_step(quality, "Check release model correspondence")
     if path == CI_WORKFLOW:
-        assert step["if"] == "needs.changes.outputs.formal == 'true'"
+        assert (
+            step["if"] == "needs.changes.outputs.lean == 'true' || "
+            "needs.changes.outputs.distribution == 'true'"
+        )
     else:
         assert "if" not in step
     assert {
@@ -1752,7 +1763,8 @@ def test_rust_job_installs_toolchain_before_its_first_rust_command(
         index
         for index, step in enumerate(steps)
         if re.search(
-            r"(?m)^(?:cargo|rustc|rustdoc|uvx maturin)\b",
+            r"(?m)^(?:cargo|rustc|rustdoc|uvx maturin|"
+            r"python tools/verify_quint_connect\.py)\b",
             string(step.get("run", "")),
         )
     ]
@@ -1853,7 +1865,7 @@ def test_job_uses_pinned_tools_repository_toolchain_and_cache() -> None:
     assert job["needs"] == ["changes", "quality"]
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] == 60
-    assert job["if"] == "needs.changes.outputs.formal == 'true'"
+    assert job["if"] == "needs.changes.outputs.lean == 'true'"
     assert job_steps(job)[0] == {
         "uses": CHECKOUT_ACTION,
         "with": {"persist-credentials": False},
@@ -2476,7 +2488,7 @@ def test_automatic_ci_hosted_matrices_are_linux_only() -> None:
 
     assert trigger_events(workflow) == {
         "pull_request",
-        "workflow_call",
+        "schedule",
         "merge_group",
         "workflow_dispatch",
     }
@@ -2512,15 +2524,14 @@ def test_automatic_ci_job_has_linux_matrix(
     assert matrix == expected_matrix
 
 
-def test_automatic_ci_label_runners_require_linux() -> None:
+def test_pull_request_ci_uses_no_runner_label_arrays() -> None:
     jobs = workflow_jobs(workflow_document(CI_WORKFLOW.read_text(encoding="utf-8")))
 
     runners = [
         job["runs-on"] for job in jobs.values() if isinstance(job["runs-on"], list)
     ]
 
-    assert all("linux" in runner for runner in runners)
-    assert all(not {"windows", "macos"}.intersection(runner) for runner in runners)
+    assert runners == [], "Keep self-hosted runners outside pull request CI"
 
 
 def test_automatic_ci_literal_runners_use_ubuntu() -> None:
@@ -2658,7 +2669,10 @@ def test_manual_non_linux_job_preserves_automatic_steps(job_name: str) -> None:
             or value
             not in {
                 "needs.changes.outputs.rust == 'true'",
-                "needs.changes.outputs.formal == 'true'",
+                (
+                    "needs.changes.outputs.lean == 'true' || "
+                    "needs.changes.outputs.distribution == 'true'"
+                ),
             }
         }
         for step in job_steps(automatic[job_name])
@@ -3088,20 +3102,20 @@ jobs:
 def test_every_job_event_condition_is_reachable_from_a_workflow_trigger() -> None:
     workflow = CI_WORKFLOW.read_text(encoding="utf-8")
     release = RELEASE_WORKFLOW.read_text(encoding="utf-8")
-    direct = trigger_events(workflow) - {"workflow_call"}
-    # Main CI inherits the push from its caller.
-    inherited = trigger_events(release) & {"push"}
-
-    assert job_event_conditions(workflow) <= direct | inherited
+    assert job_event_conditions(workflow) <= trigger_events(workflow)
+    assert job_event_conditions(release) <= trigger_events(release)
 
 
 def test_delegated_cgroup_job_remains_main_only_opted_in_and_fail_closed() -> None:
-    workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
     delegated = job_block(workflow, "linux-cgroup-v2-hard")
 
     assert "github.event_name == 'push'" in delegated
     assert "github.ref == 'refs/heads/main'" in delegated
     assert "vars.HOIMIN_CGROUP_V2_DELEGATED == 'true'" in delegated
+    assert "needs.merged-commit.outputs.eligible == 'true'" in delegated
+    assert "needs.changes.outputs.cgroup == 'true'" in delegated
+    assert delegated.index("rustup toolchain install") < delegated.index("cargo test")
     assert "runs-on: [self-hosted, linux, x64, cgroup-v2-delegated]" in delegated
     assert "! grep -Fq 'SKIP:' cgroup-v2.log" in delegated
 
