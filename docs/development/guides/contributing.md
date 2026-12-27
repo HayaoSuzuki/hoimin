@@ -1034,6 +1034,10 @@ described above.
 
 ## Lean state-machine oracle
 
+For a change to a rule or search limit, use the
+[model and replay map](../work/formal-models/README.md) to find its assumptions,
+negative controls and implementation checks.
+
 The formal model covers effect completion, stopping, cleanup, and final-report
 lifecycle semantics. Lean proves properties of that model; it does not prove
 the Rust implementation. A Rust adapter separately drives the public

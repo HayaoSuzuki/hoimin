@@ -5,6 +5,10 @@ Quint describes TLA state machines; TLC enumerates their reachable finite states
 Apalache 0.62.4 translates Quint to TLA+, while TLC performs the check. These
 checks complement the Lean proofs and Rust replay tests.
 
+The [model and replay map](../../docs/development/work/formal-models/README.md)
+connects rule changes to the Lean proofs, scenarios and implementation
+fixtures that exercise them.
+
 ## Run
 
 Use Node 26, Java 21, Python 3.14+, and the repository's Rust toolchain.
