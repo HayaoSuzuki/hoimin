@@ -105,7 +105,7 @@ private theorem replay_append {s t : ResultLifecycle.State} {xs : List Event}
     split at ok
     · contradiction
     · rename_i success
-      rw [if_neg success]
+      rw [ite_eq_right success]
       exact ih ok
 
 theorem no_new_seed {session : Bool} {p : Phase} {e : Input} {c : Change}

@@ -97,22 +97,22 @@ private theorem lead_covers (b : Nat) : Covers [b] (lead b) := by
   unfold lead at scanOne ⊢
   split <;> rename_i h
   · exact ⟨empty_valid, [b], rfl, by simp⟩
-  · rw [if_neg h] at scanOne
+  · rw [ite_eq_right h] at scanOne
     split
     · rename_i h2
-      rw [if_pos h2] at scanOne
+      rw [ite_eq_left h2] at scanOne
       exact ⟨⟨by simp, scanOne⟩, [], rfl, by simp⟩
     · rename_i h2
-      rw [if_neg h2] at scanOne
+      rw [ite_eq_right h2] at scanOne
       split
       · rename_i h3
-        rw [if_pos h3] at scanOne
+        rw [ite_eq_left h3] at scanOne
         exact ⟨⟨by simp, scanOne⟩, [], rfl, by simp⟩
       · rename_i h3
-        rw [if_neg h3] at scanOne
+        rw [ite_eq_right h3] at scanOne
         split
         · rename_i h4
-          rw [if_pos h4] at scanOne
+          rw [ite_eq_left h4] at scanOne
           exact ⟨⟨by simp, scanOne⟩, [], rfl, by simp⟩
         · exact ⟨empty_valid, [b], rfl, by simp⟩
 
@@ -127,11 +127,11 @@ theorem feed_covers (p : Pending) (b : Nat) (ok : Valid p) :
     simp only [scan, List.nil_append, List.append_nil, Pending.raw, feed] at replay ⊢
     split
     · rename_i cont
-      rw [if_pos cont] at replay
+      rw [ite_eq_left cont] at replay
       split
       · exact ⟨empty_valid, bytes ++ [b], by simp [Pending.raw], by simp⟩
       · rename_i more
-        rw [if_neg more] at replay
+        rw [ite_eq_right more] at replay
         refine ⟨⟨?_, replay⟩, [], rfl, by simp⟩
         simp only [List.length_append, List.length_cons, List.length_nil]
         omega

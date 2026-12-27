@@ -123,7 +123,7 @@ private theorem skip_one {id : Nat} {rest : List Nat} (unique : initial.Nodup)
     intro n member
     exact decide_eq_true (fun same => (List.nodup_cons.mp tail).1 (same ▸ member))
   have removed := congrArg (List.filter (fun n => decide (n ≠ id))) eq
-  rw [List.filter_append, prior, List.filter_cons, if_neg (by simp), later,
+  rw [List.filter_append, prior, List.filter_cons, ite_eq_right (by simp), later,
     List.filter_filter] at removed
   simpa [and_comm] using removed
 

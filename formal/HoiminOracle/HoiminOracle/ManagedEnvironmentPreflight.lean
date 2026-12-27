@@ -108,7 +108,7 @@ theorem reread_iff {b : Binding} {xs : Records} (digest : String) (reads : Recor
     have eq : digest = b.project := congrArg Prod.snd
       (ok _ observed (project b.project) (by simp) rfl)
     unfold reread
-    rw [if_pos rfl, m.mpr same, Option.map_some, eq]
+    rw [ite_eq_left rfl, m.mpr same, Option.map_some, eq]
 
 -- The selector has resolved at each read. Alias order and multiplicity
 -- may differ across planning, verification and live validation.

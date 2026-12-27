@@ -73,7 +73,7 @@ theorem projection (session : Bool) (prior : Option Nat) (es : List Event)
   | cons event es ih =>
     cases event with
     | stop s =>
-      rw [execute, if_pos late, ih _ late, replies, first]
+      rw [execute, ite_eq_left late, ih _ late, replies, first]
       cases m <;> cases prior <;> cases h : sample s <;>
         simp [Mode.ordinal, observe, h]
     | reply e =>
@@ -83,7 +83,7 @@ theorem projection (session : Bool) (prior : Option Nat) (es : List Event)
       | some u =>
         have less := once ran (by omega) (es := []) (u := u) rfl
         have below : u.ordinal < 4 := by omega
-        simp only [Option.bind_some, ih _ (by omega : u.ordinal ≤ 4), if_neg (by omega : u.ordinal ≠ 4)]
+        simp only [Option.bind_some, ih _ (by omega : u.ordinal ≤ 4), ite_eq_right (by omega : u.ordinal ≠ 4)]
         cases prior <;> simp [first]
 
 theorem bound_with_stops (ok : execute session m prior es = some (t, last)) :

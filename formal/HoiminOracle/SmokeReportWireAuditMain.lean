@@ -650,10 +650,33 @@ private def legacyBlankRecord (row : List Char) : Bool :=
     ([9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 0x85, 0xa0, 0x1680, 0x2028,
       0x2029, 0x202f, 0x205f, 0x3000] ++ (List.range 11).map (0x2000 + ·)).contains c.toNat
 
+-- Json.parse also enforces unique keys. For the syntax check alone,
+-- prefix every string with its ordinal. This preserves delimiters and
+-- escapes while making even equivalent key spellings distinct. Field
+-- validation and byte comparisons still use the original wire.
+private def recordSyntax (row : List Char) : Bool := Id.run do
+  if (Json.parse (String.ofList row)).isOk then return true
+  let mut text := ""
+  let mut quoted := false
+  let mut escaped := false
+  let mut ordinal := 0
+  for c in row do
+    text := text.push c
+    if escaped then
+      escaped := false
+    else if quoted && c == '\\' then
+      escaped := true
+    else if c == '"' then
+      quoted := !quoted
+      if quoted then
+        text := text ++ toString ordinal ++ ":"
+        ordinal := ordinal + 1
+  return (Json.parse text).isOk
+
 private def parsesRecords (stdout : String) (unicodeLines := false) (unicodeBlank := false) : Bool :=
   let blank := if unicodeBlank then legacyBlankRecord else blankRecord
   (records stdout.toList unicodeLines).all fun row =>
-    blank row || (Lean.Json.parse (String.ofList row)).isOk
+    blank row || recordSyntax row
 
 private def legacySummaryExit (code : ExitCode) : Bool :=
   successfulExitCode code ||
@@ -873,6 +896,10 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    unless parsesRecords "{\"x\":\"a\\\"b\",\"\\u0078\":1}" &&
+        !parsesRecords "{\"x\":0,\"x\":[1,]}" do
+      IO.eprintln "duplicate keys masked a JSON syntax error or rejected a valid record"
+      return 2
     for fixture in diagnosticFixtures do
       let length := if fixture.format == .bytes then fixture.source.utf8ByteSize else fixture.source.length
       if fixture.limit < length then

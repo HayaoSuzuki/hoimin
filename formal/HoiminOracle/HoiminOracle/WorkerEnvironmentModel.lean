@@ -95,7 +95,7 @@ theorem unique_keys_are_distinct (platform : Platform) (seen : List Path) (paths
   | cons head tail ih =>
     by_cases duplicate : key platform head ∈ seen
     · simpa [orderedUnique, duplicate] using ih seen
-    · simp only [orderedUnique, if_neg duplicate, List.map_cons, List.nodup_cons]
+    · simp only [orderedUnique, ite_eq_right duplicate, List.map_cons, List.nodup_cons]
       constructor
       · intro member
         obtain ⟨path, inTail, equal⟩ := List.mem_map.mp member

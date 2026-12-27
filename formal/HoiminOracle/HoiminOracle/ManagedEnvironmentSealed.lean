@@ -28,7 +28,7 @@ private theorem sealed_step (v : Valid a p) (closed : p.sealed) (h : next a p c 
     refine ⟨closed, fun w => ?_⟩
     by_cases same : w = a i
     · subst w
-      simp only [replace, if_true]
+      simp only [replace, ite_true]
       cases op with
       | claim =>
         have queued : (p.jobs i).phase = .queued := by

@@ -111,7 +111,7 @@ theorem recovery {p : Stream.Plan} {a : Stream.State} (path : Stream.Reached p a
   refine ⟨?_, .effect last, ?_, ?_, ?_, valid.size, ?_⟩
   · have bound := Team.remaining_bound (a.team.workers.map (Team.Worker.withdraw p.session))
     rw [List.length_map] at bound
-    simp only [cost, Team.finalCost, if_true]
+    simp only [cost, Team.finalCost, ite_true]
     split <;> omega
   · rw [start, effect_advance]
     exact congrArg (Option.map State.effect) ran
@@ -146,7 +146,7 @@ private theorem order (session : Bool) (s : Team.State) (cut : s.exhausted = tru
   induction n generalizing ws with
   | zero =>
     by_cases closed : ws.all Team.Worker.closed = true
-    · rw [Team.afterDrain, if_pos closed, if_pos cut]
+    · rw [Team.afterDrain, ite_eq_left closed, ite_eq_left cut]
       cases session <;> rfl
     obtain ⟨_, _, _, _, less⟩ := Team.respond_drain session s ready closed
     omega

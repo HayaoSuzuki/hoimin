@@ -25,7 +25,9 @@ theorem add_exact (maximum capacity total amount : Nat) (fits : capacity ≤ max
   simp only [add, reference, saturatingAdd, Count.mk.injEq]
   constructor
   · omega
-  · apply Bool.eq_iff_iff.mpr
+  · change (decide (capacity < total) || decide (capacity - min maximum total < amount)) =
+      decide (capacity < total + amount)
+    apply Bool.eq_iff_iff.mpr
     simp
     omega
 
@@ -72,7 +74,8 @@ theorem diagnostic_sound (maximum capacity total : Nat) (fits : capacity ≤ max
     let p := summary maximum capacity total
     evidence maximum p.1 p.2 =
       if capacity = maximum ∧ maximum ≤ total then none else some (decide (capacity < total)) := by
-  simp only [summary, evidence]
+  dsimp only [summary]
+  unfold evidence
   split <;> split
   · rfl
   · omega
@@ -87,7 +90,9 @@ theorem ambiguous_iff (maximum capacity total : Nat) (fits : capacity ≤ maximu
     evidence maximum p.1 p.2 = none ↔
       ∃ left right, summary maximum capacity left = p ∧ summary maximum capacity right = p ∧
         left ≤ capacity ∧ capacity < right := by
-  simp only [evidence, summary, Prod.mk.injEq]
+  dsimp only
+  rw [diagnostic_sound maximum capacity total fits]
+  simp only [summary, Prod.mk.injEq]
   split
   · exact ⟨fun _ => ⟨maximum, maximum + 1, by omega⟩, fun _ => rfl⟩
   · constructor

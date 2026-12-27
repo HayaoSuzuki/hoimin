@@ -63,7 +63,7 @@ theorem bounded {p : Stream.Plan} {a : Stream.State} {b : Bool}
       limit p + (if t.disk then 2 else 0) := by
   have le := (charges ok policy).1
   have res := stream_bound path active ok clean later
-  simp only [initial, if_false, Bool.false_eq_true] at le res
+  simp only [initial, ite_false, Bool.false_eq_true] at le res
   cases h : t.disk <;> simp [h] at le res ⊢ <;> omega
 
 theorem intact {p : Stream.Plan} {a : Stream.State} (path : Stream.Reached p a)
@@ -110,7 +110,7 @@ theorem attainable (p : Stream.Plan) (jobs : 0 < p.jobs) (total : 0 < p.total) :
   refine ⟨a, path, enabled, yes, ran, ?_, ?_⟩
   · cases p.session <;> rfl
   · rw [cost]
-    simp only [Failure.cost, Team.finalCost, if_true] at peak
+    simp only [Failure.cost, Team.finalCost, ite_true] at peak
     cases h : p.session <;> simp [h, limit, pending, suffixEvents, Late.replies] at * <;> omega
 
 theorem delivery {session : Bool} {n : Nat} {b : Bool}

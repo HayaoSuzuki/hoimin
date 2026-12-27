@@ -45,7 +45,7 @@ theorem octal_digits_represent (value : Fin 512) :
 theorem octal_byte_exact (value : Fin 512) (byte : UInt8) :
     octalByte value = .ok byte ↔ value.val = byte.toNat := by
   by_cases fits : value.val < 256
-  · simp only [octalByte, if_pos fits, Except.ok.injEq]
+  · simp only [octalByte, ite_eq_left fits, Except.ok.injEq]
     constructor
     · intro equal
       rw [← equal, UInt8.toNat_ofNat', Nat.mod_eq_of_lt fits]

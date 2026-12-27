@@ -33,7 +33,7 @@ private theorem earlier {c : Pool.Command}
     refine ⟨closed, fun w => ?_⟩
     by_cases same : w = i
     · subst w
-      simp only [Pool.update, if_true]
+      simp only [Pool.update, ite_true]
       unfold ManagedEnvironment.step at change
       split at change <;> simp_all [destroyed] <;> grind
     · simp [Pool.update, same]

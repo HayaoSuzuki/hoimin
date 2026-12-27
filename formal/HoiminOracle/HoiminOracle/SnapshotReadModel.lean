@@ -82,15 +82,15 @@ theorem delivered_conserves_budget (remaining : Nat) (call : Call) :
     by_cases hr : remaining = 0 <;> simp [read, readWith, requested, hc, hr, Outcome.delivered]
   | available bytes =>
     by_cases hr : remaining = 0
-    · simp only [read, readWith, requested, hc, if_false, hr, if_true, Nat.zero_add]
+    · simp only [read, readWith, requested, hc, ite_false, hr, ite_true, Nat.zero_add]
       by_cases hz : min 1 bytes = 0 <;> simp [hz, Outcome.delivered]
-    · simp only [read, readWith, requested, hc, hr, if_false]
+    · simp only [read, readWith, requested, hc, hr, ite_false]
       have fits : min (min remaining capacity) bytes ≤ remaining :=
         Nat.le_trans (Nat.min_le_left _ _) (Nat.min_le_left _ _)
       by_cases hz : min (min remaining capacity) bytes = 0
       · rw [hz]
         simp [Outcome.delivered]
-      · rw [if_neg hz]
+      · rw [ite_eq_right hz]
         exact Nat.sub_add_cancel fits
 
 theorem continued_read_conserves_budget (remaining : Nat) (call : Call)
@@ -104,9 +104,9 @@ theorem continued_read_conserves_budget (remaining : Nat) (call : Call)
     by_cases hr : remaining = 0 <;> simp [read, readWith, requested, hc, hr]
   | available bytes =>
     by_cases hr : remaining = 0
-    · simp only [read, readWith, requested, hc, if_false, hr, if_true] at h
+    · simp only [read, readWith, requested, hc, ite_false, hr, ite_true] at h
       by_cases hz : min 1 bytes = 0 <;> simp [hz, Outcome.stopsDrain] at h
-    · simp only [read, readWith, requested, hc, hr, if_false]
+    · simp only [read, readWith, requested, hc, hr, ite_false]
       have fits : min (min remaining capacity) bytes ≤ remaining :=
         Nat.le_trans (Nat.min_le_left _ _) (Nat.min_le_left _ _)
       omega

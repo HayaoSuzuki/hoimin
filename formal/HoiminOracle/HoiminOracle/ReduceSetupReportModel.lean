@@ -88,7 +88,7 @@ theorem publication_requires_time_and_ownership (roots : RootEvidence)
       existing before after).created = true) :
     acceptedAt < cutoff ∧ interrupted = false ∧ roots ≠ .unknown := by
   by_cases ready : acceptedAt < cutoff ∧ interrupted = false
-  · simp only [publishBeforeStop, if_pos ready] at created
+  · simp only [publishBeforeStop, ite_eq_left ready] at created
     exact ⟨ready.1, ready.2,
       (publication_requires_both_checks roots exitCode existing before after created).1⟩
   · simp [publishBeforeStop, ready] at created

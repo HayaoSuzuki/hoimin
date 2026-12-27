@@ -88,7 +88,7 @@ theorem step_exact (c : UInt64) (s : State) (n : UInt64) (total : Nat)
     have pos : 0 < c.toNat := by
       have nz : c.toNat ≠ 0 := fun eq => ne (UInt64.toNat_inj.mp eq)
       omega
-    rw [UInt64.lt_iff_toNat_lt, h.2, advance, if_neg (by omega)]
+    rw [UInt64.lt_iff_toNat_lt, h.2, advance, ite_eq_right (by omega)]
     exact Nat.mod_lt _ pos
   constructor
   · rw [← add_exact _ _ _ _ (bounded c), ← h.1]

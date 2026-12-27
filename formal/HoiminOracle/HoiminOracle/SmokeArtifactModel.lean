@@ -200,7 +200,7 @@ theorem archive_copy_publishes_only_complete_nonempty_source (extra : Nat) (sour
       have nonempty : (archiveChunks extra (byte :: rest)).isEmpty = false := by simp [archiveChunks]
       change (if (archiveChunks extra (byte :: rest)).isEmpty then none
         else some (archiveChunks extra (byte :: rest)).flatten) = some output ↔ _
-      rw [nonempty, if_neg Bool.false_ne_true, archive_chunks_preserve_order]
+      rw [nonempty, ite_eq_right Bool.false_ne_true, archive_chunks_preserve_order]
       simp [eq_comm]
 
 end HoiminOracle.SmokeArtifact

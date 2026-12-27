@@ -109,7 +109,7 @@ private theorem advance_agrees (room : base + i.diagnostics.length ≤ HoiminOra
   · rename_i msg present
     obtain ⟨lt, _⟩ := List.getElem?_eq_some_iff.mp present
     have free : j.next ≠ HoiminOracle.Completion.limit := by omega
-    simp only [emit, Agrees, List.map, run, Journal.step, if_neg free]
+    simp only [emit, Agrees, List.map, run, Journal.step, ite_eq_right free]
     refine ⟨trivial, ?_, ?_, ?_⟩
     · simp [State.issued, Journal.issue, next, Nat.add_assoc]
     · intro n hn
@@ -140,14 +140,14 @@ private theorem ack_agrees (h : Tracks base i (.warning k) j)
   have rest := advance_agrees room (k := k+1) (j := j.finish (base+k))
     h.next (finish_prefix h) bound ok
   simpa only [Agrees, List.map, run, Journal.step, Journal.classify, current, validate,
-    if_true, List.cons.injEq, true_and] using rest
+    ite_true, List.cons.injEq, true_and] using rest
 
 private theorem stop_agrees (h : Tracks base i (.warning k) j) (r : Stop) :
     let dest := State.stopped k r
     Agrees base i j (ops base i (.warning k) (.stop r) ⟨dest, .accepted, none⟩) dest := by
   have current : j.slot (base + k) = .pending .output := h.last
   cases r <;>
-    simp only [Agrees, ops, State.acknowledged, if_true, List.map, run, Journal.step,
+    simp only [Agrees, ops, State.acknowledged, ite_true, List.map, run, Journal.step,
       Journal.classify, current, validate] <;>
     refine ⟨trivial, h.next, ?_, ?_⟩
   all_goals
@@ -165,7 +165,7 @@ private theorem step_agrees {e : Event} (h : Tracks base i s j)
   · unfold step at ran
     split at ran
     · cases ran
-      rw [ops, if_pos accepted]
+      rw [ops, ite_eq_left accepted]
       exact advance_agrees room (k := 0) h.next h.prior (Nat.zero_le _) accepted
     · split at ran
       · cases ran
@@ -174,7 +174,7 @@ private theorem step_agrees {e : Event} (h : Tracks base i s j)
         · rename_i eq
           subst eq
           cases ran
-          rw [ops, if_pos accepted]
+          rw [ops, ite_eq_left accepted]
           exact ack_agrees h room bound accepted
         · contradiction
     · cases ran
@@ -182,7 +182,7 @@ private theorem step_agrees {e : Event} (h : Tracks base i s j)
     all_goals
       repeat' split at ran
       all_goals cases ran <;> contradiction
-  · rw [ops.eq_def, if_neg accepted, (refused_unchanged ran accepted).1]
+  · rw [ops.eq_def, ite_eq_right accepted, (refused_unchanged ran accepted).1]
     exact ⟨rfl, h⟩
 
 -- Every enabled probe from a reachable state preserves the relation and

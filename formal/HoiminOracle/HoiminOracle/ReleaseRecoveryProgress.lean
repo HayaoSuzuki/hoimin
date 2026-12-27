@@ -102,7 +102,7 @@ private theorem enough_changes (path : Nat → Frame) (live : KeepsChanging path
     obtain ⟨j, hj, changed⟩ := live i
     have mono := changes_mono path hj
     refine ⟨j + 1, by omega, ?_⟩
-    rw [changes, if_neg (by simpa using changed : ¬ (path (j + 1) == path j) = true)]
+    rw [changes, ite_eq_right (by simpa using changed : ¬ (path (j + 1) == path j) = true)]
     omega
 
 -- The endpoint may be reached sooner. Until then each real change

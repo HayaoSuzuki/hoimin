@@ -1797,7 +1797,7 @@ from pathlib import Path
 
 args = sys.argv[1:]
 cached = Path(os.environ["TEST_TOOLCHAIN_CACHE"])
-toolchain = "leanprover/lean4:v4.32.2"
+toolchain = "leanprover/lean4:v4.37.1"
 if args == ["toolchain", "install", toolchain]:
     if cached.exists():
         sys.exit("error: toolchain is already installed")
@@ -1808,7 +1808,7 @@ if not cached.exists():
         sys.exit(23)
     cached.touch()
 if args[0] == "run":
-    print("Lean (version 4.32.2)")
+    print("Lean (version 4.37.1)")
 """,
         encoding="utf-8",
         newline="\n",
@@ -1842,14 +1842,14 @@ def test_toolchain_setup_executes_pinned_lean_without_cache(tmp_path: Path) -> N
     completed = run_toolchain_setup(tmp_path, cached=False)
 
     assert completed.returncode == 0, completed.stderr
-    assert "Lean (version 4.32.2)" in completed.stdout
+    assert "Lean (version 4.37.1)" in completed.stdout
 
 
 def test_toolchain_setup_reuses_cache_without_installing(tmp_path: Path) -> None:
     completed = run_toolchain_setup(tmp_path, cached=True, install_fails=True)
 
     assert completed.returncode == 0, completed.stderr
-    assert "Lean (version 4.32.2)" in completed.stdout
+    assert "Lean (version 4.37.1)" in completed.stdout
 
 
 def test_toolchain_setup_propagates_install_failure(tmp_path: Path) -> None:
@@ -1890,7 +1890,7 @@ def test_job_uses_pinned_tools_repository_toolchain_and_cache() -> None:
     assert f"releases/download/{LEAN_ELAN_VERSION}/" in install
     assert 'echo "$HOME/.elan/bin" >> "$GITHUB_PATH"' in install
     assert (
-        LEAN_TOOLCHAIN.read_text(encoding="utf-8").strip() == "leanprover/lean4:v4.32.2"
+        LEAN_TOOLCHAIN.read_text(encoding="utf-8").strip() == "leanprover/lean4:v4.37.1"
     )
     lakefile = mapping(tomllib.loads(LEAN_LAKEFILE.read_text(encoding="utf-8")))
 

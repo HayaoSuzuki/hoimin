@@ -40,14 +40,14 @@ private theorem respond (p : Plan) (a : Team.State) (openWork : ¬ ws.all Team.W
   obtain ⟨ys, ok, valid, size, less⟩ := Team.respond_drain p.session a ready openWork
   refine ⟨ys, ?_, valid, size, by unfold drainCost; omega⟩
   have mode : (Team.afterDrain a ws).mode = .draining := by
-    simp only [Team.afterDrain, if_neg openWork]
-  simp only [transition, follow, pack, mode, beq_self_eq_true, if_true]
+    simp only [Team.afterDrain, ite_eq_right openWork]
+  simp only [transition, follow, pack, mode, beq_self_eq_true, ite_true]
   cases head : (Team.queue ws).head? with
   | none => simp [Team.respond, Team.afterDrain, openWork, head] at ok
   | some id =>
     have ran : Team.transition p.session (Team.afterDrain a ws) (.drain id) =
         some (Team.afterDrain a ys) := by
-      simp only [Team.respond, mode, beq_self_eq_true, if_true] at ok
+      simp only [Team.respond, mode, beq_self_eq_true, ite_true] at ok
       change ((Team.queue ws).head?.bind _) = _ at ok
       simpa only [head, Option.bind_some] using ok
     have workers : (Team.afterDrain a ws).workers = ws := rfl

@@ -238,7 +238,7 @@ theorem no_interference_agrees_with_atomic_push (remote : Remote) (request : Req
           · simp [same] at differs
           · exact lease
         · cases remote.tag request.version <;> simp
-      simpa only [if_pos permitted, Option.some.injEq] using commands_match_install remote request tag
+      simpa only [ite_eq_left permitted, Option.some.injEq] using commands_match_install remote request tag
     · rfl
   · rfl
 

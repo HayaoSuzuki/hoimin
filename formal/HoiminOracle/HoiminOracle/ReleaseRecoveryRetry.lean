@@ -93,7 +93,7 @@ theorem retry_matches (s : Frame) (w : Writer) (safe : Safe s) :
       have held := safe.1 busy
       simp [foreign] at held
     simp only [retryOutcome, retryEvents, owner, Option.isSome_none, Bool.false_eq_true,
-      if_false, execute, step, Option.isNone_none, if_true, beq_iff_eq, changed, snapshot]
+      ite_false, execute, step, Option.isNone_none, ite_true, beq_iff_eq, changed, snapshot]
     exact after_acquire_matches w s.stage s.output s.busy valid
 
 theorem retry_after_history (history : List Event) (w : Writer) :

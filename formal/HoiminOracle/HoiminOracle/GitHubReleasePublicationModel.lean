@@ -478,7 +478,7 @@ private theorem guarded_draft_only_publishes_verified_assets (before after : Ass
     (published : (continueDraft before job calls true confirmPublished).release = .published after) :
     job.assetListingAvailable = true ∧ ∀ name, after.required name = .verified := by
   unfold continueDraft at published
-  simp only [if_true, true_and] at published
+  simp only [ite_true, true_and] at published
   split at published
   · split at published
     · split at published
@@ -510,7 +510,7 @@ private theorem checked_draft_success_is_published (assets : Assets count) (job 
     (calls : List Command) (success : (continueDraft assets job calls true true).succeeded = true) :
     ∃ uploaded, (continueDraft assets job calls true true).release = .published uploaded := by
   unfold continueDraft at *
-  simp only [if_true, true_and] at *
+  simp only [ite_true, true_and] at *
   split at success
   · split at success
     · split at success

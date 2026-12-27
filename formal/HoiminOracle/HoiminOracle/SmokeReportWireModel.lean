@@ -145,7 +145,7 @@ theorem duplicated_checked_key_is_rejected [DecidableEq α] (checked before betw
   apply Bool.eq_false_iff.mpr
   intro accepted
   have atMostOne := (unique_checked_keys_iff checked _).1 accepted key checkedKey
-  simp only [List.count_append, List.count_cons, List.count_nil, beq_self_eq_true, if_true] at atMostOne
+  simp only [List.count_append, List.count_cons, List.count_nil, beq_self_eq_true, ite_true] at atMostOne
   omega
 
 theorem inserting_an_unchecked_key_preserves_validation [DecidableEq α]

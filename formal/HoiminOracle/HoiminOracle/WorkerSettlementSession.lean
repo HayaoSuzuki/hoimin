@@ -54,7 +54,7 @@ theorem plan_write (p : Plan) (id : Nat) (enabled : p.lookup id = true)
     else
       write.rejection = none ∧
       write.state = replaceResult db ⟨run, mutant, result, payload⟩ := by
-  simpa only [Plan.cached, enabled, if_true, source] using
+  simpa only [Plan.cached, enabled, ite_true, source] using
     lookup_write db handler run mutant result payload accepted
 
 end HoiminOracle.WorkerSettlement.Stream.Session

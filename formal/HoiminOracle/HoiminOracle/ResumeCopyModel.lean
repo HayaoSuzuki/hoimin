@@ -36,10 +36,8 @@ theorem changed_copy_never_reuses (cached : Cached) (current : Config)
 theorem resumed_verdict_matches_fresh (cached : Cached) (current : Config)
     (valid : cached.killed = cached.config.copied) :
     (resume cached current).killed = current.copied := by
-  simp only [resume, compatible]
-  split
-  next h => simpa [valid] using h
-  next => rfl
+  by_cases same : cached.config.copied = current.copied <;>
+    simp [resume, compatible, valid, same]
 
 theorem output_cap_does_not_change_compatibility (copied : Bool) (before after : Nat) :
     compatible ⟨copied, before⟩ ⟨copied, after⟩ = true := by simp [compatible]

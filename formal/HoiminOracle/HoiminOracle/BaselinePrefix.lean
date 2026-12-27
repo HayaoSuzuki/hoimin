@@ -22,7 +22,7 @@ private theorem follow_stable (rest extra : Bytes) (seen payload left : Nat)
         obtain ⟨pos, eq⟩ := ih _ _ _ _ ok
         refine ⟨by omega, ?_⟩
         rw [show n - seen = n - (seen + 1) + 1 by omega, List.take_succ_cons,
-          List.cons_append, follow, if_pos yes, if_neg more]
+          List.cons_append, follow, ite_eq_left yes, ite_eq_right more]
         exact eq
     · contradiction
 
@@ -31,21 +31,21 @@ private theorem probe_stable (a : Nat) (rest extra : Bytes) (n v : Nat)
     probe a (rest.take (n - 1) ++ extra) = .scalar n v := by
   unfold probe at *
   split
-  · rw [if_pos (by assumption)] at ok
+  · rw [ite_eq_left (by assumption)] at ok
     exact ok
-  all_goals rw [if_neg (by assumption)] at ok
+  all_goals rw [ite_eq_right (by assumption)] at ok
   split
-  · rw [if_pos (by assumption)] at ok
+  · rw [ite_eq_left (by assumption)] at ok
     exact (follow_stable _ _ _ _ _ _ _ _ ok).2
-  rw [if_neg (by assumption)] at ok
+  rw [ite_eq_right (by assumption)] at ok
   split
-  · rw [if_pos (by assumption)] at ok
+  · rw [ite_eq_left (by assumption)] at ok
     exact (follow_stable _ _ _ _ _ _ _ _ ok).2
-  rw [if_neg (by assumption)] at ok
+  rw [ite_eq_right (by assumption)] at ok
   split
-  · rw [if_pos (by assumption)] at ok
+  · rw [ite_eq_left (by assumption)] at ok
     exact (follow_stable _ _ _ _ _ _ _ _ ok).2
-  rw [if_neg (by assumption)] at ok
+  rw [ite_eq_right (by assumption)] at ok
   contradiction
 
 private theorem first_scalar (a n v : Nat) (rest extra : Bytes) (h : probe a rest = .scalar n v) :

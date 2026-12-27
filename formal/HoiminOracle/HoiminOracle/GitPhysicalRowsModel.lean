@@ -82,7 +82,7 @@ theorem cut_refines (outer inner : α → Bool) (input : List α)
   | cons item rest ih =>
     by_cases stop : outer item
     · simp [cut, stop, shared item stop, ih]
-    · simp only [cut, stop, Bool.false_eq_true, if_false]
+    · simp only [cut, stop, Bool.false_eq_true, ite_false]
       rw [refine_prepend inner item _ (no_empty_cut outer rest), ih]
 
 def delimiters (source : List UInt8) : List Token := tokenize (source.map classify)

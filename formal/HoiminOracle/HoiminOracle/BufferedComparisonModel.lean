@@ -160,7 +160,7 @@ private theorem healthy_with_fuel (fuel : Nat) (left right : Stream)
               ⟨pairFills ++ [.consume .left count, .consume .right count],
                 .advance (dropBuffer left leftTail count) (dropBuffer right rightTail count)⟩ := by
             change compareBuffers left right leftTail rightTail = _
-            simp only [compareBuffers, count, if_pos (show
+            simp only [compareBuffers, count, ite_eq_left (show
               left.take (min left.length right.length) = right.take (min left.length right.length)
               from same)]
           simp only [runWith, nextStep]
@@ -174,7 +174,7 @@ private theorem healthy_with_fuel (fuel : Nat) (left right : Stream)
           have nextStep : step (.chunk a as' leftTail) (.chunk b bs' rightTail) =
               ⟨pairFills, .stop .different⟩ := by
             change compareBuffers left right leftTail rightTail = _
-            simp only [compareBuffers, if_neg (show
+            simp only [compareBuffers, ite_eq_right (show
               ¬left.take (min left.length right.length) = right.take (min left.length right.length)
               from same)]
           simp [runWith, nextStep, different]

@@ -41,11 +41,13 @@ theorem step_preserves_safe (state : State) (event : Event)
         · exact holdsSafe
         · split
           · exact holdsSafe
-          · cases kind <;>
-              simp_all [safe, Bool.and_eq_true, decide_eq_true_eq, total, totalEntries, available, limit, activeIds,
-                knownIds, hasDuplicates, disjointIds, frontierValid] <;>
+          · rename_i id next _
+            clear holdsSafe
+            cases kind <;>
+              simp [safe, Bool.and_eq_true, decide_eq_true_eq, total, totalEntries, available,
+                limit, activeIds, knownIds, hasDuplicates, disjointIds, frontierValid, next] at * <;>
               split <;>
-              simp_all [Bool.and_eq_true, decide_eq_true_eq] <;>
+              simp [Bool.and_eq_true, decide_eq_true_eq] <;>
               grind
   | release ids =>
       simp only [step]

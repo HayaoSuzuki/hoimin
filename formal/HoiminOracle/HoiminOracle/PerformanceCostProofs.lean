@@ -10,7 +10,7 @@ theorem halfSteps_mono (n m : Nat) (h : n ≤ m) : halfSteps n ≤ halfSteps m :
       rw [halfSteps]
       simp only [ite_true, Nat.zero_le]
     · have hm : m ≠ 0 := by omega
-      rw [halfSteps.eq_1 n, if_neg hn, halfSteps.eq_1 m, if_neg hm]
+      rw [halfSteps.eq_1 n, ite_eq_right hn, halfSteps.eq_1 m, ite_eq_right hm]
       exact Nat.add_le_add_left (ih (m / 2) (by omega) (n / 2) (Nat.div_le_div_right h)) 1
 
 theorem binaryCost_le_halfSteps (n : Nat) (directions : List Bool) :
@@ -21,7 +21,7 @@ theorem binaryCost_le_halfSteps (n : Nat) (directions : List Bool) :
     · subst n
       rw [binaryCost, halfSteps]
       simp only [ite_true, Nat.le_refl]
-    · rw [binaryCost, if_neg hn, halfSteps, if_neg hn]
+    · rw [binaryCost, ite_eq_right hn, halfSteps, ite_eq_right hn]
       split
       · exact Nat.add_le_add_left (ih (n / 2) (by omega) _) 1
       · exact Nat.add_le_add_left
@@ -32,7 +32,7 @@ theorem halfSteps_eq_log (n : Nat) (h : n ≠ 0) : halfSteps n = n.log2 + 1 := b
   induction n using Nat.strongRecOn with
   | ind n ih =>
     by_cases htwo : 2 ≤ n
-    · rw [halfSteps, if_neg h, Nat.log2_def, if_pos htwo,
+    · rw [halfSteps, ite_eq_right h, Nat.log2_def, ite_eq_left htwo,
         ih (n / 2) (by omega) (by omega)]
       omega
     · have hn : n = 1 := by omega

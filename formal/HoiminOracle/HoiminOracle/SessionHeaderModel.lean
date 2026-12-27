@@ -86,7 +86,7 @@ def run := readWith isWal onFault
 theorem no_more_reads_after_header (seen : List UInt8) (reads : List Read)
     (full : headerSize ≤ seen.length) :
     run seen reads = ⟨if isWal seen then .immutable else .ordinary, []⟩ := by
-  rw [run, readWith]
+  rw [run, readWith.eq_def]
   simp [full]
 
 theorem interruption_preserves_partial_header (seen : List UInt8) (reads : List Read)

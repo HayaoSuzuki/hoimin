@@ -151,7 +151,7 @@ private theorem change (valid : Valid a p)
   · subst w
     obtain ⟨eq, unchanged⟩ | ⟨stable, _, now, busy⟩ | ⟨held, left, settled⟩ := effect ok
     · simp only [same unchanged]
-      simp only [replace, if_true, ← eq]
+      simp only [replace, ite_true, ← eq]
       exact valid (a i)
     · right
       refine ⟨by simpa [replace] using busy, i, fun l => ?_⟩
@@ -173,7 +173,7 @@ private theorem change (valid : Valid a p)
       · simp [Owns, replace, eq, left]
       · simpa [Owns, replace, eq] using mt (unique l).mp eq
   · simp only [other target]
-    simp only [replace, if_neg target]
+    simp only [replace, ite_eq_right target]
     exact valid w
 
 theorem preserves (valid : Valid a p) (ok : next a p c = some q) : Valid a q := by

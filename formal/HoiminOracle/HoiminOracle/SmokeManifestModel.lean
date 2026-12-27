@@ -80,16 +80,17 @@ theorem reference_matches_records [DecidableEq α] (isBreak : α → Bool)
       initial.1 = true ∨ target ∈ (source.splitOnP isBreak).modifyHead (initial.2 ++ ·) := by
   induction source generalizing initial with
   | nil =>
+    simp only [Bool.or_eq_true, decide_eq_true_eq]
     simp only [List.foldl_nil, List.splitOnP_nil, List.modifyHead_cons, List.append_nil,
-      List.mem_cons, List.not_mem_nil, or_false, Bool.or_eq_true, decide_eq_true_eq]
+      List.mem_cons, List.not_mem_nil, or_false]
     rw [eq_comm (a := initial.2) (b := target)]
   | cons byte tail ih =>
     rcases initial with ⟨found, pending⟩
     cases delim : isBreak byte
     · simp only [List.foldl_cons, reference, delim, Bool.false_eq_true, ↓reduceIte, ih,
-        List.splitOnP_cons_eq_if_modifyHead, List.modifyHead_modifyHead, Function.comp_def,
+        List.splitOnP_cons_eq_ite_modifyHead, List.modifyHead_modifyHead, Function.comp_def,
         List.append_assoc, List.singleton_append]
-    · simp only [List.foldl_cons, reference, delim, ↓reduceIte, ih, List.splitOnP_cons_eq_if_modifyHead,
+    · simp only [List.foldl_cons, reference, delim, ↓reduceIte, ih, List.splitOnP_cons_eq_ite_modifyHead,
         List.modifyHead_cons, List.append_nil, List.mem_cons, Bool.or_eq_true, decide_eq_true_eq,
         List.nil_append]
       rw [eq_comm (a := pending) (b := target), or_assoc]

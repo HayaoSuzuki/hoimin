@@ -103,7 +103,7 @@ theorem admission_possible_iff (hs : List Spool.History) (r s m value : Bool) :
   cases ready : (r && s && m)
   · simp only [admission_after_publication, ready, Bool.false_and]
     simp [Spool.possible]
-  · simpa only [admission_after_publication, ready, Bool.true_and, if_true] using
+  · simpa only [admission_after_publication, ready, Bool.true_and, ite_true] using
       Spool.sequence_witness hs value
 
 open DiskGuard

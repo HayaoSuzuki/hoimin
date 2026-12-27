@@ -130,13 +130,13 @@ private theorem split_at (p : State k) (i : Fin k) (y : Job) (t : Slot) (w : Nat
   refine ⟨xs.take i.val, xs.drop (i.val + 1), ?_, ?_, ?_⟩
   · simp [List.length_take, Nat.min_eq_left (Nat.le_of_lt inRange)]
   · have old := eq (p.jobs i)
-    rw [List.set_eq_take_append_cons_drop, if_pos inRange] at old
+    rw [List.set_eq_take_append_cons_drop, ite_eq_left inRange] at old
     rw [← old]
     simp only [frame, Drain.frame, replace]
     congr 1
     funext l
     by_cases same : l = i <;> simp [same]
-  · rw [eq, List.set_eq_take_append_cons_drop, if_pos inRange]
+  · rw [eq, List.set_eq_take_append_cons_drop, ite_eq_left inRange]
 
 def insert : Command k → List CancellationPool.Action
   | .act i .submit => [.insert i.val]

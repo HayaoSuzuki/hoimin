@@ -89,7 +89,7 @@ theorem before_pass (h : run n s cs = some t) (base : s.passed = false)
 theorem failure_closes (h : next n s c = some t) (bad : baselineFailure s c) :
     t.pool.gate = .closed ∧ t.passed = false ∧ t.kills = s.kills := by
   obtain ⟨_, accepted, pass, hits⟩ := transition h
-  rw [expand, if_pos bad] at accepted
+  rw [expand, ite_eq_left bad] at accepted
   obtain ⟨p, _, tail⟩ := Option.bind_eq_some_iff.mp accepted
   simp [Pool.run, Pool.next] at tail
   have closed := congrArg State.gate tail.2

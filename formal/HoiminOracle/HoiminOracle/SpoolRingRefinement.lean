@@ -42,7 +42,7 @@ private theorem no_wrap (c : Nat) (r : Ring) (data : Chunk) (valid : Valid c r)
   have small : data.length ≤ c := by omega
   have room : data.length ≤ c - r.position := by omega
   have pos : advance c r.position data.length = r.position + data.length := by
-    rw [advance, if_neg (by omega), Nat.mod_eq_of_lt fits]
+    rw [advance, ite_eq_right (by omega), Nat.mod_eq_of_lt fits]
   rw [newest_append _ _ _ small]
   simp only [commit, image, startEq, Nat.min_eq_right small, keepNewest_eq_self _ _ small,
     List.take_length, List.take_of_length_le room, List.drop_eq_nil_of_le room, pos,
@@ -94,7 +94,7 @@ private theorem wrapped_image (c : Nat) (r : Ring) (chunk : Chunk)
     have add : advance c r.position chunk.length = advance c pos data.length := by
       unfold pos start
       rw [advance_assoc, dlen, show chunk.length - c + min c chunk.length = chunk.length by omega]
-    rw [add, advance, if_neg (by omega), Nat.mod_eq_sub_mod (by omega : c ≤ pos + data.length),
+    rw [add, advance, ite_eq_right (by omega), Nat.mod_eq_sub_mod (by omega : c ≤ pos + data.length),
       Nat.mod_eq_of_lt (by omega : pos + data.length - c < c), tail, dlen]
   have headWrite : overwrite r.file pos (data.take room) = left ++ data.take room := by
     have done : r.file.length ≤ pos + (data.take room).length := by

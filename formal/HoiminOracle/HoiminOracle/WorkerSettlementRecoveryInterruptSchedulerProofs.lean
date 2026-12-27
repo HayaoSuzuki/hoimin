@@ -103,7 +103,7 @@ theorem stream_bound {p : Stream.Plan} {a : Stream.State}
       limit p + (if t.disk then 2 else 0) := by
   have capacity := Stream.failure_limit path active
   have size : pending p.session a ≤ 2 * min p.jobs p.total := by
-    simp only [Failure.cost, Team.finalCost, if_true] at capacity
+    simp only [Failure.cost, Team.finalCost, ite_true] at capacity
     unfold pending
     omega
   have le := effect ok clean later

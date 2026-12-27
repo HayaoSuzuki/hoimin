@@ -89,7 +89,7 @@ theorem exact_path_keeps_parent (scope : Scope) (parent chosen : Path)
     keeps (some scope) true parent = true := by
   have h : (scope.sources ++ scope.exact).any (strictAncestor parent) = true :=
     List.any_eq_true.mpr ⟨chosen, List.mem_append_right _ selected, above⟩
-  simp only [keeps, Option.all_some, scopedKeeps, if_true, h, Bool.or_true]
+  simp only [keeps, Option.all_some, scopedKeeps, ite_true, h, Bool.or_true]
 
 theorem pruned_ancestor_blocks_entry (directoryKept : Path → Bool) (path parent : Path)
     (member : parent ∈ ancestors path) (pruned : directoryKept parent = false) :

@@ -50,7 +50,7 @@ theorem translated_boundary_recovers_original (widths : List Width) (valid : Val
           have fits : ¬ utfWidth + converted < utfWidth := by omega
           have restored : rawWidth + (input - rawWidth) = input := by omega
           rw [ends]
-          simp only [reverseWidths, List.map_cons, Prod.swap, translate, if_neg nonzero, if_neg fits,
+          simp only [reverseWidths, List.map_cons, Prod.swap, translate, ite_eq_right nonzero, ite_eq_right fits,
             Nat.add_sub_cancel_left]
           change (translate (reverseWidths rest) converted).map (rawWidth + ·) = some input
           simp [reversed, restored]
@@ -68,7 +68,7 @@ theorem boundary_of_appended_prefix (before after : List Width) (valid : Valid b
     have nonzero : rawWidth + (rest.map Prod.fst).sum ≠ 0 := by omega
     have fits : ¬ rawWidth + (rest.map Prod.fst).sum < rawWidth := by omega
     simpa only [List.cons_append, inputLength, outputLength, List.map_cons, Prod.fst, Prod.snd,
-      List.sum_cons, translate, if_neg nonzero, if_neg fits, Nat.add_sub_cancel_left, Option.map_some]
+      List.sum_cons, translate, ite_eq_right nonzero, ite_eq_right fits, Nat.add_sub_cancel_left, Option.map_some]
       using congrArg (Option.map (utfWidth + ·)) (ih tailValid)
 
 def latin1Width (byte : UInt8) : Width := (1, if byte < 128 then 1 else 2)

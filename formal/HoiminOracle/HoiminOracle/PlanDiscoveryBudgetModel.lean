@@ -36,7 +36,7 @@ private theorem restrict_reference (files : List File) (keep : String → Bool)
     by_cases retained : keep file.path = true
     · have full : (reference file.rows).filter (fun row => keep row.path) = reference file.rows :=
         List.filter_eq_self.mpr fun row member => by rw [inFile row member, retained]
-      simp only [restrict, List.filter_cons, retained, if_true, List.map_cons, targetReference,
+      simp only [restrict, List.filter_cons, retained, ite_true, List.map_cons, targetReference,
         List.flatMap_cons, List.filter_append, full]
       exact congrArg (reference file.rows ++ ·) tail
     · have empty : (reference file.rows).filter (fun row => keep row.path) = [] :=

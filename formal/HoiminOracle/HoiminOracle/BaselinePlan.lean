@@ -4,6 +4,8 @@ namespace HoiminOracle.BaselineOutput.Delivery
 
 open Loop
 
+attribute [local simp] List.filterMap_cons
+
 def readChunk : Operation → Option Bytes
   | .read chunk => some chunk
   | _ => none

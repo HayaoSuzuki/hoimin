@@ -64,7 +64,7 @@ theorem filter_take_eq_take_of_prefix_kept
           have headKept : keep head = true := by
             apply prefixKept head
             simp
-          simp only [List.filter_cons, headKept, if_true, List.take_succ_cons,
+          simp only [List.filter_cons, headKept, ite_true, List.take_succ_cons,
             List.cons.injEq, true_and]
           apply induction
           intro item member

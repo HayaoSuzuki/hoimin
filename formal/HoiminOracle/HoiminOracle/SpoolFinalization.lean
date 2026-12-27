@@ -80,9 +80,9 @@ theorem finish_refines_stream (block maximum c : Nat) (positive : 0 < block)
   simp only [successful_observed_saturates, finish, finishByFlag, decide_eq_false_iff_not,
     Nat.not_lt, finalBytes]
   by_cases small : chunks.flatten.length ≤ c
-  · rw [if_pos (by omega : min maximum chunks.flatten.length ≤ c), if_pos small,
+  · rw [ite_eq_left (by omega : min maximum chunks.flatten.length ≤ c), ite_eq_left small,
       before_wrap _ _ small]
-  rw [if_neg (by omega : ¬min maximum chunks.flatten.length ≤ c), if_neg small]
+  rw [ite_eq_right (by omega : ¬min maximum chunks.flatten.length ≤ c), ite_eq_right small]
   by_cases zero : c = 0
   · simp [zero, keepNewest]
   have len : (build c chunks).file.length = c := (build_length _ _).trans (Nat.min_eq_left (by omega))
@@ -91,7 +91,7 @@ theorem finish_refines_stream (block maximum c : Nat) (positive : 0 < block)
     exact Nat.le_of_lt ((build_valid c chunks).2.2 (by omega))
   have rotated := rotate_view block positive (build c chunks) pos
   rw [len, (physical_ring_refines_stream _ _).1] at rotated
-  rw [if_neg zero, if_neg (fun ne => ne len), rotated]
+  rw [ite_eq_right zero, ite_eq_right (fun ne => ne len), rotated]
   have klen : (keepNewest c chunks.flatten).length = c := by
     simp only [keepNewest, List.length_reverse, List.length_take]
     omega
