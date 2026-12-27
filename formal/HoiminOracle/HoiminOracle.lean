@@ -383,6 +383,8 @@ import HoiminOracle.ManagedEnvironmentPool
 import HoiminOracle.ManagedEnvironmentIsolation
 import HoiminOracle.ManagedEnvironmentSession
 import HoiminOracle.EnvironmentDisposalModel
+import HoiminOracle.EnvironmentDisposalDelivery
+import HoiminOracle.EnvironmentDisposalResolution
 import HoiminOracle.EnvironmentCleanupEvidence
 import HoiminOracle.ManagedEnvironmentCompletion
 import HoiminOracle.ManagedEnvironmentScoring

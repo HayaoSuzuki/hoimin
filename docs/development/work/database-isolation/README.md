@@ -1436,6 +1436,13 @@ proves at most one accepted child start over arbitrary input histories,
 preservation of terminal results, observer independence and noninterference
 between IDs. Its generators include broken transitions for missing drain
 evidence, omitted deadlines, lost results and cancelled waiters.
+The [delivery model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalDelivery.lean)
+decides which acknowledgement releases a batch. The
+[resolution model](../../../../formal/HoiminOracle/HoiminOracle/EnvironmentDisposalResolution.lean)
+combines the response with cancellation and archive evidence. The
+[Quint report checks](../../../../formal/quint/environment_disposal_report.qnt)
+exercise those decisions without scheduling a worker.
+
 [Quint](../../../../formal/quint/environment_disposal.qnt) samples two
 leases. In 5,000 traces of 24 steps, 872 registered worker zero again
 after a cutoff, 4,222 lost a waiter with active work and 198

@@ -1,3 +1,4 @@
+import HoiminOracle.EnvironmentDisposalResolution
 import HoiminOracle.EnvironmentDisposalITF
 import HoiminOracle.EnvironmentBackendITF
 import HoiminOracle.EnvironmentCleanupAdmission
