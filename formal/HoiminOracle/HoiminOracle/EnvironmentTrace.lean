@@ -78,7 +78,7 @@ def check (dir : System.FilePath) (stem : String) (scenarios : List (String × L
   let names := samples ++ scheduled
   for entry in ← dir.readDir do
     let name := entry.fileName
-    if name.startsWith (stem ++ "_") && name.endsWith ".itf.json" && !names.contains name then
+    if name.startsWith (stem ++ "_") && !names.contains name then
       throw (IO.userError s!"unregistered trace {name}")
   let mut count := 0
   for suffix in files do

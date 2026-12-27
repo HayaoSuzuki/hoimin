@@ -38,11 +38,12 @@ impl Histories {
         let mut names: Vec<_> = fs::read_dir(&dir)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-            .filter(|name| name.starts_with(&prefix) && name.ends_with(".itf.json"))
+            .filter(|name| name.starts_with(&prefix))
             .collect();
         names.sort();
         let mut expected = Vec::new();
         for group in [&index.samples, &index.scenarios] {
+            assert!(group.max_steps > 0, "zero step limit for {stem}");
             assert!(!group.traces.is_empty(), "empty group for {stem}");
             expected.extend_from_slice(&group.traces);
         }

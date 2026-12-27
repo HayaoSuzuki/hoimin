@@ -55,13 +55,11 @@ def test_negative_control_rejects_infrastructure_failure(output: str) -> None:
         validate_result(code, output, counterexample=True)
 
 
-def test_negative_control_accepts_actual_violation() -> None:
-    # Arrange.
+def test_only_a_negative_control_accepts_an_actual_violation() -> None:
     output = "[violation] found a counterexample"
-    # Act.
-    result = validate_result(1, output, counterexample=True)
-    # Assert.
-    assert result is None
+    validate_result(1, output, counterexample=True)
+    with pytest.raises(RuntimeError, match="verification"):
+        validate_result(1, output, counterexample=False)
 
 
 @pytest.mark.parametrize(
@@ -224,8 +222,13 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                 for arg in arguments
                 if arg.startswith("--main=")
             )
+            step = next(
+                arg.removeprefix("--step=")
+                for arg in arguments
+                if arg.startswith("--step=")
+            )
             if component == "Second":
-                expected = 25 if "--step=step" in arguments else 12
+                expected = 25 if step == "step" else 12
                 assert f"--max-steps={expected}" in arguments
             else:
                 assert "--max-steps=24" in arguments
@@ -235,7 +238,11 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
                         {
                             "#meta": {"status": "ok", "timestamp": 123},
                             "states": [
-                                {"component": component, "amount": {"#bigint": "7"}}
+                                {
+                                    "component": component,
+                                    "step": step,
+                                    "amount": {"#bigint": "7"},
+                                }
                             ],
                         }
                     )
@@ -298,7 +305,9 @@ def test_rejects_stale_replay_index(
         verify_quint.verify_model(model, formal, update=False, simulate_only=True)
 
 
-@pytest.mark.parametrize("change", ["missing", "renamed", "replaced", "extra"])
+@pytest.mark.parametrize(
+    "change", ["missing", "renamed", "replaced", "extra", "backup"]
+)
 def test_rejects_incorrect_indexed_files(
     indexed_model: tuple[Path, verify_quint.Model], change: str
 ) -> None:
@@ -311,7 +320,10 @@ def test_rejects_incorrect_indexed_files(
     elif change == "renamed":
         required.rename(other)
     elif change == "replaced":
-        required.write_text("{}")
+        replacement = traces / f"{model.prefix}_lostResetStep_0.itf.json"
+        required.write_bytes(replacement.read_bytes())
+    elif change == "backup":
+        required.with_suffix(".bak").write_bytes(required.read_bytes())
     else:
         other.write_bytes(required.read_bytes())
     with pytest.raises(
@@ -400,7 +412,9 @@ def test_publishes_each_registered_model(
     verify_quint.verify(update=True)
     # Assert.
     trace = json.loads((formal / f"traces/{prefix}_3.itf.json").read_text())
-    assert trace["states"] == [{"component": component, "amount": {"#bigint": "7"}}]
+    assert trace["states"] == [
+        {"component": component, "step": "step", "amount": {"#bigint": "7"}}
+    ]
 
 
 def test_rejects_stale_oracle_in_later_model(
