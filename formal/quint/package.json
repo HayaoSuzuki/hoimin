@@ -6,7 +6,7 @@
   "private": true,
   "overrides": {
     "@informalsystems/quint": {
-      "tar": "8.2.0"
+      "tar": "8.2.1"
     }
   },
   "engines": {
